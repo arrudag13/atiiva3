@@ -1,0 +1,6 @@
+{
+  "name": "ATIVA - Aprendizagem Ativa e Desenvolvimento Potencial",
+  "description": "Plataforma educacional baseada na Teoria Histórico-Cultural de Lev Vygotsky, na BNCC e no ODS 4 da ONU (Educação de Qualidade), com avaliação formativa adaptativa MAPA, gestão de turmas e chamada escolar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

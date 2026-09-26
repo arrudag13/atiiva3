@@ -1,0 +1,348 @@
+export type UserRole =
+  | 'ADMIN'
+  | 'DIRETOR'
+  | 'COORDENADOR'
+  | 'PROFESSOR'
+  | 'ALUNO'
+  | 'admin'
+  | 'director'
+  | 'coordinator'
+  | 'teacher'
+  | 'student';
+
+export type StudentLevel =
+  | 'Desbravador'
+  | 'Mochileiro'
+  | 'Navegador'
+  | 'Mergulhador'
+  | 'Alpinista'
+  | 'Aviador'
+  | 'Astronauta';
+
+export type KnowledgeTrack =
+  | 'Leitura'
+  | 'Matemática'
+  | 'Redação'
+  | 'Inglês'
+  | 'Descoberta'
+  | 'Habilidades para a Vida';
+
+export type MAPATargetType = 'class' | 'student' | 'group';
+
+export type MAPAStatus = 'Agendado' | 'Aplicado' | 'Em Andamento';
+
+export interface OrganizationAddress {
+  street?: string;
+  number?: string;
+  neighborhood?: string;
+  city?: string;
+  state?: string;
+  zipCode?: string;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+  cnpj?: string;
+  phone?: string;
+  email?: string;
+  contact_person?: string;
+  address?: OrganizationAddress;
+  created_at?: string;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  googleEmail?: string;
+  role: UserRole;
+  schoolName: string;
+  school_id?: string;
+  avatar: string;
+  specialty?: string;
+  studentId?: string; // If role is ALUNO
+  registration_number?: string; // Standard 'ATV-YYYY-XXXX'
+  allowedTeams?: string[]; // Array of class_ids ('*' for all)
+  status?: 'active' | 'blocked';
+  temporaryPassword?: string;
+  phone?: string;
+  age?: number;
+  isExternalGuest?: boolean; // Unregistered Google login in read-only teacher demo mode
+  created_at?: string;
+}
+
+export interface PedagogicalComment {
+  id: string;
+  activity_id: string;
+  user_id: string;
+  user_name: string;
+  user_role: UserRole;
+  user_avatar?: string;
+  content: string;
+  created_at: string;
+}
+
+export interface ClassRoom {
+  id: string;
+  name: string;
+  teacher_id: string;
+  grade_level: string;
+  shift: 'Matutino' | 'Vespertino' | 'Integral' | 'Noturno';
+  academic_year: number;
+  school_id?: string;
+  school_name?: string;
+}
+
+export interface Student {
+  id: string;
+  name: string;
+  class_id: string;
+  current_level: StudentLevel;
+  avatar: string;
+  registration_number: string;
+  birth_date?: string;
+  age?: number;
+  last_assessment_score?: number;
+  mastered_skills: string[];
+}
+
+export interface StudentSkill {
+  student_id: string;
+  skill_code: string;
+  mastered: boolean;
+  conquest_date: string;
+}
+
+export interface ActivityGuide {
+  preparation: string;
+  first_moment: string;
+  second_moment: string;
+  review: string;
+}
+
+export interface ActivityDifferentiation {
+  support: string;
+  challenge: string;
+}
+
+export interface Activity {
+  id: string;
+  skill_code: string;
+  target_skill_code?: string;
+  skill_name: string;
+  description: string;
+  activity_name: string;
+  title?: string;
+  track: KnowledgeTrack;
+  required_level: StudentLevel;
+  full_guide: ActivityGuide;
+  materials: string | string[];
+  duration_minutes: number;
+  age_group: string;
+  suggested_group_size: string;
+  differentiation?: ActivityDifferentiation;
+  character_mascot?: string;
+  created_by_ai?: boolean;
+  class_id?: string;
+  assigned_student_ids?: string[];
+}
+
+export interface MAPAAssessment {
+  id: string;
+  title: string;
+  class_id: string;
+  teacher_id?: string;
+  target_type: MAPATargetType;
+  target_ids: string[];
+  track: KnowledgeTrack;
+  skill_codes: string[];
+  status: MAPAStatus;
+  scheduled_date?: string;
+  applied_at?: string;
+  notes?: string;
+}
+
+export interface MAPAResult {
+  id: string;
+  assessment_id: string;
+  student_id: string;
+  score: number;
+  mastered_skills: string[];
+  previous_level: StudentLevel;
+  new_recommended_level: StudentLevel;
+  teacher_notes?: string;
+  evaluation_date: string;
+}
+
+export interface AttendanceRecord {
+  id: string;
+  class_id: string;
+  date: string;
+  present_student_ids: string[];
+  notes?: string;
+  recorded_by?: string;
+}
+
+export interface PortfolioItem {
+  id: string;
+  student_id: string;
+  student?: Student;
+  title: string;
+  description: string;
+  pedagogical_opinion: string;
+  media_url?: string;
+  media_type?: 'image' | 'video' | 'document';
+  date: string;
+  teacher?: {
+    id: string;
+    name: string;
+    avatar: string;
+  };
+  tags?: string[];
+}
+
+export interface AdaptiveQuestion {
+  id: string;
+  skill_code: string;
+  skill_name: string;
+  track: KnowledgeTrack;
+  level: StudentLevel;
+  statement: string;
+  options: {
+    id: string;
+    text: string;
+  }[];
+  correct_option_id: string;
+  explanation: string;
+}
+
+export interface AdaptiveTestSession {
+  id: string;
+  assessment_id: string;
+  student_id: string;
+  track: KnowledgeTrack;
+  current_skill_index: number;
+  tested_skills: string[];
+  skill_consecutive_hits: Record<string, number>;
+  skill_consecutive_misses: Record<string, number>;
+  is_finished: boolean;
+  detected_zdp?: {
+    mastered_skill: string;
+    proximal_skill: string;
+    new_level: StudentLevel;
+    score: number;
+    rationale: string;
+  };
+  history: {
+    question_id: string;
+    skill_code: string;
+    is_correct: boolean;
+    timestamp: string;
+  }[];
+}
+
+export interface LearningPlanHorizon {
+  horizon: '6_meses' | '2_meses' | '1_mes' | '15_dias' | '1_semana';
+  title: string;
+  goals: string[];
+  focus_competencies: string[];
+  recommended_activities: string[];
+  monitoring_notes: string;
+}
+
+export interface ZDPRecommendationResponse {
+  activity?: Activity;
+  recommended_activity?: Activity;
+  studentsAnalyzed: {
+    studentId: string;
+    studentName: string;
+    currentLevel: StudentLevel;
+    levelDistance: number;
+    differentiationTip: string;
+  }[];
+  vysgotskySummary: {
+    actualDevelopmentLevel: string;
+    proximalTargetLevel: string;
+    scaffoldingAdvice: string;
+  };
+}
+
+export const LEVEL_ORDER: StudentLevel[] = [
+  'Desbravador',
+  'Mochileiro',
+  'Navegador',
+  'Mergulhador',
+  'Alpinista',
+  'Aviador',
+  'Astronauta',
+];
+
+export const LEVEL_METADATA: Record<
+  StudentLevel,
+  {
+    grade: string;
+    gradeRange: string;
+    colorHex: string;
+    bgBadge: string;
+    description: string;
+    mascot: string;
+  }
+> = {
+  Desbravador: {
+    grade: '1º e 2º Ano',
+    gradeRange: '1º e 2º Ano EF',
+    colorHex: '#3b82f6',
+    bgBadge: 'bg-blue-50 text-blue-700 border-blue-200',
+    description: 'Consciência fonológica, decodificação silábica e números no cotidiano.',
+    mascot: 'Guima',
+  },
+  Mochileiro: {
+    grade: '3º Ano',
+    gradeRange: '3º Ano EF',
+    colorHex: '#10b981',
+    bgBadge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    description: 'Fluência leitora inicial, fatos da subtração, multiplicação e textos informativos.',
+    mascot: 'Cléo',
+  },
+  Navegador: {
+    grade: '4º Ano',
+    gradeRange: '4º Ano EF',
+    colorHex: '#06b6d4',
+    bgBadge: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+    description: 'Inferência textual, divisão exata, grandezas, medidas e narrativas.',
+    mascot: 'Sydney',
+  },
+  Mergulhador: {
+    grade: '5º Ano',
+    gradeRange: '5º Ano EF',
+    colorHex: '#14b8a6',
+    bgBadge: 'bg-teal-50 text-teal-700 border-teal-200',
+    description: 'Frações, decimais, interpretação crítica e produção de texto estruturada.',
+    mascot: 'Ada',
+  },
+  Alpinista: {
+    grade: '6º Ano',
+    gradeRange: '6º Ano EF',
+    colorHex: '#f59e0b',
+    bgBadge: 'bg-amber-50 text-amber-700 border-amber-200',
+    description: 'Números racionais, equações iniciais, gramática contextual e argumentação.',
+    mascot: 'Édgar',
+  },
+  Aviador: {
+    grade: '7º Ano',
+    gradeRange: '7º Ano EF',
+    colorHex: '#f97316',
+    bgBadge: 'bg-orange-50 text-orange-700 border-orange-200',
+    description: 'Álgebra, proporção, regra de três, gêneros jornalísticos e síntese textual.',
+    mascot: 'Garu',
+  },
+  Astronauta: {
+    grade: '8º e 9º Ano',
+    gradeRange: '8º e 9º Ano EF',
+    colorHex: '#8b5cf6',
+    bgBadge: 'bg-purple-50 text-purple-700 border-purple-200',
+    description: 'Geometria avançada, funções, pensamento crítico refinado e liderança cidadã.',
+    mascot: 'Ali',
+  },
+};
