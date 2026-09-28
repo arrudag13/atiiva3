@@ -9,13 +9,6 @@ import {
   Hash,
   Eye,
   EyeOff,
-  CheckCircle2,
-  HelpCircle,
-  ChevronDown,
-  ChevronUp,
-  X,
-  UserCheck,
-  Key,
 } from 'lucide-react';
 import type { User } from '../types/index.ts';
 import { ODSBadge } from './ODSBadge.tsx';
@@ -23,11 +16,11 @@ import { api } from '../services/api.ts';
 import { authenticateWithRealGoogle } from '../services/firebaseAuth.ts';
 
 interface LoginViewProps {
-  usersList: User[];
+  usersList?: User[];
   onLoginSuccess: (user: User) => void;
 }
 
-export const LoginView: React.FC<LoginViewProps> = ({ usersList, onLoginSuccess }) => {
+export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -37,9 +30,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ usersList, onLoginSuccess 
   // Google Sign-In Real Authentication State
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
-
-  // Collapsible demo credentials helper
-  const [showDemoCredentials, setShowDemoCredentials] = useState(false);
 
   // Standard login via Email or Registration Number + Password
   const handleSubmit = async (e: React.FormEvent) => {
@@ -105,22 +95,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ usersList, onLoginSuccess 
     }
   };
 
-  // Quick 1-click Admin Login for luiz@atiiva.com
-  const handleQuickAdminLogin = async () => {
-    setErrorMessage(null);
-    setIsLoading(true);
-    setIdentifier('luiz@atiiva.com');
-    setPassword('123');
-    try {
-      const result = await api.login('luiz@atiiva.com', '123');
-      onLoginSuccess(result.user);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Erro ao autenticar como Administrador Master.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   // Helper to fill credentials for testing without bypassing authentication
   const handlePreFill = (emailOrReg: string, pass: string) => {
     setIdentifier(emailOrReg);
@@ -174,44 +148,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ usersList, onLoginSuccess 
               </div>
             </div>
           )}
-
-          {/* Atalho Rápido para o Administrador Global Master */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/20 via-blue-500/10 to-transparent border-2 border-amber-400/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-md">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-black text-amber-300 block text-xs font-['Outfit']">
-                  Administrador Master (Único ADMIN)
-                </span>
-                <span className="text-[9px] uppercase font-black px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-400/50">
-                  Painel Admin
-                </span>
-              </div>
-              <span className="text-[11px] text-slate-200 block mt-1">
-                E-mail: <strong className="text-white">luiz@atiiva.com</strong> • Senha: <strong className="text-amber-300">123</strong>
-              </span>
-              <span className="text-[10px] text-slate-400 block mt-0.5">
-                Faça login para visualizar a Aba de Admin e cadastrar outros usuários na plataforma.
-              </span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={() => handlePreFill('luiz@atiiva.com', '123')}
-                className="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] border border-slate-600 transition cursor-pointer"
-              >
-                Preencher
-              </button>
-              <button
-                type="button"
-                onClick={handleQuickAdminLogin}
-                disabled={isLoading}
-                className="flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-md transition cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <Key className="w-3.5 h-3.5" />
-                <span>Entrar como ADMIN</span>
-              </button>
-            </div>
-          </div>
 
           {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -346,66 +282,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ usersList, onLoginSuccess 
                 </p>
               </div>
             </div>
-          </div>
-
-          {/* Painel expansível com credenciais de demonstração */}
-          <div className="pt-2 border-t border-slate-800/80">
-            <button
-              type="button"
-              onClick={() => setShowDemoCredentials(!showDemoCredentials)}
-              className="w-full flex items-center justify-between text-xs text-slate-400 hover:text-slate-200 font-medium py-1 transition cursor-pointer"
-            >
-              <span className="flex items-center gap-1.5">
-                <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
-                <span>Credenciais de Demonstração Rápidas</span>
-              </span>
-              {showDemoCredentials ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
-              )}
-            </button>
-
-            {showDemoCredentials && (
-              <div className="mt-3 space-y-2 max-h-56 overflow-y-auto pr-1 animate-fadeIn">
-                <p className="text-[10px] text-slate-400">
-                  Clique em "Preencher" para carregar no formulário e autenticar pelo fluxo real:
-                </p>
-
-                {[...usersList]
-                  .sort((a, b) => (a.role === 'ADMIN' ? -1 : b.role === 'ADMIN' ? 1 : 0))
-                  .slice(0, 6)
-                  .map((u) => {
-                  const pass = u.temporaryPassword || '123456';
-                  return (
-                    <div
-                      key={u.id}
-                      className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 font-bold text-slate-200 truncate">
-                          <span>{u.name}</span>
-                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 uppercase">
-                            {u.role}
-                          </span>
-                        </div>
-                        <div className="text-[10px] text-slate-400 truncate">
-                          {u.email} • Matrícula: {u.registration_number || 'S/N'}
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handlePreFill(u.email, pass)}
-                        className="px-2 py-1 rounded-lg bg-blue-600/20 text-blue-300 hover:bg-blue-600 hover:text-white text-[10px] font-bold transition cursor-pointer shrink-0"
-                      >
-                        Preencher
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
           </div>
         </div>
       </main>

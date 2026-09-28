@@ -114,13 +114,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       case 'DIRECTOR':
         return [
           {
-            id: 'admin' as TabType,
-            label: 'Painel Admin (Master)',
-            icon: Key,
-            badge: 'Admin',
-            description: 'Gestão de usuários (luiz@atiiva.com)',
-          },
-          {
             id: 'overview' as TabType,
             label: 'Visão Geral',
             icon: LayoutDashboard,
@@ -167,13 +160,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       case 'COORDENADOR':
       case 'COORDINATOR':
         return [
-          {
-            id: 'admin' as TabType,
-            label: 'Painel Admin (Master)',
-            icon: Key,
-            badge: 'Admin',
-            description: 'Gestão de usuários (luiz@atiiva.com)',
-          },
           {
             id: 'overview' as TabType,
             label: 'Visão Geral',

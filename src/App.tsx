@@ -11,7 +11,7 @@ import { AdminGlobalPanel } from './components/AdminGlobalPanel.tsx';
 import { Footer } from './components/Footer.tsx';
 import { LoginView } from './components/LoginView.tsx';
 import { AdaptiveQuizModal } from './components/AdaptiveQuizModal.tsx';
-import { Lock, ShieldAlert, Mail, Key } from 'lucide-react';
+import { Lock, ShieldAlert, Mail } from 'lucide-react';
 import { api } from './services/api.ts';
 import { firebaseSignOut } from './services/firebaseAuth.ts';
 import type {
@@ -199,25 +199,6 @@ export default function App() {
     }
   };
 
-  const handleSwitchToAdmin = () => {
-    const adminUser = usersList.find(
-      (u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.role?.toUpperCase() === 'ADMIN'
-    ) || {
-      id: 'user-admin',
-      name: 'Luiz Arruda',
-      email: 'luiz@atiiva.com',
-      role: 'ADMIN' as const,
-      schoolName: 'Gestão Central ATIVA Global',
-      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=LuizArrudaAdmin',
-      specialty: 'Administrador Master da Plataforma ATIVA',
-      registration_number: 'ATV-2026-0001',
-      allowedTeams: ['*'],
-      status: 'active' as const,
-      temporaryPassword: '123',
-    };
-    handleSwitchUser(adminUser);
-  };
-
   const handleLogout = () => {
     firebaseSignOut().catch(() => {});
     localStorage.removeItem('ativa_user');
@@ -338,7 +319,6 @@ export default function App() {
         onToggleMobileMenu={() => setMobileSidebarOpen(!mobileSidebarOpen)}
         onToggleCollapse={handleToggleSidebarCollapse}
         isCollapsed={isSidebarCollapsed}
-        onSwitchToAdmin={handleSwitchToAdmin}
       />
 
       {/* Main Responsive Layout: Sidebar on the Left + Fluid Main Content */}
@@ -410,50 +390,32 @@ export default function App() {
                 onOrganizationCreated={handleOrganizationCreated}
               />
             ) : (
-              <div className="p-6 sm:p-8 max-w-2xl mx-auto bg-white rounded-3xl border border-amber-200 shadow-sm space-y-6 text-center">
-                <div className="w-16 h-16 rounded-3xl bg-amber-100 text-amber-600 mx-auto flex items-center justify-center shadow-inner">
-                  <Key className="w-8 h-8" />
+              <div className="p-6 sm:p-8 max-w-2xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-sm space-y-6 text-center">
+                <div className="w-16 h-16 rounded-3xl bg-slate-100 text-slate-600 mx-auto flex items-center justify-center shadow-inner">
+                  <Lock className="w-8 h-8" />
                 </div>
                 <div className="space-y-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-3 py-1 rounded-full inline-block">
-                    Acesso Restrito ao Administrador Global
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 px-3 py-1 rounded-full inline-block">
+                    Acesso Restrito
                   </span>
                   <h3 className="font-black text-2xl text-slate-900 font-['Outfit']">
-                    Aba de Admin & Gestão de Usuários
+                    Área Administrativa Restrita
                   </h3>
-                  <p className="text-xs text-slate-600 max-w-lg mx-auto">
-                    Você está atualmente logado como <strong>{currentUser.name}</strong> ({currentUser.role}). Para acessar a Aba de Admin e cadastrar outros usuários (professores, diretores, turmas e escolas), alterne para o usuário único ADMIN:
+                  <p className="text-xs text-slate-600 max-w-lg mx-auto leading-relaxed">
+                    Você está atualmente conectado como <strong>{currentUser.name}</strong> ({currentUser.role}). Este módulo é de uso restrito à equipe de administração do sistema.
                   </p>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-left flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-black text-slate-900 font-['Outfit']">
-                      Administrador Master (Único ADMIN)
-                    </div>
-                    <div className="text-xs text-slate-600 mt-0.5">
-                      E-mail: <strong className="text-amber-900">luiz@atiiva.com</strong> • Senha: <strong className="text-amber-900 font-bold">123</strong>
-                    </div>
-                  </div>
-                  <button
-                    onClick={handleSwitchToAdmin}
-                    className="w-full sm:w-auto px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow-md transition cursor-pointer flex items-center justify-center gap-2 shrink-0"
-                  >
-                    <Key className="w-4 h-4" />
-                    <span>Acessar como luiz@atiiva.com</span>
-                  </button>
                 </div>
 
                 <div className="pt-2 flex items-center justify-center gap-3">
                   <button
                     onClick={() => setActiveTab('overview')}
-                    className="px-5 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                    className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs"
                   >
                     Voltar à Visão Geral
                   </button>
                   <button
                     onClick={handleLogout}
-                    className="px-5 py-2 text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition cursor-pointer"
+                    className="px-5 py-2.5 text-xs font-bold text-slate-600 hover:text-rose-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
                   >
                     Fazer Logout
                   </button>

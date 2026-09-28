@@ -10,7 +10,6 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Key,
 } from 'lucide-react';
 import type { User, UserRole } from '../types/index.ts';
 import { ODSBadge } from './ODSBadge.tsx';
@@ -23,7 +22,6 @@ interface NavbarProps {
   onToggleMobileMenu?: () => void;
   onToggleCollapse?: () => void;
   isCollapsed?: boolean;
-  onSwitchToAdmin?: () => void;
 }
 
 const ROLE_BADGE_CONFIG: Record<
@@ -100,7 +98,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleMobileMenu,
   onToggleCollapse,
   isCollapsed = false,
-  onSwitchToAdmin,
 }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
@@ -167,17 +164,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Right Actions: RBAC Role switcher & user profile */}
         <div className="flex items-center gap-2 sm:gap-3">
-          {currentUser && currentUser.role?.toUpperCase() !== 'ADMIN' && onSwitchToAdmin && (
-            <button
-              onClick={onSwitchToAdmin}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 hover:text-amber-200 text-xs font-bold transition cursor-pointer shadow-xs"
-              title="Acessar como Administrador Master (luiz@atiiva.com)"
-            >
-              <Key className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Acessar Admin</span>
-            </button>
-          )}
-
           {currentUser && (
             <div className="relative">
               <button
@@ -275,31 +261,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                       )}
                     </div>
 
-                    {/* Quick switch to Admin for non-admins */}
-                    {currentUser.role?.toUpperCase() !== 'ADMIN' && onSwitchToAdmin && (
-                      <div className="pt-1">
-                        <button
-                          onClick={() => {
-                            onSwitchToAdmin();
-                            setDropdownOpen(false);
-                          }}
-                          className="w-full flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-left transition cursor-pointer text-amber-300 hover:text-amber-200 shadow-xs"
-                        >
-                          <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
-                            <Key className="w-4 h-4" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs font-black text-amber-300">
-                              Alternar para Admin Master
-                            </div>
-                            <div className="text-[10px] text-slate-300 mt-0.5">
-                              luiz@atiiva.com • Senha: 123
-                            </div>
-                          </div>
-                        </button>
-                      </div>
-                    )}
-
                     {/* Perspective simulator */}
                     <div className="space-y-1.5 pt-1">
                       <div className="px-1">
@@ -315,7 +276,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                       <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
                         {usersList
-                          .filter((u) => u.id !== currentUser.id)
+                          .filter((u) => {
+                            if (u.id === currentUser.id) return false;
+                            if (currentUser.role?.toUpperCase() !== 'ADMIN' && u.role?.toUpperCase() === 'ADMIN') {
+                              return false;
+                            }
+                            return true;
+                          })
                           .map((u) => {
                             const uBadge =
                               ROLE_BADGE_CONFIG[u.role] ||
