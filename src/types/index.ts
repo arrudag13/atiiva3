@@ -346,3 +346,45 @@ export const LEVEL_METADATA: Record<
     mascot: 'Ali',
   },
 };
+
+export interface LessonMomentActivity {
+  moment: 1 | 2 | 3 | 4;
+  moment_name: string;
+  activity_id?: string;
+  activity_name: string;
+  skill_code?: string;
+  skill_name?: string;
+  track?: KnowledgeTrack;
+  duration_minutes: number;
+  materials?: string | string[];
+  description: string;
+  step_by_step?: string[];
+  scaffolding?: string;
+  challenge?: string;
+}
+
+export interface LessonPlan {
+  id: string;
+  title: string;
+  class_id: string;
+  class_name: string;
+  teacher_id?: string;
+  teacher_name?: string;
+  date: string;
+  week_range?: string;
+  target_student_ids: string[];
+  target_student_names: string[];
+  primary_track: KnowledgeTrack;
+  target_skills: string[];
+  total_duration_minutes: number;
+  moments: {
+    moment1: LessonMomentActivity;
+    moment2: LessonMomentActivity;
+    moment3: LessonMomentActivity;
+    moment4: LessonMomentActivity;
+  };
+  general_notes?: string;
+  google_sheets_url?: string;
+  google_sheets_synced?: boolean;
+  created_at: string;
+}

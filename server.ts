@@ -17,6 +17,7 @@ import {
   SEED_RESULTS,
   SEED_STUDENTS,
   SEED_USERS,
+  SEED_LESSON_PLANS,
 } from './src/data/seedData.ts';
 import { ATIVA_COMPETENCY_TREE, ATIVA_TRACKS } from './src/data/ativaMatrix.ts';
 import {
@@ -37,6 +38,7 @@ import type {
   AdaptiveTestSession,
   AttendanceRecord,
   ClassRoom,
+  LessonPlan,
   MAPAAssessment,
   MAPAResult,
   Organization,
@@ -83,6 +85,7 @@ let dbResults: MAPAResult[] = [...SEED_RESULTS];
 let dbAttendance: AttendanceRecord[] = [...SEED_ATTENDANCE];
 let dbPortfolio: PortfolioItem[] = [...SEED_PORTFOLIO];
 let dbComments: PedagogicalComment[] = [...SEED_COMMENTS];
+let dbLessonPlans: LessonPlan[] = [...SEED_LESSON_PLANS];
 let dbAdaptiveSessions: Record<string, AdaptiveTestSession> = {};
 
 function saveDatabase() {
@@ -98,6 +101,7 @@ function saveDatabase() {
           classes: dbClasses,
           assessments: dbAssessments,
           results: dbResults,
+          lessonPlans: dbLessonPlans,
           adaptiveSessions: dbAdaptiveSessions,
         },
         null,
@@ -191,6 +195,9 @@ function loadDatabase() {
       }
       if (data.results && Array.isArray(data.results)) {
         dbResults = data.results;
+      }
+      if (data.lessonPlans && Array.isArray(data.lessonPlans)) {
+        dbLessonPlans = data.lessonPlans;
       }
       if (data.adaptiveSessions && typeof data.adaptiveSessions === 'object') {
         dbAdaptiveSessions = data.adaptiveSessions;
@@ -1351,6 +1358,228 @@ app.post('/api/planner/save-activity', (req: Request, res: Response) => {
 // GET /api/activities - Returns all programmed and matrix activities
 app.get('/api/activities', (_req: Request, res: Response) => {
   res.json(dbActivities);
+});
+
+// ================= LESSON PLANS (PLANOS DE AULAS DA SEMANA) =================
+// GET /api/lesson-plans - Lista todos os planos de aulas da semana
+app.get('/api/lesson-plans', (req: Request, res: Response) => {
+  const { class_id, track } = req.query;
+  let plans = [...dbLessonPlans];
+  if (class_id) {
+    plans = plans.filter((p) => p.class_id === class_id);
+  }
+  if (track) {
+    plans = plans.filter((p) => p.primary_track === track);
+  }
+  res.json(plans);
+});
+
+// POST /api/lesson-plans - Salva um novo plano de aula com validação de tempo (máx. 90 minutos)
+app.post('/api/lesson-plans', (req: Request, res: Response) => {
+  const teacherId = req.header('x-teacher-id') || 'teacher-1';
+  const isGuestHeader = req.header('x-is-guest') === 'true';
+  const requestingUser = dbUsers.find((u) => u.id === teacherId);
+
+  if (isGuestHeader || requestingUser?.isExternalGuest) {
+    return res.status(403).json({
+      error: 'Você não consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.',
+      isGuestBlocked: true,
+    });
+  }
+
+  const planData: Partial<LessonPlan> = req.body;
+
+  // Validação essencial: A duração total de todas as atividades e momentos nunca pode ultrapassar 90 min (01:30h)
+  const totalDuration = Number(planData.total_duration_minutes) || 0;
+  if (totalDuration > 90) {
+    return res.status(400).json({
+      error: `A duração total do plano (${totalDuration} min) excede o limite máximo permitido de 90 minutos (01:30h). Ajuste o tempo das atividades antes de salvar.`,
+    });
+  }
+
+  const currentYear = new Date().getFullYear();
+  const newPlan: LessonPlan = {
+    id: planData.id || `plan-${Date.now()}`,
+    title: planData.title || 'Plano de Aula Modular ZDP',
+    class_id: planData.class_id || dbClasses[0]?.id || 'class-1',
+    class_name: planData.class_name || dbClasses[0]?.name || 'Turma Ativa',
+    teacher_id: teacherId,
+    teacher_name: requestingUser?.name || planData.teacher_name || 'Educador ATIVA',
+    date: planData.date || new Date().toISOString().split('T')[0],
+    week_range: planData.week_range || `Semana ${Math.ceil(new Date().getDate() / 7)} (${currentYear})`,
+    target_student_ids: planData.target_student_ids || [],
+    target_student_names: planData.target_student_names || [],
+    primary_track: planData.primary_track || 'Leitura',
+    target_skills: planData.target_skills || ['L1'],
+    total_duration_minutes: totalDuration || 80,
+    moments: planData.moments || {
+      moment1: {
+        moment: 1,
+        moment_name: 'Momento 1: Preparação do Ambiente e Materiais',
+        activity_name: 'Organização do Espaço e Materiais Concretos',
+        duration_minutes: 10,
+        description: 'Organização da sala em ilhas colaborativas e preparação dos recursos.',
+      },
+      moment2: {
+        moment: 2,
+        moment_name: 'Momento 2: Acolhimento e Engajamento',
+        activity_name: 'Desafio Disparador e Acolhida Socioemocional',
+        duration_minutes: 15,
+        description: 'Acolhimento da turma com o mascote mediador e levantamento de hipóteses.',
+      },
+      moment3: {
+        moment: 3,
+        moment_name: 'Momento 3: Laboratório Prático & Concreto',
+        activity_name: 'Investigação Ativa e ZDP',
+        duration_minutes: 40,
+        description: 'Trabalho prático focal em duplas heterogêneas de aprendizagem com mediação.',
+      },
+      moment4: {
+        moment: 4,
+        moment_name: 'Momento 4: Revisão e Sistematização Coletiva',
+        activity_name: 'Mural das Descobertas e Fechamento',
+        duration_minutes: 15,
+        description: 'Síntese coletiva no quadro e registro de evidências no portfólio.',
+      },
+    },
+    general_notes: planData.general_notes || '',
+    google_sheets_url: planData.google_sheets_url,
+    google_sheets_synced: Boolean(planData.google_sheets_url),
+    created_at: new Date().toISOString(),
+  };
+
+  const existingIdx = dbLessonPlans.findIndex((p) => p.id === newPlan.id);
+  if (existingIdx >= 0) {
+    dbLessonPlans[existingIdx] = newPlan;
+  } else {
+    dbLessonPlans.unshift(newPlan);
+  }
+
+  saveDatabase();
+  res.status(201).json(newPlan);
+});
+
+// DELETE /api/lesson-plans/:id - Remove um plano de aula
+app.delete('/api/lesson-plans/:id', (req: Request, res: Response) => {
+  const { id } = req.params;
+  const idx = dbLessonPlans.findIndex((p) => p.id === id);
+  if (idx < 0) {
+    return res.status(404).json({ error: 'Plano de aula não encontrado.' });
+  }
+  const deleted = dbLessonPlans.splice(idx, 1)[0];
+  saveDatabase();
+  res.json({ message: 'Plano de aula excluído com sucesso.', deleted });
+});
+
+// POST /api/planner/generate-moment-activity - Gera com Gemini uma atividade sob medida para um Momento específico (Momento 2 ou 3)
+app.post('/api/planner/generate-moment-activity', async (req: Request, res: Response) => {
+  try {
+    const teacherId = req.header('x-teacher-id') || 'teacher-1';
+    const isGuestHeader = req.header('x-is-guest') === 'true';
+    const requestingUser = dbUsers.find((u) => u.id === teacherId);
+
+    if (isGuestHeader || requestingUser?.isExternalGuest) {
+      return res.status(403).json({
+        error: 'Você não consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.',
+        isGuestBlocked: true,
+      });
+    }
+
+    const { moment, skill_code, student_ids, max_duration, custom_prompt } = req.body;
+    const momentNum = Number(moment) || 3;
+    const targetComp = ATIVA_COMPETENCY_TREE.find((c) => c.code === skill_code) || ATIVA_COMPETENCY_TREE[1];
+    const duration = Math.min(Math.max(Number(max_duration) || (momentNum === 2 ? 15 : 40), 5), 50);
+
+    const momentDirectives =
+      momentNum === 2
+        ? 'MOMENTO 2: Acolhimento e Engajamento (10 a 15 min). Deve focar em integração, enigma disparador ou Habilidades para a Vida (Life Skills) com mascote mediador.'
+        : 'MOMENTO 3: Laboratório Prático & Concreto (30 a 45 min). Trabalho focal intensivo na competência técnica/cognitiva selecionada, com materiais manipulativos, estratégias de andaime (scaffolding) e desafio ampliado.';
+
+    const systemInstruction = `Você é o Motor de IA do Planejador ZDP da Plataforma ATIVA, fundamentado em Lev Vygotsky e na BNCC.
+Sua missão é gerar uma atividade pedagógica inédita, detalhada e modular para o ${momentDirectives}.
+Duração máxima permitida para esta atividade: ${duration} minutos.
+Responda EXCLUSIVAMENTE em formato JSON com o schema:
+{
+  "name": "Nome da Atividade",
+  "objectives": "Objetivos claros de aprendizagem",
+  "materials": ["item 1", "item 2"],
+  "suggested_duration_minutes": ${duration},
+  "target_group_size": "Duplas colaborativas ou pequenos grupos",
+  "detailed_description": "Descrição detalhada de como o professor e os alunos executam",
+  "step_by_step": ["Passo 1", "Passo 2", "Passo 3"],
+  "scaffolding": "Estratégia de apoio para quem ainda não domina",
+  "challenge": "Estratégia de desafio ampliado para quem já domina"
+}`;
+
+    const promptText = `Crie uma atividade inédita para o Momento ${momentNum} da aula da competência ${targetComp.code} - ${targetComp.name} (${targetComp.track}, nível ${targetComp.level}).
+Instruções adicionais: ${custom_prompt || 'Atividade lúdica, prática e interativa'}.`;
+
+    if (process.env.GEMINI_API_KEY) {
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.8-flash',
+        contents: promptText,
+        config: {
+          systemInstruction,
+          responseMimeType: 'application/json',
+          temperature: 0.7,
+        },
+      });
+
+      const parsed = JSON.parse(response.text || '{}');
+      const activityResult = {
+        id: `gen-m${momentNum}-${Date.now()}`,
+        competency_code: targetComp.code,
+        competency_name: targetComp.name,
+        track: targetComp.track,
+        level: targetComp.level,
+        name: parsed.name || `Atividade de ${targetComp.name}`,
+        moment: momentNum as 1 | 2 | 3 | 4,
+        moment_name: momentNum === 2 ? 'Momento 2: Acolhimento e Engajamento' : 'Momento 3: Laboratório Prático & Concreto',
+        suggested_duration_minutes: parsed.suggested_duration_minutes || duration,
+        target_group_size: parsed.target_group_size || 'Duplas colaborativas',
+        objectives: parsed.objectives || targetComp.objective,
+        materials: parsed.materials || ['Cartelas ATIVA', 'Material concreto'],
+        detailed_description: parsed.detailed_description || targetComp.description,
+        step_by_step: parsed.step_by_step || ['Apresentação da proposta', 'Prática em pares', 'Fechamento'],
+        scaffolding: parsed.scaffolding || 'Pistas visuais e mediação individualizada.',
+        challenge: parsed.challenge || 'Formulação de novos problemas e tutoria.',
+        mascot: targetComp.track === 'Matemática' ? 'Cléo' : targetComp.track === 'Habilidades para a Vida' ? 'Garu' : 'Guima',
+        created_by_ai: true,
+      };
+
+      return res.json(activityResult);
+    } else {
+      // Fallback robusto
+      const fallbackResult = {
+        id: `gen-fallback-m${momentNum}-${Date.now()}`,
+        competency_code: targetComp.code,
+        competency_name: targetComp.name,
+        track: targetComp.track,
+        level: targetComp.level,
+        name: momentNum === 2 ? `Desafio Disparador: O Segredo de ${targetComp.name}` : `Laboratório Ativo de ${targetComp.name}`,
+        moment: momentNum as 1 | 2 | 3 | 4,
+        moment_name: momentNum === 2 ? 'Momento 2: Acolhimento e Engajamento' : 'Momento 3: Laboratório Prático & Concreto',
+        suggested_duration_minutes: duration,
+        target_group_size: 'Duplas colaborativas de ZDP heterogênea',
+        objectives: `Desenvolver e consolidar a competência ${targetComp.code} de forma prática e colaborativa.`,
+        materials: ['Cartões ilustrados ATIVA', 'Material manipulável concreto', 'Ficha de registro de hipóteses'],
+        detailed_description: `Atividade investigativa elaborada para o Momento ${momentNum}. Os alunos trabalham em duplas articulando hipóteses com mediação do professor e apoio do mascote mediador.`,
+        step_by_step: [
+          'Apresentação do desafio com o mascote mediador.',
+          'Investigação em pares com material manipulativo.',
+          'Validação da solução e registro coletivo.',
+        ],
+        scaffolding: 'Reduzir a complexidade inicial e fornecer apoio com pistas visuais escalonadas.',
+        challenge: 'Desafiar a criar uma variação do problema para a dupla vizinha resolver.',
+        mascot: targetComp.track === 'Matemática' ? 'Cléo' : targetComp.track === 'Habilidades para a Vida' ? 'Garu' : 'Guima',
+        created_by_ai: true,
+      };
+      return res.json(fallbackResult);
+    }
+  } catch (err: any) {
+    console.error('Erro ao gerar atividade por momento:', err);
+    res.status(500).json({ error: 'Erro ao gerar atividade com IA.', details: err.message });
+  }
 });
 
 // 10. Adaptive Test Motor: POST /api/adaptive-test/start & POST /api/adaptive-test/answer

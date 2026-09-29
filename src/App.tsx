@@ -6,6 +6,7 @@ import { ClassManagement } from './components/ClassManagement.tsx';
 import { MapaStepper } from './components/MapaStepper.tsx';
 import { StudentsView } from './components/StudentsView.tsx';
 import { ActivityPlanner } from './components/ActivityPlanner.tsx';
+import { LessonPlansWeekView } from './components/LessonPlansWeekView.tsx';
 import { MethodologyView } from './components/MethodologyView.tsx';
 import { AdminGlobalPanel } from './components/AdminGlobalPanel.tsx';
 import { Footer } from './components/Footer.tsx';
@@ -548,8 +549,17 @@ export default function App() {
                 onActivitySaved={(saved) => {
                   // saved to bank
                 }}
+                onNavigateToLessonPlans={() => setActiveTab('lesson_plans')}
               />
             )
+          )}
+
+          {activeTab === 'lesson_plans' && (
+            <LessonPlansWeekView
+              currentUser={currentUser}
+              classes={classes}
+              onNavigateToPlanner={() => setActiveTab('planner')}
+            />
           )}
 
           {activeTab === 'methodology' && <MethodologyView />}

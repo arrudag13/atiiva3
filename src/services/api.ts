@@ -5,6 +5,7 @@ import type {
   AttendanceRecord,
   ClassRoom,
   KnowledgeTrack,
+  LessonPlan,
   MAPAAssessment,
   MAPAResult,
   MAPATargetType,
@@ -24,6 +25,7 @@ import {
   SEED_ATTENDANCE,
   SEED_CLASSES,
   SEED_COMMENTS,
+  SEED_LESSON_PLANS,
   SEED_ORGANIZATIONS,
   SEED_PORTFOLIO,
   SEED_RESULTS,
@@ -1162,6 +1164,134 @@ class ApiService {
     }
     setStored('activities', all);
     return activity;
+  }
+
+  // ================= LESSON PLANS (PLANOS DE AULAS DA SEMANA) =================
+  async getLessonPlans(classId?: string, track?: string): Promise<LessonPlan[]> {
+    try {
+      let url = '/api/lesson-plans';
+      const params = new URLSearchParams();
+      if (classId) params.append('class_id', classId);
+      if (track) params.append('track', track);
+      if (params.toString()) url += `?${params.toString()}`;
+
+      const res = await fetch(url, { headers: this.getHeaders() });
+      if (res.ok) return await res.json();
+    } catch {}
+
+    const stored = getStored<LessonPlan[]>('lesson_plans', SEED_LESSON_PLANS);
+    return stored.filter((p) => {
+      let match = true;
+      if (classId) match = match && p.class_id === classId;
+      if (track) match = match && p.primary_track === track;
+      return match;
+    });
+  }
+
+  async saveLessonPlan(plan: Partial<LessonPlan>): Promise<LessonPlan> {
+    if (this.isCurrentUserExternalGuest()) {
+      throw new Error(
+        'Você não consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.'
+      );
+    }
+
+    try {
+      const res = await fetch('/api/lesson-plans', {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(plan),
+      });
+      if (res.ok) {
+        const created: LessonPlan = await res.json();
+        const stored = getStored<LessonPlan[]>('lesson_plans', SEED_LESSON_PLANS);
+        const idx = stored.findIndex((p) => p.id === created.id);
+        if (idx >= 0) {
+          stored[idx] = created;
+        } else {
+          stored.unshift(created);
+        }
+        setStored('lesson_plans', stored);
+        return created;
+      }
+      const errData = await res.json().catch(() => ({}));
+      if (errData.error) throw new Error(errData.error);
+    } catch (err: any) {
+      if (err.message && (err.message.includes('suporte') || err.message.includes('limite'))) {
+        throw err;
+      }
+    }
+
+    const currentYear = new Date().getFullYear();
+    const newPlan: LessonPlan = {
+      id: plan.id || `plan-${Date.now()}`,
+      title: plan.title || 'Plano de Aula Modular ZDP',
+      class_id: plan.class_id || 'class-1',
+      class_name: plan.class_name || 'Turma Ativa',
+      teacher_id: localStorage.getItem('ativa_user_id') || 'teacher-1',
+      teacher_name: plan.teacher_name || 'Docente ATIVA',
+      date: plan.date || new Date().toISOString().split('T')[0],
+      week_range: plan.week_range || `Semana ${Math.ceil(new Date().getDate() / 7)} (${currentYear})`,
+      target_student_ids: plan.target_student_ids || [],
+      target_student_names: plan.target_student_names || [],
+      primary_track: plan.primary_track || 'Leitura',
+      target_skills: plan.target_skills || ['L1'],
+      total_duration_minutes: plan.total_duration_minutes || 80,
+      moments: plan.moments as any,
+      general_notes: plan.general_notes,
+      google_sheets_url: plan.google_sheets_url,
+      google_sheets_synced: Boolean(plan.google_sheets_url),
+      created_at: new Date().toISOString(),
+    };
+
+    const stored = getStored<LessonPlan[]>('lesson_plans', SEED_LESSON_PLANS);
+    const idx = stored.findIndex((p) => p.id === newPlan.id);
+    if (idx >= 0) {
+      stored[idx] = newPlan;
+    } else {
+      stored.unshift(newPlan);
+    }
+    setStored('lesson_plans', stored);
+    return newPlan;
+  }
+
+  async deleteLessonPlan(planId: string): Promise<void> {
+    try {
+      const res = await fetch(`/api/lesson-plans/${planId}`, {
+        method: 'DELETE',
+        headers: this.getHeaders(),
+      });
+      if (res.ok) return;
+    } catch {}
+
+    const stored = getStored<LessonPlan[]>('lesson_plans', SEED_LESSON_PLANS);
+    setStored('lesson_plans', stored.filter((p) => p.id !== planId));
+  }
+
+  async generateMomentActivity(payload: {
+    moment: 1 | 2 | 3 | 4;
+    skill_code: string;
+    student_ids?: string[];
+    max_duration?: number;
+    custom_prompt?: string;
+  }): Promise<any> {
+    if (this.isCurrentUserExternalGuest()) {
+      throw new Error(
+        'Você não consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.'
+      );
+    }
+
+    const res = await fetch('/api/planner/generate-moment-activity', {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || err.message || 'Falha ao gerar atividade para o momento selecionado.');
+    }
+
+    return await res.json();
   }
 
   // ADAPTIVE MAPA QUIZ MOTOR

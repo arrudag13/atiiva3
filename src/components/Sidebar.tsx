@@ -15,6 +15,7 @@ import {
   GraduationCap,
   Key,
   ShieldCheck,
+  Calendar,
 } from 'lucide-react';
 import type { User, UserRole } from '../types/index.ts';
 
@@ -25,6 +26,7 @@ export type TabType =
   | 'create_mapa' // Criar MAPA
   | 'students' // Alunos & Desenvolvimento
   | 'planner' // Planejador ZDP
+  | 'lesson_plans' // Planos de Aulas da Semana
   | 'methodology'; // Guia Metodológico
 
 interface SidebarProps {
@@ -102,6 +104,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             description: 'Banco de ideias e mediação',
           },
           {
+            id: 'lesson_plans' as TabType,
+            label: 'Planos de Aulas da Semana',
+            icon: Calendar,
+            badge: '4 Momentos',
+            description: 'Aulas estruturadas e Google Sheets',
+          },
+          {
             id: 'methodology' as TabType,
             label: 'Guia Metodológico',
             icon: BookOpen,
@@ -147,6 +156,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             icon: Compass,
             badge: 'Gestão',
             description: 'Planejamento e supervisão',
+          },
+          {
+            id: 'lesson_plans' as TabType,
+            label: 'Planos de Aulas da Semana',
+            icon: Calendar,
+            badge: '4 Momentos',
+            description: 'Cronograma escolar semanal',
           },
           {
             id: 'methodology' as TabType,
@@ -196,6 +212,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             description: 'Comentários e orientações pedagógicas',
           },
           {
+            id: 'lesson_plans' as TabType,
+            label: 'Planos de Aulas da Semana',
+            icon: Calendar,
+            badge: 'Supervisão',
+            description: 'Monitoramento dos 4 momentos',
+          },
+          {
             id: 'methodology' as TabType,
             label: 'Guia Metodológico',
             icon: BookOpen,
@@ -214,6 +237,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             icon: Award,
             badge: 'Conquistas',
             description: 'Meu nível e selos conquistados',
+          },
+          {
+            id: 'lesson_plans' as TabType,
+            label: 'Planos de Aulas da Semana',
+            icon: Calendar,
+            badge: 'Aulas',
+            description: 'Minhas atividades e desafios',
           },
           {
             id: 'students' as TabType,
@@ -283,6 +313,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             icon: Compass,
             badge: 'Multi-nível',
             description: 'Atividades e mediação com IA',
+          },
+          {
+            id: 'lesson_plans' as TabType,
+            label: 'Planos de Aulas da Semana',
+            icon: Calendar,
+            badge: '4 Momentos',
+            description: 'Aulas salvas e Google Sheets',
           },
           {
             id: 'methodology' as TabType,

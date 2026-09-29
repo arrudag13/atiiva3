@@ -18,9 +18,18 @@ const googleProvider = new GoogleAuthProvider();
 googleProvider.addScope('https://www.googleapis.com/auth/userinfo.email');
 googleProvider.addScope('https://www.googleapis.com/auth/userinfo.profile');
 googleProvider.addScope('openid');
+googleProvider.addScope('https://www.googleapis.com/auth/spreadsheets');
+googleProvider.addScope('https://www.googleapis.com/auth/drive.file');
 googleProvider.setCustomParameters({
   prompt: 'select_account',
 });
+
+// Cache the access token in memory (never localStorage)
+let cachedGoogleAccessToken: string | null = null;
+
+export function getCachedGoogleAccessToken(): string | null {
+  return cachedGoogleAccessToken;
+}
 
 export interface AuthenticGoogleUser {
   email: string;
@@ -48,6 +57,9 @@ export async function authenticateWithRealGoogle(): Promise<AuthenticGoogleUser>
     }
 
     const idToken = await user.getIdToken();
+    if (credential?.accessToken) {
+      cachedGoogleAccessToken = credential.accessToken;
+    }
 
     return {
       email: user.email,
@@ -91,6 +103,7 @@ export async function authenticateWithRealGoogle(): Promise<AuthenticGoogleUser>
 export async function firebaseSignOut(): Promise<void> {
   try {
     await signOut(auth);
+    cachedGoogleAccessToken = null;
   } catch (err) {
     console.error('Erro ao deslogar do Firebase:', err);
   }
