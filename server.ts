@@ -1491,9 +1491,20 @@ app.post('/api/planner/generate-moment-activity', async (req: Request, res: Resp
     const duration = Math.min(Math.max(Number(max_duration) || (momentNum === 2 ? 15 : 40), 5), 50);
 
     const momentDirectives =
-      momentNum === 2
-        ? 'MOMENTO 2: Acolhimento e Engajamento (10 a 15 min). Deve focar em integração, enigma disparador ou Habilidades para a Vida (Life Skills) com mascote mediador.'
-        : 'MOMENTO 3: Laboratório Prático & Concreto (30 a 45 min). Trabalho focal intensivo na competência técnica/cognitiva selecionada, com materiais manipulativos, estratégias de andaime (scaffolding) e desafio ampliado.';
+      momentNum === 1
+        ? 'MOMENTO 1: Acolhimento e Engajamento (Recepcionar os alunos, 5 a 15 min). Atividades curtas, dinâmicas de recepção, roda de boas-vindas, checagem de clima emocional e enigma disparador com mascote.'
+        : momentNum === 2
+        ? 'MOMENTO 2: Habilidades para a Vida (Trabalhar as atividades socioemocionais, 10 a 20 min). Atividades focadas em competências socioemocionais, autorregulação, empatia, escuta ativa e acordos de convivência.'
+        : momentNum === 4
+        ? 'MOMENTO 4: Revisão e Sistematização (10 a 20 min). Memorizar e registrar no portfólio as atividades trabalhadas durante o Laboratório, síntese coletiva no quadro, diário de bordo e celebração.'
+        : 'MOMENTO 3: Laboratório (30 a 50 min). Trabalho focal intensivo nas competências da trilha, investigação prática e concreta com materiais manipulativos, andaimes (scaffolding) e desafio ampliado.';
+
+    const momentNames: Record<number, string> = {
+      1: 'Momento 1 - Acolhimento e Engajamento',
+      2: 'Momento 2 - Habilidades para a Vida',
+      3: 'Momento 3 - Laboratório',
+      4: 'Momento 4 - Revisão e Sistematização',
+    };
 
     const systemInstruction = `Você é o Motor de IA do Planejador ZDP da Plataforma ATIVA, fundamentado em Lev Vygotsky e na BNCC.
 Sua missão é gerar uma atividade pedagógica inédita, detalhada e modular para o ${momentDirectives}.
@@ -1534,7 +1545,7 @@ Instruções adicionais: ${custom_prompt || 'Atividade lúdica, prática e inter
         level: targetComp.level,
         name: parsed.name || `Atividade de ${targetComp.name}`,
         moment: momentNum as 1 | 2 | 3 | 4,
-        moment_name: momentNum === 2 ? 'Momento 2: Acolhimento e Engajamento' : 'Momento 3: Laboratório Prático & Concreto',
+        moment_name: momentNames[momentNum] || `Momento ${momentNum}`,
         suggested_duration_minutes: parsed.suggested_duration_minutes || duration,
         target_group_size: parsed.target_group_size || 'Duplas colaborativas',
         objectives: parsed.objectives || targetComp.objective,
@@ -1558,7 +1569,7 @@ Instruções adicionais: ${custom_prompt || 'Atividade lúdica, prática e inter
         level: targetComp.level,
         name: momentNum === 2 ? `Desafio Disparador: O Segredo de ${targetComp.name}` : `Laboratório Ativo de ${targetComp.name}`,
         moment: momentNum as 1 | 2 | 3 | 4,
-        moment_name: momentNum === 2 ? 'Momento 2: Acolhimento e Engajamento' : 'Momento 3: Laboratório Prático & Concreto',
+        moment_name: momentNames[momentNum] || `Momento ${momentNum}`,
         suggested_duration_minutes: duration,
         target_group_size: 'Duplas colaborativas de ZDP heterogênea',
         objectives: `Desenvolver e consolidar a competência ${targetComp.code} de forma prática e colaborativa.`,

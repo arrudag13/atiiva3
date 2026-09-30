@@ -50,6 +50,68 @@ export interface RawBancoDeRecursosAtividadeItem {
   created_by_ai?: boolean;
 }
 
+export interface ArticulatedCompetency {
+  code: string;
+  name: string;
+  role: 'focal' | 'apoio' | 'desafio';
+  differentiation_note?: string;
+}
+
+export function getArticulatedCompetenciesForSkill(
+  primaryCode: string,
+  track: KnowledgeTrack
+): ArticulatedCompetency[] {
+  const primaryNode =
+    ATIVA_COMPETENCY_TREE.find((c) => c.code === primaryCode) ||
+    ATIVA_COMPETENCY_TREE.find((c) => c.code.toLowerCase() === primaryCode.toLowerCase());
+
+  let trackNodes = ATIVA_COMPETENCY_TREE.filter((c) => c.track === track);
+  if (trackNodes.length === 0) {
+    trackNodes = ATIVA_COMPETENCY_TREE.filter((c) => c.track === 'Habilidades para a Vida');
+  }
+
+  const focal: ArticulatedCompetency = {
+    code: primaryCode,
+    name: primaryNode ? primaryNode.name : 'Competência Focal da Aula',
+    role: 'focal',
+    differentiation_note: 'Foco central da intervenção pedagógica e mediação direta',
+  };
+
+  const currentIdx = trackNodes.findIndex((c) => c.code === primaryCode);
+
+  let apoioNode = currentIdx > 0 ? trackNodes[currentIdx - 1] : null;
+  let desafioNode = currentIdx >= 0 && currentIdx < trackNodes.length - 1 ? trackNodes[currentIdx + 1] : null;
+
+  if (!apoioNode && trackNodes.length > 1) {
+    apoioNode = trackNodes.find((c) => c.code !== primaryCode) || null;
+  }
+  if (!desafioNode && trackNodes.length > 2) {
+    desafioNode = trackNodes.filter((c) => c.code !== primaryCode && c.code !== apoioNode?.code)[0] || null;
+  }
+
+  const result: ArticulatedCompetency[] = [focal];
+
+  if (apoioNode && apoioNode.code !== focal.code) {
+    result.push({
+      code: apoioNode.code,
+      name: apoioNode.name,
+      role: 'apoio',
+      differentiation_note: 'Diferenciação para nivelamento, suporte e ZDP proximal',
+    });
+  }
+
+  if (desafioNode && desafioNode.code !== focal.code && desafioNode.code !== apoioNode?.code) {
+    result.push({
+      code: desafioNode.code,
+      name: desafioNode.name,
+      role: 'desafio',
+      differentiation_note: 'Diferenciação para aprofundamento e extensão cognitiva',
+    });
+  }
+
+  return result;
+}
+
 export interface BancoDeRecursosAtividadeItem extends RawBancoDeRecursosAtividadeItem {
   id: string;
   name: string;
@@ -68,6 +130,8 @@ export interface BancoDeRecursosAtividadeItem extends RawBancoDeRecursosAtividad
   track: KnowledgeTrack;
   scaffolding?: string;
   challenge?: string;
+  articulated_skills: string[];
+  articulated_competencies: ArticulatedCompetency[];
 }
 
 export function normalizeResourceItem(raw: RawBancoDeRecursosAtividadeItem): BancoDeRecursosAtividadeItem {
@@ -82,6 +146,8 @@ export function normalizeResourceItem(raw: RawBancoDeRecursosAtividadeItem): Ban
     : 'Leitura';
 
   const materialsArr = raw.Materiais.split(',').map((s) => s.trim()).filter(Boolean);
+  const articulated_competencies = getArticulatedCompetenciesForSkill(raw.Skil_ID, track);
+  const articulated_skills = articulated_competencies.map((c) => c.code);
 
   return {
     ...raw,
@@ -102,6 +168,8 @@ export function normalizeResourceItem(raw: RawBancoDeRecursosAtividadeItem): Ban
     track,
     scaffolding: raw.Scaffolding,
     challenge: raw.Challenge,
+    articulated_skills,
+    articulated_competencies,
   };
 }
 
@@ -380,6 +448,166 @@ const RAW_BANCO_DE_RECURSOS_ATIVIDADES: RawBancoDeRecursosAtividadeItem[] = [
     Momento_alocado: 4,
     Mascote: 'Garu',
   },
+  // Mais atividades para o Momento 1: Acolhimento e Engajamento
+  {
+    ID: 'ACT-004',
+    Skil_ID: 'L2',
+    Competencia: 'Identificação de Rimas e Aliterações',
+    Descricao_da_competencia: 'Identificar rimas e repetições de sons iniciais em cantigas e poemas.',
+    Nome_da_Atividade: 'A Caixa Secreta do Mascote e Enigma Disparador',
+    Objetivos_da_Atividade: 'Recepcionar os alunos com uma caixa misteriosa contendo objetos rimados. Cada aluno tira um objeto e o grupo encontra sua rima cantada antes de se acomodar.',
+    Materiais: 'Caixa decorada com o mascote Guima, Objetos concretos simples (pato, sapato, botão, pião)',
+    Duracao_sugerida: 10,
+    Links: 'https://ativa.edu.br/recursos/caixa-secreta-rimas',
+    Nivel: 'Desbravador',
+    Quantidade_de_alunos: 'Turma em pé no semicírculo de entrada',
+    Momento_alocado: 1,
+    Mascote: 'Guima',
+  },
+  {
+    ID: 'ACT-005',
+    Skil_ID: 'H6',
+    Competencia: 'Nomeação de Emoções Próprias',
+    Descricao_da_competencia: 'Reconhecer e nomear emoções que sente.',
+    Nome_da_Atividade: 'Desafio Matinal: O Dado dos Sentimentos e Boas-Vindas',
+    Objetivos_da_Atividade: 'Lançar um dado gigante de espuma com carinhas expressivas e convidar voluntários a demonstrar corporalmente a emoção sorteada em tom acolhedor e seguro.',
+    Materiais: 'Dado gigante de espuma com expressões faciais, Painel de acolhida',
+    Duracao_sugerida: 10,
+    Links: 'https://ativa.edu.br/recursos/dado-sentimentos',
+    Nivel: 'Desbravador',
+    Quantidade_de_alunos: 'Turma reunida na entrada da sala',
+    Momento_alocado: 1,
+    Mascote: 'Garu',
+  },
+  {
+    ID: 'ACT-006',
+    Skil_ID: 'MA1',
+    Competencia: 'Sentido Numérico e Contagem',
+    Descricao_da_competencia: 'Contar coleções e associar quantidades ao símbolo numérico.',
+    Nome_da_Atividade: 'Contagem das Pegadas do Mascote Cléo',
+    Objetivos_da_Atividade: 'Alunos entram na sala pisando em pegadas numeradas de 1 a 20 coladas no chão, contando em voz alta ritmada até encontrar seu lugar designado.',
+    Materiais: 'Adesivos de pegadas coloridas numeradas de 1 a 20, Cartão do mascote Cléo',
+    Duracao_sugerida: 8,
+    Links: 'https://ativa.edu.br/recursos/pegadas-numeradas',
+    Nivel: 'Desbravador',
+    Quantidade_de_alunos: 'Entrada individual e acolhida coletiva',
+    Momento_alocado: 1,
+    Mascote: 'Cléo',
+  },
+  // Mais atividades para o Momento 2: Habilidades para a Vida
+  {
+    ID: 'ACT-015',
+    Skil_ID: 'H14',
+    Competencia: 'Persistência Diante de Desafios Difíceis',
+    Descricao_da_competencia: 'Demonstrar persistência diante de obstáculos sem desistir precocemente.',
+    Nome_da_Atividade: 'Roda da Coragem & O Poder da Palavra "Ainda"',
+    Objetivos_da_Atividade: 'Refletir sobre o erro como oportunidade de aprendizagem neuroplástica. Cada aluno compartilha algo que "ainda não sabe fazer bem" e recebe o incentivo da turma.',
+    Materiais: 'Crachá mágico do "Ainda", Cartaz da Mentalidade de Crescimento do Garu',
+    Duracao_sugerida: 15,
+    Links: 'https://ativa.edu.br/recursos/poder-do-ainda',
+    Nivel: 'Mochileiro',
+    Quantidade_de_alunos: 'Roda de conversa mediada',
+    Momento_alocado: 2,
+    Mascote: 'Garu',
+  },
+  {
+    ID: 'ACT-016',
+    Skil_ID: 'H21',
+    Competencia: 'Resolução Positiva de Conflitos',
+    Descricao_da_competencia: 'Solucionar desacordos com diálogo assertivo e empatia.',
+    Nome_da_Atividade: 'Ponte da Conciliação e Diálogo sem Julgamentos',
+    Objetivos_da_Atividade: 'Simular pequenos impasses do recreio usando fantoches e encontrar conjuntamente 3 alternativas pacíficas que contemplem as necessidades de ambas as partes.',
+    Materiais: 'Dois fantoches de meia, Tapete da Ponte do Diálogo',
+    Duracao_sugerida: 15,
+    Links: 'https://ativa.edu.br/recursos/ponte-conciliacao',
+    Nivel: 'Navegador',
+    Quantidade_de_alunos: 'Turma em círculo de mediação',
+    Momento_alocado: 2,
+    Mascote: 'Garu',
+  },
+  // Mais atividades para o Momento 3: Laboratório Prático & Concreto
+  {
+    ID: 'ACT-026',
+    Skil_ID: 'L1',
+    Competencia: 'Consciência Fonológica e Fonemas',
+    Descricao_da_competencia: 'Identificar fonemas e sons iniciais em palavras orais.',
+    Nome_da_Atividade: 'Laboratório dos Caçadores de Sons & Pistas do Guima',
+    Objetivos_da_Atividade: 'Duplas recebem lupas e cartelas de bingo sonoro. Devem explorar objetos dispostos nas bancadas e identificar aqueles que começam com o mesmo fonema-alvo sorteado.',
+    Materiais: 'Lupas plásticas, Bandejas sensoriais com miniaturas de animais e objetos, Cartelas de bingo de fonemas',
+    Duracao_sugerida: 40,
+    Links: 'https://ativa.edu.br/recursos/bingo-fonemas',
+    Nivel: 'Desbravador',
+    Quantidade_de_alunos: 'Duplas cooperativas com mediação docente',
+    Momento_alocado: 3,
+    Scaffolding: 'Professor articula o som inicial com apoio visual de cartões articulatórios.',
+    Challenge: 'Desafiar a dupla a escrever a letra inicial de 5 objetos e inventar uma frase com dois deles.',
+    Mascote: 'Guima',
+  },
+  {
+    ID: 'ACT-027',
+    Skil_ID: 'MA1',
+    Competencia: 'Sentido Numérico e Contagem',
+    Descricao_da_competencia: 'Contar coleções e associar quantidades ao símbolo numérico.',
+    Nome_da_Atividade: 'Balança dos Números e Desafio do Equilíbrio Concreto',
+    Objetivos_da_Atividade: 'Utilizar balança pedagógica de dois pratos e pesos numerados para verificar equivalências de quantidade e relacionar numerais com agrupamentos concretos.',
+    Materiais: 'Balanças pedagógicas de pratos, Pesos graduados coloridos, Fichas de desafios matemáticos da Cléo',
+    Duracao_sugerida: 40,
+    Links: 'https://ativa.edu.br/recursos/balanca-numerica',
+    Nivel: 'Desbravador',
+    Quantidade_de_alunos: 'Grupos de 3 a 4 alunos',
+    Momento_alocado: 3,
+    Scaffolding: 'Disponibilizar material dourado para que o aluno confira a quantidade física antes de pesar.',
+    Challenge: 'Encontrar duas combinações diferentes de pesos que equilibrem a mesma massa no prato oposto.',
+    Mascote: 'Cléo',
+  },
+  {
+    ID: 'ACT-028',
+    Skil_ID: 'H6',
+    Competencia: 'Nomeação de Emoções Próprias',
+    Descricao_da_competencia: 'Reconhecer e nomear estados emocionais internos.',
+    Nome_da_Atividade: 'Laboratório das Expressões: O Espelho das Histórias Vivas',
+    Objetivos_da_Atividade: 'Alunos trabalham em duplas com pequenos espelhos de mão e cartões de cenários do cotidiano, expressando corporalmente e registrando em diário visual a emoção provocada.',
+    Materiais: 'Espelhos inquebráveis de mão, Cartões de cenários ilustrados, Fichas de registro do Diário Emocional',
+    Duracao_sugerida: 35,
+    Links: 'https://ativa.edu.br/recursos/laboratorio-emocoes',
+    Nivel: 'Desbravador',
+    Quantidade_de_alunos: 'Duplas reflexivas',
+    Momento_alocado: 3,
+    Scaffolding: 'Cartão com banco de palavras emocionais ilustradas com cores correspondentes.',
+    Challenge: 'Criar uma estratégia prática que o personagem da história poderia usar para se acalmar.',
+    Mascote: 'Garu',
+  },
+  // Mais atividades para o Momento 4: Revisão e Sistematização
+  {
+    ID: 'ACT-033',
+    Skil_ID: 'L1',
+    Competencia: 'Consciência Fonológica e Fonemas',
+    Descricao_da_competencia: 'Identificar fonemas e sons iniciais em palavras orais.',
+    Nome_da_Atividade: 'Passaporte das Descobertas: Registro Visual no Portfólio',
+    Objetivos_da_Atividade: 'Cada aluno cola no seu passaporte pedagógico a ficha com os fonemas conquistados no dia e recebe o carimbo simbólico do mascote Guima.',
+    Materiais: 'Passaporte ATIVA impresso, Carimbo do mascote Guima, Lápis de cor',
+    Duracao_sugerida: 12,
+    Links: 'https://ativa.edu.br/recursos/passaporte-conquistas',
+    Nivel: 'Desbravador',
+    Quantidade_de_alunos: 'Registro individual com socialização em duplas',
+    Momento_alocado: 4,
+    Mascote: 'Guima',
+  },
+  {
+    ID: 'ACT-034',
+    Skil_ID: 'H14',
+    Competencia: 'Persistência Diante de Desafios Difíceis',
+    Descricao_da_competencia: 'Demonstrar persistência diante de obstáculos sem desistir precocemente.',
+    Nome_da_Atividade: 'Círculo da Metacognição: "O que aprendi hoje e como superei a dúvida"',
+    Objetivos_da_Atividade: 'Socialização coletiva rápida onde 3 estudantes compartilham qual foi o momento mais difícil da aula de laboratório e qual estratégia usaram para não desistir.',
+    Materiais: 'Bastão da fala de madeira, Quadro de honra do esforço',
+    Duracao_sugerida: 10,
+    Links: 'https://ativa.edu.br/recursos/circulo-metacognicao',
+    Nivel: 'Mochileiro',
+    Quantidade_de_alunos: 'Grande roda de síntese',
+    Momento_alocado: 4,
+    Mascote: 'Garu',
+  },
 ];
 
 export const Banco_de_Recursos_Atividades: BancoDeRecursosAtividadeItem[] =
@@ -518,29 +746,87 @@ export function consultarECruzarBancosDeRecursos(
 }
 
 /**
- * Retorna atividades do banco filtradas pelo Momento da Aula e Competência
+ * Retorna atividades do banco filtradas pelo Momento da Aula e Competência(s)
+ * - Momento 1: Apenas atividades cadastradas para o Momento 1 (Acolhimento e Engajamento)
+ * - Momento 2: Apenas atividades cadastradas para o Momento 2 (Habilidades para a Vida)
+ * - Momento 3: Atividades de Laboratório, analisando toda a base de acordo com a trilha selecionada e competências dos alunos
+ * - Momento 4: Apenas atividades cadastradas para o Momento 4 (Revisão e Sistematização)
  */
 export function getActivitiesFromBank(
   moment: 1 | 2 | 3 | 4,
-  competencyCode?: string,
+  competencyCodes?: string | string[],
   track?: KnowledgeTrack
 ): BancoDeRecursosAtividadeItem[] {
-  let list = Banco_de_Recursos_Atividades.filter((a) => a.Momento_alocado === moment);
+  const codesList: string[] = Array.isArray(competencyCodes)
+    ? competencyCodes
+    : competencyCodes
+    ? [competencyCodes]
+    : [];
+
+  // Filtra ESTRITAMENTE as atividades do momento correspondente
+  const list = Banco_de_Recursos_Atividades.filter((a) => a.Momento_alocado === moment);
+
+  if (moment === 1) {
+    // Momento 1: Acolhimento e Engajamento
+    if (codesList.length > 0) {
+      const matchingCodes = list.filter((a) =>
+        codesList.includes(a.Skil_ID) || a.articulated_skills.some((s) => codesList.includes(s))
+      );
+      const others = list.filter((a) => !matchingCodes.includes(a));
+      return [...matchingCodes, ...others];
+    }
+    return list;
+  }
 
   if (moment === 2) {
-    if (track === 'Habilidades para a Vida') {
-      const bySkill = list.filter((a) => a.Skil_ID === competencyCode);
-      if (bySkill.length > 0) return bySkill;
-      return list.filter((a) => a.Skil_ID.startsWith('H'));
+    // Momento 2: Habilidades para a Vida & Socioemocional
+    // Prioriza atividades que contemplam as competências socioemocionais dos alunos
+    if (codesList.length > 0) {
+      const matching = list.filter((a) =>
+        codesList.includes(a.Skil_ID) || a.articulated_skills.some((s) => codesList.includes(s))
+      );
+      const others = list.filter((a) => !matching.includes(a));
+      return [...matching, ...others];
     }
     return list;
   }
 
   if (moment === 3) {
-    if (competencyCode) {
-      const matched = list.filter((a) => a.Skil_ID === competencyCode);
-      if (matched.length > 0) return matched;
+    // Momento 3: Laboratório
+    // Analisa toda a planilha do sheets/banco para as melhores recomendações
+    // cruzando a trilha selecionada e as competências dos alunos selecionados
+    return [...list].sort((a, b) => {
+      let scoreA = 0;
+      let scoreB = 0;
+
+      // Correspondência com a trilha selecionada (+10 pontos)
+      if (track && a.track === track) scoreA += 10;
+      if (track && b.track === track) scoreB += 10;
+
+      // Correspondência direta com competências dos alunos (+20 pontos)
+      if (codesList.includes(a.Skil_ID)) scoreA += 20;
+      if (codesList.includes(b.Skil_ID)) scoreB += 20;
+
+      // Correspondência nas competências articuladas da instrução diferenciada (+5 pontos)
+      const aArticulatedMatch = a.articulated_skills.filter((s) => codesList.includes(s)).length;
+      const bArticulatedMatch = b.articulated_skills.filter((s) => codesList.includes(s)).length;
+      scoreA += aArticulatedMatch * 5;
+      scoreB += bArticulatedMatch * 5;
+
+      return scoreB - scoreA;
+    });
+  }
+
+  if (moment === 4) {
+    // Momento 4: Revisão e Sistematização (Portfólio)
+    if (codesList.length > 0) {
+      const matching = list.filter((a) =>
+        codesList.includes(a.Skil_ID) || a.articulated_skills.some((s) => codesList.includes(s))
+      );
+      const others = list.filter((a) => !matching.includes(a));
+      return [...matching, ...others];
     }
+    return list;
   }
 
   return list;
