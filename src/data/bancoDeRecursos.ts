@@ -44,6 +44,7 @@ export interface RawBancoDeRecursosAtividadeItem {
   Nivel: StudentLevel;
   Quantidade_de_alunos: string;
   Momento_alocado: 1 | 2 | 3 | 4;
+  Trilha?: KnowledgeTrack;
   Scaffolding?: string;
   Challenge?: string;
   Mascote?: string;
@@ -135,18 +136,23 @@ export interface BancoDeRecursosAtividadeItem extends RawBancoDeRecursosAtividad
 }
 
 export function normalizeResourceItem(raw: RawBancoDeRecursosAtividadeItem): BancoDeRecursosAtividadeItem {
-  const track: KnowledgeTrack = raw.Skil_ID.startsWith('MA')
-    ? 'Matemática'
-    : raw.Skil_ID.startsWith('H')
-    ? 'Habilidades para a Vida'
-    : raw.Skil_ID.startsWith('E')
-    ? 'Redação'
-    : raw.Skil_ID.startsWith('D')
-    ? 'Descoberta'
-    : 'Leitura';
+  const track: KnowledgeTrack =
+    raw.Trilha ||
+    (raw.Skil_ID.startsWith('MA')
+      ? 'Matemática'
+      : raw.Skil_ID.startsWith('H')
+      ? 'Habilidades para a Vida'
+      : raw.Skil_ID.startsWith('E')
+      ? 'Redação'
+      : raw.Skil_ID.startsWith('D')
+      ? 'Descoberta'
+      : 'Leitura');
 
   const materialsArr = raw.Materiais.split(',').map((s) => s.trim()).filter(Boolean);
-  const articulated_competencies = getArticulatedCompetenciesForSkill(raw.Skil_ID, track);
+  const articulated_competencies =
+    raw.Momento_alocado === 1
+      ? []
+      : getArticulatedCompetenciesForSkill(raw.Skil_ID, track);
   const articulated_skills = articulated_competencies.map((c) => c.code);
 
   return {
@@ -174,50 +180,53 @@ export function normalizeResourceItem(raw: RawBancoDeRecursosAtividadeItem): Ban
 }
 
 const RAW_BANCO_DE_RECURSOS_ATIVIDADES: RawBancoDeRecursosAtividadeItem[] = [
-  // ================= MOMENTO 1: PREPARAÇÃO DO AMBIENTE E MATERIAIS =================
+  // ================= MOMENTO 1: ACOLHIMENTO E ENGAJAMENTO (Recepção e Quebra-Gelo) =================
   {
     ID: 'ACT-001',
-    Skil_ID: 'L1',
-    Competencia: 'Consciência Fonológica e Fonemas',
-    Descricao_da_competencia: 'Identificar fonemas e sons iniciais em palavras orais.',
-    Nome_da_Atividade: 'Ilhas Fonológicas de Alfabetização',
-    Objetivos_da_Atividade: 'Organizar o espaço físico da sala em ilhas colaborativas e disponibilizar envelopes com pistas sonoras para manipulação sensorial imediata pelos estudantes.',
-    Materiais: 'Cartões ilustrados de objetos, Caixas sensoriais com letras móveis em EVA, Tapete de acolhida',
-    Duracao_sugerida: 10,
-    Links: 'https://ativa.edu.br/recursos/fonologia-ilhas',
+    Skil_ID: 'ACOLHIMENTO-1',
+    Competencia: 'Recepção e Cumprimento Criativo',
+    Descricao_da_competencia: 'Recepcionar calorosamente cada estudante na entrada da sala de aula com cumprimentos lúdicos.',
+    Nome_da_Atividade: 'Ritual de Boas-Vindas & Escolha do Cumprimento à Porta',
+    Objetivos_da_Atividade: 'Recepcionar individualmente cada estudante na porta da sala com uma escolha de cumprimento lúdico (toque de soquinho, dancinha rápida, aceno secreto ou abraço do mascote), criando conexão interpessoal e clima acolhedor imediato.',
+    Materiais: 'Placa interativa de cumprimentos ilustrada na porta, Mascote de pelúcia',
+    Duracao_sugerida: 8,
+    Links: 'https://ativa.edu.br/recursos/ritual-cumprimentos',
     Nivel: 'Desbravador',
-    Quantidade_de_alunos: 'Toda a turma (ilhas de 4 alunos)',
+    Quantidade_de_alunos: 'Entrada individual com acolhimento de toda a turma',
     Momento_alocado: 1,
-    Mascote: 'Guima',
+    Trilha: 'Habilidades para a Vida',
+    Mascote: 'Garu',
   },
   {
     ID: 'ACT-002',
-    Skil_ID: 'MA1',
-    Competencia: 'Sentido Numérico e Contagem',
-    Descricao_da_competencia: 'Contar coleções e associar quantidades ao símbolo numérico.',
-    Nome_da_Atividade: 'Estações de Manipulação Concreta e Contagem',
-    Objetivos_da_Atividade: 'Dispor materiais manipulativos (material dourado, sementes e tampinhas) organizados por quantidade em bandejas para exploração tátil sem dispersão.',
-    Materiais: 'Material Dourado (cubinhos e barras), Tampinhas plásticas coloridas, Potes transparentes graduados, Fichas numéricas',
+    Skil_ID: 'ACOLHIMENTO-2',
+    Competencia: 'Roda de Acolhida e Canção Coletiva',
+    Descricao_da_competencia: 'Estabelecer presença coletiva e sentimento de pertença através de canção de acolhida.',
+    Nome_da_Atividade: 'Roda de Recepção & Canção Disparadora de Boas-Vindas',
+    Objetivos_da_Atividade: 'Reunir os alunos no tapete central para uma canção ritmada de boas-vindas com palmas e chamamento animado de cada colega pelo nome, estabelecendo presença coletiva e alegria antes de qualquer atividade curricular.',
+    Materiais: 'Tapete de acolhida, Instrumento de percussão suave (pandeiro ou chocalho)',
     Duracao_sugerida: 10,
-    Links: 'https://ativa.edu.br/recursos/contagem-concreta',
+    Links: 'https://ativa.edu.br/recursos/cancao-acolhida',
     Nivel: 'Desbravador',
-    Quantidade_de_alunos: 'Toda a turma (bancadas em semicírculo)',
+    Quantidade_de_alunos: 'Grande círculo de acolhida',
     Momento_alocado: 1,
-    Mascote: 'Cléo',
+    Trilha: 'Habilidades para a Vida',
+    Mascote: 'Guima',
   },
   {
     ID: 'ACT-003',
-    Skil_ID: 'H1',
-    Competencia: 'Controle de Atenção e Foco na Tarefa',
-    Descricao_da_competencia: 'Sustentar o foco atencional na atividade pedagógica e regular distrações ambientais.',
-    Nome_da_Atividade: 'Círculo de Acolhida e Espaço de Respiração Atenta',
-    Objetivos_da_Atividade: 'Preparar o ambiente da sala em roda limpa e previsível para reduzir estímulos concorrentes e preparar a atenção sustentada dos alunos.',
-    Materiais: 'Almofadas de chão ou cadeiras em círculo, Termômetro das Emoções em cartaz, Mascote Garu',
-    Duracao_sugerida: 5,
-    Links: 'https://ativa.edu.br/recursos/atencao-foco',
+    Skil_ID: 'ACOLHIMENTO-3',
+    Competencia: 'Check-in de Energia e Boas-Vindas',
+    Descricao_da_competencia: 'Identificar a disposição inicial e receber validação afetiva do mediador e da turma.',
+    Nome_da_Atividade: 'Check-in do Clima Pessoal e Acolhimento Afetivo',
+    Objetivos_da_Atividade: 'Cada estudante escolhe um crachá de energia ou emoji visual para indicar como chega à aula, enquanto o professor-mediador valida o acolhimento com uma palavra de carinho e incentivo, criando segurança psicológica.',
+    Materiais: 'Mural de emojis do tempo/clima pessoal, Pregadores coloridos dos alunos',
+    Duracao_sugerida: 8,
+    Links: 'https://ativa.edu.br/recursos/checkin-clima',
     Nivel: 'Desbravador',
-    Quantidade_de_alunos: 'Turma completa em círculo',
+    Quantidade_de_alunos: 'Turma em semicírculo de boas-vindas',
     Momento_alocado: 1,
+    Trilha: 'Habilidades para a Vida',
     Mascote: 'Garu',
   },
 
@@ -451,47 +460,50 @@ const RAW_BANCO_DE_RECURSOS_ATIVIDADES: RawBancoDeRecursosAtividadeItem[] = [
   // Mais atividades para o Momento 1: Acolhimento e Engajamento
   {
     ID: 'ACT-004',
-    Skil_ID: 'L2',
-    Competencia: 'Identificação de Rimas e Aliterações',
-    Descricao_da_competencia: 'Identificar rimas e repetições de sons iniciais em cantigas e poemas.',
-    Nome_da_Atividade: 'A Caixa Secreta do Mascote e Enigma Disparador',
-    Objetivos_da_Atividade: 'Recepcionar os alunos com uma caixa misteriosa contendo objetos rimados. Cada aluno tira um objeto e o grupo encontra sua rima cantada antes de se acomodar.',
-    Materiais: 'Caixa decorada com o mascote Guima, Objetos concretos simples (pato, sapato, botão, pião)',
-    Duracao_sugerida: 10,
-    Links: 'https://ativa.edu.br/recursos/caixa-secreta-rimas',
+    Skil_ID: 'ACOLHIMENTO-4',
+    Competencia: 'Quebra-Gelo e Integração Inicial',
+    Descricao_da_competencia: 'Engajar os alunos corporalmente e vocalmente para despertar a prontidão e o riso compartilhado.',
+    Nome_da_Atividade: 'Quebra-Gelo do Cumprimento em Onda Sonora',
+    Objetivos_da_Atividade: 'Dinâmica rápida e divertida de engajamento motor: os alunos iniciam uma "onda" de cumprimento rápido pelos braços e um coro animado de boas-vindas celebrando o reencontro da turma.',
+    Materiais: 'Ampulheta de 3 minutos, Fichas com gestos divertidos de boas-vindas',
+    Duracao_sugerida: 8,
+    Links: 'https://ativa.edu.br/recursos/onda-sonora',
     Nivel: 'Desbravador',
     Quantidade_de_alunos: 'Turma em pé no semicírculo de entrada',
     Momento_alocado: 1,
+    Trilha: 'Habilidades para a Vida',
     Mascote: 'Guima',
   },
   {
     ID: 'ACT-005',
-    Skil_ID: 'H6',
-    Competencia: 'Nomeação de Emoções Próprias',
-    Descricao_da_competencia: 'Reconhecer e nomear emoções que sente.',
-    Nome_da_Atividade: 'Desafio Matinal: O Dado dos Sentimentos e Boas-Vindas',
-    Objetivos_da_Atividade: 'Lançar um dado gigante de espuma com carinhas expressivas e convidar voluntários a demonstrar corporalmente a emoção sorteada em tom acolhedor e seguro.',
-    Materiais: 'Dado gigante de espuma com expressões faciais, Painel de acolhida',
-    Duracao_sugerida: 10,
-    Links: 'https://ativa.edu.br/recursos/dado-sentimentos',
+    Skil_ID: 'ACOLHIMENTO-5',
+    Competencia: 'Gentileza e Conexão Interpessoal',
+    Descricao_da_competencia: 'Praticar saudações amigáveis e acolher ativamente os colegas ao chegar à sala.',
+    Nome_da_Atividade: 'Desafio do Sorriso Secreto e Boas-Vindas aos Colegas',
+    Objetivos_da_Atividade: 'Receber os estudantes com um cartão de missão secreta de boas-vindas: encontrar um amigo na sala e dar um elogio ou sorriso genuíno antes de escolher seu lugar.',
+    Materiais: 'Cartões ilustrados de gentileza matinal, Carimbo de presença com sorriso',
+    Duracao_sugerida: 7,
+    Links: 'https://ativa.edu.br/recursos/sorriso-secreto',
     Nivel: 'Desbravador',
-    Quantidade_de_alunos: 'Turma reunida na entrada da sala',
+    Quantidade_de_alunos: 'Duplas de recepção no espaço da sala',
     Momento_alocado: 1,
+    Trilha: 'Habilidades para a Vida',
     Mascote: 'Garu',
   },
   {
     ID: 'ACT-006',
-    Skil_ID: 'MA1',
-    Competencia: 'Sentido Numérico e Contagem',
-    Descricao_da_competencia: 'Contar coleções e associar quantidades ao símbolo numérico.',
-    Nome_da_Atividade: 'Contagem das Pegadas do Mascote Cléo',
-    Objetivos_da_Atividade: 'Alunos entram na sala pisando em pegadas numeradas de 1 a 20 coladas no chão, contando em voz alta ritmada até encontrar seu lugar designado.',
-    Materiais: 'Adesivos de pegadas coloridas numeradas de 1 a 20, Cartão do mascote Cléo',
-    Duracao_sugerida: 8,
-    Links: 'https://ativa.edu.br/recursos/pegadas-numeradas',
+    Skil_ID: 'ACOLHIMENTO-6',
+    Competencia: 'Partilha de Entrada e Vínculo Positivo',
+    Descricao_da_competencia: 'Compartilhar pequenos momentos positivos e conectar o grupo antes do início das tarefas.',
+    Nome_da_Atividade: 'A Caixa das Boas Notícias e Conexão Inicial',
+    Objetivos_da_Atividade: 'Acolher a chegada dos alunos permitindo que quem desejar compartilhe rapidamente uma novidade boa da semana em até 30 segundos, aquecendo os vínculos interpessoais.',
+    Materiais: 'Caixa decorada de boas notícias, Microfone lúdico de brinquedo',
+    Duracao_sugerida: 10,
+    Links: 'https://ativa.edu.br/recursos/caixa-boas-noticias',
     Nivel: 'Desbravador',
-    Quantidade_de_alunos: 'Entrada individual e acolhida coletiva',
+    Quantidade_de_alunos: 'Roda acolhedora no tapete',
     Momento_alocado: 1,
+    Trilha: 'Habilidades para a Vida',
     Mascote: 'Cléo',
   },
   // Mais atividades para o Momento 2: Habilidades para a Vida
@@ -573,9 +585,100 @@ const RAW_BANCO_DE_RECURSOS_ATIVIDADES: RawBancoDeRecursosAtividadeItem[] = [
     Nivel: 'Desbravador',
     Quantidade_de_alunos: 'Duplas reflexivas',
     Momento_alocado: 3,
+    Trilha: 'Habilidades para a Vida',
     Scaffolding: 'Cartão com banco de palavras emocionais ilustradas com cores correspondentes.',
     Challenge: 'Criar uma estratégia prática que o personagem da história poderia usar para se acalmar.',
     Mascote: 'Garu',
+  },
+  {
+    ID: 'ACT-029',
+    Skil_ID: 'H1',
+    Competencia: 'Controle de Atenção e Foco na Tarefa',
+    Descricao_da_competencia: 'Sustentar o foco atencional na atividade pedagógica e regular distrações ambientais.',
+    Nome_da_Atividade: 'Laboratório da Atenção Sustentada e Foco Laser',
+    Objetivos_da_Atividade: 'Duplas realizam circuito de montagem com peças miúdas e labirinto de concentração com cronômetro cooperativo, monitorando o foco mútuo sem distrações.',
+    Materiais: 'Labirintos de precisão em madeira, Peças de encaixe fino, Cronômetro de areia',
+    Duracao_sugerida: 35,
+    Links: 'https://ativa.edu.br/recursos/laboratorio-foco',
+    Nivel: 'Desbravador',
+    Quantidade_de_alunos: 'Duplas cooperativas',
+    Momento_alocado: 3,
+    Trilha: 'Habilidades para a Vida',
+    Scaffolding: 'Reduzir o tempo para 2 minutos por rodada e utilizar sinal sonoro suave de checagem.',
+    Challenge: 'Completar o percurso com estímulo sonoro de fundo moderado mantendo o silêncio.',
+    Mascote: 'Garu',
+  },
+  {
+    ID: 'ACT-029B',
+    Skil_ID: 'H2',
+    Competencia: 'Controle Inibitório de Impulsos',
+    Descricao_da_competencia: 'Aguardar a sua vez de falar e inibir respostas motoras ou verbais impulsivas.',
+    Nome_da_Atividade: 'Oficina do Controle Motor e Desafio dos Comandos Inversos',
+    Objetivos_da_Atividade: 'Pequenos grupos trabalham circuitos de regras invertidas (ex: quando a luz for verde, parar; quando for vermelha, avançar) treinando inibição de respostas automáticas.',
+    Materiais: 'Placas sinalizadoras coloridas, Bastões de equilíbrio em espuma',
+    Duracao_sugerida: 35,
+    Links: 'https://ativa.edu.br/recursos/oficina-controle-inibitorio',
+    Nivel: 'Desbravador',
+    Quantidade_de_alunos: 'Pequenos grupos de 4 alunos',
+    Momento_alocado: 3,
+    Trilha: 'Habilidades para a Vida',
+    Scaffolding: 'Permitir um segundo de pausa reflexiva antes de cada comando.',
+    Challenge: 'Adicionar um terceiro comando auditivo simultâneo.',
+    Mascote: 'Cléo',
+  },
+  {
+    ID: 'ACT-029C',
+    Skil_ID: 'H7',
+    Competencia: 'Empatia e Percepção do Outro',
+    Descricao_da_competencia: 'Demonstrar consideração pelos sentimentos alheios e oferecer ajuda espontânea.',
+    Nome_da_Atividade: 'Laboratório da Torre Cooperativa e Empatia em Duplas',
+    Objetivos_da_Atividade: 'Duplas constroem uma estrutura vertical utilizando cordas conectadas a um gancho central, exigindo sincronização mútua e escuta das necessidades do colega.',
+    Materiais: 'Kit de blocos de madeira com gancho central e 4 cordões, Tapete de montagem',
+    Duracao_sugerida: 40,
+    Links: 'https://ativa.edu.br/recursos/torre-cooperativa',
+    Nivel: 'Mochileiro',
+    Quantidade_de_alunos: 'Duplas colaborativas',
+    Momento_alocado: 3,
+    Trilha: 'Habilidades para a Vida',
+    Scaffolding: 'Professor segura a base para estabilizar nas primeiras 2 peças.',
+    Challenge: 'Construir a torre de 6 andares comunicando-se apenas por gestos e olhares.',
+    Mascote: 'Garu',
+  },
+  {
+    ID: 'ACT-029D',
+    Skil_ID: 'L3',
+    Competencia: 'Correspondência Grafema-Fonema',
+    Descricao_da_competencia: 'Relacionar letras aos seus sons fonéticos correspondentes.',
+    Nome_da_Atividade: 'Laboratório das Letras Secretas e Caixa Sensorial de Fonemas',
+    Objetivos_da_Atividade: 'Investigar envelopes lacrados com pistas sonoras gravadas e associar cada som ao alfabeto magnético na bancada de exploração.',
+    Materiais: 'Alfabeto móvel magnético, Lousas individuais, Cartões ilustrados de vocabulário',
+    Duracao_sugerida: 40,
+    Links: 'https://ativa.edu.br/recursos/grafema-fonema',
+    Nivel: 'Desbravador',
+    Quantidade_de_alunos: 'Duplas de investigação',
+    Momento_alocado: 3,
+    Trilha: 'Leitura',
+    Scaffolding: 'Fornecer fichas articulatórias mostrando o formato da boca no som.',
+    Challenge: 'Formar 3 palavras inéditas combinando os grafemas descobertos.',
+    Mascote: 'Guima',
+  },
+  {
+    ID: 'ACT-029E',
+    Skil_ID: 'MA3',
+    Competencia: 'Composição e Decomposição Decimal',
+    Descricao_da_competencia: 'Compor e decompor números naturais em dezenas e unidades.',
+    Nome_da_Atividade: 'Oficina do Banco do Mascote Cléo: Trocas de Dezenas',
+    Objetivos_da_Atividade: 'Simular transações concretas no ábaco e material dourado, agrupando 10 cubinhos em 1 barra de dezena para resolver enigmas numéricos.',
+    Materiais: 'Ábacos abertos de madeira, Material dourado, Fichas de desafios numéricos',
+    Duracao_sugerida: 40,
+    Links: 'https://ativa.edu.br/recursos/dezenas-unidades',
+    Nivel: 'Desbravador',
+    Quantidade_de_alunos: 'Grupos de 3 a 4 alunos',
+    Momento_alocado: 3,
+    Trilha: 'Matemática',
+    Scaffolding: 'Utilizar tapete com duas colunas claramente coloridas (Vermelho = Dezena, Azul = Unidade).',
+    Challenge: 'Decompor valores maiores que 50 de duas maneiras diferentes.',
+    Mascote: 'Cléo',
   },
   // Mais atividades para o Momento 4: Revisão e Sistematização
   {
@@ -606,7 +709,40 @@ const RAW_BANCO_DE_RECURSOS_ATIVIDADES: RawBancoDeRecursosAtividadeItem[] = [
     Nivel: 'Mochileiro',
     Quantidade_de_alunos: 'Grande roda de síntese',
     Momento_alocado: 4,
+    Trilha: 'Habilidades para a Vida',
     Mascote: 'Garu',
+  },
+  {
+    ID: 'ACT-035',
+    Skil_ID: 'H6',
+    Competencia: 'Nomeação de Emoções Próprias',
+    Descricao_da_competencia: 'Reconhecer e nomear emoções que sente.',
+    Nome_da_Atividade: 'Mural das Emoções & Síntese no Diário Reflexivo',
+    Objetivos_da_Atividade: 'Registrar no diário de bordo a emoção predominante durante os desafios práticos do laboratório e fixar a ficha de reflexão no portfólio individual.',
+    Materiais: 'Diário de bordo das emoções, Fichas de carinhas ilustradas',
+    Duracao_sugerida: 12,
+    Links: 'https://ativa.edu.br/recursos/mural-emocoes-sintese',
+    Nivel: 'Desbravador',
+    Quantidade_de_alunos: 'Registro individual com socialização',
+    Momento_alocado: 4,
+    Trilha: 'Habilidades para a Vida',
+    Mascote: 'Garu',
+  },
+  {
+    ID: 'ACT-036',
+    Skil_ID: 'MA1',
+    Competencia: 'Sentido Numérico e Contagem',
+    Descricao_da_competencia: 'Contar coleções e associar quantidades ao símbolo numérico.',
+    Nome_da_Atividade: 'Varal das Quantidades & Registro Matemático no Portfólio',
+    Objetivos_da_Atividade: 'Organizar os registros numéricos e as representações construídas durante o laboratório no varal didático, arquivando no portfólio pessoal.',
+    Materiais: 'Varal e prendedores coloridos, Fichas de registro numérico da Cléo',
+    Duracao_sugerida: 12,
+    Links: 'https://ativa.edu.br/recursos/varal-quantidades',
+    Nivel: 'Desbravador',
+    Quantidade_de_alunos: 'Toda a turma no painel da sala',
+    Momento_alocado: 4,
+    Trilha: 'Matemática',
+    Mascote: 'Cléo',
   },
 ];
 
@@ -768,19 +904,14 @@ export function getActivitiesFromBank(
 
   if (moment === 1) {
     // Momento 1: Acolhimento e Engajamento
-    if (codesList.length > 0) {
-      const matchingCodes = list.filter((a) =>
-        codesList.includes(a.Skil_ID) || a.articulated_skills.some((s) => codesList.includes(s))
-      );
-      const others = list.filter((a) => !matchingCodes.includes(a));
-      return [...matchingCodes, ...others];
-    }
+    // Regra: NÃO utilize as competências alvo para este momento.
+    // Conteúdo: Sugira atividades rápidas e gerais de recepção, cumprimento, quebra-gelo e acolhimento.
     return list;
   }
 
   if (moment === 2) {
     // Momento 2: Habilidades para a Vida & Socioemocional
-    // Prioriza atividades que contemplam as competências socioemocionais dos alunos
+    // Prioriza atividades socioemocionais alinhadas ao perfil da turma
     if (codesList.length > 0) {
       const matching = list.filter((a) =>
         codesList.includes(a.Skil_ID) || a.articulated_skills.some((s) => codesList.includes(s))
@@ -793,38 +924,36 @@ export function getActivitiesFromBank(
 
   if (moment === 3) {
     // Momento 3: Laboratório
-    // Analisa toda a planilha do sheets/banco para as melhores recomendações
-    // cruzando a trilha selecionada e as competências dos alunos selecionados
-    return [...list].sort((a, b) => {
-      let scoreA = 0;
-      let scoreB = 0;
+    // REGRA DE INTERSECÇÃO ESTRITA:
+    // 1) As sugestões devem OBRIGATORIAMENTE pertencer à Trilha selecionada
+    // 2) Devem atender EXCLUSIVAMENTE às competências dos alunos selecionados
+    let filtered = list;
 
-      // Correspondência com a trilha selecionada (+10 pontos)
-      if (track && a.track === track) scoreA += 10;
-      if (track && b.track === track) scoreB += 10;
+    if (track) {
+      filtered = filtered.filter((a) => a.track === track);
+    }
 
-      // Correspondência direta com competências dos alunos (+20 pontos)
-      if (codesList.includes(a.Skil_ID)) scoreA += 20;
-      if (codesList.includes(b.Skil_ID)) scoreB += 20;
+    if (codesList.length > 0) {
+      filtered = filtered.filter((a) =>
+        codesList.includes(a.Skil_ID) || a.articulated_skills.some((s) => codesList.includes(s))
+      );
+    }
 
-      // Correspondência nas competências articuladas da instrução diferenciada (+5 pontos)
-      const aArticulatedMatch = a.articulated_skills.filter((s) => codesList.includes(s)).length;
-      const bArticulatedMatch = b.articulated_skills.filter((s) => codesList.includes(s)).length;
-      scoreA += aArticulatedMatch * 5;
-      scoreB += bArticulatedMatch * 5;
-
-      return scoreB - scoreA;
-    });
+    return filtered;
   }
 
   if (moment === 4) {
     // Momento 4: Revisão e Sistematização (Portfólio)
+    // Regra de Vínculo: As atividades deste momento dependem da escolha feita no Momento 3
     if (codesList.length > 0) {
       const matching = list.filter((a) =>
         codesList.includes(a.Skil_ID) || a.articulated_skills.some((s) => codesList.includes(s))
       );
-      const others = list.filter((a) => !matching.includes(a));
-      return [...matching, ...others];
+      if (matching.length > 0) return matching;
+    }
+    if (track) {
+      const trackMatching = list.filter((a) => a.track === track);
+      if (trackMatching.length > 0) return trackMatching;
     }
     return list;
   }

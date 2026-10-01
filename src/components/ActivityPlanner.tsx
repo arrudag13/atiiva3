@@ -268,23 +268,152 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
   // Listas de atividades disponíveis para o Carrossel de cada um dos 4 Momentos
   const momentCarouselActivities = useMemo(() => {
-    const getList = (moment: 1 | 2 | 3 | 4) => {
-      const fromBank = getActivitiesFromBank(
-        moment,
+    // Momento 1: Acolhimento e Engajamento (Regra: NÃO utiliza competências alvo. Atividades de recepção, cumprimento e quebra-gelo)
+    const m1Bank = getActivitiesFromBank(1);
+    const m1Ai = aiGeneratedByMoment[1] || [];
+    const list1 = [...m1Ai, ...m1Bank];
+
+    // Momento 2: Habilidades para a Vida (foco socioemocional)
+    const m2Bank = getActivitiesFromBank(
+      2,
+      selectedTargetSkillCodes.length > 0 ? selectedTargetSkillCodes : undefined,
+      'Habilidades para a Vida'
+    );
+    const m2Ai = aiGeneratedByMoment[2] || [];
+    const list2 = [...m2Ai, ...m2Bank];
+
+    // Momento 3: Laboratório (REGRA DE INTERSECÇÃO ESTRITA: Trilha selecionada + competências dos alunos selecionados)
+    let list3: BancoDeRecursosAtividadeItem[] = [];
+    if (selectedStudentIds.length > 0) {
+      const m3Bank = getActivitiesFromBank(
+        3,
         selectedTargetSkillCodes.length > 0 ? selectedTargetSkillCodes : undefined,
         selectedTrack
       );
-      const fromAi = aiGeneratedByMoment[moment] || [];
-      return [...fromAi, ...fromBank];
-    };
+      const m3Ai = aiGeneratedByMoment[3] || [];
+      list3 = [...m3Ai, ...m3Bank];
+    }
+
+    // Momento 4: Revisão e Sistematização (REGRA DE VÍNCULO: Diretamente ligada à atividade selecionada no Momento 3)
+    let list4: BancoDeRecursosAtividadeItem[] = [];
+    if (moment3) {
+      const dynamicM4Options: BancoDeRecursosAtividadeItem[] = [
+        {
+          id: `m4-dyn-1-${moment3.activity_id}`,
+          ID: `m4-dyn-1-${moment3.activity_id}`,
+          name: `Mural Coletivo & Registro no Portfólio: Síntese de ${moment3.activity_name}`,
+          title: `Mural Coletivo & Registro no Portfólio: Síntese de ${moment3.activity_name}`,
+          activity_name: `Mural Coletivo & Registro no Portfólio: Síntese de ${moment3.activity_name}`,
+          Nome_da_Atividade: `Mural Coletivo & Registro no Portfólio: Síntese de ${moment3.activity_name}`,
+          detailed_description: `Sistematizar no quadro as descobertas práticas da atividade "${moment3.activity_name}", validar conclusões em grupo e arquivar os registros autorais no portfólio pedagógico individual.`,
+          description: `Sistematizar no quadro as descobertas práticas da atividade "${moment3.activity_name}", validar conclusões em grupo e arquivar os registros autorais no portfólio pedagógico individual.`,
+          Objetivos_da_Atividade: `Sistematizar no quadro as descobertas práticas da atividade "${moment3.activity_name}", validar conclusões em grupo e arquivar os registros autorais no portfólio pedagógico individual.`,
+          Descricao_da_competencia: `Consolidar e arquivar as aprendizagens focais de ${moment3.activity_name}.`,
+          Competencia: moment3.competency_name,
+          competency_name: moment3.competency_name,
+          skill_code: moment3.skill_code,
+          competency_code: moment3.skill_code,
+          Skil_ID: moment3.skill_code,
+          materials: ['Mural coletivo', 'Fichas de registro do portfólio ATIVA', 'Pregadores'],
+          Materiais: 'Mural coletivo, Fichas de registro do portfólio ATIVA, Pregadores',
+          suggested_duration_minutes: 15,
+          duration_minutes: 15,
+          Duracao_sugerida: 15,
+          required_level: 'Desbravador',
+          Nivel: 'Desbravador',
+          target_group_size: 'Toda a turma no painel central',
+          Quantidade_de_alunos: 'Toda a turma no painel central',
+          Momento_alocado: 4,
+          track: selectedTrack,
+          Trilha: selectedTrack,
+          Mascote: trackMascot,
+          Links: '',
+          articulated_skills: moment3.articulated_competencies?.map((c) => c.code) || [moment3.skill_code],
+          articulated_competencies: moment3.articulated_competencies || [],
+        },
+        {
+          id: `m4-dyn-2-${moment3.activity_id}`,
+          ID: `m4-dyn-2-${moment3.activity_id}`,
+          name: `Diário de Bordo da Descoberta: Sistematizando ${moment3.activity_name}`,
+          title: `Diário de Bordo da Descoberta: Sistematizando ${moment3.activity_name}`,
+          activity_name: `Diário de Bordo da Descoberta: Sistematizando ${moment3.activity_name}`,
+          Nome_da_Atividade: `Diário de Bordo da Descoberta: Sistematizando ${moment3.activity_name}`,
+          detailed_description: `Cada estudante desenha e escreve em seu Diário de Bordo a regra principal ou hipótese confirmada durante "${moment3.activity_name}", trocando impressões com sua dupla.`,
+          description: `Cada estudante desenha e escreve em seu Diário de Bordo a regra principal ou hipótese confirmada durante "${moment3.activity_name}", trocando impressões com sua dupla.`,
+          Objetivos_da_Atividade: `Cada estudante desenha e escreve em seu Diário de Bordo a regra principal ou hipótese confirmada durante "${moment3.activity_name}", trocando impressões com sua dupla.`,
+          Descricao_da_competencia: `Registro reflexivo e memorização ativa de ${moment3.activity_name}.`,
+          Competencia: moment3.competency_name,
+          competency_name: moment3.competency_name,
+          skill_code: moment3.skill_code,
+          competency_code: moment3.skill_code,
+          Skil_ID: moment3.skill_code,
+          materials: ['Diário de Bordo ATIVA impresso', 'Lápis de cor', 'Carimbo do Mascote'],
+          Materiais: 'Diário de Bordo ATIVA impresso, Lápis de cor, Carimbo do Mascote',
+          suggested_duration_minutes: 15,
+          duration_minutes: 15,
+          Duracao_sugerida: 15,
+          required_level: 'Desbravador',
+          Nivel: 'Desbravador',
+          target_group_size: 'Registro individual com partilha em duplas',
+          Quantidade_de_alunos: 'Registro individual com partilha em duplas',
+          Momento_alocado: 4,
+          track: selectedTrack,
+          Trilha: selectedTrack,
+          Mascote: trackMascot,
+          Links: '',
+          articulated_skills: moment3.articulated_competencies?.map((c) => c.code) || [moment3.skill_code],
+          articulated_competencies: moment3.articulated_competencies || [],
+        },
+        {
+          id: `m4-dyn-3-${moment3.activity_id}`,
+          ID: `m4-dyn-3-${moment3.activity_id}`,
+          name: `Roda de Partilha e Exposição das Produções de ${moment3.activity_name}`,
+          title: `Roda de Partilha e Exposição das Produções de ${moment3.activity_name}`,
+          activity_name: `Roda de Partilha e Exposição das Produções de ${moment3.activity_name}`,
+          Nome_da_Atividade: `Roda de Partilha e Exposição das Produções de ${moment3.activity_name}`,
+          detailed_description: `Roda de encerramento em que as duplas apresentam o produto de "${moment3.activity_name}" e recebem feedback formativo imediato do mediador com celebração do esforço.`,
+          description: `Roda de encerramento em que as duplas apresentam o produto de "${moment3.activity_name}" e recebem feedback formativo imediato do mediador com celebração do esforço.`,
+          Objetivos_da_Atividade: `Roda de encerramento em que as duplas apresentam o produto de "${moment3.activity_name}" e recebem feedback formativo imediato do mediador com celebração do esforço.`,
+          Descricao_da_competencia: `Partilha oral e valorização das conquistas em ${moment3.activity_name}.`,
+          Competencia: moment3.competency_name,
+          competency_name: moment3.competency_name,
+          skill_code: moment3.skill_code,
+          competency_code: moment3.skill_code,
+          Skil_ID: moment3.skill_code,
+          materials: ['Mascote mediador', 'Varal de exposições', 'Pregadores'],
+          Materiais: 'Mascote mediador, Varal de exposições, Pregadores',
+          suggested_duration_minutes: 10,
+          duration_minutes: 10,
+          Duracao_sugerida: 10,
+          required_level: 'Desbravador',
+          Nivel: 'Desbravador',
+          target_group_size: 'Turma em roda reflexiva',
+          Quantidade_de_alunos: 'Turma em roda reflexiva',
+          Momento_alocado: 4,
+          track: selectedTrack,
+          Trilha: selectedTrack,
+          Mascote: trackMascot,
+          Links: '',
+          articulated_skills: moment3.articulated_competencies?.map((c) => c.code) || [moment3.skill_code],
+          articulated_competencies: moment3.articulated_competencies || [],
+        },
+      ];
+      const m4Bank = getActivitiesFromBank(4, [moment3.skill_code], selectedTrack);
+      const m4Ai = aiGeneratedByMoment[4] || [];
+      list4 = [...m4Ai, ...dynamicM4Options, ...m4Bank];
+    } else {
+      const m4Bank = getActivitiesFromBank(4, undefined, selectedTrack);
+      const m4Ai = aiGeneratedByMoment[4] || [];
+      list4 = [...m4Ai, ...m4Bank];
+    }
 
     return {
-      1: getList(1),
-      2: getList(2),
-      3: getList(3),
-      4: getList(4),
+      1: list1,
+      2: list2,
+      3: list3,
+      4: list4,
     };
-  }, [selectedTargetSkillCodes, selectedTrack, aiGeneratedByMoment]);
+  }, [selectedTargetSkillCodes, selectedTrack, aiGeneratedByMoment, selectedStudentIds, moment3, trackMascot]);
 
   // Handlers para seleção de Trilha
   const handleTrackChange = (track: KnowledgeTrack) => {
