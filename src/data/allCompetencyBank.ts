@@ -2593,6 +2593,7 @@ export const ALL_COMPETENCY_ACTIVITIES: Activity[] = ATIVA_COMPETENCY_TREE.map((
     Inglês: 'Sydney',
     Descoberta: 'Ada',
     'Habilidades para a Vida': 'Garu',
+    Linguagens: 'Guima & Ayla',
   };
 
   const mascot = mascotMap[node.track] || 'Guima';

@@ -85,6 +85,16 @@ export const ATIVA_TRACKS: TrackDefinition[] = [
     bgLight: 'bg-rose-50',
     badgeBorder: 'border-rose-200',
   },
+  {
+    id: 'Linguagens',
+    name: 'Linguagens (Leitura & Escrita)',
+    characterMascot: 'Guima & Ayla',
+    description: 'Roteamento integrado e bifurcado conectando acervos dedicados de Leitura e Expressão Escrita.',
+    iconName: 'BookOpen',
+    color: 'text-indigo-600',
+    bgLight: 'bg-indigo-50',
+    badgeBorder: 'border-indigo-200',
+  },
 ];
 
 export const ATIVA_LEVELS = [

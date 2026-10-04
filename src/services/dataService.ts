@@ -1,0 +1,875 @@
+import type {
+  Activity,
+  KnowledgeTrack,
+  Student,
+  StudentLevel,
+} from '../types/index.ts';
+
+// =========================================================================
+// INTERFACES DOS ARQUIVOS JSON COMPLETOS (/data/)
+// =========================================================================
+
+export interface RawBancoDeRecursosItem {
+  ID: string;
+  'Skil ID'?: string;
+  Skil_ID?: string;
+  Competência?: string;
+  Competencia?: string;
+  'Descrição da competência'?: string;
+  Descricao_da_competencia?: string;
+  'Nome da Atividade'?: string;
+  Nome_da_Atividade?: string;
+  'Objetivos da Atividade'?: string;
+  Objetivos_da_Atividade?: string;
+  Materiais?: string;
+  'Duração sugerida'?: number | string;
+  Duracao_sugerida?: number | string;
+  Links?: string;
+  'Nível'?: string;
+  Nivel?: string;
+  'Quantidade de alunos'?: string;
+  Quantidade_de_alunos?: string;
+  Momento_alocado?: 1 | 2 | 3 | 4;
+  Trilha?: KnowledgeTrack;
+  Scaffolding?: string;
+  Challenge?: string;
+  Mascote?: string;
+  created_by_ai?: boolean;
+  [key: string]: any;
+}
+
+export interface RawBancoDeCompetenciaItem {
+  ID: string;
+  'Skil ID'?: string;
+  Skil_ID?: string;
+  Competência?: string;
+  Competencia?: string;
+  'Descrição da competência'?: string;
+  Descricao_da_competencia?: string;
+  [key: string]: any;
+}
+
+export interface ArticulatedCompetency {
+  code: string;
+  name: string;
+  role: 'focal' | 'apoio' | 'desafio';
+  differentiation_note?: string;
+}
+
+export interface BancoDeRecursosAtividadeItem {
+  id: string;
+  ID: string;
+  Skil_ID: string;
+  skill_code: string;
+  competency_code: string;
+  Competencia: string;
+  competency_name: string;
+  Descricao_da_competencia: string;
+  Nome_da_Atividade: string;
+  name: string;
+  title: string;
+  activity_name: string;
+  Objetivos_da_Atividade: string;
+  detailed_description: string;
+  description: string;
+  Materiais: string;
+  materials: string[];
+  Duracao_sugerida: number;
+  suggested_duration_minutes: number;
+  duration_minutes: number;
+  Links: string;
+  links?: string;
+  Resumo?: string;
+  resumo?: string;
+  Preparação?: string;
+  preparacao?: string;
+  'Momento 1 da Atividade'?: string;
+  momento_1_atividade?: string;
+  'Momento 2 da Atividade'?: string;
+  momento_2_atividade?: string;
+  'Momento 3 da Atividade'?: string;
+  momento_3_atividade?: string;
+  Nivel: StudentLevel;
+  required_level: StudentLevel;
+  Quantidade_de_alunos: string;
+  target_group_size: string;
+  Momento_alocado: 1 | 2 | 3 | 4;
+  Trilha: KnowledgeTrack;
+  track: KnowledgeTrack;
+  Scaffolding?: string;
+  scaffolding?: string;
+  Challenge?: string;
+  challenge?: string;
+  Mascote?: string;
+  created_by_ai?: boolean;
+  articulated_skills: string[];
+  articulated_competencies: ArticulatedCompetency[];
+}
+
+export interface CompetencyDictionaryItem {
+  code: string;
+  normalizedCode: string;
+  name: string;
+  description: string;
+  track: KnowledgeTrack;
+  level: StudentLevel;
+  skil_ids: string[];
+  resource_ids: string[];
+}
+
+export interface ActivitySearchCriteria {
+  track?: KnowledgeTrack;
+  skillCodes?: string[];
+  skilIds?: string[];
+  studentLevels?: StudentLevel[];
+  moment?: 1 | 2 | 3 | 4;
+  maxDuration?: number;
+  searchQuery?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface PaginatedActivityResult {
+  items: BancoDeRecursosAtividadeItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasMore: boolean;
+  criteria: ActivitySearchCriteria;
+}
+
+// =========================================================================
+// NORMALIZADORES E MAPAS DE TAXONOMIA
+// =========================================================================
+
+/**
+ * Normaliza código de competência retirando zeros à esquerda (ex: L001 -> L1, MA02 -> MA2)
+ */
+export function normalizeSkillCode(code: string): string {
+  if (!code) return '';
+  const trimmed = code.trim().toUpperCase();
+  return trimmed.replace(/^([A-Za-z]+)0*(\d+)$/, '$1$2');
+}
+
+/**
+ * Mapeia prefixos e códigos para a Trilha correspondente
+ */
+export function deduceTrackFromCode(code: string, explicitTrack?: string): KnowledgeTrack {
+  if (explicitTrack) {
+    if (explicitTrack.includes('Vida') || explicitTrack.includes('Habilidades')) return 'Habilidades para a Vida';
+    if (explicitTrack.includes('Matem')) return 'Matemática';
+    if (explicitTrack.includes('Leitura')) return 'Leitura';
+    if (explicitTrack.includes('Reda')) return 'Redação';
+    if (explicitTrack.includes('Ingl')) return 'Inglês';
+    if (explicitTrack.includes('Desc')) return 'Descoberta';
+  }
+  const clean = code.trim().toUpperCase();
+  if (clean.startsWith('H')) return 'Habilidades para a Vida';
+  if (clean.startsWith('L')) return 'Leitura';
+  if (clean.startsWith('MA') || clean.startsWith('MB') || clean.startsWith('MC')) return 'Matemática';
+  if (clean.startsWith('E')) return 'Redação';
+  if (clean.startsWith('I')) return 'Inglês';
+  if (clean.startsWith('D')) return 'Descoberta';
+  return 'Habilidades para a Vida';
+}
+
+/**
+ * Mapeia siglas da planilha (ex: G1, G2, GA) e texto para os Níveis oficiais da plataforma:
+ * Desbravador, Mochileiro, Navegador, Mergulhador, Alpinista, Aviador, Astronauta
+ */
+export function normalizeStudentLevel(rawLevel?: string, description?: string, code?: string): StudentLevel {
+  const upperRaw = (rawLevel || '').trim().toUpperCase();
+  const upperDesc = (description || '').toUpperCase();
+
+  // 1. Mapeamento explícito de siglas da planilha solicitado pelo usuário
+  if (upperRaw === 'G1') return 'Mochileiro';
+  if (upperRaw === 'G2') return 'Navegador';
+  if (upperRaw === 'GA') return 'Alpinista';
+
+  // 2. Se já for um dos níveis oficiais
+  const officialLevels: StudentLevel[] = [
+    'Desbravador',
+    'Mochileiro',
+    'Navegador',
+    'Mergulhador',
+    'Alpinista',
+    'Aviador',
+    'Astronauta',
+  ];
+  for (const lvl of officialLevels) {
+    if (upperRaw === lvl.toUpperCase()) return lvl;
+  }
+
+  // 3. Busca por menções nos objetivos e na descrição da competência
+  if (upperDesc.includes('ASTRONAUTA')) return 'Astronauta';
+  if (upperDesc.includes('AVIADOR')) return 'Aviador';
+  if (upperDesc.includes('ALPINISTA')) return 'Alpinista';
+  if (upperDesc.includes('MERGULHADOR')) return 'Mergulhador';
+  if (upperDesc.includes('NAVEGADOR')) return 'Navegador';
+  if (upperDesc.includes('MOCHILEIRO')) return 'Mochileiro';
+  if (upperDesc.includes('DESBRAVADOR')) return 'Desbravador';
+
+  // 4. Progressão pedagógica baseada no número ordinal da competência
+  const matchNum = (code || '').match(/\d+/);
+  if (matchNum) {
+    const num = parseInt(matchNum[0], 10);
+    if (num <= 10) return 'Desbravador';
+    if (num <= 25) return 'Mochileiro';
+    if (num <= 45) return 'Navegador';
+    if (num <= 70) return 'Mergulhador';
+    if (num <= 95) return 'Alpinista';
+    if (num <= 120) return 'Aviador';
+    return 'Astronauta';
+  }
+
+  return 'Desbravador';
+}
+
+/**
+ * Normaliza um item bruto do JSON de 12.002 registros para o formato estruturado do ATIVA
+ */
+export function normalizeActivityItem(
+  raw: RawBancoDeRecursosItem,
+  dictionaryMap?: Map<string, CompetencyDictionaryItem>
+): BancoDeRecursosAtividadeItem {
+  const skilId = String(raw['Skil ID'] || raw.Skil_ID || raw.ID || '').trim();
+  const compCode = String(raw['Competência'] || raw.Competencia || '').trim();
+  const desc = String(raw['Descrição da competência'] || raw.Descricao_da_competencia || '').trim();
+  const track = deduceTrackFromCode(compCode, raw.Trilha);
+  const level = normalizeStudentLevel(raw['Nível'] || raw.Nivel, desc, compCode);
+
+  // Nome da Atividade: Se não houver nome específico no JSON, gera um título pedagógico contextual
+  let actName = String(raw['Nome da Atividade'] || raw.Nome_da_Atividade || raw.name || raw.title || '').trim();
+  if (!actName) {
+    const cleanDesc = desc.replace(/^[\w\s]+:\s*/, '');
+    const shortDesc = cleanDesc.length > 55 ? cleanDesc.slice(0, 52) + '...' : cleanDesc;
+    if (track === 'Habilidades para a Vida') {
+      actName = `Roda & Vivência: ${shortDesc || compCode}`;
+    } else if (track === 'Matemática') {
+      actName = `Laboratório Matemático: ${shortDesc || compCode}`;
+    } else if (track === 'Redação') {
+      actName = `Oficina Autoral de Escrita: ${shortDesc || compCode}`;
+    } else if (track === 'Inglês') {
+      actName = `Immersion Activity: ${shortDesc || compCode}`;
+    } else {
+      actName = `Laboratório Prático: ${shortDesc || compCode}`;
+    }
+  }
+
+  // Descrição detalhada e momentos internos da atividade
+  let detailedDesc = String(raw['Objetivos da Atividade'] || raw.Objetivos_da_Atividade || raw.detailed_description || '').trim();
+  if (!detailedDesc) {
+    detailedDesc = `Atividade focal estruturada na competência ${compCode}: "${desc}". Dinâmica estruturada em 3 momentos internos: 1) Acolhida e contextualização do desafio em duplas; 2) Aplicação investigativa com mediação ZDP e materiais concretos; 3) Roda de síntese reflexiva e registro individual no portfólio.`;
+  }
+
+  // Duração sugerida (coluna Duração sugerida do JSON como valor inicial)
+  const rawDuration = raw['Duração sugerida'] ?? raw.Duracao_sugerida;
+  const parsedDuration = Number(rawDuration);
+  const suggestedDuration = !isNaN(parsedDuration) && parsedDuration > 0
+    ? parsedDuration
+    : (raw.Momento_alocado === 1 ? 10 : raw.Momento_alocado === 2 ? 15 : raw.Momento_alocado === 4 ? 15 : 35);
+
+  // Materiais
+  let materialsStr = String(raw.Materiais || raw.materials || '').trim();
+  if (!materialsStr) {
+    materialsStr = 'Fichas didáticas ATIVA, Materiais manipuláveis concretos, Caderno de Registro / Portfólio';
+  }
+  const materialsList = materialsStr.split(',').map((s) => s.trim()).filter(Boolean);
+
+  // Quantidade de alunos
+  const groupSize = String(raw['Quantidade de alunos'] || raw.Quantidade_de_alunos || raw.target_group_size || 'Pequenos grupos e duplas produtivas').trim();
+
+  // Mascote da Trilha
+  const mascot = raw.Mascote || (track === 'Habilidades para a Vida' ? 'Garu' : track === 'Matemática' ? 'Cléo' : 'Guima');
+
+  // Competências articuladas (focal, apoio, desafio)
+  const normCode = normalizeSkillCode(compCode);
+  const articulated: ArticulatedCompetency[] = [
+    {
+      code: compCode,
+      name: desc ? `${compCode} - ${desc.slice(0, 45)}...` : compCode,
+      role: 'focal',
+      differentiation_note: 'Foco central da intervenção pedagógica direta',
+    },
+  ];
+
+  if (dictionaryMap) {
+    const dictEntry = dictionaryMap.get(normCode) || dictionaryMap.get(compCode);
+    if (dictEntry) {
+      // Procura competências de apoio e desafio da mesma trilha
+      const trackComps = Array.from(dictionaryMap.values()).filter((c) => c.track === track);
+      const idx = trackComps.findIndex((c) => c.normalizedCode === normCode || c.code === compCode);
+      if (idx > 0) {
+        const apoio = trackComps[idx - 1];
+        articulated.push({
+          code: apoio.code,
+          name: apoio.name,
+          role: 'apoio',
+          differentiation_note: 'Diferenciação para nivelamento, suporte e ZDP proximal',
+        });
+      }
+      if (idx >= 0 && idx < trackComps.length - 1) {
+        const desafio = trackComps[idx + 1];
+        articulated.push({
+          code: desafio.code,
+          name: desafio.name,
+          role: 'desafio',
+          differentiation_note: 'Diferenciação para aprofundamento e extensão cognitiva',
+        });
+      }
+    }
+  }
+
+  return {
+    id: raw.ID,
+    ID: raw.ID,
+    Skil_ID: skilId,
+    skill_code: skilId,
+    competency_code: compCode,
+    Competencia: compCode,
+    competency_name: compCode,
+    Descricao_da_competencia: desc,
+    Nome_da_Atividade: actName,
+    name: actName,
+    title: actName,
+    activity_name: actName,
+    Objetivos_da_Atividade: detailedDesc,
+    detailed_description: detailedDesc,
+    description: detailedDesc,
+    Resumo: raw.Resumo || raw.resumo || `Atividade estruturada para o Momento ${raw.Momento_alocado || 3} da aula ATIVA com mediação de ${mascot}.`,
+    resumo: raw.Resumo || raw.resumo || `Atividade estruturada para o Momento ${raw.Momento_alocado || 3} da aula ATIVA com mediação de ${mascot}.`,
+    Preparação: raw['Preparação'] || raw.Preparacao || raw.preparacao || 'Organizar a sala em ilhas colaborativas e disponibilizar os materiais manipuláveis.',
+    preparacao: raw['Preparação'] || raw.Preparacao || raw.preparacao || 'Organizar a sala em ilhas colaborativas e disponibilizar os materiais manipuláveis.',
+    'Momento 1 da Atividade': raw['Momento 1 da Atividade'] || raw.momento_1_atividade || `Contextualização & Problematização com a mascote ${mascot}.`,
+    momento_1_atividade: raw['Momento 1 da Atividade'] || raw.momento_1_atividade || `Contextualização & Problematização com a mascote ${mascot}.`,
+    'Momento 2 da Atividade': raw['Momento 2 da Atividade'] || raw.momento_2_atividade || `Investigação Prática Colaborativa em pequenos grupos para ${compCode}.`,
+    momento_2_atividade: raw['Momento 2 da Atividade'] || raw.momento_2_atividade || `Investigação Prática Colaborativa em pequenos grupos para ${compCode}.`,
+    'Momento 3 da Atividade': raw['Momento 3 da Atividade'] || raw.momento_3_atividade || `Síntese Coletiva e Registro no Portfólio do Estudante.`,
+    momento_3_atividade: raw['Momento 3 da Atividade'] || raw.momento_3_atividade || `Síntese Coletiva e Registro no Portfólio do Estudante.`,
+    Materiais: materialsStr,
+    materials: materialsList,
+    Duracao_sugerida: suggestedDuration,
+    suggested_duration_minutes: suggestedDuration,
+    duration_minutes: suggestedDuration,
+    Links: raw.Links || `https://ativa.educacao.gov.br/recursos/${compCode.toLowerCase()}`,
+    links: raw.Links || `https://ativa.educacao.gov.br/recursos/${compCode.toLowerCase()}`,
+    Nivel: level,
+    required_level: level,
+    Quantidade_de_alunos: groupSize,
+    target_group_size: groupSize,
+    Momento_alocado: (raw.Momento_alocado || 3) as 1 | 2 | 3 | 4,
+    Trilha: track,
+    track,
+    Scaffolding: raw.Scaffolding || `Oferecer apoio visual e tutoria entre pares para ${compCode}.`,
+    scaffolding: raw.Scaffolding || `Oferecer apoio visual e tutoria entre pares para ${compCode}.`,
+    Challenge: raw.Challenge || `Desafio de ampliação autônoma e novo contexto para ${compCode}.`,
+    challenge: raw.Challenge || `Desafio de ampliação autônoma e novo contexto para ${compCode}.`,
+    Mascote: mascot,
+    created_by_ai: !!raw.created_by_ai,
+    articulated_skills: articulated.map((c) => c.code),
+    articulated_competencies: articulated,
+  };
+}
+
+// =========================================================================
+// SERVIÇO DE CARREGAMENTO ASSÍNCRONO E FILTRAGEM EM MEMÓRIA (DataService)
+// =========================================================================
+
+class DataService {
+  private rawActivitiesCache: RawBancoDeRecursosItem[] | null = null;
+  private rawCompetenciesCache: RawBancoDeCompetenciaItem[] | null = null;
+  private normalizedActivitiesCache: BancoDeRecursosAtividadeItem[] | null = null;
+  private competencyDictionaryMap: Map<string, CompetencyDictionaryItem> = new Map();
+  private trackCaches: Map<string, BancoDeRecursosAtividadeItem[]> = new Map();
+  private trackLoadingPromises: Map<string, Promise<BancoDeRecursosAtividadeItem[]>> = new Map();
+  private isInitializing = false;
+  private initPromise: Promise<void> | null = null;
+
+  /**
+   * Carrega o dicionário de competências de banco_de_competencia.json sob demanda
+   */
+  async loadCompetencyDictionary(): Promise<Map<string, CompetencyDictionaryItem>> {
+    if (this.competencyDictionaryMap.size > 0) {
+      return this.competencyDictionaryMap;
+    }
+
+    let compData: RawBancoDeCompetenciaItem[] = [];
+    const compPaths = [
+      '/data/banco_de_competencia.json',
+      'data/banco_de_competencia.json',
+      '/data/banco_de_competência.json',
+    ];
+
+    for (const p of compPaths) {
+      try {
+        const res = await fetch(p);
+        if (res.ok) {
+          compData = await res.json();
+          break;
+        }
+      } catch {}
+    }
+
+    this.rawCompetenciesCache = compData;
+    this.buildCompetencyDictionary(compData);
+    return this.competencyDictionaryMap;
+  }
+
+  /**
+   * REQUISITO 1: Lazy Loading de Acordo com a Trilha
+   * O sistema não carrega todos os arquivos na memória de uma vez.
+   * A leitura do JSON é executada dinamicamente, condicionada à Trilha requisitada.
+   * Roteamento bifurcado para Linguagens (Leitura + Escrita).
+   */
+  async loadTrackActivities(track?: KnowledgeTrack | string): Promise<BancoDeRecursosAtividadeItem[]> {
+    const cleanTrack = String(track || 'Matemática').trim();
+
+    if (this.trackCaches.has(cleanTrack)) {
+      return this.trackCaches.get(cleanTrack)!;
+    }
+
+    if (this.trackLoadingPromises.has(cleanTrack)) {
+      return this.trackLoadingPromises.get(cleanTrack)!;
+    }
+
+    const loadPromise = (async () => {
+      await this.loadCompetencyDictionary();
+
+      // Roteamento bifurcado especial para Linguagens -> Leitura + Escrita
+      if (
+        cleanTrack === 'Linguagens' ||
+        cleanTrack === 'Língua Portuguesa' ||
+        cleanTrack === 'Português'
+      ) {
+        const [leituraItems, escritaItems] = await Promise.all([
+          this.loadTrackActivities('Leitura'),
+          this.loadTrackActivities('Redação'),
+        ]);
+        const combined = [...leituraItems, ...escritaItems];
+        this.trackCaches.set('Linguagens', combined);
+        console.log(
+          `[DataService Lazy] Roteamento bifurcado de Linguagens: ${leituraItems.length} Leitura + ${escritaItems.length} Escrita = ${combined.length} total.`
+        );
+        return combined;
+      }
+
+      const fileMap: Record<string, string> = {
+        'Matemática': 'banco_atividades_matematica.json',
+        'Habilidades para a Vida': 'banco_atividades_habilidades.json',
+        'Leitura': 'banco_atividades_leitura.json',
+        'Redação': 'banco_atividades_escrita.json',
+        'Escrita': 'banco_atividades_escrita.json',
+        'Inglês': 'banco_atividades_ingles.json',
+        'Descoberta': 'banco_atividades_descoberta.json',
+      };
+
+      const filename = fileMap[cleanTrack] || 'banco_atividades_matematica.json';
+      let rawList: RawBancoDeRecursosItem[] = [];
+
+      const candidateUrls = [
+        `/data/${filename}`,
+        `data/${filename}`,
+        `/${filename}`,
+        `/public/data/${filename}`,
+      ];
+
+      for (const url of candidateUrls) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            rawList = await res.json();
+            break;
+          }
+        } catch {}
+      }
+
+      const normalized = rawList.map((item) =>
+        normalizeActivityItem(item, this.competencyDictionaryMap)
+      );
+
+      this.trackCaches.set(cleanTrack, normalized);
+      console.log(
+        `[DataService Lazy] Trilha "${cleanTrack}" carregada sob demanda: ${normalized.length} itens de ${filename}.`
+      );
+      return normalized;
+    })();
+
+    this.trackLoadingPromises.set(cleanTrack, loadPromise);
+    const result = await loadPromise;
+    this.trackLoadingPromises.delete(cleanTrack);
+    return result;
+  }
+
+  /**
+   * Carrega os arquivos JSON de forma assíncrona da pasta /data/ com tratamento de fallback
+   */
+  async loadDataFiles(): Promise<void> {
+    if (this.normalizedActivitiesCache && this.rawActivitiesCache) {
+      return;
+    }
+    if (this.isInitializing && this.initPromise) {
+      return this.initPromise;
+    }
+
+    this.isInitializing = true;
+    this.initPromise = (async () => {
+      try {
+        await this.loadCompetencyDictionary();
+
+        // Tenta carregar o banco de atividades
+        let actData: RawBancoDeRecursosItem[] = [];
+        const actPaths = [
+          '/data/banco_de_atividades.json',
+          'data/banco_de_atividades.json',
+          '/data/banco_recursos_competencia_12k.json',
+          'data/banco_recursos_competencia_12k.json',
+        ];
+
+        for (const p of actPaths) {
+          try {
+            const res = await fetch(p);
+            if (res.ok) {
+              actData = await res.json();
+              break;
+            }
+          } catch {}
+        }
+
+        this.rawActivitiesCache = actData;
+
+        // Constrói cache normalizado
+        this.normalizedActivitiesCache = actData.map((item) =>
+          normalizeActivityItem(item, this.competencyDictionaryMap)
+        );
+      } catch (err) {
+        console.error('❌ Erro no carregamento assíncrono dos arquivos de dados:', err);
+      } finally {
+        this.isInitializing = false;
+      }
+    })();
+
+    return this.initPromise;
+  }
+
+  /**
+   * Constrói o dicionário relacional de competências a partir do JSON banco_de_competencia.json
+   */
+  private buildCompetencyDictionary(rawItems: RawBancoDeCompetenciaItem[]) {
+    this.competencyDictionaryMap.clear();
+
+    for (const item of rawItems) {
+      const code = String(item['Competência'] || item.Competencia || '').trim();
+      if (!code) continue;
+      const normCode = normalizeSkillCode(code);
+      const desc = String(item['Descrição da competência'] || item.Descricao_da_competencia || '').trim();
+      const skilId = String(item['Skil ID'] || item.Skil_ID || '').trim();
+      const resId = String(item.ID || '').trim();
+      const track = deduceTrackFromCode(code);
+      const level = normalizeStudentLevel(undefined, desc, code);
+
+      let existing = this.competencyDictionaryMap.get(normCode);
+      if (!existing) {
+        existing = {
+          code,
+          normalizedCode: normCode,
+          name: `${code} - ${desc ? desc.slice(0, 50) + '...' : code}`,
+          description: desc,
+          track,
+          level,
+          skil_ids: [],
+          resource_ids: [],
+        };
+        this.competencyDictionaryMap.set(normCode, existing);
+      }
+      if (skilId && !existing.skil_ids.includes(skilId)) {
+        existing.skil_ids.push(skilId);
+      }
+      if (resId && !existing.resource_ids.includes(resId)) {
+        existing.resource_ids.push(resId);
+      }
+    }
+  }
+
+  /**
+   * Retorna todas as competências mapeadas para uma Trilha específica
+   */
+  async getCompetenciesByTrack(track: KnowledgeTrack): Promise<CompetencyDictionaryItem[]> {
+    await this.loadDataFiles();
+    return Array.from(this.competencyDictionaryMap.values()).filter((c) => c.track === track);
+  }
+
+  /**
+   * Retorna os Skil IDs e Códigos de competência exatos associados a um aluno na Trilha selecionada
+   */
+  async getStudentTargetCompetencies(
+    student: Student,
+    track: KnowledgeTrack
+  ): Promise<{ competency: CompetencyDictionaryItem; skilIds: string[] } | null> {
+    await this.loadDataFiles();
+    const trackComps = Array.from(this.competencyDictionaryMap.values()).filter((c) => c.track === track);
+    if (trackComps.length === 0) return null;
+
+    // 1. Verifica competências já dominadas pelo aluno nesta trilha
+    const masteredNorm = (student.mastered_skills || []).map(normalizeSkillCode);
+
+    // Encontra a primeira competência da sequência que o aluno ainda NÃO dominou
+    let target = trackComps.find((c) => !masteredNorm.includes(c.normalizedCode));
+
+    // Se já dominou todas ou nenhuma, posiciona pelo nível de aprendizagem do aluno
+    if (!target) {
+      const studentLvl = student.current_level || 'Desbravador';
+      target = trackComps.find((c) => c.level === studentLvl) || trackComps[0];
+    }
+
+    return {
+      competency: target,
+      skilIds: target.skil_ids,
+    };
+  }
+
+  /**
+   * FUNÇÃO PRINCIPAL: searchActivities(criteria)
+   * Realiza a busca assíncrona com filtro em memória e paginação estrita para nunca travar o navegador.
+   * Ordem estrita de interseção:
+   * A. Trilha selecionada
+   * B. Alunos selecionados -> Skil ID / Competência exatos associados no banco_de_competencia.json
+   * C. Filtro no banco_recursos_competencia_12k.json por Skil ID / Competência e Nível de aprendizagem
+   */
+  async searchActivities(criteria: ActivitySearchCriteria): Promise<PaginatedActivityResult> {
+    // 1. Tenta consulta via API /api/activities/search do backend Express
+    try {
+      const params = new URLSearchParams();
+      if (criteria.track) params.set('track', criteria.track);
+      if (criteria.skillCodes && criteria.skillCodes.length > 0) {
+        params.set('skill_codes', criteria.skillCodes.join(','));
+      }
+      if (criteria.skilIds && criteria.skilIds.length > 0) {
+        params.set('skil_ids', criteria.skilIds.join(','));
+      }
+      if (criteria.studentLevels && criteria.studentLevels.length > 0) {
+        params.set('student_levels', criteria.studentLevels.join(','));
+      }
+      if (criteria.moment) params.set('moment', String(criteria.moment));
+      if (criteria.maxDuration) params.set('max_duration', String(criteria.maxDuration));
+      if (criteria.searchQuery) params.set('query', criteria.searchQuery);
+      params.set('page', String(criteria.page || 1));
+      params.set('limit', String(criteria.limit || 12));
+
+      const apiRes = await fetch(`/api/activities/search?${params.toString()}`);
+      if (apiRes.ok) {
+        const data = await apiRes.json();
+        if (data && Array.isArray(data.items)) {
+          return {
+            items: data.items,
+            total: data.total ?? data.items.length,
+            page: data.page ?? (criteria.page || 1),
+            limit: data.limit ?? (criteria.limit || 12),
+            totalPages: data.totalPages ?? Math.ceil((data.total || data.items.length) / (criteria.limit || 12)),
+            hasMore: data.hasMore ?? false,
+            criteria,
+          };
+        }
+      }
+    } catch {
+      // Fallback para filtro direto em memória se a API falhar
+    }
+
+    // 2. Filtro em memória direto sobre os arquivos carregados
+    // Requisito 1: Lazy Loading por trilha (apenas o JSON da trilha ativa em memória)
+    const allActivities = criteria.track
+      ? await this.loadTrackActivities(criteria.track)
+      : (await this.loadDataFiles(), this.normalizedActivitiesCache || []);
+
+    const page = Math.max(1, criteria.page || 1);
+    const limit = Math.max(1, criteria.limit || 12);
+
+    const normSkillCodes = (criteria.skillCodes || []).map(normalizeSkillCode);
+    const targetSkilIds = criteria.skilIds || [];
+    const targetLevels = criteria.studentLevels || [];
+
+    // EXECUÇÃO DA LÓGICA DE INTERSEÇÃO (MATCH PERFEITO)
+    const filtered = allActivities.filter((act) => {
+      // A. Verifique a Trilha selecionada
+      if (criteria.track && act.track !== criteria.track) {
+        // Exceção amigável para roteamento de Linguagens
+        if (criteria.track === 'Linguagens') {
+          if (act.track !== 'Leitura' && act.track !== 'Redação' && act.track !== 'Linguagens') {
+            return false;
+          }
+        } else {
+          return false;
+        }
+      }
+
+      // Regra dos Momentos da Aula:
+      // Momento 1: Acolhimento e Engajamento não cruza habilidades específicas
+      if (criteria.moment === 1) {
+        return true;
+      }
+
+      // REQUISITO 2: Correspondência Exata (Perfect Match) de Competências ou Skil ID
+      if (normSkillCodes.length > 0 || targetSkilIds.length > 0) {
+        const actNormCode = normalizeSkillCode(act.competency_code || act.Competencia);
+        const matchCode = normSkillCodes.includes(actNormCode);
+        const matchSkilId = targetSkilIds.includes(act.Skil_ID) || targetSkilIds.includes(act.ID);
+
+        if (!matchCode && !matchSkilId) {
+          return false; // Descarte rigoroso de atividades sem match exato
+        }
+      }
+
+      // REQUISITO 3: Nível dos alunos (ignora rótulo estático G1/G2 e prioriza nível de aprendizagem)
+      if (targetLevels.length > 0) {
+        if (!targetLevels.includes(act.required_level) && !targetLevels.includes(act.Nivel)) {
+          // Permite proximidade de nível para ZDP proximal (+-1)
+          const levelOrder: StudentLevel[] = [
+            'Desbravador',
+            'Mochileiro',
+            'Navegador',
+            'Mergulhador',
+            'Alpinista',
+            'Aviador',
+            'Astronauta',
+          ];
+          const actIdx = levelOrder.indexOf(act.required_level);
+          const hasCloseLevel = targetLevels.some((tl) => {
+            let cleanLvl = tl;
+            if (String(tl).toUpperCase() === 'G1') cleanLvl = 'Mochileiro';
+            if (String(tl).toUpperCase() === 'G2') cleanLvl = 'Navegador';
+            if (String(tl).toUpperCase() === 'GA') cleanLvl = 'Alpinista';
+            const tIdx = levelOrder.indexOf(cleanLvl);
+            return Math.abs(actIdx - tIdx) <= 1;
+          });
+          if (!hasCloseLevel) return false;
+        }
+      }
+
+      // Restrição de Tempo Máximo (<= 90 min)
+      if (criteria.maxDuration && act.Duracao_sugerida > criteria.maxDuration) {
+        return false;
+      }
+
+      // Busca textual livre opcional
+      if (criteria.searchQuery) {
+        const q = criteria.searchQuery.toLowerCase();
+        const matchesText =
+          act.Nome_da_Atividade.toLowerCase().includes(q) ||
+          act.Objetivos_da_Atividade.toLowerCase().includes(q) ||
+          act.Competencia.toLowerCase().includes(q);
+        if (!matchesText) return false;
+      }
+
+      return true;
+    });
+
+    const total = filtered.length;
+    const totalPages = Math.ceil(total / limit) || 1;
+    const startIndex = (page - 1) * limit;
+    const paginatedItems = filtered.slice(startIndex, startIndex + limit);
+
+    return {
+      items: paginatedItems,
+      total,
+      page,
+      limit,
+      totalPages,
+      hasMore: page < totalPages,
+      criteria,
+    };
+  }
+
+  /**
+   * TAREFA 4: Gera uma atividade inédita usando IA com rigorosa preservação do schema JSON original
+   */
+  async generateAiActivity(params: {
+    moment: 1 | 2 | 3 | 4;
+    track: KnowledgeTrack;
+    skill_code: string;
+    student_levels?: StudentLevel[];
+    remaining_time: number;
+    custom_prompt?: string;
+  }): Promise<BancoDeRecursosAtividadeItem> {
+    try {
+      const res = await fetch('/api/activities/generate-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return normalizeActivityItem(data, this.competencyDictionaryMap);
+      }
+    } catch {}
+
+    // Fallback estruturado que garante exatamente o mesmo schema do banco
+    const momentTitles: Record<number, string> = {
+      1: 'Ritual de Conexão e Acolhimento Criativo',
+      2: 'Círculo de Diálogo e Habilidades para a Vida',
+      3: `Laboratório Prático ZDP: Investigação de ${params.skill_code}`,
+      4: `Mural de Sistematização & Registro Autoral: ${params.skill_code}`,
+    };
+
+    const targetDuration = Math.min(params.remaining_time || 25, params.moment === 3 ? 35 : 15);
+    let mascot = 'Garu';
+    if (params.track === 'Matemática') mascot = 'Cléo';
+    else if (params.track === 'Leitura') mascot = 'Guima';
+    else if (params.track === 'Redação') mascot = 'Ayla';
+    else if (params.track === 'Linguagens') mascot = 'Guima & Ayla';
+    else if (params.track === 'Inglês') mascot = 'Leo';
+    else if (params.track === 'Descoberta') mascot = 'Milo';
+
+    const mockGenerated: RawBancoDeRecursosItem = {
+      ID: `ACT-AI-${Date.now()}`,
+      'Skil ID': params.skill_code,
+      Skil_ID: params.skill_code,
+      Competência: params.skill_code,
+      Competencia: params.skill_code,
+      'Descrição da competência': `Desenvolvimento e aplicação prática da habilidade ${params.skill_code}.`,
+      Descricao_da_competencia: `Desenvolvimento e aplicação prática da habilidade ${params.skill_code}.`,
+      'Nome da Atividade': `${momentTitles[params.moment] || 'Oficina ZDP Inédita'} (Criada por IA)`,
+      Nome_da_Atividade: `${momentTitles[params.moment] || 'Oficina ZDP Inédita'} (Criada por IA)`,
+      name: `${momentTitles[params.moment] || 'Oficina ZDP Inédita'} (Criada por IA)`,
+      title: `${momentTitles[params.moment] || 'Oficina ZDP Inédita'} (Criada por IA)`,
+      'Objetivos da Atividade': `Proposta gerada para atender a janela de tempo de ${targetDuration} minutos. Momentos: 1) Contextualização lúdica; 2) Desafio prático mediado em pequenos grupos; 3) Conexão final com o portfólio.`,
+      Objetivos_da_Atividade: `Proposta gerada para atender a janela de tempo de ${targetDuration} minutos. Momentos: 1) Contextualização lúdica; 2) Desafio prático mediado em pequenos grupos; 3) Conexão final com o portfólio.`,
+      Resumo: `Atividade estruturada sob medida para o Momento ${params.moment} da aula ATIVA com foco na competência ${params.skill_code}.`,
+      resumo: `Atividade estruturada sob medida para o Momento ${params.moment} da aula ATIVA com foco na competência ${params.skill_code}.`,
+      Preparação: 'Organizar a sala em ilhas colaborativas ZDP, projetar pergunta disparadora e disponibilizar materiais manipuláveis.',
+      preparacao: 'Organizar a sala em ilhas colaborativas ZDP, projetar a pergunta disparadora e disponibilizar materiais manipuláveis.',
+      'Momento 1 da Atividade': `Contextualização & Problematização (5-10 min): A mascote ${mascot} apresenta o desafio disparador conectando ${params.skill_code} ao cotidiano.`,
+      momento_1_atividade: `Contextualização & Problematização (5-10 min): A mascote ${mascot} apresenta o desafio disparador conectando ${params.skill_code} ao cotidiano.`,
+      'Momento 2 da Atividade': `Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em pequenos grupos com tutoria mediada e manipulação concreta.`,
+      momento_2_atividade: `Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em pequenos grupos com tutoria mediada e manipulação concreta.`,
+      'Momento 3 da Atividade': `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem no caderno de portfólio.`,
+      momento_3_atividade: `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem no caderno de portfólio.`,
+      Materiais: 'Cartões didáticos ilustrados ATIVA, Fichas de registro do aluno, Materiais manipuláveis',
+      materials: ['Cartões didáticos ilustrados ATIVA', 'Fichas de registro do aluno', 'Materiais manipuláveis'],
+      Links: `https://ativa.educacao.gov.br/recursos/${params.skill_code.toLowerCase()}`,
+      links: `https://ativa.educacao.gov.br/recursos/${params.skill_code.toLowerCase()}`,
+      'Duração sugerida': targetDuration,
+      Duracao_sugerida: targetDuration,
+      duration_minutes: targetDuration,
+      'Nível': (params.student_levels && params.student_levels[0]) || 'Desbravador',
+      Nivel: (params.student_levels && params.student_levels[0]) || 'Desbravador',
+      required_level: (params.student_levels && params.student_levels[0]) || 'Desbravador',
+      'Quantidade de alunos': 'Pequenos grupos e duplas produtivas',
+      Quantidade_de_alunos: 'Pequenos grupos e duplas produtivas',
+      target_group_size: 'Pequenos grupos e duplas produtivas',
+      Momento_alocado: params.moment,
+      Trilha: params.track,
+      track: params.track,
+      Scaffolding: `Oferecer apoio visual e tutoria mediada entre pares para ${params.skill_code}.`,
+      scaffolding: `Oferecer apoio visual e tutoria mediada entre pares para ${params.skill_code}.`,
+      Challenge: `Desafio de ampliação autônoma e novo contexto para ${params.skill_code}.`,
+      challenge: `Desafio de ampliação autônoma e novo contexto para ${params.skill_code}.`,
+      Mascote: mascot,
+      created_by_ai: true,
+      articulated_skills: [params.skill_code],
+    };
+
+    return normalizeActivityItem(mockGenerated, this.competencyDictionaryMap);
+  }
+}
+
+export const dataService = new DataService();

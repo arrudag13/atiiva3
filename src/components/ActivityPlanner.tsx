@@ -23,6 +23,8 @@ import {
   ExternalLink,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   X,
   HeartHandshake,
   Sliders,
@@ -39,6 +41,7 @@ import type {
   LessonPlan,
   PedagogicalComment,
   Student,
+  StudentLevel,
   User,
 } from '../types/index.ts';
 import {
@@ -47,12 +50,14 @@ import {
   type CompetencyNode,
 } from '../data/ativaMatrix.ts';
 import {
-  Banco_de_Recursos_Atividades,
-  getActivitiesFromBank,
   getArticulatedCompetenciesForSkill,
+} from '../data/bancoDeRecursos.ts';
+import {
+  dataService,
+  normalizeSkillCode,
   type BancoDeRecursosAtividadeItem,
   type ArticulatedCompetency,
-} from '../data/bancoDeRecursos.ts';
+} from '../services/dataService.ts';
 import { getStartingSkillForStudent } from '../data/allCompetencyBank.ts';
 import { LevelBadge } from './LevelBadge.tsx';
 import { api } from '../services/api.ts';
@@ -124,6 +129,12 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     3: 40,
     4: 15,
   });
+
+  // Estado de cards com roteiro detalhado expandido
+  const [expandedCardIds, setExpandedCardIds] = useState<Record<string, boolean>>({});
+  const toggleCardExpand = (id: string) => {
+    setExpandedCardIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   // Atividades adicionadas por IA dinamicamente por momento
   const [aiGeneratedByMoment, setAiGeneratedByMoment] = useState<Record<number, BancoDeRecursosAtividadeItem[]>>({
@@ -266,159 +277,310 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     return trk?.characterMascot || (selectedTrack === 'Habilidades para a Vida' ? 'Garu' : 'Guima');
   }, [selectedTrack]);
 
-  // Listas de atividades disponíveis para o Carrossel de cada um dos 4 Momentos
-  const momentCarouselActivities = useMemo(() => {
-    // Momento 1: Acolhimento e Engajamento (Regra: NÃO utiliza competências alvo. Atividades de recepção, cumprimento e quebra-gelo)
-    const m1Bank = getActivitiesFromBank(1);
-    const m1Ai = aiGeneratedByMoment[1] || [];
-    const list1 = [...m1Ai, ...m1Bank];
+  // =========================================================================
+  // ESTADOS ASSÍNCRONOS E PAGINAÇÃO DO BANCO REAL DE 12.002 ATIVIDADES
+  // Nunca tenta carregar os 12.000 cards de uma vez na interface para não travar
+  // =========================================================================
+  const [momentActivities, setMomentActivities] = useState<{ [key in 1 | 2 | 3 | 4]: BancoDeRecursosAtividadeItem[] }>({
+    1: [],
+    2: [],
+    3: [],
+    4: [],
+  });
+  const [momentTotals, setMomentTotals] = useState<{ [key in 1 | 2 | 3 | 4]: number }>({
+    1: 0,
+    2: 0,
+    3: 0,
+    4: 0,
+  });
+  const [momentTotalPages, setMomentTotalPages] = useState<{ [key in 1 | 2 | 3 | 4]: number }>({
+    1: 1,
+    2: 1,
+    3: 1,
+    4: 1,
+  });
+  const [momentPages, setMomentPages] = useState<{ [key in 1 | 2 | 3 | 4]: number }>({
+    1: 1,
+    2: 1,
+    3: 1,
+    4: 1,
+  });
+  const [isSearchingMoments, setIsSearchingMoments] = useState<{ [key in 1 | 2 | 3 | 4]: boolean }>({
+    1: false,
+    2: false,
+    3: false,
+    4: false,
+  });
 
-    // Momento 2: Habilidades para a Vida (foco socioemocional)
-    const m2Bank = getActivitiesFromBank(
-      2,
-      selectedTargetSkillCodes.length > 0 ? selectedTargetSkillCodes : undefined,
-      'Habilidades para a Vida'
-    );
-    const m2Ai = aiGeneratedByMoment[2] || [];
-    const list2 = [...m2Ai, ...m2Bank];
+  // Função auxiliar para gerar opções ricas de síntese do Momento 4 vinculadas ao Momento 3
+  const getDynamicM4Options = (
+    m3: MomentSelection,
+    track: KnowledgeTrack,
+    mascot: string
+  ): BancoDeRecursosAtividadeItem[] => {
+    const m3CompName = m3.competency_name || 'Competência do Laboratório';
+    const m3SkillCode = m3.skill_code || 'L1';
+    const m3Articulated =
+      m3.articulated_competencies && m3.articulated_competencies.length > 0
+        ? m3.articulated_competencies
+        : [{ code: m3SkillCode, name: m3CompName, role: 'focal' as const }];
+    const m3ArticulatedSkills = m3Articulated.map((c) => c.code);
 
-    // Momento 3: Laboratório (REGRA DE INTERSECÇÃO ESTRITA: Trilha selecionada + competências dos alunos selecionados)
-    let list3: BancoDeRecursosAtividadeItem[] = [];
-    if (selectedStudentIds.length > 0) {
-      const m3Bank = getActivitiesFromBank(
-        3,
-        selectedTargetSkillCodes.length > 0 ? selectedTargetSkillCodes : undefined,
-        selectedTrack
-      );
-      const m3Ai = aiGeneratedByMoment[3] || [];
-      list3 = [...m3Ai, ...m3Bank];
+    return [
+      {
+        id: `m4-dyn-1-${m3.activity_id}`,
+        ID: `m4-dyn-1-${m3.activity_id}`,
+        name: `Mural Coletivo & Registro no Portfólio: Síntese de ${m3.activity_name}`,
+        title: `Mural Coletivo & Registro no Portfólio: Síntese de ${m3.activity_name}`,
+        activity_name: `Mural Coletivo & Registro no Portfólio: Síntese de ${m3.activity_name}`,
+        Nome_da_Atividade: `Mural Coletivo & Registro no Portfólio: Síntese de ${m3.activity_name}`,
+        detailed_description: `Sistematizar no quadro as descobertas práticas da atividade "${m3.activity_name}", validar conclusões em grupo e arquivar os registros autorais no portfólio pedagógico individual.`,
+        description: `Sistematizar no quadro as descobertas práticas da atividade "${m3.activity_name}", validar conclusões em grupo e arquivar os registros autorais no portfólio pedagógico individual.`,
+        Objetivos_da_Atividade: `Sistematizar no quadro as descobertas práticas da atividade "${m3.activity_name}", validar conclusões em grupo e arquivar os registros autorais no portfólio pedagógico individual.`,
+        Descricao_da_competencia: `Consolidar e arquivar as aprendizagens focais de ${m3.activity_name}.`,
+        Competencia: m3CompName,
+        competency_name: m3CompName,
+        skill_code: m3SkillCode,
+        competency_code: m3SkillCode,
+        Skil_ID: m3SkillCode,
+        materials: ['Mural coletivo', 'Fichas de registro do portfólio ATIVA', 'Pregadores'],
+        Materiais: 'Mural coletivo, Fichas de registro do portfólio ATIVA, Pregadores',
+        suggested_duration_minutes: 15,
+        duration_minutes: 15,
+        Duracao_sugerida: 15,
+        required_level: 'Desbravador',
+        Nivel: 'Desbravador',
+        target_group_size: 'Toda a turma no painel central',
+        Quantidade_de_alunos: 'Toda a turma no painel central',
+        Momento_alocado: 4,
+        track,
+        Trilha: track,
+        Mascote: mascot,
+        Links: '',
+        articulated_skills: m3ArticulatedSkills,
+        articulated_competencies: m3Articulated,
+      },
+      {
+        id: `m4-dyn-2-${m3.activity_id}`,
+        ID: `m4-dyn-2-${m3.activity_id}`,
+        name: `Diário de Bordo da Descoberta: Sistematizando ${m3.activity_name}`,
+        title: `Diário de Bordo da Descoberta: Sistematizando ${m3.activity_name}`,
+        activity_name: `Diário de Bordo da Descoberta: Sistematizando ${m3.activity_name}`,
+        Nome_da_Atividade: `Diário de Bordo da Descoberta: Sistematizando ${m3.activity_name}`,
+        detailed_description: `Cada estudante desenha e escreve em seu Diário de Bordo a regra principal ou hipótese confirmada durante "${m3.activity_name}", trocando impressões com sua dupla.`,
+        description: `Cada estudante desenha e escreve em seu Diário de Bordo a regra principal ou hipótese confirmada durante "${m3.activity_name}", trocando impressões com sua dupla.`,
+        Objetivos_da_Atividade: `Cada estudante desenha e escreve em seu Diário de Bordo a regra principal ou hipótese confirmada durante "${m3.activity_name}", trocando impressões com sua dupla.`,
+        Descricao_da_competencia: `Registro reflexivo e memorização ativa de ${m3.activity_name}.`,
+        Competencia: m3CompName,
+        competency_name: m3CompName,
+        skill_code: m3SkillCode,
+        competency_code: m3SkillCode,
+        Skil_ID: m3SkillCode,
+        materials: ['Diário de Bordo ATIVA impresso', 'Lápis de cor', 'Carimbo do Mascote'],
+        Materiais: 'Diário de Bordo ATIVA impresso, Lápis de cor, Carimbo do Mascote',
+        suggested_duration_minutes: 15,
+        duration_minutes: 15,
+        Duracao_sugerida: 15,
+        required_level: 'Desbravador',
+        Nivel: 'Desbravador',
+        target_group_size: 'Registro individual com partilha em duplas',
+        Quantidade_de_alunos: 'Registro individual com partilha em duplas',
+        Momento_alocado: 4,
+        track,
+        Trilha: track,
+        Mascote: mascot,
+        Links: '',
+        articulated_skills: m3ArticulatedSkills,
+        articulated_competencies: m3Articulated,
+      },
+    ];
+  };
+
+  // Carregamento Assíncrono - Momento 1: Acolhimento e Engajamento
+  // Regra: NÃO utiliza competências alvo. Atividades gerais de recepção, cumprimento e quebra-gelo.
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function loadMoment1() {
+      setIsSearchingMoments((p) => ({ ...p, 1: true }));
+      try {
+        const res = await dataService.searchActivities({
+          moment: 1,
+          page: momentPages[1],
+          limit: 10,
+        });
+        if (!isCancelled) {
+          const aiItems = aiGeneratedByMoment[1] || [];
+          setMomentActivities((p) => ({ ...p, 1: [...aiItems, ...res.items] }));
+          setMomentTotals((p) => ({ ...p, 1: res.total + aiItems.length }));
+          setMomentTotalPages((p) => ({ ...p, 1: res.totalPages || 1 }));
+        }
+      } catch (err) {
+        console.error('Erro ao carregar Momento 1:', err);
+      } finally {
+        if (!isCancelled) setIsSearchingMoments((p) => ({ ...p, 1: false }));
+      }
     }
 
-    // Momento 4: Revisão e Sistematização (REGRA DE VÍNCULO: Diretamente ligada à atividade selecionada no Momento 3)
-    let list4: BancoDeRecursosAtividadeItem[] = [];
-    if (moment3) {
-      const dynamicM4Options: BancoDeRecursosAtividadeItem[] = [
-        {
-          id: `m4-dyn-1-${moment3.activity_id}`,
-          ID: `m4-dyn-1-${moment3.activity_id}`,
-          name: `Mural Coletivo & Registro no Portfólio: Síntese de ${moment3.activity_name}`,
-          title: `Mural Coletivo & Registro no Portfólio: Síntese de ${moment3.activity_name}`,
-          activity_name: `Mural Coletivo & Registro no Portfólio: Síntese de ${moment3.activity_name}`,
-          Nome_da_Atividade: `Mural Coletivo & Registro no Portfólio: Síntese de ${moment3.activity_name}`,
-          detailed_description: `Sistematizar no quadro as descobertas práticas da atividade "${moment3.activity_name}", validar conclusões em grupo e arquivar os registros autorais no portfólio pedagógico individual.`,
-          description: `Sistematizar no quadro as descobertas práticas da atividade "${moment3.activity_name}", validar conclusões em grupo e arquivar os registros autorais no portfólio pedagógico individual.`,
-          Objetivos_da_Atividade: `Sistematizar no quadro as descobertas práticas da atividade "${moment3.activity_name}", validar conclusões em grupo e arquivar os registros autorais no portfólio pedagógico individual.`,
-          Descricao_da_competencia: `Consolidar e arquivar as aprendizagens focais de ${moment3.activity_name}.`,
-          Competencia: moment3.competency_name,
-          competency_name: moment3.competency_name,
-          skill_code: moment3.skill_code,
-          competency_code: moment3.skill_code,
-          Skil_ID: moment3.skill_code,
-          materials: ['Mural coletivo', 'Fichas de registro do portfólio ATIVA', 'Pregadores'],
-          Materiais: 'Mural coletivo, Fichas de registro do portfólio ATIVA, Pregadores',
-          suggested_duration_minutes: 15,
-          duration_minutes: 15,
-          Duracao_sugerida: 15,
-          required_level: 'Desbravador',
-          Nivel: 'Desbravador',
-          target_group_size: 'Toda a turma no painel central',
-          Quantidade_de_alunos: 'Toda a turma no painel central',
-          Momento_alocado: 4,
-          track: selectedTrack,
-          Trilha: selectedTrack,
-          Mascote: trackMascot,
-          Links: '',
-          articulated_skills: moment3.articulated_competencies?.map((c) => c.code) || [moment3.skill_code],
-          articulated_competencies: moment3.articulated_competencies || [],
-        },
-        {
-          id: `m4-dyn-2-${moment3.activity_id}`,
-          ID: `m4-dyn-2-${moment3.activity_id}`,
-          name: `Diário de Bordo da Descoberta: Sistematizando ${moment3.activity_name}`,
-          title: `Diário de Bordo da Descoberta: Sistematizando ${moment3.activity_name}`,
-          activity_name: `Diário de Bordo da Descoberta: Sistematizando ${moment3.activity_name}`,
-          Nome_da_Atividade: `Diário de Bordo da Descoberta: Sistematizando ${moment3.activity_name}`,
-          detailed_description: `Cada estudante desenha e escreve em seu Diário de Bordo a regra principal ou hipótese confirmada durante "${moment3.activity_name}", trocando impressões com sua dupla.`,
-          description: `Cada estudante desenha e escreve em seu Diário de Bordo a regra principal ou hipótese confirmada durante "${moment3.activity_name}", trocando impressões com sua dupla.`,
-          Objetivos_da_Atividade: `Cada estudante desenha e escreve em seu Diário de Bordo a regra principal ou hipótese confirmada durante "${moment3.activity_name}", trocando impressões com sua dupla.`,
-          Descricao_da_competencia: `Registro reflexivo e memorização ativa de ${moment3.activity_name}.`,
-          Competencia: moment3.competency_name,
-          competency_name: moment3.competency_name,
-          skill_code: moment3.skill_code,
-          competency_code: moment3.skill_code,
-          Skil_ID: moment3.skill_code,
-          materials: ['Diário de Bordo ATIVA impresso', 'Lápis de cor', 'Carimbo do Mascote'],
-          Materiais: 'Diário de Bordo ATIVA impresso, Lápis de cor, Carimbo do Mascote',
-          suggested_duration_minutes: 15,
-          duration_minutes: 15,
-          Duracao_sugerida: 15,
-          required_level: 'Desbravador',
-          Nivel: 'Desbravador',
-          target_group_size: 'Registro individual com partilha em duplas',
-          Quantidade_de_alunos: 'Registro individual com partilha em duplas',
-          Momento_alocado: 4,
-          track: selectedTrack,
-          Trilha: selectedTrack,
-          Mascote: trackMascot,
-          Links: '',
-          articulated_skills: moment3.articulated_competencies?.map((c) => c.code) || [moment3.skill_code],
-          articulated_competencies: moment3.articulated_competencies || [],
-        },
-        {
-          id: `m4-dyn-3-${moment3.activity_id}`,
-          ID: `m4-dyn-3-${moment3.activity_id}`,
-          name: `Roda de Partilha e Exposição das Produções de ${moment3.activity_name}`,
-          title: `Roda de Partilha e Exposição das Produções de ${moment3.activity_name}`,
-          activity_name: `Roda de Partilha e Exposição das Produções de ${moment3.activity_name}`,
-          Nome_da_Atividade: `Roda de Partilha e Exposição das Produções de ${moment3.activity_name}`,
-          detailed_description: `Roda de encerramento em que as duplas apresentam o produto de "${moment3.activity_name}" e recebem feedback formativo imediato do mediador com celebração do esforço.`,
-          description: `Roda de encerramento em que as duplas apresentam o produto de "${moment3.activity_name}" e recebem feedback formativo imediato do mediador com celebração do esforço.`,
-          Objetivos_da_Atividade: `Roda de encerramento em que as duplas apresentam o produto de "${moment3.activity_name}" e recebem feedback formativo imediato do mediador com celebração do esforço.`,
-          Descricao_da_competencia: `Partilha oral e valorização das conquistas em ${moment3.activity_name}.`,
-          Competencia: moment3.competency_name,
-          competency_name: moment3.competency_name,
-          skill_code: moment3.skill_code,
-          competency_code: moment3.skill_code,
-          Skil_ID: moment3.skill_code,
-          materials: ['Mascote mediador', 'Varal de exposições', 'Pregadores'],
-          Materiais: 'Mascote mediador, Varal de exposições, Pregadores',
-          suggested_duration_minutes: 10,
-          duration_minutes: 10,
-          Duracao_sugerida: 10,
-          required_level: 'Desbravador',
-          Nivel: 'Desbravador',
-          target_group_size: 'Turma em roda reflexiva',
-          Quantidade_de_alunos: 'Turma em roda reflexiva',
-          Momento_alocado: 4,
-          track: selectedTrack,
-          Trilha: selectedTrack,
-          Mascote: trackMascot,
-          Links: '',
-          articulated_skills: moment3.articulated_competencies?.map((c) => c.code) || [moment3.skill_code],
-          articulated_competencies: moment3.articulated_competencies || [],
-        },
-      ];
-      const m4Bank = getActivitiesFromBank(4, [moment3.skill_code], selectedTrack);
-      const m4Ai = aiGeneratedByMoment[4] || [];
-      list4 = [...m4Ai, ...dynamicM4Options, ...m4Bank];
-    } else {
-      const m4Bank = getActivitiesFromBank(4, undefined, selectedTrack);
-      const m4Ai = aiGeneratedByMoment[4] || [];
-      list4 = [...m4Ai, ...m4Bank];
+    loadMoment1();
+    return () => { isCancelled = true; };
+  }, [momentPages[1], aiGeneratedByMoment[1]]);
+
+  // Carregamento Assíncrono - Momento 2: Habilidades para a Vida & Socioemocional
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function loadMoment2() {
+      setIsSearchingMoments((p) => ({ ...p, 2: true }));
+      try {
+        const res = await dataService.searchActivities({
+          track: 'Habilidades para a Vida',
+          moment: 2,
+          page: momentPages[2],
+          limit: 10,
+        });
+        if (!isCancelled) {
+          const aiItems = aiGeneratedByMoment[2] || [];
+          setMomentActivities((p) => ({ ...p, 2: [...aiItems, ...res.items] }));
+          setMomentTotals((p) => ({ ...p, 2: res.total + aiItems.length }));
+          setMomentTotalPages((p) => ({ ...p, 2: res.totalPages || 1 }));
+        }
+      } catch (err) {
+        console.error('Erro ao carregar Momento 2:', err);
+      } finally {
+        if (!isCancelled) setIsSearchingMoments((p) => ({ ...p, 2: false }));
+      }
     }
 
-    return {
-      1: list1,
-      2: list2,
-      3: list3,
-      4: list4,
-    };
-  }, [selectedTargetSkillCodes, selectedTrack, aiGeneratedByMoment, selectedStudentIds, moment3, trackMascot]);
+    loadMoment2();
+    return () => { isCancelled = true; };
+  }, [momentPages[2], aiGeneratedByMoment[2]]);
+
+  // Carregamento Assíncrono - Momento 3: Laboratório Focal
+  // LÓGICA DE INTERSECÇÃO ESTRITA (MATCH PERFEITO):
+  // A. Trilha selecionada na barra lateral.
+  // B. Alunos selecionados e mapeamento no banco_de_competencia.json das competências/Skil IDs associados.
+  // C. Busca no banco_recursos_competencia_12k.json filtrando APENAS atividades coincidentes e nível de aprendizagem.
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function loadMoment3() {
+      if (selectedStudentIds.length === 0) {
+        const aiItems = aiGeneratedByMoment[3] || [];
+        setMomentActivities((p) => ({ ...p, 3: aiItems }));
+        setMomentTotals((p) => ({ ...p, 3: aiItems.length }));
+        setMomentTotalPages((p) => ({ ...p, 3: 1 }));
+        return;
+      }
+
+      setIsSearchingMoments((p) => ({ ...p, 3: true }));
+      try {
+        const selectedLevels = selectedStudentIds
+          .map((id) => students.find((s) => s.id === id)?.current_level)
+          .filter(Boolean) as StudentLevel[];
+
+        const res = await dataService.searchActivities({
+          track: selectedTrack,
+          skillCodes: selectedTargetSkillCodes.length > 0 ? selectedTargetSkillCodes : undefined,
+          studentLevels: selectedLevels.length > 0 ? selectedLevels : undefined,
+          moment: 3,
+          page: momentPages[3],
+          limit: 10,
+        });
+
+        if (!isCancelled) {
+          const aiItems = aiGeneratedByMoment[3] || [];
+          setMomentActivities((p) => ({ ...p, 3: [...aiItems, ...res.items] }));
+          setMomentTotals((p) => ({ ...p, 3: res.total + aiItems.length }));
+          setMomentTotalPages((p) => ({ ...p, 3: res.totalPages || 1 }));
+        }
+      } catch (err) {
+        console.error('Erro ao carregar Momento 3:', err);
+      } finally {
+        if (!isCancelled) setIsSearchingMoments((p) => ({ ...p, 3: false }));
+      }
+    }
+
+    loadMoment3();
+    return () => { isCancelled = true; };
+  }, [selectedTrack, selectedStudentIds, selectedTargetSkillCodes, momentPages[3], aiGeneratedByMoment[3]]);
+
+  // Carregamento Assíncrono - Momento 4: Revisão e Sistematização (Portfólio)
+  // Regra de Vínculo: Diretamente ligada à atividade selecionada no Momento 3
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function loadMoment4() {
+      setIsSearchingMoments((p) => ({ ...p, 4: true }));
+      try {
+        const targetCodes = moment3?.skill_code ? [moment3.skill_code] : undefined;
+        const res = await dataService.searchActivities({
+          track: selectedTrack,
+          skillCodes: targetCodes,
+          moment: 4,
+          page: momentPages[4],
+          limit: 10,
+        });
+
+        if (!isCancelled) {
+          const aiItems = aiGeneratedByMoment[4] || [];
+          const dynOptions = moment3 ? getDynamicM4Options(moment3, selectedTrack, trackMascot) : [];
+          setMomentActivities((p) => ({ ...p, 4: [...aiItems, ...dynOptions, ...res.items] }));
+          setMomentTotals((p) => ({ ...p, 4: res.total + aiItems.length + dynOptions.length }));
+          setMomentTotalPages((p) => ({ ...p, 4: res.totalPages || 1 }));
+        }
+      } catch (err) {
+        console.error('Erro ao carregar Momento 4:', err);
+      } finally {
+        if (!isCancelled) setIsSearchingMoments((p) => ({ ...p, 4: false }));
+      }
+    }
+
+    loadMoment4();
+    return () => { isCancelled = true; };
+  }, [moment3, selectedTrack, momentPages[4], aiGeneratedByMoment[4], trackMascot]);
+
+  // Alteração de duração direta no card pelo professor (recalcula o Rastreador de Tempo)
+  const handleCardDurationChange = (moment: 1 | 2 | 3 | 4, actId: string, newDuration: number) => {
+    const safeDuration = Math.max(5, Math.min(60, newDuration));
+    setMomentActivities((prev) => {
+      const list = (prev[moment] || []).map((item) => {
+        if ((item.id || item.ID) === actId) {
+          return {
+            ...item,
+            suggested_duration_minutes: safeDuration,
+            Duracao_sugerida: safeDuration,
+            duration_minutes: safeDuration,
+          };
+        }
+        return item;
+      });
+      return { ...prev, [moment]: list };
+    });
+
+    // Se estiver selecionada no momento, atualiza a duração do momento imediatamente
+    const currentMoment = moment === 1 ? moment1 : moment === 2 ? moment2 : moment === 3 ? moment3 : moment4;
+    if (currentMoment?.activity_id === actId) {
+      handleDurationChange(moment, safeDuration);
+    }
+  };
+
+  // Navegação de páginas do carrossel por momento (lazy loading assíncrono)
+  const handlePageChange = (moment: 1 | 2 | 3 | 4, direction: 'prev' | 'next') => {
+    setMomentPages((prev) => {
+      const current = prev[moment] || 1;
+      const totalP = momentTotalPages[moment] || 1;
+      let next = direction === 'next' ? current + 1 : current - 1;
+      if (next < 1) next = 1;
+      if (next > totalP) next = totalP;
+      return { ...prev, [moment]: next };
+    });
+  };
 
   // Handlers para seleção de Trilha
   const handleTrackChange = (track: KnowledgeTrack) => {
     setSelectedTrack(track);
-    // Não reinicia alunos se já houver, mas recalcula as competências
+    setMomentPages({ 1: 1, 2: 1, 3: 1, 4: 1 });
   };
 
   // Alternar seleção de aluno individual
@@ -496,7 +658,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
   // Navegação do Carrossel (Esquerda / Direita)
   const handleScrollCarousel = (moment: 1 | 2 | 3 | 4, direction: 'prev' | 'next') => {
-    const list = momentCarouselActivities[moment];
+    const list = momentActivities[moment];
     const total = list.length;
     if (total === 0) return;
 
@@ -535,60 +697,25 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     setIsAiModalGenerating(true);
     try {
       const skillToUse = selectedTargetSkillCodes[0] || 'H1';
-      const generated = await api.generateMomentActivity({
+      const selectedLevels = selectedStudentIds
+        .map((id) => students.find((s) => s.id === id)?.current_level)
+        .filter(Boolean) as StudentLevel[];
+
+      const normalizedItem = await dataService.generateAiActivity({
         moment: aiModalMoment,
+        track: selectedTrack,
         skill_code: skillToUse,
-        student_ids: selectedStudentIds,
-        max_duration: durations[aiModalMoment],
+        student_levels: selectedLevels,
+        remaining_time: durations[aiModalMoment] || remainingMinutes,
         custom_prompt: aiModalPrompt,
       });
 
-      const skillCode = generated.competency_code || skillToUse;
-      const trackToUse = generated.track || selectedTrack;
-      const articulatedCompetencies = getArticulatedCompetenciesForSkill(skillCode, trackToUse);
-      const articulatedSkills = articulatedCompetencies.map((c) => c.code);
-
-      // Normaliza como item compatível com o banco
-      const normalizedItem: BancoDeRecursosAtividadeItem = {
-        ID: generated.id || `ACT-AI-${Date.now()}`,
-        id: generated.id || `ACT-AI-${Date.now()}`,
-        Skil_ID: skillCode,
-        skill_code: skillCode,
-        competency_code: skillCode,
-        Competencia: generated.competency_name || 'Habilidade Alvo',
-        competency_name: generated.competency_name || 'Habilidade Alvo',
-        Descricao_da_competencia: generated.detailed_description || '',
-        Nome_da_Atividade: generated.name || `Atividade Inédita do Momento ${aiModalMoment}`,
-        name: generated.name || `Atividade Inédita do Momento ${aiModalMoment}`,
-        title: generated.name || `Atividade Inédita do Momento ${aiModalMoment}`,
-        activity_name: generated.name || `Atividade Inédita do Momento ${aiModalMoment}`,
-        Objetivos_da_Atividade: generated.detailed_description || generated.objectives || '',
-        detailed_description: generated.detailed_description || generated.objectives || '',
-        description: generated.detailed_description || generated.objectives || '',
-        Materiais: Array.isArray(generated.materials) ? generated.materials.join(', ') : String(generated.materials || ''),
-        materials: Array.isArray(generated.materials) ? generated.materials : [String(generated.materials || '')],
-        Duracao_sugerida: generated.suggested_duration_minutes || durations[aiModalMoment],
-        suggested_duration_minutes: generated.suggested_duration_minutes || durations[aiModalMoment],
-        duration_minutes: generated.suggested_duration_minutes || durations[aiModalMoment],
-        Links: '',
-        Nivel: generated.level || 'Desbravador',
-        required_level: generated.level || 'Desbravador',
-        Quantidade_de_alunos: generated.target_group_size || 'Turma em duplas',
-        target_group_size: generated.target_group_size || 'Turma em duplas',
-        Momento_alocado: aiModalMoment,
-        track: trackToUse,
-        Scaffolding: generated.scaffolding,
-        scaffolding: generated.scaffolding,
-        Challenge: generated.challenge,
-        challenge: generated.challenge,
-        Mascote: generated.mascot || trackMascot,
-        created_by_ai: true,
-        articulated_skills: articulatedSkills,
-        articulated_competencies: articulatedCompetencies,
-      };
-
       // Adiciona na lista do carrossel do momento e já seleciona!
       setAiGeneratedByMoment((prev) => ({
+        ...prev,
+        [aiModalMoment]: [normalizedItem, ...(prev[aiModalMoment] || [])],
+      }));
+      setMomentActivities((prev) => ({
         ...prev,
         [aiModalMoment]: [normalizedItem, ...(prev[aiModalMoment] || [])],
       }));
@@ -835,6 +962,252 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     );
   };
 
+  // Renderizador Universal dos Cards das Atividades com Roteiro Completo e Ajuste de Tempo
+  const renderActivityCard = (item: BancoDeRecursosAtividadeItem, moment: 1 | 2 | 3 | 4) => {
+    const currentSelection = moment === 1 ? moment1 : moment === 2 ? moment2 : moment === 3 ? moment3 : moment4;
+    const isSelected = currentSelection?.activity_id === (item.id || item.ID);
+    const itemDuration = item.suggested_duration_minutes || item.Duracao_sugerida || (moment === 3 ? 35 : 15);
+    const cardId = `${moment}-${item.id || item.ID}`;
+    const isExpanded = !!expandedCardIds[cardId];
+
+    const theme = {
+      1: { activeBg: 'bg-blue-50/90 border-blue-500 ring-1 ring-blue-400', btn: 'bg-blue-600 hover:bg-blue-700', text: 'text-blue-700' },
+      2: { activeBg: 'bg-amber-50/90 border-amber-500 ring-1 ring-amber-400', btn: 'bg-amber-600 hover:bg-amber-700', text: 'text-amber-700' },
+      3: { activeBg: 'bg-indigo-50/90 border-indigo-500 ring-1 ring-indigo-400', btn: 'bg-indigo-600 hover:bg-indigo-700', text: 'text-indigo-700' },
+      4: { activeBg: 'bg-emerald-50/90 border-emerald-500 ring-1 ring-emerald-400', btn: 'bg-emerald-600 hover:bg-emerald-700', text: 'text-emerald-700' },
+    }[moment];
+
+    const itemLevel = item.Nivel || item.required_level || 'Desbravador';
+
+    return (
+      <div
+        key={cardId}
+        className={`min-w-[320px] sm:min-w-[380px] max-w-[380px] snap-start rounded-2xl border p-4.5 flex flex-col justify-between transition space-y-3.5 ${
+          isSelected
+            ? `${theme.activeBg} shadow-sm`
+            : 'bg-slate-50/90 border-slate-200 hover:border-slate-300'
+        }`}
+      >
+        <div className="space-y-3">
+          {/* Header do Card */}
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-xs font-black text-slate-900 leading-snug line-clamp-2">
+              {item.name || item.Nome_da_Atividade}
+            </span>
+            <div className="flex items-center gap-1 shrink-0">
+              {item.created_by_ai ? (
+                <span className="text-[9px] font-black text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full border border-purple-200">
+                  IA ✨
+                </span>
+              ) : (
+                <span className="text-[9px] font-bold text-slate-600 bg-slate-200/80 px-2 py-0.5 rounded-full">
+                  {item.Skil_ID || item.skill_code}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Metadados: Nível, Duração Editável, Grupo, Mascote */}
+          <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
+            {/* Nível Traduzido com Badges Específicas */}
+            <span className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
+              itemLevel === 'Desbravador' ? 'bg-sky-100 text-sky-800' :
+              itemLevel === 'Mochileiro' ? 'bg-emerald-100 text-emerald-800' :
+              itemLevel === 'Navegador' ? 'bg-indigo-100 text-indigo-800' :
+              itemLevel === 'Mergulhador' ? 'bg-blue-100 text-blue-800' :
+              itemLevel === 'Alpinista' ? 'bg-amber-100 text-amber-800' :
+              itemLevel === 'Aviador' ? 'bg-orange-100 text-orange-800' :
+              'bg-purple-100 text-purple-800'
+            }`}>
+              Nível: {itemLevel}
+            </span>
+
+            {/* Duração Ajustável com Controles Imediatos (+5m / -5m) */}
+            <div className="flex items-center gap-1 bg-white px-1.5 py-0.5 rounded-md border border-slate-200 shadow-2xs" title="Duração sugerida ajustável (recalcula o cronômetro da aula)">
+              <Clock className="w-3 h-3 text-slate-400 shrink-0" />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleCardDurationChange(moment, item.id || item.ID, itemDuration - 5);
+                }}
+                className="text-[10px] font-bold text-slate-400 hover:text-slate-700 px-1 rounded hover:bg-slate-100 cursor-pointer"
+              >
+                -
+              </button>
+              <input
+                type="number"
+                min={5}
+                max={60}
+                step={5}
+                value={itemDuration}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  if (!isNaN(val)) {
+                    handleCardDurationChange(moment, item.id || item.ID, val);
+                  }
+                }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-7 text-[11px] font-extrabold text-slate-800 bg-transparent text-center focus:outline-none focus:ring-1 focus:ring-slate-400 rounded"
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleCardDurationChange(moment, item.id || item.ID, itemDuration + 5);
+                }}
+                className="text-[10px] font-bold text-slate-400 hover:text-slate-700 px-1 rounded hover:bg-slate-100 cursor-pointer"
+              >
+                +
+              </button>
+              <span className="text-[10px] text-slate-500 font-medium">min</span>
+            </div>
+
+            {/* Quantidade de alunos */}
+            <span className="text-slate-600 bg-white px-2 py-0.5 rounded-md border border-slate-200 font-medium inline-flex items-center gap-1">
+              <Users className="w-2.5 h-2.5 text-slate-400" />
+              <span>{item.Quantidade_de_alunos || 'Pequenos grupos'}</span>
+            </span>
+
+            {/* Mascote */}
+            {item.Mascote && (
+              <span className="text-slate-500 bg-white px-2 py-0.5 rounded-md border border-slate-200 text-[10px]">
+                {item.Mascote}
+              </span>
+            )}
+          </div>
+
+          {/* Resumo */}
+          {(item.Resumo || item.resumo) && (
+            <div className="text-[11px] text-slate-700 bg-white/90 p-2.5 rounded-xl border border-slate-200/90 leading-relaxed shadow-2xs">
+              <strong className="text-slate-900 block font-bold mb-0.5">📌 Resumo:</strong>
+              <p className="line-clamp-2">{item.Resumo || item.resumo}</p>
+            </div>
+          )}
+
+          {/* Objetivo da Atividade */}
+          <div className="text-[11px] text-slate-700 bg-white/90 p-2.5 rounded-xl border border-slate-200/90 leading-relaxed shadow-2xs">
+            <strong className="text-slate-900 block font-bold mb-0.5">🎯 Objetivos da Atividade:</strong>
+            <p className="line-clamp-3">{item.detailed_description || item.Objetivos_da_Atividade}</p>
+          </div>
+
+          {/* Preparação Prévia da Atividade */}
+          {(item.Preparação || item.preparacao) && (
+            <div className="text-[10px] text-amber-900 bg-amber-50/80 p-2 rounded-xl border border-amber-200/80 leading-relaxed">
+              <strong className="text-amber-950 font-bold block mb-0.5">🛠️ Preparação Prévia:</strong>
+              <p className="line-clamp-2">{item.Preparação || item.preparacao}</p>
+            </div>
+          )}
+
+          {/* Momentos Internos da Atividade (Descritos no Card) */}
+          <div className="bg-slate-100/90 p-2.5 rounded-xl border border-slate-200/90 space-y-1.5 text-[10px]">
+            <span className="font-black text-slate-800 uppercase tracking-wider block text-[9px]">
+              ⏱️ Roteiro da Atividade (Momentos Internos):
+            </span>
+            <div className="space-y-1 text-slate-700">
+              {(item['Momento 1 da Atividade'] || item.momento_1_atividade) && (
+                <div>
+                  <strong className="text-slate-900 font-bold">1º Momento: </strong>
+                  <span className="line-clamp-2">{item['Momento 1 da Atividade'] || item.momento_1_atividade}</span>
+                </div>
+              )}
+              {(item['Momento 2 da Atividade'] || item.momento_2_atividade) && (
+                <div>
+                  <strong className="text-slate-900 font-bold">2º Momento: </strong>
+                  <span className="line-clamp-2">{item['Momento 2 da Atividade'] || item.momento_2_atividade}</span>
+                </div>
+              )}
+              {(item['Momento 3 da Atividade'] || item.momento_3_atividade) && (
+                <div>
+                  <strong className="text-slate-900 font-bold">3º Momento: </strong>
+                  <span className="line-clamp-2">{item['Momento 3 da Atividade'] || item.momento_3_atividade}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Materiais e Links */}
+          <div className="space-y-1 text-[10px]">
+            {item.Materiais && (
+              <div className="text-slate-700 bg-white p-2 rounded-lg border border-slate-200 line-clamp-2">
+                <strong className="text-slate-900">📦 Materiais: </strong>
+                <span>{item.Materiais}</span>
+              </div>
+            )}
+            {(item.Links || item.links) && (
+              <div className="text-blue-700 bg-blue-50/80 p-2 rounded-lg border border-blue-200 flex items-center justify-between gap-1">
+                <span className="truncate"><strong>🔗 Link / Ficha: </strong> {item.Links || item.links}</span>
+                <a href={item.Links || item.links} target="_blank" rel="noopener noreferrer" className="p-1 hover:bg-blue-100 rounded text-blue-700 shrink-0">
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            )}
+          </div>
+
+          {/* Botão de Expansão para ZDP Scaffolding e Desafio */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleCardExpand(cardId);
+            }}
+            className="w-full py-1 px-2.5 text-[10px] font-bold text-slate-600 bg-white hover:bg-slate-100 rounded-lg border border-slate-200 transition flex items-center justify-between cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3 text-slate-400" />
+              <span>{isExpanded ? 'Ocultar Apoio & Desafio ZDP' : 'Ver Diferenciação ZDP (Apoio & Desafio)'}</span>
+            </span>
+            {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-slate-400" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-400" />}
+          </button>
+
+          {isExpanded && (
+            <div className="space-y-2 pt-1 border-t border-slate-200/70 text-[10px]">
+              {item.Scaffolding && (
+                <div className="text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200/60">
+                  <strong>Apoio (ZDP Proximal):</strong> {item.Scaffolding}
+                </div>
+              )}
+              {item.Challenge && (
+                <div className="text-indigo-800 bg-indigo-50 p-2 rounded-lg border border-indigo-200/60">
+                  <strong>Desafio (Extensão Cognitiva):</strong> {item.Challenge}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Competências que aborda */}
+          {renderCompetenciesBadges(
+            item.articulated_competencies,
+            item.Skil_ID || item.skill_code,
+            item.Competencia || item.competency_name
+          )}
+        </div>
+
+        {/* Botão de Inclusão no Momento da Aula */}
+        <button
+          onClick={() => handleSelectActivityForMoment(moment, item)}
+          className={`w-full py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs ${
+            isSelected
+              ? `${theme.btn} text-white`
+              : `bg-white hover:${theme.btn} hover:text-white ${theme.text} border border-slate-200`
+          }`}
+        >
+          {isSelected ? (
+            <>
+              <Check className="w-4 h-4 stroke-[3]" />
+              <span>Selecionada no Momento {moment}</span>
+            </>
+          ) : (
+            <>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Incluir no Plano de Aula</span>
+            </>
+          )}
+        </button>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-6">
       {/* ========================================================================= */}
@@ -895,14 +1268,57 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
       {/* ========================================================================= */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* ======================================================================= */}
-        {/* BARRA LATERAL (4 COLUNAS): 1. ALUNOS -> 2. TRILHA (SEM CAMPO DE ALVO)   */}
+        {/* BARRA LATERAL (4 COLUNAS): 1. TRILHA -> 2. ALUNOS                       */}
         {/* ======================================================================= */}
         <div className="lg:col-span-4 space-y-4">
-          {/* 1 - SELEÇÃO DOS ALUNOS */}
+          {/* 1 - CAMPO DE SELEÇÃO DA TRILHA (PRIMEIRO CAMPO: INICIA EM HABILIDADES PARA A VIDA) */}
+          <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-xs space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black text-slate-800 uppercase tracking-wider block">
+                1. Seleção da Trilha
+              </span>
+              <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                Padrão: Habilidades para Vida
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {ATIVA_TRACKS.map((trk) => {
+                const isSelected = selectedTrack === trk.id;
+                return (
+                  <button
+                    key={trk.id}
+                    onClick={() => handleTrackChange(trk.id)}
+                    className={`p-2.5 rounded-2xl text-left transition cursor-pointer border flex flex-col gap-0.5 ${
+                      isSelected
+                        ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
+                        : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    <span className="text-xs font-bold leading-tight line-clamp-1">{trk.name}</span>
+                    <span
+                      className={`text-[10px] ${
+                        isSelected ? 'text-blue-100' : 'text-slate-400'
+                      }`}
+                    >
+                      Mascote: {trk.characterMascot}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+              <span>A trilha define o foco pedagógico e atualiza as competências exibidas nos alunos.</span>
+            </div>
+          </div>
+
+          {/* 2 - SELEÇÃO DOS ALUNOS */}
           <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-black text-slate-800 uppercase tracking-wider">
-                1. Seleção dos Alunos ({selectedStudentIds.length}/{classStudents.length})
+                2. Seleção dos Alunos ({selectedStudentIds.length}/{classStudents.length})
               </span>
               <div className="flex items-center gap-2">
                 <button
@@ -939,7 +1355,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
               ))}
             </select>
 
-            {/* Lista dos Alunos: Com Caixa de Seleção, Nome, Nível e Competência que está trabalhando */}
+            {/* Lista dos Alunos: Com Caixa de Seleção, Nome, Nível e Competência que está trabalhando na Trilha Selecionada */}
             <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
               {classStudents.length === 0 ? (
                 <p className="text-xs text-slate-400 text-center py-4">Nenhum aluno encontrado nesta turma.</p>
@@ -972,7 +1388,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                             <LevelBadge level={std.current_level} size="sm" />
                           </div>
 
-                          {/* REQUISITO: Ao lado do nome/nível, aparece a competência que o aluno está trabalhando */}
+                          {/* REQUISITO: Ao lado do nome/nível, aparece a competência que o aluno está trabalhando na Trilha escolhida */}
                           {workingComp && (
                             <div className="text-[11px] text-blue-700 bg-blue-100/70 px-2 py-0.5 rounded-md font-semibold inline-block border border-blue-200 leading-tight">
                               Trabalhando: <strong>{workingComp.code}</strong> - {workingComp.name}
@@ -994,49 +1410,6 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                   );
                 })
               )}
-            </div>
-          </div>
-
-          {/* 2 - CAMPO DE SELEÇÃO DA TRILHA (INICIA EM HABILIDADES PARA A VIDA) */}
-          <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-xs space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-black text-slate-800 uppercase tracking-wider block">
-                2. Seleção da Trilha
-              </span>
-              <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-                Padrão: Habilidades para Vida
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {ATIVA_TRACKS.map((trk) => {
-                const isSelected = selectedTrack === trk.id;
-                return (
-                  <button
-                    key={trk.id}
-                    onClick={() => handleTrackChange(trk.id)}
-                    className={`p-2.5 rounded-2xl text-left transition cursor-pointer border flex flex-col gap-0.5 ${
-                      isSelected
-                        ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
-                        : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    <span className="text-xs font-bold leading-tight line-clamp-1">{trk.name}</span>
-                    <span
-                      className={`text-[10px] ${
-                        isSelected ? 'text-blue-100' : 'text-slate-400'
-                      }`}
-                    >
-                      Mascote: {trk.characterMascot}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-              <span>As competências dos alunos selecionados alimentam as recomendações dos momentos da aula.</span>
             </div>
           </div>
         </div>
@@ -1173,107 +1546,65 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-700">
-                      Opções do Banco ({momentCarouselActivities[1].length} disponíveis):
+                      Opções do Banco ({momentTotals[1]} disponíveis • Página {momentPages[1]} de {momentTotalPages[1] || 1}):
                     </span>
                     <div className="flex items-center gap-1">
                       <button
-                        onClick={() => handleScrollCarousel(1, 'prev')}
-                        className="p-1 rounded-lg hover:bg-slate-100 text-slate-600 transition cursor-pointer"
-                        title="Atividade anterior"
+                        onClick={() => handlePageChange(1, 'prev')}
+                        disabled={momentPages[1] <= 1}
+                        className={`p-1 rounded-lg transition cursor-pointer ${
+                          momentPages[1] <= 1 ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                        }`}
+                        title="Página anterior"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
-                      <span className="text-[11px] text-slate-400 font-bold">
-                        {(carouselPage[1] || 0) + 1} / {momentCarouselActivities[1].length || 1}
+                      <span className="text-[11px] text-slate-500 font-bold">
+                        {momentPages[1]} / {momentTotalPages[1] || 1}
                       </span>
                       <button
-                        onClick={() => handleScrollCarousel(1, 'next')}
-                        className="p-1 rounded-lg hover:bg-slate-100 text-slate-600 transition cursor-pointer"
-                        title="Próxima atividade"
+                        onClick={() => handlePageChange(1, 'next')}
+                        disabled={momentPages[1] >= momentTotalPages[1]}
+                        className={`p-1 rounded-lg transition cursor-pointer ${
+                          momentPages[1] >= momentTotalPages[1] ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                        }`}
+                        title="Próxima página"
                       >
                         <ChevronRight className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        onClick={() => handleOpenAiModal(1)}
+                        className="ml-2 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer"
+                        title="Criar nova atividade inédita mantendo o schema do banco"
+                      >
+                        <Sparkles className="w-3 h-3 text-blue-600" />
+                        <span>✨ Gerar com IA</span>
                       </button>
                     </div>
                   </div>
 
-                  <div
-                    ref={carouselRefs[1]}
-                    className="flex gap-4 overflow-x-auto scroll-smooth snap-x pb-2 pt-1 scrollbar-thin"
-                  >
-                    {momentCarouselActivities[1].map((item) => {
-                      const isSelected = moment1?.activity_id === (item.id || item.ID);
-                      return (
-                        <div
-                          key={item.id || item.ID}
-                          className={`min-w-[290px] sm:min-w-[340px] max-w-[340px] snap-start rounded-2xl border p-4 flex flex-col justify-between transition space-y-3 ${
-                            isSelected
-                              ? 'bg-blue-50/80 border-blue-500 shadow-sm ring-1 ring-blue-400'
-                              : 'bg-slate-50 border-slate-200 hover:border-slate-300'
-                          }`}
-                        >
-                          <div className="space-y-2">
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="text-xs font-extrabold text-slate-900 line-clamp-1">
-                                {item.name || item.Nome_da_Atividade}
-                              </span>
-                              {item.created_by_ai && (
-                                <span className="text-[9px] font-bold text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded-full shrink-0">
-                                  IA ✨
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
-                              <span className="font-bold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200">
-                                {item.suggested_duration_minutes || item.Duracao_sugerida} min
-                              </span>
-                              <span className="text-slate-500 bg-white px-2 py-0.5 rounded-md border border-slate-200">
-                                {item.Quantidade_de_alunos}
-                              </span>
-                            </div>
-
-                            <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
-                              {item.detailed_description || item.Objetivos_da_Atividade}
-                            </p>
-
-                            {item.Materiais && (
-                              <div className="text-[10px] text-slate-500 line-clamp-1">
-                                <strong>Materiais:</strong> {item.Materiais}
-                              </div>
-                            )}
-
-                            {/* REQUISITO: Sinalização de mais de uma competência por atividade para diferenciação da instrução */}
-                            {renderCompetenciesBadges(
-                              item.articulated_competencies,
-                              item.Skil_ID || item.skill_code,
-                              item.Competencia || item.competency_name
-                            )}
-                          </div>
-
-                          <button
-                            onClick={() => handleSelectActivityForMoment(1, item)}
-                            className={`w-full py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                              isSelected
-                                ? 'bg-blue-600 text-white'
-                                : 'bg-white hover:bg-blue-600 hover:text-white text-blue-700 border border-blue-200'
-                            }`}
-                          >
-                            {isSelected ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                <span>Selecionada no Momento 1</span>
-                              </>
-                            ) : (
-                              <>
-                                <Plus className="w-3.5 h-3.5" />
-                                <span>Incluir no Plano de Aula</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {momentActivities[1].length === 0 ? (
+                    <div className="p-6 rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/40 text-center space-y-3">
+                      <p className="text-xs text-slate-600">
+                        Nenhuma atividade de acolhimento encontrada na página selecionada.
+                      </p>
+                      <button
+                        onClick={() => handleOpenAiModal(1)}
+                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>✨ Gerar Atividade de Acolhimento com IA</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div
+                      ref={carouselRefs[1]}
+                      className="flex gap-4 overflow-x-auto scroll-smooth snap-x pb-2 pt-1 scrollbar-thin"
+                    >
+                      {momentActivities[1].map((item) => renderActivityCard(item, 1))}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1391,111 +1722,65 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-700">
-                      Opções Socioemocionais ({momentCarouselActivities[2].length} disponíveis):
+                      Opções Socioemocionais ({momentTotals[2]} disponíveis • Página {momentPages[2]} de {momentTotalPages[2] || 1}):
                     </span>
                     <div className="flex items-center gap-1">
                       <button
-                        onClick={() => handleScrollCarousel(2, 'prev')}
-                        className="p-1 rounded-lg hover:bg-slate-100 text-slate-600 transition cursor-pointer"
-                        title="Atividade anterior"
+                        onClick={() => handlePageChange(2, 'prev')}
+                        disabled={momentPages[2] <= 1}
+                        className={`p-1 rounded-lg transition cursor-pointer ${
+                          momentPages[2] <= 1 ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                        }`}
+                        title="Página anterior"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
-                      <span className="text-[11px] text-slate-400 font-bold">
-                        {(carouselPage[2] || 0) + 1} / {momentCarouselActivities[2].length || 1}
+                      <span className="text-[11px] text-slate-500 font-bold">
+                        {momentPages[2]} / {momentTotalPages[2] || 1}
                       </span>
                       <button
-                        onClick={() => handleScrollCarousel(2, 'next')}
-                        className="p-1 rounded-lg hover:bg-slate-100 text-slate-600 transition cursor-pointer"
-                        title="Próxima atividade"
+                        onClick={() => handlePageChange(2, 'next')}
+                        disabled={momentPages[2] >= momentTotalPages[2]}
+                        className={`p-1 rounded-lg transition cursor-pointer ${
+                          momentPages[2] >= momentTotalPages[2] ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                        }`}
+                        title="Próxima página"
                       >
                         <ChevronRight className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        onClick={() => handleOpenAiModal(2)}
+                        className="ml-2 px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer"
+                        title="Criar nova atividade socioemocional inédita mantendo o schema do banco"
+                      >
+                        <Sparkles className="w-3 h-3 text-rose-600" />
+                        <span>✨ Gerar com IA</span>
                       </button>
                     </div>
                   </div>
 
-                  <div
-                    ref={carouselRefs[2]}
-                    className="flex gap-4 overflow-x-auto scroll-smooth snap-x pb-2 pt-1 scrollbar-thin"
-                  >
-                    {momentCarouselActivities[2].map((item) => {
-                      const isSelected = moment2?.activity_id === (item.id || item.ID);
-                      return (
-                        <div
-                          key={item.id || item.ID}
-                          className={`min-w-[290px] sm:min-w-[340px] max-w-[340px] snap-start rounded-2xl border p-4 flex flex-col justify-between transition space-y-3 ${
-                            isSelected
-                              ? 'bg-rose-50/80 border-rose-500 shadow-sm ring-1 ring-rose-400'
-                              : 'bg-slate-50 border-slate-200 hover:border-slate-300'
-                          }`}
-                        >
-                          <div className="space-y-2">
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="text-xs font-extrabold text-slate-900 line-clamp-1">
-                                {item.name || item.Nome_da_Atividade}
-                              </span>
-                              {item.created_by_ai ? (
-                                <span className="text-[9px] font-bold text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded-full shrink-0">
-                                  IA ✨
-                                </span>
-                              ) : (
-                                <span className="text-[9px] font-bold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded-full shrink-0">
-                                  {item.Skil_ID}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
-                              <span className="font-bold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200">
-                                {item.suggested_duration_minutes || item.Duracao_sugerida} min
-                              </span>
-                              <span className="text-slate-500 bg-white px-2 py-0.5 rounded-md border border-slate-200">
-                                {item.Quantidade_de_alunos}
-                              </span>
-                            </div>
-
-                            <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
-                              {item.detailed_description || item.Objetivos_da_Atividade}
-                            </p>
-
-                            {item.Materiais && (
-                              <div className="text-[10px] text-slate-500 line-clamp-1">
-                                <strong>Materiais:</strong> {item.Materiais}
-                              </div>
-                            )}
-
-                            {/* REQUISITO: Sinalização de mais de uma competência por atividade para diferenciação da instrução */}
-                            {renderCompetenciesBadges(
-                              item.articulated_competencies,
-                              item.Skil_ID || item.skill_code,
-                              item.Competencia || item.competency_name
-                            )}
-                          </div>
-
-                          <button
-                            onClick={() => handleSelectActivityForMoment(2, item)}
-                            className={`w-full py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                              isSelected
-                                ? 'bg-rose-600 text-white'
-                                : 'bg-white hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200'
-                            }`}
-                          >
-                            {isSelected ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                <span>Selecionada no Momento 2</span>
-                              </>
-                            ) : (
-                              <>
-                                <Plus className="w-3.5 h-3.5" />
-                                <span>Incluir no Plano de Aula</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {momentActivities[2].length === 0 ? (
+                    <div className="p-6 rounded-2xl border-2 border-dashed border-rose-200 bg-rose-50/40 text-center space-y-3">
+                      <p className="text-xs text-slate-600">
+                        Nenhuma atividade socioemocional encontrada para os filtros atuais.
+                      </p>
+                      <button
+                        onClick={() => handleOpenAiModal(2)}
+                        className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>✨ Gerar Atividade Socioemocional com IA</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div
+                      ref={carouselRefs[2]}
+                      className="flex gap-4 overflow-x-auto scroll-smooth snap-x pb-2 pt-1 scrollbar-thin"
+                    >
+                      {momentActivities[2].map((item) => renderActivityCard(item, 2))}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1613,117 +1898,73 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-700">
-                      Opções de Laboratório Focal ({momentCarouselActivities[3].length} disponíveis):
+                      Opções de Laboratório Focal ({momentTotals[3]} disponíveis • Página {momentPages[3]} de {momentTotalPages[3] || 1}):
                     </span>
                     <div className="flex items-center gap-1">
                       <button
-                        onClick={() => handleScrollCarousel(3, 'prev')}
-                        className="p-1 rounded-lg hover:bg-slate-100 text-slate-600 transition cursor-pointer"
-                        title="Atividade anterior"
+                        onClick={() => handlePageChange(3, 'prev')}
+                        disabled={momentPages[3] <= 1}
+                        className={`p-1 rounded-lg transition cursor-pointer ${
+                          momentPages[3] <= 1 ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                        }`}
+                        title="Página anterior"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
-                      <span className="text-[11px] text-slate-400 font-bold">
-                        {(carouselPage[3] || 0) + 1} / {momentCarouselActivities[3].length || 1}
+                      <span className="text-[11px] text-slate-500 font-bold">
+                        {momentPages[3]} / {momentTotalPages[3] || 1}
                       </span>
                       <button
-                        onClick={() => handleScrollCarousel(3, 'next')}
-                        className="p-1 rounded-lg hover:bg-slate-100 text-slate-600 transition cursor-pointer"
-                        title="Próxima atividade"
+                        onClick={() => handlePageChange(3, 'next')}
+                        disabled={momentPages[3] >= momentTotalPages[3]}
+                        className={`p-1 rounded-lg transition cursor-pointer ${
+                          momentPages[3] >= momentTotalPages[3] ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                        }`}
+                        title="Próxima página"
                       >
                         <ChevronRight className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        onClick={() => handleOpenAiModal(3)}
+                        className="ml-2 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer"
+                        title="Criar nova atividade focal inédita mantendo o schema do banco"
+                      >
+                        <Sparkles className="w-3 h-3 text-indigo-600" />
+                        <span>✨ Gerar com IA</span>
                       </button>
                     </div>
                   </div>
 
-                  <div
-                    ref={carouselRefs[3]}
-                    className="flex gap-4 overflow-x-auto scroll-smooth snap-x pb-2 pt-1 scrollbar-thin"
-                  >
-                    {momentCarouselActivities[3].map((item) => {
-                      const isSelected = moment3?.activity_id === (item.id || item.ID);
-                      return (
-                        <div
-                          key={item.id || item.ID}
-                          className={`min-w-[290px] sm:min-w-[340px] max-w-[340px] snap-start rounded-2xl border p-4 flex flex-col justify-between transition space-y-3 ${
-                            isSelected
-                              ? 'bg-indigo-50/80 border-indigo-500 shadow-sm ring-1 ring-indigo-400'
-                              : 'bg-slate-50 border-slate-200 hover:border-slate-300'
-                          }`}
-                        >
-                          <div className="space-y-2">
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="text-xs font-extrabold text-slate-900 line-clamp-1">
-                                {item.name || item.Nome_da_Atividade}
-                              </span>
-                              {item.created_by_ai ? (
-                                <span className="text-[9px] font-bold text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded-full shrink-0">
-                                  IA ✨
-                                </span>
-                              ) : (
-                                <span className="text-[9px] font-bold text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded-full shrink-0">
-                                  {item.Skil_ID}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
-                              <span className="font-bold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200">
-                                {item.suggested_duration_minutes || item.Duracao_sugerida} min
-                              </span>
-                              <span className="text-slate-500 bg-white px-2 py-0.5 rounded-md border border-slate-200">
-                                {item.Quantidade_de_alunos}
-                              </span>
-                            </div>
-
-                            <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
-                              {item.detailed_description || item.Objetivos_da_Atividade}
-                            </p>
-
-                            {item.Materiais && (
-                              <div className="text-[10px] text-slate-500 line-clamp-1">
-                                <strong>Materiais:</strong> {item.Materiais}
-                              </div>
-                            )}
-
-                            {item.Scaffolding && (
-                              <div className="text-[10px] text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200/60 line-clamp-2">
-                                <strong>Apoio (Scaffolding):</strong> {item.Scaffolding}
-                              </div>
-                            )}
-
-                            {/* REQUISITO: Sinalização de mais de uma competência por atividade para diferenciação da instrução */}
-                            {renderCompetenciesBadges(
-                              item.articulated_competencies,
-                              item.Skil_ID || item.skill_code,
-                              item.Competencia || item.competency_name
-                            )}
-                          </div>
-
-                          <button
-                            onClick={() => handleSelectActivityForMoment(3, item)}
-                            className={`w-full py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                              isSelected
-                                ? 'bg-indigo-600 text-white'
-                                : 'bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200'
-                            }`}
-                          >
-                            {isSelected ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                <span>Selecionada no Momento 3</span>
-                              </>
-                            ) : (
-                              <>
-                                <Plus className="w-3.5 h-3.5" />
-                                <span>Incluir no Plano de Aula</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {momentActivities[3].length === 0 ? (
+                    <div className="p-6 rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/50 text-center space-y-3">
+                      <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto">
+                        <Sparkles className="w-5 h-5 animate-pulse" />
+                      </div>
+                      <div className="space-y-1">
+                        <h4 className="text-xs font-bold text-indigo-950">
+                          Nenhuma atividade no banco atende a todos os critérios e à janela de tempo restante ({remainingMinutes} min)
+                        </h4>
+                        <p className="text-[11px] text-slate-600 max-w-md mx-auto">
+                          Gere uma atividade inédita personalizada para o perfil dos alunos e tempo restante, mantendo rigorosamente a mesma estrutura de campos do JSON.
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => handleOpenAiModal(3)}
+                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>✨ Gerar Atividade com IA</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div
+                      ref={carouselRefs[3]}
+                      className="flex gap-4 overflow-x-auto scroll-smooth snap-x pb-2 pt-1 scrollbar-thin"
+                    >
+                      {momentActivities[3].map((item) => renderActivityCard(item, 3))}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1841,107 +2082,65 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-700">
-                      Opções de Sistematização & Portfólio ({momentCarouselActivities[4].length} disponíveis):
+                      Opções de Sistematização & Portfólio ({momentTotals[4]} disponíveis • Página {momentPages[4]} de {momentTotalPages[4] || 1}):
                     </span>
                     <div className="flex items-center gap-1">
                       <button
-                        onClick={() => handleScrollCarousel(4, 'prev')}
-                        className="p-1 rounded-lg hover:bg-slate-100 text-slate-600 transition cursor-pointer"
-                        title="Atividade anterior"
+                        onClick={() => handlePageChange(4, 'prev')}
+                        disabled={momentPages[4] <= 1}
+                        className={`p-1 rounded-lg transition cursor-pointer ${
+                          momentPages[4] <= 1 ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                        }`}
+                        title="Página anterior"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
-                      <span className="text-[11px] text-slate-400 font-bold">
-                        {(carouselPage[4] || 0) + 1} / {momentCarouselActivities[4].length || 1}
+                      <span className="text-[11px] text-slate-500 font-bold">
+                        {momentPages[4]} / {momentTotalPages[4] || 1}
                       </span>
                       <button
-                        onClick={() => handleScrollCarousel(4, 'next')}
-                        className="p-1 rounded-lg hover:bg-slate-100 text-slate-600 transition cursor-pointer"
-                        title="Próxima atividade"
+                        onClick={() => handlePageChange(4, 'next')}
+                        disabled={momentPages[4] >= momentTotalPages[4]}
+                        className={`p-1 rounded-lg transition cursor-pointer ${
+                          momentPages[4] >= momentTotalPages[4] ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                        }`}
+                        title="Próxima página"
                       >
                         <ChevronRight className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        onClick={() => handleOpenAiModal(4)}
+                        className="ml-2 px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer"
+                        title="Criar nova atividade de sistematização inédita mantendo o schema do banco"
+                      >
+                        <Sparkles className="w-3 h-3 text-emerald-600" />
+                        <span>✨ Gerar com IA</span>
                       </button>
                     </div>
                   </div>
 
-                  <div
-                    ref={carouselRefs[4]}
-                    className="flex gap-4 overflow-x-auto scroll-smooth snap-x pb-2 pt-1 scrollbar-thin"
-                  >
-                    {momentCarouselActivities[4].map((item) => {
-                      const isSelected = moment4?.activity_id === (item.id || item.ID);
-                      return (
-                        <div
-                          key={item.id || item.ID}
-                          className={`min-w-[290px] sm:min-w-[340px] max-w-[340px] snap-start rounded-2xl border p-4 flex flex-col justify-between transition space-y-3 ${
-                            isSelected
-                              ? 'bg-emerald-50/80 border-emerald-500 shadow-sm ring-1 ring-emerald-400'
-                              : 'bg-slate-50 border-slate-200 hover:border-slate-300'
-                          }`}
-                        >
-                          <div className="space-y-2">
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="text-xs font-extrabold text-slate-900 line-clamp-1">
-                                {item.name || item.Nome_da_Atividade}
-                              </span>
-                              {item.created_by_ai && (
-                                <span className="text-[9px] font-bold text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded-full shrink-0">
-                                  IA ✨
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
-                              <span className="font-bold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200">
-                                {item.suggested_duration_minutes || item.Duracao_sugerida} min
-                              </span>
-                              <span className="text-slate-500 bg-white px-2 py-0.5 rounded-md border border-slate-200">
-                                {item.Quantidade_de_alunos}
-                              </span>
-                            </div>
-
-                            <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
-                              {item.detailed_description || item.Objetivos_da_Atividade}
-                            </p>
-
-                            {item.Materiais && (
-                              <div className="text-[10px] text-slate-500 line-clamp-1">
-                                <strong>Materiais:</strong> {item.Materiais}
-                              </div>
-                            )}
-
-                            {/* REQUISITO: Sinalização de mais de uma competência por atividade para diferenciação da instrução */}
-                            {renderCompetenciesBadges(
-                              item.articulated_competencies,
-                              item.Skil_ID || item.skill_code,
-                              item.Competencia || item.competency_name
-                            )}
-                          </div>
-
-                          <button
-                            onClick={() => handleSelectActivityForMoment(4, item)}
-                            className={`w-full py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                              isSelected
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-white hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200'
-                            }`}
-                          >
-                            {isSelected ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                <span>Selecionada no Momento 4</span>
-                              </>
-                            ) : (
-                              <>
-                                <Plus className="w-3.5 h-3.5" />
-                                <span>Incluir no Plano de Aula</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {momentActivities[4].length === 0 ? (
+                    <div className="p-6 rounded-2xl border-2 border-dashed border-emerald-200 bg-emerald-50/40 text-center space-y-3">
+                      <p className="text-xs text-slate-600">
+                        Nenhuma atividade de sistematização encontrada.
+                      </p>
+                      <button
+                        onClick={() => handleOpenAiModal(4)}
+                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>✨ Gerar Atividade de Sistematização com IA</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div
+                      ref={carouselRefs[4]}
+                      className="flex gap-4 overflow-x-auto scroll-smooth snap-x pb-2 pt-1 scrollbar-thin"
+                    >
+                      {momentActivities[4].map((item) => renderActivityCard(item, 4))}
+                    </div>
+                  )}
                 </div>
               </div>
 

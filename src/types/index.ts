@@ -25,7 +25,8 @@ export type KnowledgeTrack =
   | 'Redação'
   | 'Inglês'
   | 'Descoberta'
-  | 'Habilidades para a Vida';
+  | 'Habilidades para a Vida'
+  | 'Linguagens';
 
 export type MAPATargetType = 'class' | 'student' | 'group';
 

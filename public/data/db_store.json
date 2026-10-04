@@ -1,0 +1,628 @@
+{
+  "users": [
+    {
+      "id": "user-admin",
+      "name": "Luiz Arruda",
+      "email": "luiz@atiiva.com",
+      "googleEmail": "luizarrudag13@gmail.com",
+      "role": "ADMIN",
+      "schoolName": "Gestão Central ATIVA Global",
+      "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=LuizArrudaAdmin",
+      "specialty": "Administrador Master da Plataforma ATIVA",
+      "registration_number": "ATV-2026-0001",
+      "allowedTeams": [
+        "*"
+      ],
+      "status": "active",
+      "temporaryPassword": "123",
+      "created_at": "2026-01-10"
+    },
+    {
+      "id": "user-mariana",
+      "name": "Mariana Drummond",
+      "email": "mariana.drummond@ativa.edu.br",
+      "role": "COORDENADOR",
+      "schoolName": "Gestão Central ATIVA Global",
+      "avatar": "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=150&auto=format&fit=crop&q=80",
+      "specialty": "Coordenação Pedagógica ATIVA",
+      "registration_number": "ATV-2026-0002",
+      "allowedTeams": [
+        "*"
+      ],
+      "status": "active",
+      "temporaryPassword": "123",
+      "created_at": "2026-01-10"
+    },
+    {
+      "id": "user-diretor",
+      "name": "Dra. Maria Helena Guimarães",
+      "email": "diretoria@ativa.edu.br",
+      "role": "DIRETOR",
+      "schoolName": "Escola Municipal de Tempo Integral Futuro Ativo",
+      "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80",
+      "specialty": "Gestão Escolar e Políticas Públicas ODS 4",
+      "registration_number": "ATV-2026-0100",
+      "allowedTeams": [
+        "*"
+      ],
+      "status": "active",
+      "temporaryPassword": "Ativa@123",
+      "created_at": "2026-01-15"
+    },
+    {
+      "id": "user-coord",
+      "name": "Prof. Fernando Rocha",
+      "email": "coordenacao@ativa.edu.br",
+      "role": "COORDENADOR",
+      "schoolName": "Escola Municipal de Tempo Integral Futuro Ativo",
+      "avatar": "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80",
+      "specialty": "Supervisão Pedagógica & Articulação BNCC",
+      "registration_number": "ATV-2026-0200",
+      "allowedTeams": [
+        "class-1",
+        "class-2",
+        "class-3"
+      ],
+      "status": "active",
+      "temporaryPassword": "Ativa@123",
+      "created_at": "2026-01-20"
+    },
+    {
+      "id": "teacher-1",
+      "name": "Prof. Carlos Drummond",
+      "email": "carlos@ativa.edu.br",
+      "role": "PROFESSOR",
+      "schoolName": "Escola Municipal de Tempo Integral Futuro Ativo",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+      "specialty": "Alfabetização & Letramento (1º ao 3º Ano)",
+      "registration_number": "ATV-2026-0301",
+      "allowedTeams": [
+        "class-1",
+        "class-2"
+      ],
+      "status": "active",
+      "temporaryPassword": "Ativa@123",
+      "created_at": "2026-02-01"
+    },
+    {
+      "id": "teacher-2",
+      "name": "Profa. Clarice Lispector",
+      "email": "clarice@ativa.edu.br",
+      "role": "PROFESSOR",
+      "schoolName": "Escola Municipal de Tempo Integral Futuro Ativo",
+      "avatar": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80",
+      "specialty": "Linguagens, Produção Textual e Matemática",
+      "registration_number": "ATV-2026-0302",
+      "allowedTeams": [
+        "class-3",
+        "class-4"
+      ],
+      "status": "active",
+      "temporaryPassword": "Ativa@123",
+      "created_at": "2026-02-01"
+    },
+    {
+      "id": "user-aluno-1",
+      "name": "Sofia Mendes",
+      "email": "sofia.mendes@aluno.ativa.edu.br",
+      "role": "ALUNO",
+      "schoolName": "Escola Municipal de Tempo Integral Futuro Ativo",
+      "avatar": "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80",
+      "specialty": "Nível Desbravador • Foco em Rimas e Contagem",
+      "studentId": "std-1",
+      "registration_number": "ATV-2026-1001",
+      "allowedTeams": [
+        "class-1"
+      ],
+      "status": "active",
+      "temporaryPassword": "Ativa@123",
+      "created_at": "2026-02-05"
+    },
+    {
+      "id": "user-aluno-2",
+      "name": "Lucas Silva",
+      "email": "lucas.silva@aluno.ativa.edu.br",
+      "role": "ALUNO",
+      "schoolName": "Escola Municipal de Tempo Integral Futuro Ativo",
+      "avatar": "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80",
+      "specialty": "Nível Desbravador • Leitura de Sílabas",
+      "studentId": "std-2",
+      "registration_number": "ATV-2026-1002",
+      "allowedTeams": [
+        "class-1"
+      ],
+      "status": "active",
+      "temporaryPassword": "Ativa@123",
+      "created_at": "2026-02-05"
+    },
+    {
+      "id": "user-aluno-luiz",
+      "name": "Luiz Silva (Aluno)",
+      "email": "luiz.aluno@edu.pbh.gov.br",
+      "role": "ALUNO",
+      "schoolName": "Escola Municipal de Tempo Integral Futuro Ativo",
+      "avatar": "https://api.dicebear.com/7.x/bottts/svg?seed=Luiz%20Arruda",
+      "specialty": "Estudante Matriculado • Nível Desbravador",
+      "studentId": "std-luiz-arruda",
+      "registration_number": "ATV-2026-1003",
+      "allowedTeams": [
+        "class-1"
+      ],
+      "status": "active",
+      "temporaryPassword": "123",
+      "age": 9,
+      "created_at": "2026-02-10"
+    },
+    {
+      "id": "user-guest-1790264261897",
+      "name": "Professor Convidado",
+      "email": "convidado.externo.teste@gmail.com",
+      "googleEmail": "convidado.externo.teste@gmail.com",
+      "role": "PROFESSOR",
+      "schoolName": "Escola Municipal de Tempo Integral Futuro Ativo",
+      "school_id": "org-1",
+      "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=convidado.externo.teste%40gmail.com",
+      "specialty": "Professor Convidado (Modo Visualização)",
+      "registration_number": "EXT-2026-2982",
+      "allowedTeams": [
+        "*"
+      ],
+      "status": "active",
+      "isExternalGuest": true,
+      "temporaryPassword": "GoogleGuestPassword",
+      "created_at": "2026-09-24T15:37:41.897Z"
+    }
+  ],
+  "students": [
+    {
+      "id": "std-luiz-arruda",
+      "name": "Luiz Arruda",
+      "class_id": "class-1",
+      "current_level": "Desbravador",
+      "avatar": "https://api.dicebear.com/7.x/bottts/svg?seed=Luiz%20Arruda",
+      "registration_number": "ATV-2026-1003",
+      "birth_date": "2017-05-10",
+      "age": 9,
+      "last_assessment_score": 85,
+      "mastered_skills": [
+        "L1",
+        "L2",
+        "MA1"
+      ]
+    },
+    {
+      "id": "std-1",
+      "name": "Sofia Mendes",
+      "class_id": "class-1",
+      "current_level": "Desbravador",
+      "avatar": "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80",
+      "registration_number": "2026-001",
+      "birth_date": "2019-04-14",
+      "age": 7,
+      "last_assessment_score": 86,
+      "mastered_skills": [
+        "L1",
+        "L3",
+        "L5",
+        "MA1",
+        "MA2",
+        "H1",
+        "L6",
+        "L7",
+        "MA3"
+      ]
+    },
+    {
+      "id": "std-2",
+      "name": "Lucas Silva",
+      "class_id": "class-1",
+      "current_level": "Desbravador",
+      "avatar": "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80",
+      "registration_number": "2026-002",
+      "birth_date": "2018-09-21",
+      "age": 8,
+      "last_assessment_score": 80,
+      "mastered_skills": [
+        "L1",
+        "L3",
+        "MA1",
+        "H1",
+        "H2"
+      ]
+    },
+    {
+      "id": "std-3",
+      "name": "Beatriz Ramos",
+      "class_id": "class-1",
+      "current_level": "Desbravador",
+      "avatar": "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=150&auto=format&fit=crop&q=80",
+      "registration_number": "2026-003",
+      "birth_date": "2019-02-10",
+      "age": 7,
+      "last_assessment_score": 90,
+      "mastered_skills": [
+        "L1",
+        "L2",
+        "L3",
+        "L5",
+        "MA1",
+        "MA2",
+        "MA3",
+        "H6"
+      ]
+    },
+    {
+      "id": "std-4",
+      "name": "Gabriel Souza",
+      "class_id": "class-1",
+      "current_level": "Mochileiro",
+      "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
+      "registration_number": "2026-004",
+      "birth_date": "2017-11-05",
+      "age": 9,
+      "last_assessment_score": 88,
+      "mastered_skills": [
+        "L1",
+        "L2",
+        "L3",
+        "L5",
+        "L9",
+        "L13",
+        "MA1",
+        "MA2",
+        "MA3",
+        "MA7",
+        "MA9",
+        "H1",
+        "H6"
+      ]
+    },
+    {
+      "id": "std-5",
+      "name": "Helena Carvalho",
+      "class_id": "class-1",
+      "current_level": "Desbravador",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+      "registration_number": "2026-005",
+      "birth_date": "2018-07-30",
+      "age": 8,
+      "last_assessment_score": 75,
+      "mastered_skills": [
+        "L1",
+        "L3",
+        "MA1",
+        "MA2",
+        "H1"
+      ]
+    },
+    {
+      "id": "std-6",
+      "name": "Manuela Lima",
+      "class_id": "class-2",
+      "current_level": "Mochileiro",
+      "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
+      "registration_number": "2026-006",
+      "birth_date": "2017-05-18",
+      "age": 9,
+      "last_assessment_score": 92,
+      "mastered_skills": [
+        "L1",
+        "L2",
+        "L3",
+        "L5",
+        "L9",
+        "L13",
+        "L38",
+        "MA1",
+        "MA3",
+        "MA9",
+        "MA11",
+        "MA15",
+        "H6",
+        "H7"
+      ]
+    },
+    {
+      "id": "std-7",
+      "name": "Enzo Fernandes",
+      "class_id": "class-2",
+      "current_level": "Mochileiro",
+      "avatar": "https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=150&auto=format&fit=crop&q=80",
+      "registration_number": "2026-007",
+      "birth_date": "2017-08-22",
+      "age": 9,
+      "last_assessment_score": 82,
+      "mastered_skills": [
+        "L1",
+        "L2",
+        "L9",
+        "L13",
+        "MA1",
+        "MA7",
+        "MA9",
+        "MA15",
+        "H1",
+        "H6"
+      ]
+    },
+    {
+      "id": "std-8",
+      "name": "Júlia Oliveira",
+      "class_id": "class-3",
+      "current_level": "Navegador",
+      "avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80",
+      "registration_number": "2026-008",
+      "birth_date": "2016-03-12",
+      "age": 10,
+      "last_assessment_score": 94,
+      "mastered_skills": [
+        "L1",
+        "L2",
+        "L13",
+        "L38",
+        "L42",
+        "L52",
+        "MA1",
+        "MA9",
+        "MA15",
+        "MA26",
+        "MA34",
+        "H6",
+        "H11"
+      ]
+    },
+    {
+      "id": "std-9",
+      "name": "Matheus Costa",
+      "class_id": "class-4",
+      "current_level": "Mergulhador",
+      "avatar": "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80",
+      "registration_number": "2026-009",
+      "birth_date": "2015-10-04",
+      "age": 11,
+      "last_assessment_score": 91,
+      "mastered_skills": [
+        "L1",
+        "L2",
+        "L38",
+        "L52",
+        "L62",
+        "L66",
+        "MA15",
+        "MA26",
+        "MA34",
+        "MA44",
+        "H11",
+        "H14"
+      ]
+    },
+    {
+      "id": "std-10",
+      "name": "Larissa Santos",
+      "class_id": "class-4",
+      "current_level": "Alpinista",
+      "avatar": "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80",
+      "registration_number": "2026-010",
+      "birth_date": "2014-06-25",
+      "age": 12,
+      "last_assessment_score": 95,
+      "mastered_skills": [
+        "L38",
+        "L52",
+        "L66",
+        "L76",
+        "L86",
+        "MA34",
+        "MA44",
+        "MA53",
+        "E55",
+        "H14",
+        "H16"
+      ]
+    }
+  ],
+  "organizations": [
+    {
+      "id": "org-1",
+      "name": "Escola Municipal de Tempo Integral Futuro Ativo",
+      "cnpj": "12.345.678/0001-90",
+      "phone": "(11) 3214-5678",
+      "email": "contato@futuroativo.edu.br",
+      "contact_person": "Dra. Maria Helena Guimarães",
+      "address": {
+        "street": "Av. Tiradentes",
+        "number": "1420",
+        "neighborhood": "Jardins",
+        "city": "São Paulo",
+        "state": "SP",
+        "zipCode": "01042-000"
+      },
+      "created_at": "2026-01-05"
+    },
+    {
+      "id": "org-2",
+      "name": "Colégio Experimental Inovação Pedagógica",
+      "cnpj": "98.765.432/0001-10",
+      "phone": "(21) 2555-8900",
+      "email": "secretaria@colegioinovacao.edu.br",
+      "contact_person": "Prof. Anísio Silva",
+      "address": {
+        "street": "Rua das Flores",
+        "number": "350",
+        "neighborhood": "Botafogo",
+        "city": "Rio de Janeiro",
+        "state": "RJ",
+        "zipCode": "22280-000"
+      },
+      "created_at": "2026-01-12"
+    }
+  ],
+  "classes": [
+    {
+      "id": "class-1",
+      "name": "Turma 101 - Desbravadores do Saber",
+      "teacher_id": "teacher-1",
+      "grade_level": "1º e 2º Ano (Fundamental I)",
+      "shift": "Matutino",
+      "academic_year": 2026,
+      "school_id": "org-1",
+      "school_name": "Escola Municipal de Tempo Integral Futuro Ativo"
+    },
+    {
+      "id": "class-2",
+      "name": "Turma 201 - Mochileiros da Descoberta",
+      "teacher_id": "teacher-1",
+      "grade_level": "3º Ano (Fundamental I)",
+      "shift": "Matutino",
+      "academic_year": 2026,
+      "school_id": "org-1",
+      "school_name": "Escola Municipal de Tempo Integral Futuro Ativo"
+    },
+    {
+      "id": "class-3",
+      "name": "Turma 301 - Navegadores da Ciência",
+      "teacher_id": "teacher-2",
+      "grade_level": "4º Ano (Fundamental I)",
+      "shift": "Vespertino",
+      "academic_year": 2026,
+      "school_id": "org-1",
+      "school_name": "Escola Municipal de Tempo Integral Futuro Ativo"
+    },
+    {
+      "id": "class-4",
+      "name": "Turma 401 - Mergulhadores Matemáticos",
+      "teacher_id": "teacher-2",
+      "grade_level": "5º Ano (Fundamental I)",
+      "shift": "Integral",
+      "academic_year": 2026,
+      "school_id": "org-1",
+      "school_name": "Escola Municipal de Tempo Integral Futuro Ativo"
+    },
+    {
+      "id": "class-5",
+      "name": "Turma A1 - Exploradores do Amanhã",
+      "teacher_id": "teacher-1",
+      "grade_level": "1º Ano (Fundamental I)",
+      "shift": "Matutino",
+      "academic_year": 2026,
+      "school_id": "org-2",
+      "school_name": "Colégio Experimental Inovação Pedagógica"
+    }
+  ],
+  "assessments": [
+    {
+      "id": "mapa-101",
+      "title": "MAPA Diagnóstico Ciclo 1 • Consciência Fonológica e Números",
+      "class_id": "class-1",
+      "teacher_id": "teacher-1",
+      "target_type": "class",
+      "target_ids": [
+        "std-1",
+        "std-2",
+        "std-3",
+        "std-4",
+        "std-5"
+      ],
+      "track": "Leitura",
+      "skill_codes": [
+        "L1",
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "status": "Aplicado",
+      "scheduled_date": "2026-03-10",
+      "applied_at": "2026-03-12 10:30:00",
+      "notes": "Avaliação inicial de leitura para mapear as competências de entrada."
+    },
+    {
+      "id": "mapa-102",
+      "title": "MAPA Adaptativo de Subtração e Resolução de Problemas",
+      "class_id": "class-1",
+      "teacher_id": "teacher-1",
+      "target_type": "group",
+      "target_ids": [
+        "std-1",
+        "std-3",
+        "std-4"
+      ],
+      "track": "Matemática",
+      "skill_codes": [
+        "MA9",
+        "MA15"
+      ],
+      "status": "Agendado",
+      "scheduled_date": "2026-03-25",
+      "notes": "Sondagem formativa em pequenos grupos para consolidação da ZDP."
+    },
+    {
+      "id": "mapa-103",
+      "title": "MAPA Intervenção • Rimas e Aliteração",
+      "class_id": "class-1",
+      "teacher_id": "teacher-1",
+      "target_type": "student",
+      "target_ids": [
+        "std-2"
+      ],
+      "track": "Leitura",
+      "skill_codes": [
+        "L2"
+      ],
+      "status": "Agendado",
+      "scheduled_date": "2026-03-28",
+      "notes": "Atendimento individualizado para o estudante Lucas Silva."
+    }
+  ],
+  "results": [
+    {
+      "id": "res-1",
+      "assessment_id": "mapa-101",
+      "student_id": "std-1",
+      "score": 85,
+      "mastered_skills": [
+        "L1",
+        "L3",
+        "L5"
+      ],
+      "previous_level": "Desbravador",
+      "new_recommended_level": "Desbravador",
+      "teacher_notes": "Sofia demonstrou excelente discriminação de vogais e letras do alfabeto. O próximo passo da ZDP é a consolidação de rimas (L2).",
+      "evaluation_date": "2026-03-12"
+    },
+    {
+      "id": "res-2",
+      "assessment_id": "mapa-101",
+      "student_id": "std-3",
+      "score": 95,
+      "mastered_skills": [
+        "L1",
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "previous_level": "Desbravador",
+      "new_recommended_level": "Desbravador",
+      "teacher_notes": "Beatriz conquistou a habilidade L2 com domínio de pares de rimas. Já pode avançar para a leitura de sílabas canônicas.",
+      "evaluation_date": "2026-03-12"
+    },
+    {
+      "id": "res-3",
+      "assessment_id": "mapa-101",
+      "student_id": "std-4",
+      "score": 92,
+      "mastered_skills": [
+        "L1",
+        "L2",
+        "L3",
+        "L5",
+        "L9",
+        "L13"
+      ],
+      "previous_level": "Desbravador",
+      "new_recommended_level": "Mochileiro",
+      "teacher_notes": "Evolução consistente na ZDP. Gabriel superou os desafios iniciais e avançou oficialmente para o nível Mochileiro.",
+      "evaluation_date": "2026-03-12"
+    }
+  ],
+  "adaptiveSessions": {}
+}
