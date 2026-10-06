@@ -1458,6 +1458,134 @@ function loadCompetencyDictionary() {
   return { dict: cachedCompetencyDict, list: cachedCompetencyList };
 }
 
+let cachedAcolhimento: BankActivityRecord[] | null = null;
+
+/**
+ * REQUISITO 1: Gatilho do Momento 1 (Acolhimento)
+ * Roteamento exclusivo para o arquivo banco_atividades_acolhimento_momento1.json
+ * Independentemente da trilha acadêmica selecionada.
+ */
+function getAcolhimentoActivitiesLazy(): BankActivityRecord[] {
+  if (cachedAcolhimento && cachedAcolhimento.length > 0) return cachedAcolhimento;
+
+  const candidatePaths = [
+    path.join(__dirname, 'data', 'banco_atividades_acolhimento_momento1.json'),
+    path.join(__dirname, 'banco_atividades_acolhimento_momento1.json'),
+    path.join(__dirname, 'public', 'data', 'banco_atividades_acolhimento_momento1.json'),
+    path.join(process.cwd(), 'data', 'banco_atividades_acolhimento_momento1.json'),
+    path.join(process.cwd(), 'public', 'data', 'banco_atividades_acolhimento_momento1.json'),
+  ];
+
+  let raw = '[]';
+  for (const p of candidatePaths) {
+    if (fs.existsSync(p)) {
+      raw = fs.readFileSync(p, 'utf8');
+      break;
+    }
+  }
+
+  try {
+    const rawItems: any[] = JSON.parse(raw);
+    cachedAcolhimento = rawItems.map((item, idx) => {
+      const id = item.ID || `ACOLHIMENTO-${String(idx + 1).padStart(3, '0')}`;
+      const nome =
+        item['Nome da Atividade'] || item.nome || item.Nome || item.name || `Acolhimento ${idx + 1}`;
+      const recepcao =
+        item['RECEPÇÃO E CONEXÃO NA PORTA'] ||
+        item.m1 ||
+        item['Momento 1 da Atividade'] ||
+        '';
+      const prep =
+        item['Preparação prévia'] ||
+        item.Preparação ||
+        item.preparacao ||
+        '';
+      const chamada =
+        item['CHAMADA CRIATIVA'] ||
+        item.m2 ||
+        item['Momento 2 da Atividade'] ||
+        '';
+      const mindfulness =
+        item['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] ||
+        item.m3 ||
+        item['Momento 3 da Atividade'] ||
+        '';
+      const mats = prep.match(/Materiais:\s*([^.]*)/i)?.[1]?.trim() || prep || 'Nenhum';
+
+      return {
+        ID: id,
+        id: id,
+        'Skil ID': id,
+        Skil_ID: id,
+        skill_code: id,
+        Competência: 'ACOLHIMENTO',
+        Competencia: 'ACOLHIMENTO',
+        competency_code: 'ACOLHIMENTO',
+        competency_name: 'Acolhimento & Mindfulness',
+        'Descrição da competência': 'Desenvolvimento socioemocional, acolhida humanizada, prontidão e presença consciente.',
+        Descricao_da_competencia: 'Desenvolvimento socioemocional, acolhida humanizada, prontidão e presença consciente.',
+        'Nome da Atividade': nome,
+        Nome_da_Atividade: nome,
+        name: nome,
+        title: nome,
+        activity_name: nome,
+        'Objetivos da Atividade': '',
+        Objetivos_da_Atividade: '',
+        detailed_description: '',
+        description: '',
+        Resumo: '',
+        resumo: '',
+        Preparação: prep,
+        preparacao: prep,
+        'Preparação prévia': prep,
+        'RECEPÇÃO E CONEXÃO NA PORTA': recepcao,
+        'Momento 1 da Atividade': recepcao,
+        momento_1_atividade: recepcao,
+        'CHAMADA CRIATIVA': chamada,
+        'Momento 2 da Atividade': chamada,
+        momento_2_atividade: chamada,
+        'ROTEIRO DA ATIVIDADE DE MINDFULNESS': mindfulness,
+        'Momento 3 da Atividade': mindfulness,
+        momento_3_atividade: mindfulness,
+        Materiais: mats,
+        materials: [mats],
+        'Duração sugerida': 15,
+        Duracao_sugerida: 15,
+        suggested_duration_minutes: 15,
+        duration_minutes: 15,
+        'Quantidade de alunos': 'Turma inteira',
+        Quantidade_de_alunos: 'Turma inteira',
+        target_group_size: 'Turma inteira',
+        Momento_alocado: 1,
+        Trilha: 'Habilidades para a Vida',
+        track: 'Habilidades para a Vida',
+        Nivel: 'Desbravador',
+        'Nível': 'Desbravador',
+        required_level: 'Desbravador',
+        Mascote: 'Garu',
+        created_by_ai: false,
+        'Assunto Principal': 'Acolhimento Socioemocional & Mindfulness',
+        assunto_principal: 'Acolhimento Socioemocional & Mindfulness',
+        articulated_skills: ['ACOLHIMENTO'],
+        articulated_competencies: [
+          {
+            code: 'ACOLHIMENTO',
+            name: 'Acolhimento & Mindfulness',
+            role: 'focal',
+            differentiation_note: 'Rito de acolhida e transição atenta para o ambiente de aprendizagem',
+          },
+        ],
+      };
+    });
+
+    console.log(`[Lazy Loading] Banco de Acolhimento Momento 1 carregado sob demanda: ${cachedAcolhimento.length} rituais de acolhimento.`);
+    return cachedAcolhimento;
+  } catch (e) {
+    console.error('[Lazy Loading] Erro ao carregar acolhimento momento 1:', e);
+    return [];
+  }
+}
+
 /**
  * REQUISITO 1: Lazy Loading de Acordo com a Trilha
  * O sistema não carrega todos os arquivos na memória de uma vez.
@@ -1564,17 +1692,179 @@ function getBankData() {
 const handleActivitySearch = (req: Request, res: Response) => {
   const queryParams = req.method === 'POST' ? req.body : req.query;
   const track = (queryParams.track as string) || '';
+  const momentParam = Number(queryParams.moment) || 3;
+  const maxDuration = Number(queryParams.max_duration || queryParams.maxDuration) || 90;
+  const searchQuery = String(queryParams.query || queryParams.searchQuery || '').trim().toLowerCase();
+  const page = Math.max(1, Number(queryParams.page) || 1);
+  const limit = Math.max(1, Math.min(50, Number(queryParams.limit) || 12));
+
+  // GATILHO DO MOMENTO 1 (ACOLHIMENTO)
+  // Independentemente da Trilha acadêmica selecionada (Matemática, Inglês, etc.),
+  // quando o front-end requisitar o bloco inicial da aula (momento 1),
+  // o sistema roteia a busca exclusivamente para o arquivo banco_atividades_acolhimento_momento1.json.
+  if (momentParam === 1) {
+    const acolhimentoList = getAcolhimentoActivitiesLazy();
+    let filteredAcolhimento = acolhimentoList;
+    if (searchQuery) {
+      filteredAcolhimento = acolhimentoList.filter((a) =>
+        (a.Nome_da_Atividade || a.name || '').toLowerCase().includes(searchQuery) ||
+        (a['RECEPÇÃO E CONEXÃO NA PORTA'] || '').toLowerCase().includes(searchQuery) ||
+        (a['CHAMADA CRIATIVA'] || '').toLowerCase().includes(searchQuery) ||
+        (a['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] || '').toLowerCase().includes(searchQuery) ||
+        (a['Momento 1 da Atividade'] || '').toLowerCase().includes(searchQuery) ||
+        (a['Momento 2 da Atividade'] || '').toLowerCase().includes(searchQuery) ||
+        (a['Momento 3 da Atividade'] || '').toLowerCase().includes(searchQuery) ||
+        (a['Preparação prévia'] || '').toLowerCase().includes(searchQuery)
+      );
+    }
+    const total = filteredAcolhimento.length;
+    const totalPages = Math.ceil(total / limit) || 1;
+    const startIndex = (page - 1) * limit;
+    const paginatedItems = filteredAcolhimento.slice(startIndex, startIndex + limit);
+
+    return res.json({
+      items: paginatedItems,
+      total,
+      page,
+      limit,
+      totalPages,
+      hasMore: page < totalPages,
+      criteria: {
+        track: track || 'Acolhimento',
+        moment: 1,
+        source_file: 'banco_atividades_acolhimento_momento1.json',
+      },
+    });
+  }
+
+  // GATILHO DE DESCOBERTA (INTERDISCIPLINAR COM FILTRO DE ASSUNTO PRINCIPAL)
+  if (track === 'Descoberta') {
+    const subjectParam = String(
+      queryParams.subject || queryParams.theme || queryParams.assunto_principal || queryParams.assuntoPrincipal || ''
+    ).trim();
+
+    const descobertaBank = getTrackActivitiesLazy('Descoberta');
+    let filteredDescoberta = descobertaBank;
+
+    // Matching por "Assunto Principal"
+    if (subjectParam && subjectParam.toLowerCase() !== 'todos' && subjectParam.toLowerCase() !== 'all') {
+      const normSubject = subjectParam.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      filteredDescoberta = descobertaBank.filter((item) => {
+        const itemAssunto = String(item['Assunto Principal'] || item.assunto_principal || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        return itemAssunto.includes(normSubject) || normSubject.includes(itemAssunto);
+      });
+    }
+
+    // Busca textual opcional
+    if (searchQuery) {
+      filteredDescoberta = filteredDescoberta.filter((item) => {
+        const name = String(item['Nome da Atividade'] || item.Nome_da_Atividade || '').toLowerCase();
+        const obj = String(item['Objetivos da Atividade'] || item.Objetivos_da_Atividade || '').toLowerCase();
+        const resumo = String(item.Resumo || item.resumo || '').toLowerCase();
+        const assunto = String(item['Assunto Principal'] || '').toLowerCase();
+        return name.includes(searchQuery) || obj.includes(searchQuery) || resumo.includes(searchQuery) || assunto.includes(searchQuery);
+      });
+    }
+
+    // Duração sugerida
+    filteredDescoberta = filteredDescoberta.filter((item) => {
+      const rawDur = Number(item['Duração sugerida'] ?? item.Duracao_sugerida);
+      const duration = !isNaN(rawDur) && rawDur > 0 ? rawDur : 50;
+      return duration <= maxDuration;
+    });
+
+    const total = filteredDescoberta.length;
+    const totalPages = Math.ceil(total / limit) || 1;
+    const startIndex = (page - 1) * limit;
+    const pageItems = filteredDescoberta.slice(startIndex, startIndex + limit);
+
+    const items = pageItems.map((item) => {
+      const actName = String(item['Nome da Atividade'] || item.Nome_da_Atividade || '').trim();
+      const rawDur = Number(item['Duração sugerida'] ?? item.Duracao_sugerida) || 50;
+      const detailedDesc = String(item['Objetivos da Atividade'] || item.Objetivos_da_Atividade || '');
+      const mats = String(item.Materiais || 'Materiais manipuláveis investigativos de Descoberta');
+      const assunto = String(item['Assunto Principal'] || item.assunto_principal || 'Ciência e Descoberta');
+
+      return {
+        id: item.ID,
+        ID: item.ID,
+        Skil_ID: item.ID,
+        skill_code: item.ID,
+        competency_code: 'DESCOBERTA',
+        Competencia: 'DESCOBERTA',
+        competency_name: assunto,
+        Descricao_da_competencia: `Trilha Descoberta: Investigação científica e interdisciplinar em ${assunto}.`,
+        Nome_da_Atividade: actName,
+        name: actName,
+        title: actName,
+        activity_name: actName,
+        Objetivos_da_Atividade: detailedDesc,
+        detailed_description: detailedDesc,
+        description: detailedDesc,
+        Resumo: item.Resumo || item.resumo || `Investigação interdisciplinar do tema ${assunto}.`,
+        resumo: item.Resumo || item.resumo || `Investigação interdisciplinar do tema ${assunto}.`,
+        Preparação: item['Preparação'] || item.Preparacao || item.preparacao || 'Organizar a sala em ilhas colaborativas e separar os materiais de observação.',
+        preparacao: item['Preparação'] || item.Preparacao || item.preparacao || 'Organizar a sala em ilhas colaborativas e separar os materiais de observação.',
+        'Momento 1 da Atividade': item['Momento 1 da Atividade'] || item.momento_1_atividade || 'Contextualização e Problematização (10 min).',
+        momento_1_atividade: item['Momento 1 da Atividade'] || item.momento_1_atividade || 'Contextualização e Problematização (10 min).',
+        'Momento 2 da Atividade': item['Momento 2 da Atividade'] || item.momento_2_atividade || 'Investigação Prática e Colaborativa (30 min).',
+        momento_2_atividade: item['Momento 2 da Atividade'] || item.momento_2_atividade || 'Investigação Prática e Colaborativa (30 min).',
+        'Momento 3 da Atividade': item['Momento 3 da Atividade'] || item.momento_3_atividade || 'Síntese e Compartilhamento (10 min).',
+        momento_3_atividade: item['Momento 3 da Atividade'] || item.momento_3_atividade || 'Síntese e Compartilhamento (10 min).',
+        Materiais: mats,
+        materials: mats.split(',').map((s) => s.trim()),
+        Duracao_sugerida: rawDur,
+        suggested_duration_minutes: rawDur,
+        duration_minutes: rawDur,
+        Nivel: 'Desbravador',
+        'Nível': 'Desbravador',
+        required_level: 'Desbravador',
+        Quantidade_de_alunos: item['Quantidade de alunos'] || 'Pequenos grupos',
+        target_group_size: item['Quantidade de alunos'] || 'Pequenos grupos',
+        Momento_alocado: (momentParam as 1 | 2 | 3 | 4) || 3,
+        Trilha: 'Descoberta',
+        track: 'Descoberta',
+        'Assunto Principal': assunto,
+        assunto_principal: assunto,
+        Mascote: 'Milo',
+        created_by_ai: false,
+        articulated_skills: ['DESCOBERTA'],
+        articulated_competencies: [
+          {
+            code: 'DESCOBERTA',
+            name: assunto,
+            role: 'focal',
+            differentiation_note: 'Desafio investigativo interdisciplinar',
+          },
+        ],
+      };
+    });
+
+    return res.json({
+      items,
+      total,
+      page,
+      limit,
+      totalPages,
+      hasMore: page < totalPages,
+      criteria: {
+        track: 'Descoberta',
+        subject: subjectParam,
+        moment: momentParam,
+        source_file: 'banco_atividades_descoberta.json',
+      },
+    });
+  }
+
   const bank = getTrackActivitiesLazy(track);
   const { dict } = loadCompetencyDictionary();
 
   const skillCodesParam = queryParams.skill_codes || queryParams.skillCodes || '';
   const skilIdsParam = queryParams.skil_ids || queryParams.skilIds || '';
   const studentLevelsParam = queryParams.student_levels || queryParams.studentLevels || '';
-  const momentParam = Number(queryParams.moment) || 3;
-  const maxDuration = Number(queryParams.max_duration || queryParams.maxDuration) || 90;
-  const searchQuery = String(queryParams.query || queryParams.searchQuery || '').trim().toLowerCase();
-  const page = Math.max(1, Number(queryParams.page) || 1);
-  const limit = Math.max(1, Math.min(50, Number(queryParams.limit) || 12));
 
   const targetCodes: string[] = Array.isArray(skillCodesParam)
     ? skillCodesParam
@@ -1853,11 +2143,18 @@ app.get('/api/competencies', (_req: Request, res: Response) => {
 
 // POST /api/activities/generate-ai - Gera atividade inédita com IA mantendo rigorosamente a estrutura do JSON
 app.post('/api/activities/generate-ai', async (req: Request, res: Response) => {
-  const { moment, track, skill_code, student_levels, remaining_time, custom_prompt } = req.body;
+  const { moment, track, skill_code, student_levels, remaining_time, custom_prompt, moment3_activity } = req.body;
   const targetMoment = Number(moment) || 3;
   const targetTrack = (track as KnowledgeTrack) || 'Habilidades para a Vida';
   const targetCode = String(skill_code || 'H1');
   const targetDuration = Math.min(Number(remaining_time) || 30, targetMoment === 3 ? 35 : 15);
+  const isMomento4 = targetMoment === 4;
+
+  const m3Name = moment3_activity?.name || moment3_activity?.activity_name || moment3_activity?.Nome_da_Atividade || 'Oficina Prática de Investigação';
+  const m3Track = moment3_activity?.track || targetTrack;
+  const m3Subject = moment3_activity?.['Assunto Principal'] || moment3_activity?.subject || '';
+  const m3Desc = moment3_activity?.description || moment3_activity?.Objetivos_da_Atividade || '';
+  const m3Code = moment3_activity?.skill_code || targetCode;
 
   const { list } = getBankData();
   const compInfo = list.find((c) => c.code === targetCode || c.normalizedCode === targetCode.replace(/^([A-Za-z]+)0*(\d+)$/, '$1$2'));
@@ -1867,11 +2164,42 @@ app.post('/api/activities/generate-ai', async (req: Request, res: Response) => {
 
   try {
     if (process.env.GEMINI_API_KEY) {
-      const prompt = `Você é um especialista em pedagogia histórico-cultural de Lev Vygotsky, BNCC e ODS 4 da ONU.
+      let prompt = '';
+      if (isMomento4) {
+        prompt = `Você é um especialista em pedagogia histórico-cultural de Lev Vygotsky, metacognição e portfólio autoral.
+Crie UMA atividade de REVISÃO, MEMORIZAÇÃO E SISTEMATIZAÇÃO (Momento 4 da aula ATIVA).
+Esta atividade TEM COMO OBJETIVO CENTRAL REVISAR, FIXAR E SISTEMATIZAR O QUE FOI TRABALHADO NO MOMENTO 3 DA AULA.
+
+DADOS DA ATIVIDADE DO MOMENTO 3 QUE DEVE SER REVISADA:
+- Nome da Atividade do Momento 3: "${m3Name}"
+- Trilha: ${m3Track} ${m3Subject ? `(Tema: ${m3Subject})` : ''}
+- Competência / Habilidade: ${m3Code}
+- O que foi investigado no Momento 3: ${m3Desc}
+- Duração do Momento 4: ${targetDuration} minutos
+- Nível da Turma: ${(student_levels && student_levels[0]) || 'Mochileiro'}
+${custom_prompt ? `- Instruções adicionais do professor: ${custom_prompt}` : ''}
+
+A atividade de Momento 4 deve:
+1. Conectar diretamente e citar a experiência de "${m3Name}".
+2. Desenvolver dinâmicas ativas de retenção e memorização (ex: Quiz entre duplas, Roda de Síntese, Mapa Mental ou Desafio Rápido de Fixação).
+3. Concluir com registro individual/autoral no Caderno de Portfólio.
+
+Retorne ESTRITAMENTE um objeto JSON válido com os campos:
+{
+  "Nome_da_Atividade": "Nome criativo de revisão (ex: Mural de Sistematização: ${m3Name})",
+  "Objetivos_da_Atividade": "Descrição clara dos objetivos de revisão e dos 3 momentos internos de sistematização",
+  "Materiais": "Lista de materiais separados por vírgula (ex: Caderno de Portfólio, Post-its, Lousa)",
+  "Duracao_sugerida": ${targetDuration},
+  "Quantidade_de_alunos": "Turma inteira com partilha em duplas",
+  "Scaffolding": "Dica para apoiar alunos que tiveram dificuldade no Momento 3",
+  "Challenge": "Dica de desafio de consolidação avançada"
+}`;
+      } else {
+        prompt = `Você é um especialista em pedagogia histórico-cultural de Lev Vygotsky, BNCC e ODS 4 da ONU.
 Crie UMA atividade educacional inédita para a plataforma ATIVA com estrita aderência ao schema JSON da base de recursos.
 
 DADOS DE ENTRADA:
-- Momento da Aula: Momento ${targetMoment} (${targetMoment === 1 ? 'Acolhimento e Engajamento' : targetMoment === 2 ? 'Habilidades para a Vida' : targetMoment === 3 ? 'Laboratório' : 'Revisão e Portfólio'})
+- Momento da Aula: Momento ${targetMoment} (${targetMoment === 1 ? 'Acolhimento e Engajamento' : targetMoment === 2 ? 'Habilidades para a Vida' : 'Laboratório'})
 - Trilha: ${targetTrack}
 - Habilidade / Competência Alvo: ${targetCode}
 - Descrição da Competência: ${compDesc}
@@ -1889,6 +2217,7 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
   "Scaffolding": "Dica de nivelamento para quem precisa de apoio ZDP",
   "Challenge": "Dica de aprofundamento para alunos mais rápidos"
 }`;
+      }
 
       const aiResponse = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
@@ -1908,7 +2237,7 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
   }
 
   const actId = `ACT-AI-${Date.now()}`;
-  const matsStr = generatedActivity?.Materiais || 'Cartões didáticos visuais ATIVA, Fichas de registro autoral, Materiais manipuláveis';
+  const matsStr = generatedActivity?.Materiais || (isMomento4 ? 'Caderno de Portfólio, Post-its, Lápis grafite, Lousa da sala' : 'Cartões didáticos visuais ATIVA, Fichas de registro autoral, Materiais manipuláveis');
   let mascot = 'Garu';
   if (targetTrack === 'Matemática') mascot = 'Cléo';
   else if (targetTrack === 'Leitura') mascot = 'Guima';
@@ -1916,45 +2245,70 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
   else if (targetTrack === 'Inglês') mascot = 'Leo';
   else if (targetTrack === 'Descoberta') mascot = 'Milo';
 
+  const defaultActName = isMomento4
+    ? `Mural de Sistematização & Portfólio: Revisão de "${m3Name}"`
+    : `Desafio Investigativo: ${targetCode} (Inédita IA)`;
+  const defaultDesc = isMomento4
+    ? `Atividade de revisão, memorização e sistematização autoral baseada no Momento 3 ("${m3Name}"). Os estudantes sistematizam os aprendizados, resolvem questões de fixação em duplas e registram a evidência no portfólio.`
+    : `Atividade gerada sob medida para a janela de ${targetDuration} minutos, focada em ${compDesc}. Desenvolve 3 momentos internos estruturados com mediação ZDP e registro autoral no portfólio.`;
+  const defaultResumo = isMomento4
+    ? `Sistematização e retenção da aprendizagem desenvolvida na oficina "${m3Name}".`
+    : `Atividade inédita personalizada para o Momento ${targetMoment} da aula ATIVA com foco direto na competência ${targetCode}.`;
+  const defaultPrep = isMomento4
+    ? `Projetar na lousa os pontos principais de "${m3Name}" e disponibilizar os cadernos de portfólio.`
+    : 'Organizar os alunos em duplas colaborativas ZDP, projetar a pergunta disparadora e distribuir fichas autorais.';
+  const defaultM1 = isMomento4
+    ? `Retomada e Ponto de Partida (3-5 min): Relembrar a investigação realizada em "${m3Name}" e elencar as 3 maiores descobertas da turma.`
+    : `Contextualização & Problematização (5 min): A mascote ${mascot} lança o desafio disparador conectando ${targetCode} à vivência dos estudantes.`;
+  const defaultM2 = isMomento4
+    ? `Quiz de Retenção e Partilha em Pares (5-8 min): Em duplas produtivas, cada estudante propõe uma pergunta desafiadora sobre o tema investigado no Momento 3 para o colega responder.`
+    : `Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em duplas produtivas com tutoria mediada e manipulação de recursos.`;
+  const defaultM3 = isMomento4
+    ? `Registro Autoral e Portfólio (4-5 min): Cada aluno ilustra ou sintetiza sua maior evidência de aprendizagem no Caderno de Portfólio.`
+    : `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem da competência ${targetCode} no caderno de portfólio.`;
+
+  const finalName = generatedActivity?.Nome_da_Atividade || defaultActName;
+  const finalDesc = generatedActivity?.Objetivos_da_Atividade || defaultDesc;
+
   const responseItem = {
     ID: actId,
     id: actId,
-    'Skil ID': targetCode,
-    Skil_ID: targetCode,
-    skill_code: targetCode,
-    Competência: targetCode,
-    Competencia: targetCode,
-    competency_code: targetCode,
-    'Descrição da competência': compDesc,
-    Descricao_da_competencia: compDesc,
-    'Nome da Atividade': generatedActivity?.Nome_da_Atividade || `Desafio Investigativo: ${targetCode} (Inédita IA)`,
-    Nome_da_Atividade: generatedActivity?.Nome_da_Atividade || `Desafio Investigativo: ${targetCode} (Inédita IA)`,
-    name: generatedActivity?.Nome_da_Atividade || `Desafio Investigativo: ${targetCode} (Inédita IA)`,
-    title: generatedActivity?.Nome_da_Atividade || `Desafio Investigativo: ${targetCode} (Inédita IA)`,
-    activity_name: generatedActivity?.Nome_da_Atividade || `Desafio Investigativo: ${targetCode} (Inédita IA)`,
-    'Objetivos da Atividade': generatedActivity?.Objetivos_da_Atividade || `Atividade gerada sob medida para a janela de ${targetDuration} minutos, focada em ${compDesc}. Desenvolve 3 momentos internos estruturados com mediação ZDP e registro autoral no portfólio.`,
-    Objetivos_da_Atividade: generatedActivity?.Objetivos_da_Atividade || `Atividade gerada sob medida para a janela de ${targetDuration} minutos, focada em ${compDesc}. Desenvolve 3 momentos internos estruturados com mediação ZDP e registro autoral no portfólio.`,
-    detailed_description: generatedActivity?.Objetivos_da_Atividade || `Atividade gerada sob medida para a janela de ${targetDuration} minutos, focada em ${compDesc}. Desenvolve 3 momentos internos estruturados com mediação ZDP e registro autoral no portfólio.`,
-    description: generatedActivity?.Objetivos_da_Atividade || `Atividade gerada sob medida para a janela de ${targetDuration} minutos, focada em ${compDesc}. Desenvolve 3 momentos internos estruturados com mediação ZDP e registro autoral no portfólio.`,
-    Resumo: `Atividade inédita personalizada para o Momento ${targetMoment} da aula ATIVA com foco direto na competência ${targetCode}.`,
-    resumo: `Atividade inédita personalizada para o Momento ${targetMoment} da aula ATIVA com foco direto na competência ${targetCode}.`,
-    Preparação: 'Organizar os alunos em duplas colaborativas ZDP, projetar a pergunta disparadora e distribuir fichas autorais.',
-    preparacao: 'Organizar os alunos em duplas colaborativas ZDP, projetar a pergunta disparadora e distribuir fichas autorais.',
-    'Momento 1 da Atividade': `Contextualização & Problematização (5 min): A mascote ${mascot} lança o desafio disparador conectando ${targetCode} à vivência dos estudantes.`,
-    momento_1_atividade: `Contextualização & Problematização (5 min): A mascote ${mascot} lança o desafio disparador conectando ${targetCode} à vivência dos estudantes.`,
-    'Momento 2 da Atividade': `Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em duplas produtivas com tutoria mediada e manipulação de recursos.`,
-    momento_2_atividade: `Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em duplas produtivas com tutoria mediada e manipulação de recursos.`,
-    'Momento 3 da Atividade': `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem da competência ${targetCode} no caderno de portfólio.`,
-    momento_3_atividade: `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem da competência ${targetCode} no caderno de portfólio.`,
+    'Skil ID': isMomento4 ? (moment3_activity?.skill_code || 'REV-M3') : targetCode,
+    Skil_ID: isMomento4 ? (moment3_activity?.skill_code || 'REV-M3') : targetCode,
+    skill_code: isMomento4 ? (moment3_activity?.skill_code || 'REV-M3') : targetCode,
+    Competência: isMomento4 ? (moment3_activity?.skill_code || 'SISTEMATIZACAO') : targetCode,
+    Competencia: isMomento4 ? (moment3_activity?.skill_code || 'SISTEMATIZACAO') : targetCode,
+    competency_code: isMomento4 ? (moment3_activity?.skill_code || 'SISTEMATIZACAO') : targetCode,
+    'Descrição da competência': isMomento4 ? `Revisão e consolidação da atividade "${m3Name}".` : compDesc,
+    Descricao_da_competencia: isMomento4 ? `Revisão e consolidação da atividade "${m3Name}".` : compDesc,
+    'Nome da Atividade': finalName,
+    Nome_da_Atividade: finalName,
+    name: finalName,
+    title: finalName,
+    activity_name: finalName,
+    'Objetivos da Atividade': finalDesc,
+    Objetivos_da_Atividade: finalDesc,
+    detailed_description: finalDesc,
+    description: finalDesc,
+    Resumo: defaultResumo,
+    resumo: defaultResumo,
+    Preparação: defaultPrep,
+    preparacao: defaultPrep,
+    'Momento 1 da Atividade': defaultM1,
+    momento_1_atividade: defaultM1,
+    'Momento 2 da Atividade': defaultM2,
+    momento_2_atividade: defaultM2,
+    'Momento 3 da Atividade': defaultM3,
+    momento_3_atividade: defaultM3,
     Materiais: matsStr,
     materials: matsStr.split(',').map((s: string) => s.trim()),
     'Duração sugerida': targetDuration,
     Duracao_sugerida: targetDuration,
     suggested_duration_minutes: targetDuration,
     duration_minutes: targetDuration,
-    'Quantidade de alunos': generatedActivity?.Quantidade_de_alunos || 'Pequenos grupos de 3 a 4 alunos',
-    Quantidade_de_alunos: generatedActivity?.Quantidade_de_alunos || 'Pequenos grupos de 3 a 4 alunos',
-    target_group_size: generatedActivity?.Quantidade_de_alunos || 'Pequenos grupos de 3 a 4 alunos',
+    'Quantidade de alunos': generatedActivity?.Quantidade_de_alunos || 'Turma inteira com partilha em duplas',
+    Quantidade_de_alunos: generatedActivity?.Quantidade_de_alunos || 'Turma inteira com partilha em duplas',
+    target_group_size: generatedActivity?.Quantidade_de_alunos || 'Turma inteira com partilha em duplas',
     Momento_alocado: targetMoment,
     Trilha: targetTrack,
     track: targetTrack,
@@ -1963,19 +2317,19 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
     required_level: (student_levels && student_levels[0]) || 'Mochileiro',
     Links: `https://ativa.educacao.gov.br/recursos/${targetCode.toLowerCase()}`,
     links: `https://ativa.educacao.gov.br/recursos/${targetCode.toLowerCase()}`,
-    Scaffolding: generatedActivity?.Scaffolding || `Pistas visuais estruturadas e tutoria entre pares para a competência ${targetCode}.`,
-    scaffolding: generatedActivity?.Scaffolding || `Pistas visuais estruturadas e tutoria entre pares para a competência ${targetCode}.`,
-    Challenge: generatedActivity?.Challenge || `Extensão cognitiva e formulação de hipóteses avançadas para a competência ${targetCode}.`,
-    challenge: generatedActivity?.Challenge || `Extensão cognitiva e formulação de hipóteses avançadas para a competência ${targetCode}.`,
+    Scaffolding: generatedActivity?.Scaffolding || `Pistas visuais estruturadas e tutoria entre pares baseadas em ${m3Name}.`,
+    scaffolding: generatedActivity?.Scaffolding || `Pistas visuais estruturadas e tutoria entre pares baseadas em ${m3Name}.`,
+    Challenge: generatedActivity?.Challenge || `Extensão cognitiva e formulação de novo problema correlato a ${m3Name}.`,
+    challenge: generatedActivity?.Challenge || `Extensão cognitiva e formulação de novo problema correlato a ${m3Name}.`,
     Mascote: mascot,
     created_by_ai: true,
     articulated_skills: [targetCode],
     articulated_competencies: [
       {
         code: targetCode,
-        name: `${targetCode} - ${compDesc.slice(0, 45)}...`,
+        name: isMomento4 ? `Revisão de ${m3Name}` : `${targetCode} - ${compDesc.slice(0, 45)}...`,
         role: 'focal',
-        differentiation_note: 'Foco central da intervenção pedagógica direta criada com IA',
+        differentiation_note: isMomento4 ? 'Revisão, memorização e registro autoral vinculado ao Momento 3' : 'Foco central da intervenção pedagógica direta criada com IA',
       },
     ],
   };

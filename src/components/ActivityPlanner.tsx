@@ -33,6 +33,7 @@ import {
   Info,
   Printer,
   FileDown,
+  Eye,
 } from 'lucide-react';
 import type {
   Activity,
@@ -91,6 +92,21 @@ interface MomentSelection {
   articulated_competencies?: ArticulatedCompetency[];
 }
 
+export const DESCOBERTA_THEMES = [
+  'Todos',
+  'Ciência da Natureza',
+  'Ciências Humanas',
+  'Cidadania e Direitos',
+  'Arte e Cultura',
+  'Saúde',
+  'Esporte',
+  'Bem-estar',
+  'Sustentabilidade',
+  'Astronomia e Astronáutica',
+  'Tecnologia',
+  'Empreendedorismo',
+];
+
 export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
   students,
   classes,
@@ -102,6 +118,12 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
   // Modal de Restrição de Convidado
   const [guestModalOpen, setGuestModalOpen] = useState(false);
   const [guestActionTitle, setGuestActionTitle] = useState('Planejador de Aula');
+
+  // Filtro de Tema da Trilha Descoberta (Assunto Principal)
+  const [selectedDescobertaTheme, setSelectedDescobertaTheme] = useState<string>('Todos');
+
+  // Estado de geração automática do Momento 4 com IA vinculado ao Momento 3
+  const [isGeneratingM4, setIsGeneratingM4] = useState(false);
 
   // =========================================================================
   // ESTADO INICIAL REQUERIDO:
@@ -170,6 +192,20 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
   // Mensagem temporária de sucesso
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+
+  // Controle de expansão de textos nos cards (Resumo, Objetivos, Preparação, Roteiro)
+  const [expandedTextKeys, setExpandedTextKeys] = useState<Record<string, boolean>>({});
+  // Visualização expandida de todos os cards por momento
+  const [momentsFullView, setMomentsFullView] = useState<Record<number, boolean>>({});
+  // Modal de Leitura Completa da Atividade
+  const [activityDetailModalItem, setActivityDetailModalItem] = useState<{
+    item: BancoDeRecursosAtividadeItem;
+    moment: 1 | 2 | 3 | 4;
+  } | null>(null);
+
+  const toggleTextExpanded = (key: string) => {
+    setExpandedTextKeys((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   // Pedagogical Comments & Supervision
   const [comments, setComments] = useState<PedagogicalComment[]>([]);
@@ -461,6 +497,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
   // A. Trilha selecionada na barra lateral.
   // B. Alunos selecionados e mapeamento no banco_de_competencia.json das competências/Skil IDs associados.
   // C. Busca no banco_recursos_competencia_12k.json filtrando APENAS atividades coincidentes e nível de aprendizagem.
+  // D. Se Trilha for Descoberta: Roteamento estrito para banco_atividades_descoberta.json e filtro por Assunto Principal (sem exigir competência BNCC/nível)
   useEffect(() => {
     let isCancelled = false;
 
@@ -475,14 +512,16 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
       setIsSearchingMoments((p) => ({ ...p, 3: true }));
       try {
+        const isDescoberta = selectedTrack === 'Descoberta';
         const selectedLevels = selectedStudentIds
           .map((id) => students.find((s) => s.id === id)?.current_level)
           .filter(Boolean) as StudentLevel[];
 
         const res = await dataService.searchActivities({
           track: selectedTrack,
-          skillCodes: selectedTargetSkillCodes.length > 0 ? selectedTargetSkillCodes : undefined,
-          studentLevels: selectedLevels.length > 0 ? selectedLevels : undefined,
+          subject: isDescoberta && selectedDescobertaTheme !== 'Todos' ? selectedDescobertaTheme : undefined,
+          skillCodes: !isDescoberta && selectedTargetSkillCodes.length > 0 ? selectedTargetSkillCodes : undefined,
+          studentLevels: !isDescoberta && selectedLevels.length > 0 ? selectedLevels : undefined,
           moment: 3,
           page: momentPages[3],
           limit: 10,
@@ -503,14 +542,21 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
     loadMoment3();
     return () => { isCancelled = true; };
-  }, [selectedTrack, selectedStudentIds, selectedTargetSkillCodes, momentPages[3], aiGeneratedByMoment[3]]);
+  }, [selectedTrack, selectedDescobertaTheme, selectedStudentIds, selectedTargetSkillCodes, momentPages[3], aiGeneratedByMoment[3]]);
 
   // Carregamento Assíncrono - Momento 4: Revisão e Sistematização (Portfólio)
-  // Regra de Vínculo: Diretamente ligada à atividade selecionada no Momento 3
+  // Regra de Vínculo: Criada sempre com IA levando em consideração a atividade escolhida no Momento 3
   useEffect(() => {
     let isCancelled = false;
 
     async function loadMoment4() {
+      if (!moment3) {
+        setMomentActivities((p) => ({ ...p, 4: [] }));
+        setMomentTotals((p) => ({ ...p, 4: 0 }));
+        setMomentTotalPages((p) => ({ ...p, 4: 1 }));
+        return;
+      }
+
       setIsSearchingMoments((p) => ({ ...p, 4: true }));
       try {
         const targetCodes = moment3?.skill_code ? [moment3.skill_code] : undefined;
@@ -619,6 +665,58 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     if (moment === 4 && moment4) setMoment4((prev) => prev && { ...prev, duration: safeDuration });
   };
 
+  // Auto-geração com IA do Momento 4 vinculada sempre à atividade do Momento 3
+  const triggerAutoGenerateMomento4 = async (m3: MomentSelection) => {
+    setIsGeneratingM4(true);
+    try {
+      const generated = await dataService.generateAiActivity({
+        moment: 4,
+        track: m3.track || selectedTrack,
+        skill_code: m3.skill_code || 'REV-M3',
+        remaining_time: durations[4] || 15,
+        moment3_activity: m3,
+      });
+
+      setAiGeneratedByMoment((prev) => ({
+        ...prev,
+        [4]: [generated, ...(prev[4] || [])],
+      }));
+      setMomentActivities((prev) => ({
+        ...prev,
+        [4]: [generated, ...(prev[4] || [])],
+      }));
+
+      // Já seleciona e fixa automaticamente a revisão gerada por IA no Momento 4
+      const duration = generated.suggested_duration_minutes || durations[4] || 15;
+      const mats = Array.isArray(generated.materials)
+        ? generated.materials
+        : [generated.Materiais || 'Caderno de Portfólio, Post-its, Lousa'];
+      const m4Selection: MomentSelection = {
+        activity_id: generated.id || generated.ID,
+        activity_name: generated.name || generated.Nome_da_Atividade,
+        duration,
+        description: generated.detailed_description || generated.Objetivos_da_Atividade || '',
+        materials: mats,
+        target_group_size: generated.target_group_size || generated.Quantidade_de_alunos || 'Turma inteira com partilha em duplas',
+        skill_code: generated.skill_code || m3.skill_code || 'REV-M3',
+        competency_name: generated.competency_name || `Revisão de ${m3.activity_name}`,
+        track: m3.track || selectedTrack,
+        scaffolding: generated.scaffolding || generated.Scaffolding,
+        challenge: generated.challenge || generated.Challenge,
+        mascot: generated.Mascote || trackMascot,
+        created_by_ai: true,
+        articulated_competencies: generated.articulated_competencies,
+      };
+      setMoment4(m4Selection);
+      setFeedbackMessage(`Momento 4 gerado com IA para revisar "${m3.activity_name}"!`);
+      setTimeout(() => setFeedbackMessage(null), 4000);
+    } catch (err) {
+      console.error('Erro na auto-geração do Momento 4 com IA:', err);
+    } finally {
+      setIsGeneratingM4(false);
+    }
+  };
+
   // Selecionar / Fixar atividade em um momento da aula
   const handleSelectActivityForMoment = (
     moment: 1 | 2 | 3 | 4,
@@ -649,7 +747,11 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
     if (moment === 1) setMoment1(selection);
     if (moment === 2) setMoment2(selection);
-    if (moment === 3) setMoment3(selection);
+    if (moment === 3) {
+      setMoment3(selection);
+      // Requisito: O momento 4 deve ser criada sempre com IA levando sempre em consideração a atividade escolhida no momento 3
+      triggerAutoGenerateMomento4(selection);
+    }
     if (moment === 4) setMoment4(selection);
 
     setFeedbackMessage(`Atividade "${selection.activity_name}" fixada no Momento ${moment}!`);
@@ -708,6 +810,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
         student_levels: selectedLevels,
         remaining_time: durations[aiModalMoment] || remainingMinutes,
         custom_prompt: aiModalPrompt,
+        moment3_activity: aiModalMoment === 4 ? moment3 : undefined,
       });
 
       // Adiciona na lista do carrossel do momento e já seleciona!
@@ -962,6 +1065,76 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     );
   };
 
+  // Verifica se os materiais já estão descritos nas seções superiores (Preparação, Roteiro ou Objetivos)
+  // Se forem os mesmos, evita duplicação desnecessária no card
+  const isMaterialsDuplicate = (actItem: BancoDeRecursosAtividadeItem, targetMoment?: number) => {
+    if (!actItem.Materiais || typeof actItem.Materiais !== 'string') return true;
+
+    // No Momento 1 (Acolhimento & Mindfulness), todas as dinâmicas já integram seus recursos no roteiro da recepção (m1) ou mindfulness (m3).
+    // O usuário solicitou explicitamente não repetir os materiais se já descritos acima.
+    if (targetMoment === 1 || actItem.Momento_alocado === 1) return true;
+
+    const normalize = (str?: string) =>
+      !str
+        ? ''
+        : str
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+    const normMats = normalize(actItem.Materiais);
+    if (!normMats) return true;
+
+    // Se o texto for apenas indicativo de ausência de materiais
+    if (
+      normMats === 'nenhum' ||
+      normMats.startsWith('nenhum') ||
+      normMats.includes('nao se aplica') ||
+      normMats.includes('sem materiais')
+    ) {
+      return true;
+    }
+
+    // Textos que aparecem acima na visualização do card
+    const textAbove = [
+      actItem.Preparação,
+      actItem.preparacao,
+      actItem['Momento 1 da Atividade'],
+      actItem.momento_1_atividade,
+      actItem['Momento 2 da Atividade'],
+      actItem.momento_2_atividade,
+      actItem['Momento 3 da Atividade'],
+      actItem.momento_3_atividade,
+      actItem.Resumo,
+      actItem.resumo,
+      actItem.detailed_description,
+      actItem.Objetivos_da_Atividade,
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const normAbove = normalize(textAbove);
+
+    // Se o texto acima já contém a descrição dos materiais
+    if (normAbove.includes(normMats)) {
+      return true;
+    }
+
+    // Verificação de similaridade por termos relevantes (> 3 caracteres)
+    const keywords = normMats.split(' ').filter((w) => w.length > 3);
+    if (keywords.length >= 2) {
+      const matchCount = keywords.filter((k) => normAbove.includes(k)).length;
+      if (matchCount / keywords.length >= 0.7) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
   // Renderizador Universal dos Cards das Atividades com Roteiro Completo e Ajuste de Tempo
   const renderActivityCard = (item: BancoDeRecursosAtividadeItem, moment: 1 | 2 | 3 | 4) => {
     const currentSelection = moment === 1 ? moment1 : moment === 2 ? moment2 : moment === 3 ? moment3 : moment4;
@@ -969,6 +1142,58 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     const itemDuration = item.suggested_duration_minutes || item.Duracao_sugerida || (moment === 3 ? 35 : 15);
     const cardId = `${moment}-${item.id || item.ID}`;
     const isExpanded = !!expandedCardIds[cardId];
+
+    // Estados de expansão de texto no card
+    const isCardFullyExpanded = !!expandedTextKeys[`${cardId}-all`] || !!momentsFullView[moment];
+    const isResumoExpanded = isCardFullyExpanded || !!expandedTextKeys[`${cardId}-resumo`];
+    const isObjExpanded = isCardFullyExpanded || !!expandedTextKeys[`${cardId}-obj`];
+    const isPrepExpanded = isCardFullyExpanded || !!expandedTextKeys[`${cardId}-prep`];
+    const isRoteiroExpanded = isCardFullyExpanded || !!expandedTextKeys[`${cardId}-roteiro`];
+    const isM1Expanded = isRoteiroExpanded || !!expandedTextKeys[`${cardId}-m1`];
+    const isM2Expanded = isRoteiroExpanded || !!expandedTextKeys[`${cardId}-m2`];
+    const isM3Expanded = isRoteiroExpanded || !!expandedTextKeys[`${cardId}-m3`];
+    const isMateriaisExpanded = isCardFullyExpanded || !!expandedTextKeys[`${cardId}-mats`];
+
+    // Cálculos de extensão dos textos para avaliar se já estão completos em 2 a 3 linhas sem truncamento
+    const resumoText = item.Resumo || item.resumo || '';
+    const isResumoLong = resumoText.length > 185 || resumoText.split('\n').filter(Boolean).length > 3;
+
+    const objText = item.detailed_description || item.Objetivos_da_Atividade || '';
+    const isObjLong = objText.length > 195 || objText.split('\n').filter(Boolean).length > 3;
+
+    const prepText =
+      item['Preparação prévia'] ||
+      item.Preparação ||
+      item.preparacao ||
+      '';
+    const isPrepLong = prepText.length > 185 || prepText.split('\n').filter(Boolean).length > 3;
+
+    const m1Text =
+      item['RECEPÇÃO E CONEXÃO NA PORTA'] ||
+      item['Momento 1 da Atividade'] ||
+      item.momento_1_atividade ||
+      item.m1 ||
+      '';
+    const m2Text =
+      item['CHAMADA CRIATIVA'] ||
+      item['Momento 2 da Atividade'] ||
+      item.momento_2_atividade ||
+      item.m2 ||
+      '';
+    const m3Text =
+      item['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] ||
+      item['Momento 3 da Atividade'] ||
+      item.momento_3_atividade ||
+      item.m3 ||
+      '';
+    const isM1Long = m1Text.length > 185 || m1Text.split('\n').filter(Boolean).length > 3;
+    const isM2Long = m2Text.length > 185 || m2Text.split('\n').filter(Boolean).length > 3;
+    const isM3Long = m3Text.length > 185 || m3Text.split('\n').filter(Boolean).length > 3;
+    const isRoteiroLong = isM1Long || isM2Long || isM3Long;
+
+    const matsText = item.Materiais || '';
+    const isMatsLong = matsText.length > 180 || matsText.split('\n').filter(Boolean).length > 3;
+    const hasDuplicateMats = isMaterialsDuplicate(item, moment);
 
     const theme = {
       1: { activeBg: 'bg-blue-50/90 border-blue-500 ring-1 ring-blue-400', btn: 'bg-blue-600 hover:bg-blue-700', text: 'text-blue-700' },
@@ -991,36 +1216,64 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
         <div className="space-y-3">
           {/* Header do Card */}
           <div className="flex items-start justify-between gap-2">
-            <span className="text-xs font-black text-slate-900 leading-snug line-clamp-2">
+            <span className="text-xs font-black text-slate-900 leading-snug">
               {item.name || item.Nome_da_Atividade}
             </span>
-            <div className="flex items-center gap-1 shrink-0">
-              {item.created_by_ai ? (
-                <span className="text-[9px] font-black text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full border border-purple-200">
-                  IA ✨
-                </span>
-              ) : (
-                <span className="text-[9px] font-bold text-slate-600 bg-slate-200/80 px-2 py-0.5 rounded-full">
-                  {item.Skil_ID || item.skill_code}
-                </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActivityDetailModalItem({ item, moment });
+                }}
+                className="px-2 py-0.5 rounded-lg text-[10px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 inline-flex items-center gap-1 transition cursor-pointer"
+                title="Abrir detalhes pedagógicos completos em tela cheia"
+              >
+                <Eye className="w-3 h-3 text-blue-600" />
+                <span>Ver Completo</span>
+              </button>
+              {moment !== 1 && (
+                <>
+                  {item.created_by_ai ? (
+                    <span className="text-[9px] font-black text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full border border-purple-200">
+                      IA ✨
+                    </span>
+                  ) : (
+                    (item.Skil_ID || item.skill_code) && (
+                      <span className="text-[9px] font-bold text-slate-600 bg-slate-200/80 px-2 py-0.5 rounded-full">
+                        {item.Skil_ID || item.skill_code}
+                      </span>
+                    )
+                  )}
+                </>
               )}
             </div>
           </div>
 
-          {/* Metadados: Nível, Duração Editável, Grupo, Mascote */}
+          {/* Metadados: Nível, Duração Editável, Grupo, Mascote, e Toggle de Textos */}
           <div className="flex items-center gap-1.5 flex-wrap text-[10px]">
-            {/* Nível Traduzido com Badges Específicas */}
-            <span className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
-              itemLevel === 'Desbravador' ? 'bg-sky-100 text-sky-800' :
-              itemLevel === 'Mochileiro' ? 'bg-emerald-100 text-emerald-800' :
-              itemLevel === 'Navegador' ? 'bg-indigo-100 text-indigo-800' :
-              itemLevel === 'Mergulhador' ? 'bg-blue-100 text-blue-800' :
-              itemLevel === 'Alpinista' ? 'bg-amber-100 text-amber-800' :
-              itemLevel === 'Aviador' ? 'bg-orange-100 text-orange-800' :
-              'bg-purple-100 text-purple-800'
-            }`}>
-              Nível: {itemLevel}
-            </span>
+            {/* Badges de Taxonomia, Nível e Tema (Apenas trilhas regulares ou Descoberta nos Momentos 2, 3 e 4) */}
+            {moment !== 1 && (item['Assunto Principal'] || item.assunto_principal) && (
+              <span className="px-2 py-0.5 rounded-md font-bold text-[10px] bg-teal-100 text-teal-900 border border-teal-200 flex items-center gap-1">
+                <Compass className="w-2.5 h-2.5 text-teal-700" />
+                <span>{item['Assunto Principal'] || item.assunto_principal}</span>
+              </span>
+            )}
+
+            {/* Nível Traduzido com Badges Específicas (Apenas trilhas com nivelamento BNCC nos Momentos 2, 3 e 4) */}
+            {moment !== 1 && item.track !== 'Descoberta' && !(item['Assunto Principal'] || item.assunto_principal) && (
+              <span className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
+                itemLevel === 'Desbravador' ? 'bg-sky-100 text-sky-800' :
+                itemLevel === 'Mochileiro' ? 'bg-emerald-100 text-emerald-800' :
+                itemLevel === 'Navegador' ? 'bg-indigo-100 text-indigo-800' :
+                itemLevel === 'Mergulhador' ? 'bg-blue-100 text-blue-800' :
+                itemLevel === 'Alpinista' ? 'bg-amber-100 text-amber-800' :
+                itemLevel === 'Aviador' ? 'bg-orange-100 text-orange-800' :
+                'bg-purple-100 text-purple-800'
+              }`}>
+                Nível: {itemLevel}
+              </span>
+            )}
 
             {/* Duração Ajustável com Controles Imediatos (+5m / -5m) */}
             <div className="flex items-center gap-1 bg-white px-1.5 py-0.5 rounded-md border border-slate-200 shadow-2xs" title="Duração sugerida ajustável (recalcula o cronômetro da aula)">
@@ -1066,121 +1319,527 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
             {/* Quantidade de alunos */}
             <span className="text-slate-600 bg-white px-2 py-0.5 rounded-md border border-slate-200 font-medium inline-flex items-center gap-1">
               <Users className="w-2.5 h-2.5 text-slate-400" />
-              <span>{item.Quantidade_de_alunos || 'Pequenos grupos'}</span>
+              <span>{item.Quantidade_de_alunos || (moment === 1 ? 'Turma inteira' : 'Pequenos grupos')}</span>
             </span>
 
-            {/* Mascote */}
-            {item.Mascote && (
+            {/* Mascote (apenas Momentos 2, 3 e 4) */}
+            {moment !== 1 && item.Mascote && (
               <span className="text-slate-500 bg-white px-2 py-0.5 rounded-md border border-slate-200 text-[10px]">
                 {item.Mascote}
               </span>
             )}
           </div>
 
-          {/* Resumo */}
-          {(item.Resumo || item.resumo) && (
-            <div className="text-[11px] text-slate-700 bg-white/90 p-2.5 rounded-xl border border-slate-200/90 leading-relaxed shadow-2xs">
-              <strong className="text-slate-900 block font-bold mb-0.5">📌 Resumo:</strong>
-              <p className="line-clamp-2">{item.Resumo || item.resumo}</p>
-            </div>
-          )}
-
-          {/* Objetivo da Atividade */}
-          <div className="text-[11px] text-slate-700 bg-white/90 p-2.5 rounded-xl border border-slate-200/90 leading-relaxed shadow-2xs">
-            <strong className="text-slate-900 block font-bold mb-0.5">🎯 Objetivos da Atividade:</strong>
-            <p className="line-clamp-3">{item.detailed_description || item.Objetivos_da_Atividade}</p>
-          </div>
-
-          {/* Preparação Prévia da Atividade */}
-          {(item.Preparação || item.preparacao) && (
-            <div className="text-[10px] text-amber-900 bg-amber-50/80 p-2 rounded-xl border border-amber-200/80 leading-relaxed">
-              <strong className="text-amber-950 font-bold block mb-0.5">🛠️ Preparação Prévia:</strong>
-              <p className="line-clamp-2">{item.Preparação || item.preparacao}</p>
-            </div>
-          )}
-
-          {/* Momentos Internos da Atividade (Descritos no Card) */}
-          <div className="bg-slate-100/90 p-2.5 rounded-xl border border-slate-200/90 space-y-1.5 text-[10px]">
-            <span className="font-black text-slate-800 uppercase tracking-wider block text-[9px]">
-              ⏱️ Roteiro da Atividade (Momentos Internos):
-            </span>
-            <div className="space-y-1 text-slate-700">
-              {(item['Momento 1 da Atividade'] || item.momento_1_atividade) && (
-                <div>
-                  <strong className="text-slate-900 font-bold">1º Momento: </strong>
-                  <span className="line-clamp-2">{item['Momento 1 da Atividade'] || item.momento_1_atividade}</span>
+          {/* Momento 1: Divisão simplificada sem Resumo e sem Objetivos */}
+          {moment === 1 ? (
+            <div className="space-y-2 text-[10px]">
+              {/* RECEPÇÃO E CONEXÃO NA PORTA */}
+              {m1Text && (
+                <div className="text-[11px] text-slate-700 bg-white/90 p-2.5 rounded-xl border border-slate-200/90 leading-relaxed shadow-2xs">
+                  <div className="flex items-center justify-between gap-1 mb-0.5">
+                    <strong className="text-slate-900 font-bold uppercase text-[10px]">
+                      RECEPÇÃO E CONEXÃO NA PORTA:
+                    </strong>
+                    {isM1Long && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleTextExpanded(`${cardId}-m1`);
+                        }}
+                        className="p-0.5 rounded hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 transition cursor-pointer flex items-center justify-center shrink-0"
+                        title={isM1Expanded ? 'Encolher texto' : 'Ampliar texto'}
+                        aria-label={isM1Expanded ? 'Encolher texto' : 'Ampliar texto'}
+                      >
+                        {isM1Expanded ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-slate-700" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                  <p
+                    onClick={() => isM1Long && toggleTextExpanded(`${cardId}-m1`)}
+                    className={`transition-all ${
+                      isM1Expanded
+                        ? 'whitespace-pre-line text-slate-800'
+                        : isM1Long
+                        ? 'line-clamp-3 cursor-pointer hover:text-slate-900'
+                        : 'text-slate-800'
+                    }`}
+                    title={isM1Long && !isM1Expanded ? 'Clique para ampliar' : undefined}
+                  >
+                    {m1Text}
+                  </p>
                 </div>
               )}
-              {(item['Momento 2 da Atividade'] || item.momento_2_atividade) && (
-                <div>
-                  <strong className="text-slate-900 font-bold">2º Momento: </strong>
-                  <span className="line-clamp-2">{item['Momento 2 da Atividade'] || item.momento_2_atividade}</span>
+
+              {/* Preparação prévia */}
+              {prepText && (
+                <div className="text-[10px] text-amber-900 bg-amber-50/80 p-2 rounded-xl border border-amber-200/80 leading-relaxed">
+                  <div className="flex items-center justify-between gap-1 mb-0.5">
+                    <strong className="text-amber-950 font-bold text-[10px]">
+                      Preparação prévia:
+                    </strong>
+                    {isPrepLong && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleTextExpanded(`${cardId}-prep`);
+                        }}
+                        className="p-0.5 rounded hover:bg-amber-200/60 text-amber-800 hover:text-amber-950 transition cursor-pointer flex items-center justify-center shrink-0"
+                        title={isPrepExpanded ? 'Encolher preparação' : 'Ampliar preparação'}
+                        aria-label={isPrepExpanded ? 'Encolher preparação' : 'Ampliar preparação'}
+                      >
+                        {isPrepExpanded ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-amber-950" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-amber-800" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                  <p
+                    onClick={() => isPrepLong && toggleTextExpanded(`${cardId}-prep`)}
+                    className={`transition-all ${
+                      isPrepExpanded
+                        ? 'whitespace-pre-line text-amber-950 font-medium'
+                        : isPrepLong
+                        ? 'line-clamp-3 cursor-pointer hover:text-amber-950'
+                        : 'text-amber-950 font-medium'
+                    }`}
+                    title={isPrepLong && !isPrepExpanded ? 'Clique para ampliar a preparação' : undefined}
+                  >
+                    {prepText}
+                  </p>
                 </div>
               )}
-              {(item['Momento 3 da Atividade'] || item.momento_3_atividade) && (
-                <div>
-                  <strong className="text-slate-900 font-bold">3º Momento: </strong>
-                  <span className="line-clamp-2">{item['Momento 3 da Atividade'] || item.momento_3_atividade}</span>
+
+              {/* CHAMADA CRIATIVA */}
+              {m2Text && (
+                <div className="text-[11px] text-slate-700 bg-white/90 p-2.5 rounded-xl border border-slate-200/90 leading-relaxed shadow-2xs">
+                  <div className="flex items-center justify-between gap-1 mb-0.5">
+                    <strong className="text-slate-900 font-bold uppercase text-[10px]">
+                      CHAMADA CRIATIVA:
+                    </strong>
+                    {isM2Long && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleTextExpanded(`${cardId}-m2`);
+                        }}
+                        className="p-0.5 rounded hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 transition cursor-pointer flex items-center justify-center shrink-0"
+                        title={isM2Expanded ? 'Encolher texto' : 'Ampliar texto'}
+                        aria-label={isM2Expanded ? 'Encolher texto' : 'Ampliar texto'}
+                      >
+                        {isM2Expanded ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-slate-700" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                  <p
+                    onClick={() => isM2Long && toggleTextExpanded(`${cardId}-m2`)}
+                    className={`transition-all ${
+                      isM2Expanded
+                        ? 'whitespace-pre-line text-slate-800'
+                        : isM2Long
+                        ? 'line-clamp-3 cursor-pointer hover:text-slate-900'
+                        : 'text-slate-800'
+                    }`}
+                    title={isM2Long && !isM2Expanded ? 'Clique para ampliar a chamada' : undefined}
+                  >
+                    {m2Text}
+                  </p>
+                </div>
+              )}
+
+              {/* ROTEIRO DA ATIVIDADE DE MINDFULNESS */}
+              {m3Text && (
+                <div className="text-[11px] text-slate-700 bg-white/90 p-2.5 rounded-xl border border-slate-200/90 leading-relaxed shadow-2xs">
+                  <div className="flex items-center justify-between gap-1 mb-0.5">
+                    <strong className="text-slate-900 font-bold uppercase text-[10px]">
+                      ROTEIRO DA ATIVIDADE DE MINDFULNESS
+                    </strong>
+                    {isM3Long && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleTextExpanded(`${cardId}-m3`);
+                        }}
+                        className="p-0.5 rounded hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 transition cursor-pointer flex items-center justify-center shrink-0"
+                        title={isM3Expanded ? 'Encolher texto' : 'Ampliar texto'}
+                        aria-label={isM3Expanded ? 'Encolher texto' : 'Ampliar texto'}
+                      >
+                        {isM3Expanded ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-slate-700" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                  <p
+                    onClick={() => isM3Long && toggleTextExpanded(`${cardId}-m3`)}
+                    className={`transition-all ${
+                      isM3Expanded
+                        ? 'whitespace-pre-line text-slate-800'
+                        : isM3Long
+                        ? 'line-clamp-3 cursor-pointer hover:text-slate-900'
+                        : 'text-slate-800'
+                    }`}
+                    title={isM3Long && !isM3Expanded ? 'Clique para ampliar o roteiro' : undefined}
+                  >
+                    {m3Text}
+                  </p>
                 </div>
               )}
             </div>
-          </div>
+          ) : (
+            <>
+              {/* Resumo */}
+              {resumoText && (
+                <div className="text-[11px] text-slate-700 bg-white/90 p-2.5 rounded-xl border border-slate-200/90 leading-relaxed shadow-2xs">
+                  <div className="flex items-center justify-between gap-1 mb-0.5">
+                    <strong className="text-slate-900 font-bold">📌 Resumo:</strong>
+                    {isResumoLong && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleTextExpanded(`${cardId}-resumo`);
+                        }}
+                        className="p-0.5 rounded hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 transition cursor-pointer flex items-center justify-center shrink-0"
+                        title={isResumoExpanded ? 'Encolher resumo' : 'Ampliar resumo'}
+                        aria-label={isResumoExpanded ? 'Encolher resumo' : 'Ampliar resumo'}
+                      >
+                        {isResumoExpanded ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-slate-700" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                  <p
+                    onClick={() => isResumoLong && toggleTextExpanded(`${cardId}-resumo`)}
+                    className={`transition-all ${
+                      isResumoExpanded
+                        ? 'whitespace-pre-line text-slate-800'
+                        : isResumoLong
+                        ? 'line-clamp-3 cursor-pointer hover:text-slate-900'
+                        : 'text-slate-800'
+                    }`}
+                    title={isResumoLong && !isResumoExpanded ? 'Clique para ampliar o resumo' : undefined}
+                  >
+                    {resumoText}
+                  </p>
+                </div>
+              )}
 
-          {/* Materiais e Links */}
-          <div className="space-y-1 text-[10px]">
-            {item.Materiais && (
-              <div className="text-slate-700 bg-white p-2 rounded-lg border border-slate-200 line-clamp-2">
-                <strong className="text-slate-900">📦 Materiais: </strong>
-                <span>{item.Materiais}</span>
+              {/* Objetivo da Atividade */}
+              <div className="text-[11px] text-slate-700 bg-white/90 p-2.5 rounded-xl border border-slate-200/90 leading-relaxed shadow-2xs">
+                <div className="flex items-center justify-between gap-1 mb-0.5">
+                  <strong className="text-slate-900 font-bold">🎯 Objetivos da Atividade:</strong>
+                  {isObjLong && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleTextExpanded(`${cardId}-obj`);
+                      }}
+                      className="p-0.5 rounded hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 transition cursor-pointer flex items-center justify-center shrink-0"
+                      title={isObjExpanded ? 'Encolher objetivos' : 'Ampliar objetivos'}
+                      aria-label={isObjExpanded ? 'Encolher objetivos' : 'Ampliar objetivos'}
+                    >
+                      {isObjExpanded ? (
+                        <ChevronUp className="w-3.5 h-3.5 text-slate-700" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                      )}
+                    </button>
+                  )}
+                </div>
+                <p
+                  onClick={() => isObjLong && toggleTextExpanded(`${cardId}-obj`)}
+                  className={`transition-all ${
+                    isObjExpanded
+                      ? 'whitespace-pre-line text-slate-800'
+                      : isObjLong
+                      ? 'line-clamp-3 cursor-pointer hover:text-slate-900'
+                      : 'text-slate-800'
+                  }`}
+                  title={isObjLong && !isObjExpanded ? 'Clique para ampliar os objetivos' : undefined}
+                >
+                  {objText}
+                </p>
               </div>
-            )}
-            {(item.Links || item.links) && (
-              <div className="text-blue-700 bg-blue-50/80 p-2 rounded-lg border border-blue-200 flex items-center justify-between gap-1">
-                <span className="truncate"><strong>🔗 Link / Ficha: </strong> {item.Links || item.links}</span>
-                <a href={item.Links || item.links} target="_blank" rel="noopener noreferrer" className="p-1 hover:bg-blue-100 rounded text-blue-700 shrink-0">
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            )}
-          </div>
 
-          {/* Botão de Expansão para ZDP Scaffolding e Desafio */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleCardExpand(cardId);
-            }}
-            className="w-full py-1 px-2.5 text-[10px] font-bold text-slate-600 bg-white hover:bg-slate-100 rounded-lg border border-slate-200 transition flex items-center justify-between cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-slate-400" />
-              <span>{isExpanded ? 'Ocultar Apoio & Desafio ZDP' : 'Ver Diferenciação ZDP (Apoio & Desafio)'}</span>
-            </span>
-            {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-slate-400" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-400" />}
-          </button>
-
-          {isExpanded && (
-            <div className="space-y-2 pt-1 border-t border-slate-200/70 text-[10px]">
-              {item.Scaffolding && (
-                <div className="text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200/60">
-                  <strong>Apoio (ZDP Proximal):</strong> {item.Scaffolding}
+              {/* Preparação Prévia da Atividade */}
+              {prepText && (
+                <div className="text-[10px] text-amber-900 bg-amber-50/80 p-2 rounded-xl border border-amber-200/80 leading-relaxed">
+                  <div className="flex items-center justify-between gap-1 mb-0.5">
+                    <strong className="text-amber-950 font-bold">🛠️ Preparação Prévia:</strong>
+                    {isPrepLong && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleTextExpanded(`${cardId}-prep`);
+                        }}
+                        className="p-0.5 rounded hover:bg-amber-200/60 text-amber-800 hover:text-amber-950 transition cursor-pointer flex items-center justify-center shrink-0"
+                        title={isPrepExpanded ? 'Encolher preparação' : 'Ampliar preparação'}
+                        aria-label={isPrepExpanded ? 'Encolher preparação' : 'Ampliar preparação'}
+                      >
+                        {isPrepExpanded ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-amber-950" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-amber-800" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                  <p
+                    onClick={() => isPrepLong && toggleTextExpanded(`${cardId}-prep`)}
+                    className={`transition-all ${
+                      isPrepExpanded
+                        ? 'whitespace-pre-line text-amber-950 font-medium'
+                        : isPrepLong
+                        ? 'line-clamp-3 cursor-pointer hover:text-amber-950'
+                        : 'text-amber-950 font-medium'
+                    }`}
+                    title={isPrepLong && !isPrepExpanded ? 'Clique para ampliar a preparação' : undefined}
+                  >
+                    {prepText}
+                  </p>
                 </div>
               )}
-              {item.Challenge && (
-                <div className="text-indigo-800 bg-indigo-50 p-2 rounded-lg border border-indigo-200/60">
-                  <strong>Desafio (Extensão Cognitiva):</strong> {item.Challenge}
+
+              {/* Momentos Internos da Atividade (Descritos no Card) */}
+              <div className="bg-slate-100/90 p-2.5 rounded-xl border border-slate-200/90 space-y-2 text-[10px]">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-black text-slate-800 uppercase tracking-wider block text-[9px]">
+                    ⏱️ Roteiro da Atividade (Momentos Internos):
+                  </span>
+                </div>
+                <div className="space-y-1.5 text-slate-700">
+                  {m1Text && (
+                    <div className="bg-white/70 rounded-lg p-2 border border-slate-200/60">
+                      <div className="flex items-center justify-between gap-1 mb-0.5">
+                        <strong className="text-slate-900 font-bold text-[10px]">1º Momento:</strong>
+                        {isM1Long && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleTextExpanded(`${cardId}-m1`);
+                            }}
+                            className="p-0.5 rounded hover:bg-slate-200/60 text-slate-500 hover:text-slate-800 transition cursor-pointer flex items-center justify-center shrink-0"
+                            title={isM1Expanded ? 'Encolher texto' : 'Ampliar texto'}
+                            aria-label={isM1Expanded ? 'Encolher texto' : 'Ampliar texto'}
+                          >
+                            {isM1Expanded ? (
+                              <ChevronUp className="w-3.5 h-3.5 text-slate-700" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                      <span
+                        onClick={() => isM1Long && toggleTextExpanded(`${cardId}-m1`)}
+                        className={`block leading-relaxed ${
+                          isM1Expanded
+                            ? 'whitespace-pre-line text-slate-900'
+                            : isM1Long
+                            ? 'line-clamp-3 cursor-pointer hover:text-slate-900'
+                            : 'text-slate-900'
+                        }`}
+                        title={isM1Long && !isM1Expanded ? 'Clique para ampliar o 1º Momento' : undefined}
+                      >
+                        {m1Text}
+                      </span>
+                    </div>
+                  )}
+                  {m2Text && (
+                    <div className="bg-white/70 rounded-lg p-2 border border-slate-200/60">
+                      <div className="flex items-center justify-between gap-1 mb-0.5">
+                        <strong className="text-slate-900 font-bold text-[10px]">2º Momento:</strong>
+                        {isM2Long && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleTextExpanded(`${cardId}-m2`);
+                            }}
+                            className="p-0.5 rounded hover:bg-slate-200/60 text-slate-500 hover:text-slate-800 transition cursor-pointer flex items-center justify-center shrink-0"
+                            title={isM2Expanded ? 'Encolher texto' : 'Ampliar texto'}
+                            aria-label={isM2Expanded ? 'Encolher texto' : 'Ampliar texto'}
+                          >
+                            {isM2Expanded ? (
+                              <ChevronUp className="w-3.5 h-3.5 text-slate-700" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                      <span
+                        onClick={() => isM2Long && toggleTextExpanded(`${cardId}-m2`)}
+                        className={`block leading-relaxed ${
+                          isM2Expanded
+                            ? 'whitespace-pre-line text-slate-900'
+                            : isM2Long
+                            ? 'line-clamp-3 cursor-pointer hover:text-slate-900'
+                            : 'text-slate-900'
+                        }`}
+                        title={isM2Long && !isM2Expanded ? 'Clique para ampliar o 2º Momento' : undefined}
+                      >
+                        {m2Text}
+                      </span>
+                    </div>
+                  )}
+                  {m3Text && (
+                    <div className="bg-white/70 rounded-lg p-2 border border-slate-200/60">
+                      <div className="flex items-center justify-between gap-1 mb-0.5">
+                        <strong className="text-slate-900 font-bold text-[10px]">3º Momento:</strong>
+                        {isM3Long && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleTextExpanded(`${cardId}-m3`);
+                            }}
+                            className="p-0.5 rounded hover:bg-slate-200/60 text-slate-500 hover:text-slate-800 transition cursor-pointer flex items-center justify-center shrink-0"
+                            title={isM3Expanded ? 'Encolher texto' : 'Ampliar texto'}
+                            aria-label={isM3Expanded ? 'Encolher texto' : 'Ampliar texto'}
+                          >
+                            {isM3Expanded ? (
+                              <ChevronUp className="w-3.5 h-3.5 text-slate-700" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                      <span
+                        onClick={() => isM3Long && toggleTextExpanded(`${cardId}-m3`)}
+                        className={`block leading-relaxed ${
+                          isM3Expanded
+                            ? 'whitespace-pre-line text-slate-900'
+                            : isM3Long
+                            ? 'line-clamp-3 cursor-pointer hover:text-slate-900'
+                            : 'text-slate-900'
+                        }`}
+                        title={isM3Long && !isM3Expanded ? 'Clique para ampliar o 3º Momento' : undefined}
+                      >
+                        {m3Text}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Materiais e Links (oculta Materiais caso já tenham sido descritos acima para evitar repetição) */}
+          {(!hasDuplicateMats || (item.Links || item.links)) && (
+            <div className="space-y-1 text-[10px]">
+              {!hasDuplicateMats && item.Materiais && (
+                <div
+                  onClick={() => isMatsLong && toggleTextExpanded(`${cardId}-mats`)}
+                  className={`text-slate-700 bg-white p-2 rounded-lg border border-slate-200 ${
+                    isMateriaisExpanded
+                      ? 'whitespace-pre-line'
+                      : isMatsLong
+                      ? 'line-clamp-2 cursor-pointer'
+                      : ''
+                  }`}
+                  title={isMatsLong && !isMateriaisExpanded ? 'Clique para ver materiais completos' : undefined}
+                >
+                  <div className="flex items-center justify-between gap-1 mb-0.5">
+                    <strong className="text-slate-900">📦 Materiais: </strong>
+                    {isMatsLong && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleTextExpanded(`${cardId}-mats`);
+                        }}
+                        className="p-0.5 rounded hover:bg-slate-200/60 text-slate-500 hover:text-slate-800 transition cursor-pointer flex items-center justify-center shrink-0"
+                        title={isMateriaisExpanded ? 'Encolher materiais' : 'Ampliar materiais'}
+                        aria-label={isMateriaisExpanded ? 'Encolher materiais' : 'Ampliar materiais'}
+                      >
+                        {isMateriaisExpanded ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-slate-700" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                  <span>{item.Materiais}</span>
+                </div>
+              )}
+              {(item.Links || item.links) && (
+                <div className="text-blue-700 bg-blue-50/80 p-2 rounded-lg border border-blue-200 flex items-center justify-between gap-1">
+                  <span className="truncate"><strong>🔗 Link / Ficha: </strong> {item.Links || item.links}</span>
+                  <a href={item.Links || item.links} target="_blank" rel="noopener noreferrer" className="p-1 hover:bg-blue-100 rounded text-blue-700 shrink-0">
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
                 </div>
               )}
             </div>
           )}
 
-          {/* Competências que aborda */}
-          {renderCompetenciesBadges(
-            item.articulated_competencies,
-            item.Skil_ID || item.skill_code,
-            item.Competencia || item.competency_name
+          {/* Botão de Expansão para ZDP Scaffolding e Desafio (Apenas para Momentos 2, 3 e 4) */}
+          {moment !== 1 && (item.Scaffolding || item.Challenge) && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleCardExpand(cardId);
+                }}
+                className="w-full py-1 px-2.5 text-[10px] font-bold text-slate-600 bg-white hover:bg-slate-100 rounded-lg border border-slate-200 transition flex items-center justify-between cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3 h-3 text-slate-400" />
+                  <span>{isExpanded ? 'Ocultar Apoio & Desafio ZDP' : 'Ver Diferenciação ZDP (Apoio & Desafio)'}</span>
+                </span>
+                {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-slate-400" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-400" />}
+              </button>
+
+              {isExpanded && (
+                <div className="space-y-2 pt-1 border-t border-slate-200/70 text-[10px]">
+                  {item.Scaffolding && (
+                    <div className="text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200/60">
+                      <strong>Apoio (ZDP Proximal):</strong> {item.Scaffolding}
+                    </div>
+                  )}
+                  {item.Challenge && (
+                    <div className="text-indigo-800 bg-indigo-50 p-2 rounded-lg border border-indigo-200/60">
+                      <strong>Desafio (Extensão Cognitiva):</strong> {item.Challenge}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
           )}
+
+          {/* Competências que aborda (Apenas para Momentos 2, 3 e 4) */}
+          {moment !== 1 &&
+            renderCompetenciesBadges(
+              item.articulated_competencies,
+              item.Skil_ID || item.skill_code,
+              item.Competencia || item.competency_name
+            )}
         </div>
 
         {/* Botão de Inclusão no Momento da Aula */}
@@ -1313,6 +1972,38 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
               <span>A trilha define o foco pedagógico e atualiza as competências exibidas nos alunos.</span>
             </div>
           </div>
+
+          {/* FILTRO DE TEMA INTERDISCIPLINAR (TRILHA DESCOBERTA) */}
+          {selectedTrack === 'Descoberta' && (
+            <div className="bg-teal-50/90 rounded-3xl p-5 border border-teal-200 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black text-teal-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Compass className="w-4 h-4 text-teal-600" />
+                  <span>Filtro de Tema (Descoberta)</span>
+                </span>
+                <span className="text-[10px] font-bold text-teal-700 bg-white px-2 py-0.5 rounded-full border border-teal-200">
+                  Interdisciplinar
+                </span>
+              </div>
+              <p className="text-[11px] text-teal-700 leading-tight">
+                Selecione o Assunto Principal para explorar no Laboratório da Trilha Descoberta:
+              </p>
+              <select
+                value={selectedDescobertaTheme}
+                onChange={(e) => {
+                  setSelectedDescobertaTheme(e.target.value);
+                  setMomentPages((p) => ({ ...p, 3: 1 }));
+                }}
+                className="w-full text-xs font-bold p-2.5 rounded-xl border border-teal-300 bg-white text-teal-950 focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer shadow-2xs"
+              >
+                {DESCOBERTA_THEMES.map((theme) => (
+                  <option key={theme} value={theme}>
+                    {theme === 'Todos' ? '🌐 Todos os Temas Interdisciplinares' : theme}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* 2 - SELEÇÃO DOS ALUNOS */}
           <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-xs space-y-3">
@@ -1533,7 +2224,6 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                         </span>
                       </div>
                     </div>
-                    {renderCompetenciesBadges(moment1.articulated_competencies, moment1.skill_code, moment1.competency_name)}
                   </div>
                 ) : (
                   <div className="p-2.5 bg-amber-50/60 border border-amber-200 rounded-xl text-[11px] text-amber-800 flex items-center gap-2">
@@ -1549,6 +2239,19 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                       Opções do Banco ({momentTotals[1]} disponíveis • Página {momentPages[1]} de {momentTotalPages[1] || 1}):
                     </span>
                     <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setMomentsFullView((prev) => ({ ...prev, [1]: !prev[1] }))}
+                        className={`mr-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                          momentsFullView[1]
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
+                            : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
+                        }`}
+                        title="Expandir ou recolher todos os textos de todos os cards de Acolhimento"
+                      >
+                        <BookOpen className="w-3 h-3" />
+                        <span>{momentsFullView[1] ? 'Modo Resumido' : '📖 Textos Completos'}</span>
+                      </button>
                       <button
                         onClick={() => handlePageChange(1, 'prev')}
                         disabled={momentPages[1] <= 1}
@@ -1845,6 +2548,43 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                   </div>
                 </div>
 
+                {/* FILTRO DE TEMA DA TRILHA DESCOBERTA (ASSUNTO PRINCIPAL) */}
+                {selectedTrack === 'Descoberta' && (
+                  <div className="p-3.5 bg-teal-50/90 border border-teal-200 rounded-2xl space-y-2">
+                    <div className="flex items-center justify-between text-xs flex-wrap gap-2">
+                      <span className="font-black text-teal-950 flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
+                        <Compass className="w-3.5 h-3.5 text-teal-600" />
+                        <span>Filtro de Tema / Assunto Principal (Trilha Descoberta)</span>
+                      </span>
+                      <span className="text-[10px] font-bold text-teal-800 bg-white px-2.5 py-0.5 rounded-full border border-teal-200">
+                        {selectedDescobertaTheme === 'Todos' ? '11 Temas Interdisciplinares' : selectedDescobertaTheme}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
+                      {DESCOBERTA_THEMES.map((theme) => {
+                        const isSelected = selectedDescobertaTheme === theme;
+                        return (
+                          <button
+                            key={theme}
+                            type="button"
+                            onClick={() => {
+                              setSelectedDescobertaTheme(theme);
+                              setMomentPages((p) => ({ ...p, 3: 1 }));
+                            }}
+                            className={`px-3 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition cursor-pointer border ${
+                              isSelected
+                                ? 'bg-teal-600 text-white border-teal-600 shadow-2xs'
+                                : 'bg-white text-teal-800 border-teal-200 hover:bg-teal-100/70'
+                            }`}
+                          >
+                            {theme === 'Todos' ? '🌐 Todos os Temas' : theme}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Status da Atividade Selecionada no Momento 3 */}
                 {moment3 ? (
                   <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-300 space-y-2">
@@ -2028,6 +2768,53 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                     </button>
                   </div>
                 </div>
+
+                {/* Indicador de Geração Automática com IA do Momento 4 */}
+                {isGeneratingM4 && (
+                  <div className="p-3.5 bg-emerald-50 border border-emerald-300 rounded-2xl flex items-center gap-3 text-xs text-emerald-950 font-bold animate-pulse shadow-xs">
+                    <Sparkles className="w-5 h-5 text-emerald-600 animate-spin shrink-0" />
+                    <div>
+                      <span className="block font-black">✨ IA elaborando a atividade de revisão e sistematização...</span>
+                      <span className="text-[11px] font-normal text-emerald-800">
+                        Construindo dinâmicas de memorização ativa e portfólio para revisar "{moment3?.activity_name}".
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Banner de Vínculo: Momento 4 sempre baseado no Momento 3 */}
+                {moment3 ? (
+                  <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-2xl flex items-center justify-between gap-3 text-xs flex-wrap">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <div className="min-w-0">
+                        <span className="font-extrabold text-emerald-950 block truncate">
+                          Revisão Vinculada ao Momento 3: "{moment3.activity_name}"
+                        </span>
+                        <span className="text-[11px] text-emerald-700 block">
+                          Atividade elaborada com IA para revisar, fixar e memorizar o que foi trabalhado no Laboratório.
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => triggerAutoGenerateMomento4(moment3)}
+                      disabled={isGeneratingM4}
+                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold shrink-0 transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                      title="Gerar nova proposta de revisão com IA para este Momento 3"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                      <span>{isGeneratingM4 ? 'Gerando...' : 'Regenerar com IA'}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="p-3 bg-amber-50/70 border border-dashed border-amber-300 rounded-2xl flex items-center gap-2.5 text-xs text-amber-900">
+                    <Info className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>
+                      💡 Selecione primeiro a atividade do <strong>Momento 3 (Laboratório)</strong> para que a IA crie automaticamente a proposta de revisão, memorização e sistematização no portfólio.
+                    </span>
+                  </div>
+                )}
 
                 {/* Status da Atividade Selecionada no Momento 4 */}
                 {moment4 ? (
@@ -2407,6 +3194,22 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
               , respeitando o tempo de <strong>{durations[aiModalMoment]} minutos</strong>.
             </p>
 
+            {aiModalMoment === 4 && (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-950 space-y-1">
+                <div className="font-bold flex items-center gap-1.5 text-emerald-900">
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Revisão Metacognitiva do Momento 3:</span>
+                </div>
+                <p className="text-[11px] text-emerald-800 leading-relaxed">
+                  {moment3 ? (
+                    <>A atividade será gerada com IA para <strong>revisar, memorizar e sistematizar</strong> diretamente a experiência prática de <strong>"{moment3.activity_name}"</strong>.</>
+                  ) : (
+                    <>Dica: Selecione a atividade do Momento 3 (Laboratório) para que a IA revise com precisão cirúrgica o conteúdo investigado.</>
+                  )}
+                </p>
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
                 Instruções ou preferências pedagógicas (Opcional):
@@ -2701,7 +3504,6 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                       <strong>Materiais:</strong> {moment1.materials.join(', ')}
                     </div>
                   )}
-                  {renderCompetenciesBadges(moment1?.articulated_competencies, moment1?.skill_code, moment1?.competency_name)}
                 </div>
 
                 {/* Momento 2 */}
@@ -2844,6 +3646,265 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                   <span className="text-[10px] text-slate-400">Supervisão & Articulação BNCC</span>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Detalhes Pedagógicos Completos da Atividade */}
+      {activityDetailModalItem && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+          onClick={() => setActivityDetailModalItem(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header do Modal */}
+            <div className="p-5 border-b border-slate-200 flex items-start justify-between gap-3 bg-slate-50/80">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+                    Momento {activityDetailModalItem.moment}: {
+                      activityDetailModalItem.moment === 1
+                        ? 'Acolhimento e Engajamento'
+                        : activityDetailModalItem.moment === 2
+                        ? 'Habilidades para a Vida'
+                        : activityDetailModalItem.moment === 3
+                        ? 'Laboratório Focal'
+                        : 'Revisão & Sistematização'
+                    }
+                  </span>
+                  {activityDetailModalItem.moment !== 1 && (activityDetailModalItem.item.Skil_ID || activityDetailModalItem.item.skill_code) && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                      {activityDetailModalItem.item.Skil_ID || activityDetailModalItem.item.skill_code}
+                    </span>
+                  )}
+                </div>
+                <h3 className="text-base font-extrabold text-slate-900 leading-snug font-['Outfit']">
+                  {activityDetailModalItem.item.name || activityDetailModalItem.item.Nome_da_Atividade}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityDetailModalItem(null)}
+                className="w-8 h-8 rounded-full bg-slate-200/80 hover:bg-slate-300 flex items-center justify-center text-slate-600 transition cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Conteúdo Completo do Modal */}
+            <div className="p-5 sm:p-6 overflow-y-auto space-y-4 text-xs">
+              {/* Metadados rápidos */}
+              <div className="flex items-center gap-2 flex-wrap text-slate-600 pb-2 border-b border-slate-100">
+                <span className="bg-slate-100 px-2.5 py-1 rounded-lg font-bold flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Duração: {activityDetailModalItem.item.suggested_duration_minutes || activityDetailModalItem.item.Duracao_sugerida || 15} minutos</span>
+                </span>
+                <span className="bg-slate-100 px-2.5 py-1 rounded-lg font-medium flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-slate-500" />
+                  <span>{activityDetailModalItem.item.Quantidade_de_alunos || 'Turma inteira'}</span>
+                </span>
+                {activityDetailModalItem.moment !== 1 && activityDetailModalItem.item.Mascote && (
+                  <span className="bg-purple-50 text-purple-800 border border-purple-200 px-2.5 py-1 rounded-lg font-bold">
+                    Mascote: {activityDetailModalItem.item.Mascote}
+                  </span>
+                )}
+                {activityDetailModalItem.moment !== 1 && activityDetailModalItem.item['Assunto Principal'] && (
+                  <span className="bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-lg font-bold">
+                    Tema: {activityDetailModalItem.item['Assunto Principal']}
+                  </span>
+                )}
+              </div>
+
+              {/* Modal Body: Para Momento 1, exibe a estrutura direta em 4 blocos sem Resumo e sem Objetivos */}
+              {activityDetailModalItem.moment === 1 ? (
+                <div className="space-y-3.5">
+                  {/* RECEPÇÃO E CONEXÃO NA PORTA */}
+                  {(activityDetailModalItem.item['RECEPÇÃO E CONEXÃO NA PORTA'] ||
+                    activityDetailModalItem.item['Momento 1 da Atividade'] ||
+                    activityDetailModalItem.item.momento_1_atividade ||
+                    activityDetailModalItem.item.m1) && (
+                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-1.5">
+                      <strong className="text-slate-900 block font-bold text-xs uppercase tracking-wider">
+                        RECEPÇÃO E CONEXÃO NA PORTA:
+                      </strong>
+                      <p className="text-slate-800 leading-relaxed whitespace-pre-line text-xs">
+                        {activityDetailModalItem.item['RECEPÇÃO E CONEXÃO NA PORTA'] ||
+                          activityDetailModalItem.item['Momento 1 da Atividade'] ||
+                          activityDetailModalItem.item.momento_1_atividade ||
+                          activityDetailModalItem.item.m1}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Preparação prévia */}
+                  {(activityDetailModalItem.item['Preparação prévia'] ||
+                    activityDetailModalItem.item.Preparação ||
+                    activityDetailModalItem.item.preparacao) && (
+                    <div className="p-4 bg-amber-50/80 rounded-2xl border border-amber-200 space-y-1.5">
+                      <strong className="text-amber-950 block font-bold text-xs">
+                        Preparação prévia:
+                      </strong>
+                      <p className="text-amber-950 leading-relaxed whitespace-pre-line text-xs font-medium">
+                        {activityDetailModalItem.item['Preparação prévia'] ||
+                          activityDetailModalItem.item.Preparação ||
+                          activityDetailModalItem.item.preparacao}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* CHAMADA CRIATIVA */}
+                  {(activityDetailModalItem.item['CHAMADA CRIATIVA'] ||
+                    activityDetailModalItem.item['Momento 2 da Atividade'] ||
+                    activityDetailModalItem.item.momento_2_atividade ||
+                    activityDetailModalItem.item.m2) && (
+                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-1.5">
+                      <strong className="text-slate-900 block font-bold text-xs uppercase tracking-wider">
+                        CHAMADA CRIATIVA:
+                      </strong>
+                      <p className="text-slate-800 leading-relaxed whitespace-pre-line text-xs">
+                        {activityDetailModalItem.item['CHAMADA CRIATIVA'] ||
+                          activityDetailModalItem.item['Momento 2 da Atividade'] ||
+                          activityDetailModalItem.item.momento_2_atividade ||
+                          activityDetailModalItem.item.m2}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* ROTEIRO DA ATIVIDADE DE MINDFULNESS */}
+                  {(activityDetailModalItem.item['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] ||
+                    activityDetailModalItem.item['Momento 3 da Atividade'] ||
+                    activityDetailModalItem.item.momento_3_atividade ||
+                    activityDetailModalItem.item.m3) && (
+                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-1.5">
+                      <strong className="text-slate-900 block font-bold text-xs uppercase tracking-wider">
+                        ROTEIRO DA ATIVIDADE DE MINDFULNESS
+                      </strong>
+                      <p className="text-slate-800 leading-relaxed whitespace-pre-line text-xs">
+                        {activityDetailModalItem.item['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] ||
+                          activityDetailModalItem.item['Momento 3 da Atividade'] ||
+                          activityDetailModalItem.item.momento_3_atividade ||
+                          activityDetailModalItem.item.m3}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {/* Resumo Completo */}
+                  {(activityDetailModalItem.item.Resumo || activityDetailModalItem.item.resumo) && (
+                    <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5">
+                      <strong className="text-slate-900 block font-bold text-xs">📌 Resumo Pedagógico:</strong>
+                      <p className="text-slate-800 leading-relaxed whitespace-pre-line text-xs">
+                        {activityDetailModalItem.item.Resumo || activityDetailModalItem.item.resumo}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Objetivos da Atividade */}
+                  <div className="p-4 bg-blue-50/70 rounded-2xl border border-blue-200 space-y-1.5">
+                    <strong className="text-blue-950 block font-bold text-xs">🎯 Objetivos da Atividade:</strong>
+                    <p className="text-blue-950 leading-relaxed whitespace-pre-line text-xs">
+                      {activityDetailModalItem.item.detailed_description || activityDetailModalItem.item.Objetivos_da_Atividade}
+                    </p>
+                  </div>
+
+                  {/* Preparação Prévia do Professor */}
+                  {(activityDetailModalItem.item.Preparação || activityDetailModalItem.item.preparacao) && (
+                    <div className="p-4 bg-amber-50/80 rounded-2xl border border-amber-200 space-y-1.5">
+                      <strong className="text-amber-950 block font-bold text-xs">🛠️ Preparação Prévia do Docente:</strong>
+                      <p className="text-amber-950 leading-relaxed whitespace-pre-line text-xs font-medium">
+                        {activityDetailModalItem.item.Preparação || activityDetailModalItem.item.preparacao}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Roteiro Passo a Passo Completo */}
+                  <div className="p-4 bg-slate-100/90 rounded-2xl border border-slate-200 space-y-3">
+                    <strong className="text-slate-900 block font-bold text-xs uppercase tracking-wider">
+                      ⏱️ Roteiro da Atividade (Passo a Passo Detalhado):
+                    </strong>
+                    <div className="space-y-2.5">
+                      {(activityDetailModalItem.item['Momento 1 da Atividade'] || activityDetailModalItem.item.momento_1_atividade) && (
+                        <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
+                          <span className="text-[10px] font-black uppercase text-blue-700 block">1º Momento da Atividade</span>
+                          <p className="text-slate-900 leading-relaxed whitespace-pre-line text-xs">
+                            {activityDetailModalItem.item['Momento 1 da Atividade'] || activityDetailModalItem.item.momento_1_atividade}
+                          </p>
+                        </div>
+                      )}
+                      {(activityDetailModalItem.item['Momento 2 da Atividade'] || activityDetailModalItem.item.momento_2_atividade) && (
+                        <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
+                          <span className="text-[10px] font-black uppercase text-amber-700 block">2º Momento da Atividade</span>
+                          <p className="text-slate-900 leading-relaxed whitespace-pre-line text-xs">
+                            {activityDetailModalItem.item['Momento 2 da Atividade'] || activityDetailModalItem.item.momento_2_atividade}
+                          </p>
+                        </div>
+                      )}
+                      {(activityDetailModalItem.item['Momento 3 da Atividade'] || activityDetailModalItem.item.momento_3_atividade) && (
+                        <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
+                          <span className="text-[10px] font-black uppercase text-emerald-700 block">3º Momento da Atividade</span>
+                          <p className="text-slate-900 leading-relaxed whitespace-pre-line text-xs">
+                            {activityDetailModalItem.item['Momento 3 da Atividade'] || activityDetailModalItem.item.momento_3_atividade}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Materiais e Recursos (oculto se já descritos no roteiro/preparação acima) */}
+              {!isMaterialsDuplicate(activityDetailModalItem.item, activityDetailModalItem.moment) && activityDetailModalItem.item.Materiais && (
+                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+                  <strong className="text-slate-900 font-bold block">📦 Materiais Necessários:</strong>
+                  <p className="text-slate-700 leading-relaxed whitespace-pre-line">{activityDetailModalItem.item.Materiais}</p>
+                </div>
+              )}
+
+              {/* Links */}
+              {(activityDetailModalItem.item.Links || activityDetailModalItem.item.links) && (
+                <div className="p-3.5 bg-blue-50 rounded-xl border border-blue-200 flex items-center justify-between gap-2">
+                  <div>
+                    <strong className="text-blue-950 font-bold block">🔗 Link ou Ficha de Apoio:</strong>
+                    <span className="text-blue-700 truncate block text-xs">{activityDetailModalItem.item.Links || activityDetailModalItem.item.links}</span>
+                  </div>
+                  <a
+                    href={activityDetailModalItem.item.Links || activityDetailModalItem.item.links}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-xs flex items-center gap-1 transition shrink-0"
+                  >
+                    <span>Abrir</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+            </div>
+
+            {/* Footer do Modal */}
+            <div className="p-4 border-t border-slate-200 flex items-center justify-between gap-3 bg-slate-50/80">
+              <button
+                type="button"
+                onClick={() => setActivityDetailModalItem(null)}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-100 transition cursor-pointer"
+              >
+                Fechar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleSelectActivityForMoment(activityDetailModalItem.moment, activityDetailModalItem.item);
+                  setActivityDetailModalItem(null);
+                }}
+                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold transition flex items-center gap-2 cursor-pointer shadow-xs"
+              >
+                <Check className="w-4 h-4 stroke-[3]" />
+                <span>Incluir esta Atividade no Momento {activityDetailModalItem.moment}</span>
+              </button>
             </div>
           </div>
         </div>
