@@ -25,6 +25,7 @@ import type {
   Student,
   User,
 } from './types/index.ts';
+import { hasAdminAccess } from './types/index.ts';
 import {
   SEED_ASSESSMENTS,
   SEED_CLASSES,
@@ -41,7 +42,7 @@ export default function App() {
   const [organizations, setOrganizations] = useState<Organization[]>(SEED_ORGANIZATIONS);
   const [assessments, setAssessments] = useState<MAPAAssessment[]>(SEED_ASSESSMENTS);
 
-  const [activeTab, setActiveTab] = useState<TabType>('admin');
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [selectedClassId, setSelectedClassId] = useState<string>(SEED_CLASSES[0]?.id || '');
   const [selectedStudentId, setSelectedStudentId] = useState<string>(SEED_STUDENTS[0]?.id || '');
 
@@ -64,9 +65,9 @@ export default function App() {
 
   const [isLoadingInitial, setIsLoadingInitial] = useState(true);
 
-  // Role helpers
+  // Role helpers - exclusive admin access verification
   const currentRole = (currentUser?.role || '').toUpperCase();
-  const isAdmin = currentRole === 'ADMIN';
+  const isAdmin = hasAdminAccess(currentUser);
   const isStudent = currentRole === 'ALUNO' || currentRole === 'STUDENT';
 
   // Initialize data on load
@@ -125,8 +126,7 @@ export default function App() {
             if (matchedUser && matchedUser.status !== 'blocked') {
               setCurrentUser(matchedUser);
               localStorage.setItem('ativa_user', JSON.stringify(matchedUser));
-              const r = (matchedUser.role || '').toUpperCase();
-              if (r === 'ADMIN') {
+              if (hasAdminAccess(matchedUser)) {
                 setActiveTab('admin');
               } else {
                 setActiveTab('overview');
@@ -161,12 +161,19 @@ export default function App() {
   // Strict RBAC route guard: if user role changes or is unauthorized for activeTab, redirect safely
   useEffect(() => {
     if (!currentUser) return;
+    const isUserAdmin = hasAdminAccess(currentUser);
     const r = (currentUser.role || '').toUpperCase();
+
+    // Bloqueio estrito da aba admin para não-administradores
+    if (!isUserAdmin && activeTab === 'admin') {
+      setActiveTab('overview');
+      return;
+    }
 
     if ((r === 'ALUNO' || r === 'STUDENT') && (activeTab === 'create_mapa' || activeTab === 'planner')) {
       setActiveTab('overview');
     }
-  }, [currentUser?.role, activeTab]);
+  }, [currentUser, activeTab]);
 
   const handleToggleSidebarCollapse = () => {
     setIsSidebarCollapsed((prev) => {
@@ -181,14 +188,20 @@ export default function App() {
     localStorage.setItem('ativa_user', JSON.stringify(user));
     localStorage.setItem('ativa_user_id', user.id);
 
-    const targetRole = (user.role || '').toUpperCase();
+    const isUserAdmin = hasAdminAccess(user);
 
     // If switched to admin, open admin dashboard
-    if (targetRole === 'ADMIN') {
+    if (isUserAdmin) {
       setActiveTab('admin');
       return;
     }
 
+    // Se o usuário alternado não tiver acesso exclusivo de admin e a aba atual for admin, redireciona para overview
+    if (activeTab === 'admin') {
+      setActiveTab('overview');
+    }
+
+    const targetRole = (user.role || '').toUpperCase();
     // If current tab is prohibited, redirect immediately
     if (targetRole === 'ALUNO' || targetRole === 'STUDENT') {
       if (activeTab === 'create_mapa' || activeTab === 'planner') {
@@ -213,8 +226,7 @@ export default function App() {
     localStorage.setItem('ativa_user', JSON.stringify(user));
     localStorage.setItem('ativa_user_id', user.id);
 
-    const role = (user.role || '').toUpperCase();
-    if (role === 'ADMIN') {
+    if (hasAdminAccess(user)) {
       setActiveTab('admin');
     } else {
       setActiveTab('overview');
@@ -328,6 +340,10 @@ export default function App() {
         <Sidebar
           activeTab={activeTab}
           onSelectTab={(tab) => {
+            if (tab === 'admin' && !hasAdminAccess(currentUser)) {
+              setActiveTab('overview');
+              return;
+            }
             setActiveTab(tab);
             setStepperInitialStudents([]);
           }}

@@ -18,6 +18,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import type { User, UserRole } from '../types/index.ts';
+import { hasAdminAccess } from '../types/index.ts';
 
 export type TabType =
   | 'admin' // Painel de Administração Global (Exclusivo ADMIN)
@@ -55,6 +56,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const role: string = (currentUser?.role || 'PROFESSOR').toUpperCase();
+  const isUserAdmin = hasAdminAccess(currentUser);
 
   // Configura itens visíveis estritamente conforme o RBAC
   const getMenuItems = () => {
@@ -229,7 +231,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       case 'ALUNO':
       case 'STUDENT':
-        // RBAC: Criar MAPA e Planejador ZDP são estritamente BLOQUEADOS e OCULTADOS do menu
+        // RBAC: Criar MAPA, Planejador ZDP e Painel Admin são estritamente BLOQUEADOS e OCULTADOS do menu
         return [
           {
             id: 'overview' as TabType,
@@ -259,26 +261,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             badge: 'Guia',
             description: 'Conheça o método ATIVA',
           },
-          {
-            id: 'admin' as TabType,
-            label: 'Painel Admin (Master)',
-            icon: Key,
-            badge: 'Admin',
-            description: 'Acesso luiz@atiiva.com',
-          },
         ];
 
       case 'PROFESSOR':
       case 'TEACHER':
       default:
         return [
-          {
-            id: 'admin' as TabType,
-            label: 'Painel Admin (Master)',
-            icon: Key,
-            badge: 'Admin',
-            description: 'Gestão de usuários (luiz@atiiva.com)',
-          },
           {
             id: 'overview' as TabType,
             label: 'Visão Geral',
@@ -332,9 +320,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
-  const menuItems = getMenuItems();
+  const rawMenuItems = getMenuItems();
+
+  // RBAC Estrito: A aba de Painel de Admin só aparece para quem tem acesso exclusivo de administrador
+  const menuItems = rawMenuItems.filter((item) => {
+    if (item.id === 'admin') {
+      return isUserAdmin;
+    }
+    return true;
+  });
+
+  // Se o usuário possui acesso exclusivo de administrador mas o item não estava presente na lista do perfil, adiciona no topo
+  if (isUserAdmin && !menuItems.some((item) => item.id === 'admin')) {
+    menuItems.unshift({
+      id: 'admin' as TabType,
+      label: 'Painel de Administração Global',
+      icon: Key,
+      badge: 'Master',
+      description: 'Gestão escolar, matrículas e credenciais',
+    });
+  }
 
   const handleItemClick = (id: TabType) => {
+    // Bloqueia clique na aba de admin para usuários sem permissão
+    if (id === 'admin' && !isUserAdmin) {
+      return;
+    }
     onSelectTab(id);
     onCloseMobile();
   };

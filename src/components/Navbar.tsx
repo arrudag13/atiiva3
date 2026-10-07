@@ -12,6 +12,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import type { User, UserRole } from '../types/index.ts';
+import { hasAdminAccess } from '../types/index.ts';
 import { ODSBadge } from './ODSBadge.tsx';
 
 interface NavbarProps {
@@ -278,7 +279,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         {usersList
                           .filter((u) => {
                             if (u.id === currentUser.id) return false;
-                            if (currentUser.role?.toUpperCase() !== 'ADMIN' && u.role?.toUpperCase() === 'ADMIN') {
+                            if (!hasAdminAccess(currentUser) && hasAdminAccess(u)) {
                               return false;
                             }
                             return true;
@@ -288,7 +289,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                               ROLE_BADGE_CONFIG[u.role] ||
                               ROLE_BADGE_CONFIG[u.role?.toUpperCase()] ||
                               ROLE_BADGE_CONFIG.PROFESSOR;
-                            const isUserAdmin = u.role?.toUpperCase() === 'ADMIN' || u.email?.toLowerCase() === 'luiz@atiiva.com';
+                            const isUserAdmin = hasAdminAccess(u);
                             return (
                               <button
                                 key={u.id}

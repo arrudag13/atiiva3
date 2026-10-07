@@ -389,3 +389,21 @@ export interface LessonPlan {
   google_sheets_synced?: boolean;
   created_at: string;
 }
+
+/**
+ * Verifica se um usuário possui acesso exclusivo ao Painel de Administração Global.
+ * Restrito estritamente a administradores do sistema (ADMIN ou conta master).
+ */
+export const hasAdminAccess = (user: User | null | undefined): boolean => {
+  if (!user) return false;
+  const role = (user.role || '').toUpperCase();
+  const email = (user.email || '').toLowerCase().trim();
+  const googleEmail = (user.googleEmail || '').toLowerCase().trim();
+  return (
+    role === 'ADMIN' ||
+    email === 'luiz@atiiva.com' ||
+    googleEmail === 'luiz@atiiva.com' ||
+    googleEmail === 'luizarrudag13@gmail.com' ||
+    user.id === 'user-admin'
+  );
+};
