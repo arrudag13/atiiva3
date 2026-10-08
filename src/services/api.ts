@@ -702,14 +702,31 @@ class ApiService {
     try {
       const url = teacherId ? `/api/classes?teacher_id=${teacherId}` : '/api/classes';
       const res = await fetch(url, { headers: this.getHeaders() });
-      if (res.ok) return await res.json();
+      if (res.ok) {
+        const fetched: ClassRoom[] = await res.json();
+        setStored('classes', fetched);
+        return fetched;
+      }
     } catch {}
 
     const classes = getStored<ClassRoom[]>('classes', SEED_CLASSES);
-    if (teacherId) {
-      return classes.filter((c) => c.teacher_id === teacherId);
+    const seenClassIds = new Set(classes.map((c) => c.id));
+    const mergedClasses = [...classes];
+    let hasNewClasses = false;
+    for (const sc of SEED_CLASSES) {
+      if (!seenClassIds.has(sc.id)) {
+        seenClassIds.add(sc.id);
+        mergedClasses.push(sc);
+        hasNewClasses = true;
+      }
     }
-    return classes;
+    if (hasNewClasses) {
+      setStored('classes', mergedClasses);
+    }
+    if (teacherId) {
+      return mergedClasses.filter((c) => c.teacher_id === teacherId);
+    }
+    return mergedClasses;
   }
 
   async createClass(payload: {
@@ -755,14 +772,31 @@ class ApiService {
     try {
       const url = classId ? `/api/students?class_id=${classId}` : '/api/students';
       const res = await fetch(url, { headers: this.getHeaders() });
-      if (res.ok) return await res.json();
+      if (res.ok) {
+        const fetched: Student[] = await res.json();
+        setStored('students', fetched);
+        return fetched;
+      }
     } catch {}
 
     const students = getStored<Student[]>('students', SEED_STUDENTS);
-    if (classId) {
-      return students.filter((s) => s.class_id === classId);
+    const seenStdIds = new Set(students.map((s) => s.id));
+    const mergedStudents = [...students];
+    let hasNewStudents = false;
+    for (const ss of SEED_STUDENTS) {
+      if (!seenStdIds.has(ss.id)) {
+        seenStdIds.add(ss.id);
+        mergedStudents.push(ss);
+        hasNewStudents = true;
+      }
     }
-    return students;
+    if (hasNewStudents) {
+      setStored('students', mergedStudents);
+    }
+    if (classId) {
+      return mergedStudents.filter((s) => s.class_id === classId);
+    }
+    return mergedStudents;
   }
 
   async getStudentById(id: string): Promise<Student | undefined> {

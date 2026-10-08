@@ -12,6 +12,7 @@ import type {
   User,
   Organization,
 } from '../types/index.ts';
+import { ADDITIONAL_CLASSES, ADDITIONAL_STUDENTS } from './additionalFictionalClasses.ts';
 
 export const SEED_ORGANIZATIONS: Organization[] = [
   {
@@ -258,6 +259,7 @@ export const SEED_CLASSES: ClassRoom[] = [
     school_id: 'org-2',
     school_name: 'Colégio Experimental Inovação Pedagógica',
   },
+  ...ADDITIONAL_CLASSES,
 ];
 
 export const SEED_STUDENTS: Student[] = [
@@ -393,6 +395,7 @@ export const SEED_STUDENTS: Student[] = [
     last_assessment_score: 95,
     mastered_skills: ['L38', 'L52', 'L66', 'L76', 'L86', 'MA34', 'MA44', 'MA53', 'E55', 'H14', 'H16'],
   },
+  ...ADDITIONAL_STUDENTS,
 ];
 
 export const SEED_ACTIVITIES: Activity[] = [

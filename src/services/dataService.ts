@@ -56,6 +56,111 @@ export interface ArticulatedCompetency {
   differentiation_note?: string;
 }
 
+export interface ActivityMomentItem {
+  title: string;
+  text: string;
+}
+
+export interface ParsedActivityFields {
+  resumo: string;
+  preparacao: string;
+  objetivo: string;
+  descricao: string;
+  momentos: ActivityMomentItem[];
+}
+
+/**
+ * Extrai campos reais (Resumo, Preparação, Objetivo, Descrição com momentos)
+ * a partir do banco de atividades, evitando resumos inventados.
+ */
+export function parseActivityContent(
+  rawText?: string,
+  rawResumo?: string,
+  rawPrep?: string,
+  rawObj?: string
+): ParsedActivityFields {
+  let resumo = (rawResumo || '').trim();
+  // Remove string inventada antiga se estiver presente
+  if (/Atividade estruturada para o Momento/i.test(resumo)) {
+    resumo = '';
+  }
+
+  let preparacao = (rawPrep || '').trim();
+  let objetivo = (rawObj || '').trim();
+  let descricao = '';
+  const momentos: ActivityMomentItem[] = [];
+
+  const text = (rawText || '').trim();
+  if (text) {
+    const sectionRegex = /(?:^|[\n.\s])\s*(OBJETIVOS?|RESUMO|PREPARA[ÇC][ÃA]O(?:\s*\([^)]*\))?|DESCRI[ÇC][ÃA]O(?:\s+DA\s+ATIVIDADE)?)(?:\s*:|\s*(?=\n))/gi;
+    let match: RegExpExecArray | null;
+    const sections: Array<{ header: string; start: number; headerEnd: number }> = [];
+
+    while ((match = sectionRegex.exec(text)) !== null) {
+      sections.push({
+        header: match[1].toUpperCase(),
+        start: match.index,
+        headerEnd: sectionRegex.lastIndex,
+      });
+    }
+
+    if (sections.length > 0) {
+      for (let i = 0; i < sections.length; i++) {
+        const curr = sections[i];
+        const nextStart = i + 1 < sections.length ? sections[i + 1].start : text.length;
+        const sectionContent = text.slice(curr.headerEnd, nextStart).trim();
+        const h = curr.header;
+
+        if (/RESUMO/i.test(h)) {
+          if (!resumo) resumo = sectionContent;
+        } else if (/PREPARA/i.test(h)) {
+          if (!preparacao) preparacao = sectionContent;
+        } else if (/OBJETIVO/i.test(h)) {
+          if (!objetivo) objetivo = sectionContent;
+        } else if (/DESCRI/i.test(h)) {
+          descricao = sectionContent;
+        }
+      }
+    } else {
+      if (!objetivo) objetivo = text;
+    }
+  }
+
+  const textToParseMoments = descricao || text;
+  if (textToParseMoments) {
+    const momentRegex = /(?:^|\n|[\.\s])\s*((?:PRIMEIRO|SEGUNDO|TERCEIRO|QUARTO|QUINTO|MOMENTO\s+\d+|1[ºo°]|2[ºo°]|3[ºo°]|4[ºo°])\s+MOMENTO[^\n:]*[:—\-–]?)/gi;
+    let mMatch: RegExpExecArray | null;
+    const mIndices: Array<{ title: string; index: number; end: number }> = [];
+
+    while ((mMatch = momentRegex.exec(textToParseMoments)) !== null) {
+      mIndices.push({
+        title: mMatch[1].trim(),
+        index: mMatch.index,
+        end: momentRegex.lastIndex,
+      });
+    }
+
+    if (mIndices.length > 0) {
+      for (let i = 0; i < mIndices.length; i++) {
+        const curr = mIndices[i];
+        const nextStart = i + 1 < mIndices.length ? mIndices[i + 1].index : textToParseMoments.length;
+        let body = textToParseMoments.slice(curr.end, nextStart).trim();
+        body = body.replace(/^[:—\-–\s]+/, '');
+        const cleanTitle = curr.title.replace(/[:—\-–\s]+$/, '').trim();
+        momentos.push({ title: cleanTitle, text: body });
+      }
+    }
+  }
+
+  return {
+    resumo,
+    preparacao,
+    objetivo,
+    descricao: descricao || (momentos.length > 0 ? '' : text),
+    momentos,
+  };
+}
+
 export interface BancoDeRecursosAtividadeItem {
   id: string;
   ID: string;
@@ -70,6 +175,7 @@ export interface BancoDeRecursosAtividadeItem {
   title: string;
   activity_name: string;
   Objetivos_da_Atividade: string;
+  'Objetivos da Atividade'?: string;
   detailed_description: string;
   description: string;
   Materiais: string;
@@ -84,6 +190,11 @@ export interface BancoDeRecursosAtividadeItem {
   Preparação?: string;
   preparacao?: string;
   'Preparação prévia'?: string;
+  Objetivo?: string;
+  objetivo?: string;
+  'Descrição da Atividade'?: string;
+  descricao_atividade?: string;
+  momentos_detalhados?: ActivityMomentItem[];
   'RECEPÇÃO E CONEXÃO NA PORTA'?: string;
   'CHAMADA CRIATIVA'?: string;
   'ROTEIRO DA ATIVIDADE DE MINDFULNESS'?: string;
@@ -239,6 +350,36 @@ export function normalizeStudentLevel(rawLevel?: string, description?: string, c
 }
 
 /**
+ * Valida se um link existe legitimamente e possui formato URL válido (http/https),
+ * rejeitando valores nulos, vazios, marcadores de placeholder ou links fictícios.
+ */
+export function isValidExternalLink(link: any): boolean {
+  if (!link || typeof link !== 'string') return false;
+  const trimmed = link.trim();
+  if (
+    !trimmed ||
+    trimmed.toLowerCase() === 'null' ||
+    trimmed.toLowerCase() === 'undefined' ||
+    trimmed.toLowerCase() === 'n/a' ||
+    trimmed.toLowerCase() === 'sem link' ||
+    trimmed.toLowerCase() === 'nenhum' ||
+    trimmed.toLowerCase() === '-' ||
+    trimmed === '#' ||
+    trimmed.toLowerCase().includes('ativa.educacao.gov.br') ||
+    trimmed.toLowerCase().includes('localhost') ||
+    trimmed.toLowerCase().includes('example.com')
+  ) {
+    return false;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return /^https?:\/\/[^\s]+$/i.test(trimmed);
+  }
+}
+
+/**
  * Normaliza um item bruto do JSON de 12.002 registros para o formato estruturado do ATIVA
  */
 export function normalizeActivityItem(
@@ -269,11 +410,51 @@ export function normalizeActivityItem(
     }
   }
 
-  // Descrição detalhada e momentos internos da atividade
-  let detailedDesc = String(raw['Objetivos da Atividade'] || raw.Objetivos_da_Atividade || raw.detailed_description || '').trim();
-  if (!detailedDesc) {
-    detailedDesc = `Atividade focal estruturada na competência ${compCode}: "${desc}". Dinâmica estruturada em 3 momentos internos: 1) Acolhida e contextualização do desafio em duplas; 2) Aplicação investigativa com mediação ZDP e materiais concretos; 3) Roda de síntese reflexiva e registro individual no portfólio.`;
-  }
+  // Extração inteligente de campos a partir do texto do banco de atividades
+  const rawDescText = String(
+    raw['Objetivos da Atividade'] ||
+    raw.Objetivos_da_Atividade ||
+    raw.detailed_description ||
+    ''
+  ).trim();
+
+  const parsed = parseActivityContent(
+    rawDescText,
+    raw.Resumo || raw.resumo,
+    raw['Preparação'] || raw.Preparacao || raw.preparacao || raw['Preparação prévia'],
+    raw.Objetivo || raw.objetivo
+  );
+
+  const realResumo = parsed.resumo;
+  const realPrep =
+    parsed.preparacao ||
+    raw['Preparação'] ||
+    raw.Preparacao ||
+    raw.preparacao ||
+    raw['Preparação prévia'] ||
+    '';
+  const realObj =
+    parsed.objetivo ||
+    (raw.Objetivos_da_Atividade && !parsed.descricao
+      ? raw.Objetivos_da_Atividade
+      : desc
+      ? `Compreender e aplicar: ${desc}`
+      : 'Desenvolver a habilidade proposta.');
+  const realDesc = parsed.descricao;
+  const realMomentos = parsed.momentos;
+
+  const m1Parsed =
+    raw['Momento 1 da Atividade'] ||
+    raw.momento_1_atividade ||
+    (realMomentos[0] ? `${realMomentos[0].title}: ${realMomentos[0].text}` : '');
+  const m2Parsed =
+    raw['Momento 2 da Atividade'] ||
+    raw.momento_2_atividade ||
+    (realMomentos[1] ? `${realMomentos[1].title}: ${realMomentos[1].text}` : '');
+  const m3Parsed =
+    raw['Momento 3 da Atividade'] ||
+    raw.momento_3_atividade ||
+    (realMomentos[2] ? `${realMomentos[2].title}: ${realMomentos[2].text}` : '');
 
   // Duração sugerida (coluna Duração sugerida do JSON como valor inicial)
   const rawDuration = raw['Duração sugerida'] ?? raw.Duracao_sugerida;
@@ -346,26 +527,32 @@ export function normalizeActivityItem(
     name: actName,
     title: actName,
     activity_name: actName,
-    Objetivos_da_Atividade: detailedDesc,
-    detailed_description: detailedDesc,
-    description: detailedDesc,
-    Resumo: raw.Resumo || raw.resumo || `Atividade estruturada para o Momento ${raw.Momento_alocado || 3} da aula ATIVA com mediação de ${mascot}.`,
-    resumo: raw.Resumo || raw.resumo || `Atividade estruturada para o Momento ${raw.Momento_alocado || 3} da aula ATIVA com mediação de ${mascot}.`,
-    Preparação: raw['Preparação'] || raw.Preparacao || raw.preparacao || 'Organizar a sala em ilhas colaborativas e disponibilizar os materiais manipuláveis.',
-    preparacao: raw['Preparação'] || raw.Preparacao || raw.preparacao || 'Organizar a sala em ilhas colaborativas e disponibilizar os materiais manipuláveis.',
-    'Momento 1 da Atividade': raw['Momento 1 da Atividade'] || raw.momento_1_atividade || `Contextualização & Problematização com a mascote ${mascot}.`,
-    momento_1_atividade: raw['Momento 1 da Atividade'] || raw.momento_1_atividade || `Contextualização & Problematização com a mascote ${mascot}.`,
-    'Momento 2 da Atividade': raw['Momento 2 da Atividade'] || raw.momento_2_atividade || `Investigação Prática Colaborativa em pequenos grupos para ${compCode}.`,
-    momento_2_atividade: raw['Momento 2 da Atividade'] || raw.momento_2_atividade || `Investigação Prática Colaborativa em pequenos grupos para ${compCode}.`,
-    'Momento 3 da Atividade': raw['Momento 3 da Atividade'] || raw.momento_3_atividade || `Síntese Coletiva e Registro no Portfólio do Estudante.`,
-    momento_3_atividade: raw['Momento 3 da Atividade'] || raw.momento_3_atividade || `Síntese Coletiva e Registro no Portfólio do Estudante.`,
+    Objetivo: realObj,
+    objetivo: realObj,
+    Objetivos_da_Atividade: realObj,
+    detailed_description: realObj,
+    description: realObj,
+    Resumo: realResumo,
+    resumo: realResumo,
+    Preparação: realPrep,
+    preparacao: realPrep,
+    'Preparação prévia': realPrep,
+    'Descrição da Atividade': realDesc,
+    descricao_atividade: realDesc,
+    momentos_detalhados: realMomentos,
+    'Momento 1 da Atividade': m1Parsed || (raw.Momento_alocado === 1 ? '' : `Contextualização & Problematização com a mascote ${mascot}.`),
+    momento_1_atividade: m1Parsed || (raw.Momento_alocado === 1 ? '' : `Contextualização & Problematização com a mascote ${mascot}.`),
+    'Momento 2 da Atividade': m2Parsed || (raw.Momento_alocado === 1 ? '' : `Investigação Prática Colaborativa em pequenos grupos para ${compCode}.`),
+    momento_2_atividade: m2Parsed || (raw.Momento_alocado === 1 ? '' : `Investigação Prática Colaborativa em pequenos grupos para ${compCode}.`),
+    'Momento 3 da Atividade': m3Parsed || (raw.Momento_alocado === 1 ? '' : `Síntese Coletiva e Registro no Portfólio do Estudante.`),
+    momento_3_atividade: m3Parsed || (raw.Momento_alocado === 1 ? '' : `Síntese Coletiva e Registro no Portfólio do Estudante.`),
     Materiais: materialsStr,
     materials: materialsList,
     Duracao_sugerida: suggestedDuration,
     suggested_duration_minutes: suggestedDuration,
     duration_minutes: suggestedDuration,
-    Links: raw.Links || `https://ativa.educacao.gov.br/recursos/${compCode.toLowerCase()}`,
-    links: raw.Links || `https://ativa.educacao.gov.br/recursos/${compCode.toLowerCase()}`,
+    Links: isValidExternalLink(raw.Links || raw.links || raw.Link || raw.link) ? String(raw.Links || raw.links || raw.Link || raw.link).trim() : '',
+    links: isValidExternalLink(raw.Links || raw.links || raw.Link || raw.link) ? String(raw.Links || raw.links || raw.Link || raw.link).trim() : '',
     Nivel: level,
     required_level: level,
     Quantidade_de_alunos: groupSize,
@@ -819,17 +1006,24 @@ class DataService {
       const acolhimento = await this.loadAcolhimentoActivities();
       let list = acolhimento;
       if (criteria.searchQuery) {
-        const q = criteria.searchQuery.toLowerCase();
-        list = acolhimento.filter((a) =>
-          a.Nome_da_Atividade.toLowerCase().includes(q) ||
-          (a['RECEPÇÃO E CONEXÃO NA PORTA'] || '').toLowerCase().includes(q) ||
-          (a['CHAMADA CRIATIVA'] || '').toLowerCase().includes(q) ||
-          (a['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] || '').toLowerCase().includes(q) ||
-          (a['Momento 1 da Atividade'] || '').toLowerCase().includes(q) ||
-          (a['Momento 2 da Atividade'] || '').toLowerCase().includes(q) ||
-          (a['Momento 3 da Atividade'] || '').toLowerCase().includes(q) ||
-          (a['Preparação prévia'] || '').toLowerCase().includes(q)
-        );
+        const norm = (s?: string) =>
+          (s || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim();
+        const qWords = norm(criteria.searchQuery).split(/\s+/).filter(Boolean);
+        list = acolhimento.filter((a) => {
+          const nameNorm = norm(a.Nome_da_Atividade || a.name || '');
+          if (qWords.length > 0 && qWords.every((w) => nameNorm.includes(w))) return true;
+          const otherNorm = norm(
+            (a['RECEPÇÃO E CONEXÃO NA PORTA'] || '') + ' ' +
+            (a['CHAMADA CRIATIVA'] || '') + ' ' +
+            (a['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] || '') ||
+            (a['Preparação prévia'] || '')
+          );
+          return qWords.length > 0 && qWords.every((w) => otherNorm.includes(w));
+        });
       }
       const page = Math.max(1, criteria.page || 1);
       const limit = Math.max(1, criteria.limit || 10);
@@ -865,12 +1059,23 @@ class DataService {
       }
 
       if (criteria.searchQuery) {
-        const q = criteria.searchQuery.toLowerCase();
-        list = list.filter((act) =>
-          act.Nome_da_Atividade.toLowerCase().includes(q) ||
-          act.Objetivos_da_Atividade.toLowerCase().includes(q) ||
-          (act['Assunto Principal'] || '').toLowerCase().includes(q)
-        );
+        const norm = (s?: string) =>
+          (s || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim();
+        const qWords = norm(criteria.searchQuery).split(/\s+/).filter(Boolean);
+        list = list.filter((act) => {
+          const nameNorm = norm(act.Nome_da_Atividade || act.name || '');
+          if (qWords.length > 0 && qWords.every((w) => nameNorm.includes(w))) return true;
+          const otherNorm = norm(
+            (act.Objetivos_da_Atividade || '') + ' ' +
+            (act['Assunto Principal'] || '') + ' ' +
+            (act.Resumo || '')
+          );
+          return qWords.length > 0 && qWords.every((w) => otherNorm.includes(w));
+        });
       }
 
       const page = Math.max(1, criteria.page || 1);
@@ -915,40 +1120,44 @@ class DataService {
         }
       }
 
-      // REQUISITO 2: Correspondência Exata (Perfect Match) de Competências ou Skil ID
-      if (normSkillCodes.length > 0 || targetSkilIds.length > 0) {
-        const actNormCode = normalizeSkillCode(act.competency_code || act.Competencia);
-        const matchCode = normSkillCodes.includes(actNormCode);
-        const matchSkilId = targetSkilIds.includes(act.Skil_ID) || targetSkilIds.includes(act.ID);
+      // REQUISITO 2 & 3: Aplicados quando NÃO houver busca textual livre específica por nome (searchQuery)
+      // Quando o usuário pesquisa por palavras do nome, a busca deve ter prioridade máxima para encontrar a atividade na trilha
+      if (!criteria.searchQuery) {
+        // REQUISITO 2: Correspondência Exata (Perfect Match) de Competências ou Skil ID
+        if (normSkillCodes.length > 0 || targetSkilIds.length > 0) {
+          const actNormCode = normalizeSkillCode(act.competency_code || act.Competencia);
+          const matchCode = normSkillCodes.includes(actNormCode);
+          const matchSkilId = targetSkilIds.includes(act.Skil_ID) || targetSkilIds.includes(act.ID);
 
-        if (!matchCode && !matchSkilId) {
-          return false; // Descarte rigoroso de atividades sem match exato
+          if (!matchCode && !matchSkilId) {
+            return false; // Descarte rigoroso de atividades sem match exato
+          }
         }
-      }
 
-      // REQUISITO 3: Nível dos alunos (ignora rótulo estático G1/G2 e prioriza nível de aprendizagem)
-      if (targetLevels.length > 0) {
-        if (!targetLevels.includes(act.required_level) && !targetLevels.includes(act.Nivel)) {
-          // Permite proximidade de nível para ZDP proximal (+-1)
-          const levelOrder: StudentLevel[] = [
-            'Desbravador',
-            'Mochileiro',
-            'Navegador',
-            'Mergulhador',
-            'Alpinista',
-            'Aviador',
-            'Astronauta',
-          ];
-          const actIdx = levelOrder.indexOf(act.required_level);
-          const hasCloseLevel = targetLevels.some((tl) => {
-            let cleanLvl = tl;
-            if (String(tl).toUpperCase() === 'G1') cleanLvl = 'Mochileiro';
-            if (String(tl).toUpperCase() === 'G2') cleanLvl = 'Navegador';
-            if (String(tl).toUpperCase() === 'GA') cleanLvl = 'Alpinista';
-            const tIdx = levelOrder.indexOf(cleanLvl);
-            return Math.abs(actIdx - tIdx) <= 1;
-          });
-          if (!hasCloseLevel) return false;
+        // REQUISITO 3: Nível dos alunos (ignora rótulo estático G1/G2 e prioriza nível de aprendizagem)
+        if (targetLevels.length > 0) {
+          if (!targetLevels.includes(act.required_level) && !targetLevels.includes(act.Nivel)) {
+            // Permite proximidade de nível para ZDP proximal (+-1)
+            const levelOrder: StudentLevel[] = [
+              'Desbravador',
+              'Mochileiro',
+              'Navegador',
+              'Mergulhador',
+              'Alpinista',
+              'Aviador',
+              'Astronauta',
+            ];
+            const actIdx = levelOrder.indexOf(act.required_level);
+            const hasCloseLevel = targetLevels.some((tl) => {
+              let cleanLvl = tl;
+              if (String(tl).toUpperCase() === 'G1') cleanLvl = 'Mochileiro';
+              if (String(tl).toUpperCase() === 'G2') cleanLvl = 'Navegador';
+              if (String(tl).toUpperCase() === 'GA') cleanLvl = 'Alpinista';
+              const tIdx = levelOrder.indexOf(cleanLvl);
+              return Math.abs(actIdx - tIdx) <= 1;
+            });
+            if (!hasCloseLevel) return false;
+          }
         }
       }
 
@@ -957,14 +1166,28 @@ class DataService {
         return false;
       }
 
-      // Busca textual livre opcional
+      // Busca textual livre por palavras dos nomes das atividades
       if (criteria.searchQuery) {
-        const q = criteria.searchQuery.toLowerCase();
-        const matchesText =
-          act.Nome_da_Atividade.toLowerCase().includes(q) ||
-          act.Objetivos_da_Atividade.toLowerCase().includes(q) ||
-          act.Competencia.toLowerCase().includes(q);
-        if (!matchesText) return false;
+        const norm = (s?: string) =>
+          (s || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim();
+        const qWords = norm(criteria.searchQuery).split(/\s+/).filter(Boolean);
+        const nameNorm = norm(act.Nome_da_Atividade || act.name || '');
+        const matchesName = qWords.length > 0 && qWords.every((w) => nameNorm.includes(w));
+        if (!matchesName) {
+          const otherNorm = norm(
+            (act.Objetivos_da_Atividade || '') + ' ' +
+            (act.Competencia || '') + ' ' +
+            (act.Descricao_da_competencia || '') + ' ' +
+            (act.Resumo || '')
+          );
+          if (!qWords.every((w) => otherNorm.includes(w))) {
+            return false;
+          }
+        }
       }
 
       return true;
@@ -1061,8 +1284,8 @@ class DataService {
       momento_3_atividade: isMomento4 ? `Registro Autoral no Portfólio (4-5 min): Cada estudante registra no caderno de portfólio a sua síntese pessoal.` : `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem no caderno de portfólio.`,
       Materiais: isMomento4 ? 'Caderno de Portfólio, Post-its, Lápis grafite' : 'Cartões didáticos ilustrados ATIVA, Fichas de registro do aluno, Materiais manipuláveis',
       materials: isMomento4 ? ['Caderno de Portfólio', 'Post-its', 'Lápis grafite'] : ['Cartões didáticos ilustrados ATIVA', 'Fichas de registro do aluno', 'Materiais manipuláveis'],
-      Links: `https://ativa.educacao.gov.br/recursos/${params.skill_code.toLowerCase()}`,
-      links: `https://ativa.educacao.gov.br/recursos/${params.skill_code.toLowerCase()}`,
+      Links: '',
+      links: '',
       'Duração sugerida': targetDuration,
       Duracao_sugerida: targetDuration,
       duration_minutes: targetDuration,

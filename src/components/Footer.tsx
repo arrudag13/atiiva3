@@ -22,7 +22,7 @@ export const Footer: React.FC = () => {
               </span>
             </div>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Metodologia fundamentada na Teoria Histórico-Cultural de Lev Vygotsky e na BNCC.
+              Metodologia fundamentada na Teoria de Lev Vygotsky e na BNCC.
             </p>
           </div>
         </div>
