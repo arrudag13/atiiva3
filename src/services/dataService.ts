@@ -52,6 +52,8 @@ export interface RawBancoDeCompetenciaItem {
 export interface ArticulatedCompetency {
   code: string;
   name: string;
+  description?: string;
+  track?: KnowledgeTrack;
   role: 'focal' | 'apoio' | 'desafio';
   differentiation_note?: string;
 }
@@ -128,15 +130,31 @@ export function parseActivityContent(
 
   const textToParseMoments = descricao || text;
   if (textToParseMoments) {
-    const momentRegex = /(?:^|\n|[\.\s])\s*((?:PRIMEIRO|SEGUNDO|TERCEIRO|QUARTO|QUINTO|MOMENTO\s+\d+|1[ºo°]|2[ºo°]|3[ºo°]|4[ºo°])\s+MOMENTO[^\n:]*[:—\-–]?)/gi;
+    const momentRegex = /(?:^|\n|(?<=\.\s+))\s*((?:(?:PRIMEIRO|SEGUNDO|TERCEIRO|QUARTO|QUINTO|SEXTO|S[EÉ]TIMO|[UÚ]LTIMO|1[ºo°]|2[ºo°]|3[ºo°]|4[ºo°]|5[ºo°])\s+MOMENTO|MOMENTO\s+\d+|Primeiro\s+momento|Segundo\s+momento|Terceiro\s+momento|Quarto\s+momento|Quinto\s+momento|[UÚ]ltimo\s+momento)(?:(?:\s*[—\-–]\s*revis[ãa]o\s+(?:de|do)\s+conte[úu]do)?[^\n:]*?(?:\([^)]*min[^)]*\)|[:—\-–]))?)/gi;
     let mMatch: RegExpExecArray | null;
     const mIndices: Array<{ title: string; index: number; end: number }> = [];
 
     while ((mMatch = momentRegex.exec(textToParseMoments)) !== null) {
+      const matchedTitle = mMatch[1].trim();
+      const matchIndex = mMatch.index + (mMatch[0].length - mMatch[1].length);
+
+      // Descarta falsos positivos causados por menções narrativas no meio de frases:
+      // Ex: "No segundo momento...", "Neste segundo momento...", "Finalizado o segundo momento..."
+      const prefix = textToParseMoments.slice(Math.max(0, matchIndex - 30), matchIndex).toLowerCase();
+      if (/\b(no|neste|num|do|da|nesse|durante\s+o|após\s+o|finalizado\s+o|ao\s+final\s+do)\s+$/i.test(prefix)) {
+        continue;
+      }
+
+      // Descarta menções em prosa que não têm formato de cabeçalho e terminam com pontuação narrativa
+      const postChar = textToParseMoments.slice(matchIndex + matchedTitle.length, matchIndex + matchedTitle.length + 5);
+      if (!/[:—\-–]|\([^)]*min/i.test(matchedTitle) && /^[,.]/.test(postChar.trim())) {
+        continue;
+      }
+
       mIndices.push({
-        title: mMatch[1].trim(),
-        index: mMatch.index,
-        end: momentRegex.lastIndex,
+        title: matchedTitle,
+        index: matchIndex,
+        end: matchIndex + matchedTitle.length,
       });
     }
 
@@ -171,6 +189,7 @@ export interface BancoDeRecursosAtividadeItem {
   competency_name: string;
   Descricao_da_competencia: string;
   Nome_da_Atividade: string;
+  'Nome da Atividade'?: string;
   name: string;
   title: string;
   activity_name: string;
@@ -218,6 +237,8 @@ export interface BancoDeRecursosAtividadeItem {
   scaffolding?: string;
   Challenge?: string;
   challenge?: string;
+  registro_portfolio?: string;
+  Registro_no_Portfolio?: string;
   Mascote?: string;
   created_by_ai?: boolean;
   'Assunto Principal'?: string;
@@ -482,6 +503,8 @@ export function normalizeActivityItem(
     {
       code: compCode,
       name: desc ? `${compCode} - ${desc.slice(0, 45)}...` : compCode,
+      description: desc,
+      track: track as KnowledgeTrack,
       role: 'focal',
       differentiation_note: 'Foco central da intervenção pedagógica direta',
     },
@@ -498,6 +521,8 @@ export function normalizeActivityItem(
         articulated.push({
           code: apoio.code,
           name: apoio.name,
+          description: apoio.description,
+          track: apoio.track,
           role: 'apoio',
           differentiation_note: 'Diferenciação para nivelamento, suporte e ZDP proximal',
         });
@@ -507,6 +532,8 @@ export function normalizeActivityItem(
         articulated.push({
           code: desafio.code,
           name: desafio.name,
+          description: desafio.description,
+          track: desafio.track,
           role: 'desafio',
           differentiation_note: 'Diferenciação para aprofundamento e extensão cognitiva',
         });
@@ -914,6 +941,26 @@ class DataService {
   }
 
   /**
+   * Consulta síncrona rápida no dicionário de competências em memória
+   */
+  getCompetencySync(codeOrSkilId?: string): CompetencyDictionaryItem | undefined {
+    if (!codeOrSkilId) return undefined;
+    const clean = codeOrSkilId.trim();
+    const norm = normalizeSkillCode(clean);
+    return (
+      this.competencyDictionaryMap.get(norm) ||
+      this.competencyDictionaryMap.get(clean) ||
+      this.competencyDictionaryMap.get(clean.toUpperCase()) ||
+      Array.from(this.competencyDictionaryMap.values()).find(
+        (c) =>
+          c.code.toUpperCase() === clean.toUpperCase() ||
+          c.normalizedCode.toUpperCase() === norm.toUpperCase() ||
+          c.skil_ids.includes(clean)
+      )
+    );
+  }
+
+  /**
    * Retorna todas as competências mapeadas para uma Trilha específica
    */
   async getCompetenciesByTrack(track: KnowledgeTrack): Promise<CompetencyDictionaryItem[]> {
@@ -1235,13 +1282,14 @@ class DataService {
 
     const isMomento4 = params.moment === 4;
     const m3Name = params.moment3_activity?.name || params.moment3_activity?.activity_name || params.moment3_activity?.Nome_da_Atividade || 'Oficina Prática Investigativa';
+    const m3Comp = params.moment3_activity?.competency_name || params.moment3_activity?.Competencia || params.skill_code;
 
     // Fallback estruturado que garante exatamente o mesmo schema do banco
     const momentTitles: Record<number, string> = {
       1: 'Ritual de Conexão e Acolhimento Criativo',
       2: 'Círculo de Diálogo e Habilidades para a Vida',
       3: `Laboratório Prático ZDP: Investigação de ${params.skill_code}`,
-      4: `Mural de Sistematização & Portfólio: Revisão de "${m3Name}"`,
+      4: `Roda de Síntese & Registro no Portfólio: Revisando "${m3Name}"`,
     };
 
     const targetDuration = Math.min(params.remaining_time || 25, params.moment === 3 ? 35 : 15);
@@ -1255,35 +1303,61 @@ class DataService {
 
     const actName = momentTitles[params.moment] || 'Oficina ZDP Inédita';
     const actDesc = isMomento4
-      ? `Atividade de revisão e consolidação metacognitiva da experiência vivenciada no Momento 3 ("${m3Name}"). Os estudantes sistematizam os conceitos-chave e registram a evidência no portfólio autoral.`
+      ? `Atividade de revisão e sistematização pedagógica focada no que foi investigado em "${m3Name}". Os estudantes analisam seus percursos, fixam conceitos por meio de dinâmicas ativas em pares e o professor registra as evidências no Portfólio do Aluno.`
       : `Proposta gerada para atender a janela de tempo de ${targetDuration} minutos. Momentos: 1) Contextualização lúdica; 2) Desafio prático mediado em pequenos grupos; 3) Conexão final com o portfólio.`;
 
     const mockGenerated: RawBancoDeRecursosItem = {
       ID: `ACT-AI-${Date.now()}`,
       'Skil ID': isMomento4 ? (params.moment3_activity?.skill_code || 'REV-M3') : params.skill_code,
       Skil_ID: isMomento4 ? (params.moment3_activity?.skill_code || 'REV-M3') : params.skill_code,
-      Competência: isMomento4 ? 'SISTEMATIZACAO' : params.skill_code,
-      Competencia: isMomento4 ? 'SISTEMATIZACAO' : params.skill_code,
-      'Descrição da competência': isMomento4 ? `Revisão e sistematização da atividade "${m3Name}".` : `Desenvolvimento e aplicação prática da habilidade ${params.skill_code}.`,
-      Descricao_da_competencia: isMomento4 ? `Revisão e sistematização da atividade "${m3Name}".` : `Desenvolvimento e aplicação prática da habilidade ${params.skill_code}.`,
+      Competência: isMomento4 ? (params.moment3_activity?.skill_code || 'SISTEMATIZACAO') : params.skill_code,
+      Competencia: isMomento4 ? (params.moment3_activity?.skill_code || 'SISTEMATIZACAO') : params.skill_code,
+      'Descrição da competência': isMomento4 ? `Revisão, sistematização e consolidação das aprendizagens de "${m3Name}".` : `Desenvolvimento e aplicação prática da habilidade ${params.skill_code}.`,
+      Descricao_da_competencia: isMomento4 ? `Revisão, sistematização e consolidação das aprendizagens de "${m3Name}".` : `Desenvolvimento e aplicação prática da habilidade ${params.skill_code}.`,
       'Nome da Atividade': `${actName} (Criada por IA)`,
       Nome_da_Atividade: `${actName} (Criada por IA)`,
       name: `${actName} (Criada por IA)`,
       title: `${actName} (Criada por IA)`,
-      'Objetivos da Atividade': actDesc,
-      Objetivos_da_Atividade: actDesc,
-      Resumo: isMomento4 ? `Sistematização e retenção da oficina "${m3Name}".` : `Atividade estruturada sob medida para o Momento ${params.moment} da aula ATIVA com foco na competência ${params.skill_code}.`,
-      resumo: isMomento4 ? `Sistematização e retenção da oficina "${m3Name}".` : `Atividade estruturada sob medida para o Momento ${params.moment} da aula ATIVA com foco na competência ${params.skill_code}.`,
-      Preparação: isMomento4 ? `Projetar na lousa os tópicos centrais de "${m3Name}" e disponibilizar fichas autorais.` : 'Organizar a sala em ilhas colaborativas ZDP, projetar pergunta disparadora e disponibilizar materiais manipuláveis.',
-      preparacao: isMomento4 ? `Projetar na lousa os tópicos centrais de "${m3Name}" e disponibilizar fichas autorais.` : 'Organizar a sala em ilhas colaborativas ZDP, projetar a pergunta disparadora e disponibilizar materiais manipuláveis.',
-      'Momento 1 da Atividade': isMomento4 ? `Retomada dos Pontos Fortes (3-5 min): Relembrar com a turma a investigação de "${m3Name}".` : `Contextualização & Problematização (5-10 min): A mascote ${mascot} apresenta o desafio disparador conectando ${params.skill_code} ao cotidiano.`,
-      momento_1_atividade: isMomento4 ? `Retomada dos Pontos Fortes (3-5 min): Relembrar com a turma a investigação de "${m3Name}".` : `Contextualização & Problematização (5-10 min): A mascote ${mascot} apresenta o desafio disparador conectando ${params.skill_code} ao cotidiano.`,
-      'Momento 2 da Atividade': isMomento4 ? `Quiz em Pares e Fixação (5-8 min): Duplas formulam perguntas de teste mútuo sobre a experiência do Momento 3.` : `Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em pequenos grupos com tutoria mediada e manipulação concreta.`,
-      momento_2_atividade: isMomento4 ? `Quiz em Pares e Fixação (5-8 min): Duplas formulam perguntas de teste mútuo sobre a experiência do Momento 3.` : `Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em pequenos grupos com tutoria mediada e manipulação concreta.`,
-      'Momento 3 da Atividade': isMomento4 ? `Registro Autoral no Portfólio (4-5 min): Cada estudante registra no caderno de portfólio a sua síntese pessoal.` : `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem no caderno de portfólio.`,
-      momento_3_atividade: isMomento4 ? `Registro Autoral no Portfólio (4-5 min): Cada estudante registra no caderno de portfólio a sua síntese pessoal.` : `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem no caderno de portfólio.`,
-      Materiais: isMomento4 ? 'Caderno de Portfólio, Post-its, Lápis grafite' : 'Cartões didáticos ilustrados ATIVA, Fichas de registro do aluno, Materiais manipuláveis',
-      materials: isMomento4 ? ['Caderno de Portfólio', 'Post-its', 'Lápis grafite'] : ['Cartões didáticos ilustrados ATIVA', 'Fichas de registro do aluno', 'Materiais manipuláveis'],
+      'Objetivos da Atividade': isMomento4 ? `Revisar e consolidar os conceitos trabalhados em "${m3Name}", promover memorização ativa entre pares e arquivar a produção no Portfólio do Aluno.` : actDesc,
+      Objetivos_da_Atividade: isMomento4 ? `Revisar e consolidar os conceitos trabalhados em "${m3Name}", promover memorização ativa entre pares e arquivar a produção no Portfólio do Aluno.` : actDesc,
+      Resumo: isMomento4
+        ? `Revisão e sistematização da atividade "${m3Name}". O professor conduz roda de conversa e dinâmica em pares para fixação, registrando as aprendizagens no Portfólio do Aluno.`
+        : `Atividade estruturada sob medida para o Momento ${params.moment} da aula ATIVA com foco na competência ${params.skill_code}.`,
+      resumo: isMomento4
+        ? `Revisão e sistematização da atividade "${m3Name}". O professor conduz roda de conversa e dinâmica em pares para fixação, registrando as aprendizagens no Portfólio do Aluno.`
+        : `Atividade estruturada sob medida para o Momento ${params.moment} da aula ATIVA com foco na competência ${params.skill_code}.`,
+      Preparação: isMomento4
+        ? `Organizar as pastas e fichas do Portfólio do Aluno de cada estudante, disponibilizar post-its ou folhas de registro e preparar na lousa a pergunta disparadora sobre "${m3Name}".`
+        : 'Organizar a sala em ilhas colaborativas ZDP, projetar pergunta disparadora e disponibilizar materiais manipuláveis.',
+      preparacao: isMomento4
+        ? `Organizar as pastas e fichas do Portfólio do Aluno de cada estudante, disponibilizar post-its ou folhas de registro e preparar na lousa a pergunta disparadora sobre "${m3Name}".`
+        : 'Organizar a sala em ilhas colaborativas ZDP, projetar a pergunta disparadora e disponibilizar materiais manipuláveis.',
+      'Descrição da Atividade': actDesc,
+      descricao_atividade: actDesc,
+      'Momento 1 da Atividade': isMomento4
+        ? `Primeiro momento - Retomada Ativa (3-5 min): O professor reúne a turma e abre uma roda de conversa reflexiva relembrando a atividade "${m3Name}". Os alunos compartilham oralmente as estratégias e descobertas feitas no Laboratório.`
+        : `Contextualização & Problematização (5-10 min): A mascote ${mascot} apresenta o desafio disparador conectando ${params.skill_code} ao cotidiano.`,
+      momento_1_atividade: isMomento4
+        ? `Primeiro momento - Retomada Ativa (3-5 min): O professor reúne a turma e abre uma roda de conversa reflexiva relembrando a atividade "${m3Name}". Os alunos compartilham oralmente as estratégias e descobertas feitas no Laboratório.`
+        : `Contextualização & Problematização (5-10 min): A mascote ${mascot} apresenta o desafio disparador conectando ${params.skill_code} ao cotidiano.`,
+      'Momento 2 da Atividade': isMomento4
+        ? `Segundo momento - Dinâmica de Fixação e Memorização (6-8 min): Em duplas, os estudantes realizam a dinâmica "Escrever para o outro responder" ou elaboram um miniquiz com perguntas desafiadoras sobre os pontos-chave de "${m3Name}". O professor circula mediando os diálogos.`
+        : `Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em pequenos grupos com tutoria mediada e manipulação concreta.`,
+      momento_2_atividade: isMomento4
+        ? `Segundo momento - Dinâmica de Fixação e Memorização (6-8 min): Em duplas, os estudantes realizam a dinâmica "Escrever para o outro responder" ou elaboram um miniquiz com perguntas desafiadoras sobre os pontos-chave de "${m3Name}". O professor circula mediando os diálogos.`
+        : `Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em pequenos grupos com tutoria mediada e manipulação concreta.`,
+      'Momento 3 da Atividade': isMomento4
+        ? `Terceiro momento - Sistematização & Registro no Portfólio (4-6 min): Cada aluno elabora seu registro autoral (mapa conceitual ou síntese de aprendizado). O professor valida as produções de cada aluno trabalhadas em sala e registra a evidência formal no Portfólio do Aluno.`
+        : `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem no caderno de portfólio.`,
+      momento_3_atividade: isMomento4
+        ? `Terceiro momento - Sistematização & Registro no Portfólio (4-6 min): Cada aluno elabora seu registro autoral (mapa conceitual ou síntese de aprendizado). O professor valida as produções de cada aluno trabalhadas em sala e registra a evidência formal no Portfólio do Aluno.`
+        : `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem no caderno de portfólio.`,
+      Materiais: isMomento4
+        ? 'Caderno de Portfólio do Aluno, fichas de registro de aprendizagem, post-its, canetas/lápis coloridos, lousa da sala'
+        : 'Cartões didáticos ilustrados ATIVA, Fichas de registro do aluno, Materiais manipuláveis',
+      materials: isMomento4
+        ? ['Caderno de Portfólio do Aluno', 'Fichas de registro de aprendizagem', 'Post-its', 'Canetas/lápis coloridos', 'Lousa da sala']
+        : ['Cartões didáticos ilustrados ATIVA', 'Fichas de registro do aluno', 'Materiais manipuláveis'],
       Links: '',
       links: '',
       'Duração sugerida': targetDuration,
@@ -1292,16 +1366,24 @@ class DataService {
       'Nível': (params.student_levels && params.student_levels[0]) || 'Desbravador',
       Nivel: (params.student_levels && params.student_levels[0]) || 'Desbravador',
       required_level: (params.student_levels && params.student_levels[0]) || 'Desbravador',
-      'Quantidade de alunos': isMomento4 ? 'Turma inteira com partilha em duplas' : 'Pequenos grupos e duplas produtivas',
-      Quantidade_de_alunos: isMomento4 ? 'Turma inteira com partilha em duplas' : 'Pequenos grupos e duplas produtivas',
-      target_group_size: isMomento4 ? 'Turma inteira com partilha em duplas' : 'Pequenos grupos e duplas produtivas',
+      'Quantidade de alunos': isMomento4 ? 'Turma inteira com partilha em duplas e registro individual no portfólio' : 'Pequenos grupos e duplas produtivas',
+      Quantidade_de_alunos: isMomento4 ? 'Turma inteira com partilha em duplas e registro individual no portfólio' : 'Pequenos grupos e duplas produtivas',
+      target_group_size: isMomento4 ? 'Turma inteira com partilha em duplas e registro individual no portfólio' : 'Pequenos grupos e duplas produtivas',
       Momento_alocado: params.moment,
       Trilha: params.track,
       track: params.track,
-      Scaffolding: `Oferecer apoio visual e tutoria mediada entre pares para ${params.skill_code}.`,
-      scaffolding: `Oferecer apoio visual e tutoria mediada entre pares para ${params.skill_code}.`,
-      Challenge: `Desafio de ampliação autônoma e novo contexto para ${params.skill_code}.`,
-      challenge: `Desafio de ampliação autônoma e novo contexto para ${params.skill_code}.`,
+      Scaffolding: isMomento4
+        ? `Apoio com pistas visuais e perguntas mediadoras para estudantes que tiveram dificuldade durante a atividade "${m3Name}".`
+        : `Oferecer apoio visual e tutoria mediada entre pares para ${params.skill_code}.`,
+      scaffolding: isMomento4
+        ? `Apoio com pistas visuais e perguntas mediadoras para estudantes que tiveram dificuldade durante a atividade "${m3Name}".`
+        : `Oferecer apoio visual e tutoria mediada entre pares para ${params.skill_code}.`,
+      Challenge: isMomento4
+        ? `Desafio aos alunos para formularem uma pergunta conceitual inédita ou criarem uma analogia prática sobre o tema investigado em "${m3Name}".`
+        : `Desafio de ampliação autônoma e novo contexto para ${params.skill_code}.`,
+      challenge: isMomento4
+        ? `Desafio aos alunos para formularem uma pergunta conceitual inédita ou criarem uma analogia prática sobre o tema investigado em "${m3Name}".`
+        : `Desafio de ampliação autônoma e novo contexto para ${params.skill_code}.`,
       Mascote: mascot,
       created_by_ai: true,
       articulated_skills: [params.skill_code],

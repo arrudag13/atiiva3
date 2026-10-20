@@ -8,6 +8,7 @@ import {
   BookOpen,
   Send,
   Layers,
+  Target,
   HelpCircle,
   TrendingUp,
   AlertCircle,
@@ -35,6 +36,8 @@ import {
   FileDown,
   Eye,
   Search,
+  FolderKanban,
+  FileCheck,
 } from 'lucide-react';
 import type {
   Activity,
@@ -56,6 +59,7 @@ import {
 } from '../data/bancoDeRecursos.ts';
 import {
   dataService,
+  deduceTrackFromCode,
   normalizeSkillCode,
   isValidExternalLink,
   parseActivityContent,
@@ -129,6 +133,8 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
   // Estado de geração automática do Momento 4 com IA vinculado ao Momento 3
   const [isGeneratingM4, setIsGeneratingM4] = useState(false);
+  // Metodologia pedagógica selecionada para a revisão única do Momento 4
+  const [m4SelectedDynamic, setM4SelectedDynamic] = useState<'completo' | 'roda' | 'quiz' | 'escrever' | 'mapa'>('completo');
 
   // =========================================================================
   // ESTADO INICIAL REQUERIDO:
@@ -288,6 +294,11 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     }
   }, [preselectedSkill]);
 
+  // Pré-carregamento do dicionário relacional de competências para discriminação imediata
+  useEffect(() => {
+    dataService.loadCompetencyDictionary().catch(() => {});
+  }, []);
+
   // Carregar comentários pedagógicos
   useEffect(() => {
     async function loadComments() {
@@ -364,88 +375,118 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     setMomentPages((prev) => ({ ...prev, [moment]: 1 }));
   };
 
-  // Função auxiliar para gerar opções ricas de síntese do Momento 4 vinculadas ao Momento 3
-  const getDynamicM4Options = (
+  // Função auxiliar para gerar a ATIVIDADE ÚNICA de Revisão e Sistematização do Momento 4 baseada no Momento 3
+  const buildSingleReviewActivity = (
     m3: MomentSelection,
     track: KnowledgeTrack,
-    mascot: string
-  ): BancoDeRecursosAtividadeItem[] => {
-    const m3CompName = m3.competency_name || 'Competência do Laboratório';
-    const m3SkillCode = m3.skill_code || 'L1';
+    mascot: string,
+    dynamicStyle?: 'completo' | 'roda' | 'quiz' | 'escrever' | 'mapa'
+  ): BancoDeRecursosAtividadeItem => {
+    const m3Name = m3.activity_name || 'Atividade Prática do Laboratório';
+    const m3CompName = m3.competency_name || 'Competência Trabalhada';
+    const m3SkillCode = m3.skill_code || 'REV-M3';
     const m3Articulated =
       m3.articulated_competencies && m3.articulated_competencies.length > 0
         ? m3.articulated_competencies
         : [{ code: m3SkillCode, name: m3CompName, role: 'focal' as const }];
     const m3ArticulatedSkills = m3Articulated.map((c) => c.code);
 
-    return [
-      {
-        id: `m4-dyn-1-${m3.activity_id}`,
-        ID: `m4-dyn-1-${m3.activity_id}`,
-        name: `Mural Coletivo & Registro no Portfólio: Síntese de ${m3.activity_name}`,
-        title: `Mural Coletivo & Registro no Portfólio: Síntese de ${m3.activity_name}`,
-        activity_name: `Mural Coletivo & Registro no Portfólio: Síntese de ${m3.activity_name}`,
-        Nome_da_Atividade: `Mural Coletivo & Registro no Portfólio: Síntese de ${m3.activity_name}`,
-        detailed_description: `Sistematizar no quadro as descobertas práticas da atividade "${m3.activity_name}", validar conclusões em grupo e arquivar os registros autorais no portfólio pedagógico individual.`,
-        description: `Sistematizar no quadro as descobertas práticas da atividade "${m3.activity_name}", validar conclusões em grupo e arquivar os registros autorais no portfólio pedagógico individual.`,
-        Objetivos_da_Atividade: `Sistematizar no quadro as descobertas práticas da atividade "${m3.activity_name}", validar conclusões em grupo e arquivar os registros autorais no portfólio pedagógico individual.`,
-        Descricao_da_competencia: `Consolidar e arquivar as aprendizagens focais de ${m3.activity_name}.`,
-        Competencia: m3CompName,
-        competency_name: m3CompName,
-        skill_code: m3SkillCode,
-        competency_code: m3SkillCode,
-        Skil_ID: m3SkillCode,
-        materials: ['Mural coletivo', 'Fichas de registro do portfólio ATIVA', 'Pregadores'],
-        Materiais: 'Mural coletivo, Fichas de registro do portfólio ATIVA, Pregadores',
-        suggested_duration_minutes: 15,
-        duration_minutes: 15,
-        Duracao_sugerida: 15,
-        required_level: 'Desbravador',
-        Nivel: 'Desbravador',
-        target_group_size: 'Toda a turma no painel central',
-        Quantidade_de_alunos: 'Toda a turma no painel central',
-        Momento_alocado: 4,
-        track,
-        Trilha: track,
-        Mascote: mascot,
-        Links: '',
-        articulated_skills: m3ArticulatedSkills,
-        articulated_competencies: m3Articulated,
-      },
-      {
-        id: `m4-dyn-2-${m3.activity_id}`,
-        ID: `m4-dyn-2-${m3.activity_id}`,
-        name: `Diário de Bordo da Descoberta: Sistematizando ${m3.activity_name}`,
-        title: `Diário de Bordo da Descoberta: Sistematizando ${m3.activity_name}`,
-        activity_name: `Diário de Bordo da Descoberta: Sistematizando ${m3.activity_name}`,
-        Nome_da_Atividade: `Diário de Bordo da Descoberta: Sistematizando ${m3.activity_name}`,
-        detailed_description: `Cada estudante desenha e escreve em seu Diário de Bordo a regra principal ou hipótese confirmada durante "${m3.activity_name}", trocando impressões com sua dupla.`,
-        description: `Cada estudante desenha e escreve em seu Diário de Bordo a regra principal ou hipótese confirmada durante "${m3.activity_name}", trocando impressões com sua dupla.`,
-        Objetivos_da_Atividade: `Cada estudante desenha e escreve em seu Diário de Bordo a regra principal ou hipótese confirmada durante "${m3.activity_name}", trocando impressões com sua dupla.`,
-        Descricao_da_competencia: `Registro reflexivo e memorização ativa de ${m3.activity_name}.`,
-        Competencia: m3CompName,
-        competency_name: m3CompName,
-        skill_code: m3SkillCode,
-        competency_code: m3SkillCode,
-        Skil_ID: m3SkillCode,
-        materials: ['Diário de Bordo ATIVA impresso', 'Lápis de cor', 'Carimbo do Mascote'],
-        Materiais: 'Diário de Bordo ATIVA impresso, Lápis de cor, Carimbo do Mascote',
-        suggested_duration_minutes: 15,
-        duration_minutes: 15,
-        Duracao_sugerida: 15,
-        required_level: 'Desbravador',
-        Nivel: 'Desbravador',
-        target_group_size: 'Registro individual com partilha em duplas',
-        Quantidade_de_alunos: 'Registro individual com partilha em duplas',
-        Momento_alocado: 4,
-        track,
-        Trilha: track,
-        Mascote: mascot,
-        Links: '',
-        articulated_skills: m3ArticulatedSkills,
-        articulated_competencies: m3Articulated,
-      },
-    ];
+    let title = `Roda de Síntese, Quiz & Portfólio: Revisando "${m3Name}"`;
+    let dynamicDescription = 'Roda de conversa reflexiva, dinâmica "escrever para o outro responder", mini-quiz entre duplas e construção de mapa conceitual na lousa.';
+    let momento2Texto = `Segundo momento - Dinâmica de Fixação, Quiz & "Escrever para o Outro Responder" (6 a 8 min): Organizados em duplas produtivas, cada aluno elabora em uma ficha um desafio conceitual ou mini-quiz com base em "${m3Name}" e entrega ao parceiro. O colega resolve e justifica sua linha de raciocínio. Como o professor aplica: Circula orientando os diálogos, mediando na Zona de Desenvolvimento Proximal (ZDP) e incentivando o vocabulário pedagógico correto.`;
+
+    if (dynamicStyle === 'roda') {
+      title = `Roda de Conversa Reflexiva & Portfólio: Revisando "${m3Name}"`;
+      dynamicDescription = 'Roda de diálogo dialógica com perguntas disparadoras e resgate das hipóteses levantadas pelos alunos.';
+      momento2Texto = `Segundo momento - Roda de Diálogo & Aprofundamento Conceitual (6 a 8 min): Em círculo, o professor lança perguntas instigantes sobre as conclusões de "${m3Name}". Os alunos debatem as divergências de estratégias e validam colaborativamente as melhores respostas. Como o professor aplica: Atua como mediador socrático, encorajando todos os estudantes a expressarem suas hipóteses.`;
+    } else if (dynamicStyle === 'quiz') {
+      title = `Quiz Relâmpago entre Pares & Portfólio: Revisando "${m3Name}"`;
+      dynamicDescription = 'Batalha colaborativa de perguntas e respostas entre duplas com justificativa oral e escrita.';
+      momento2Texto = `Segundo momento - Quiz Ativo em Duplas (6 a 8 min): Cada dupla recebe cartões de quiz para testar os conceitos fundamentais de "${m3Name}". Os alunos alternam os papéis de desafiante e respondedor, pontuando os acertos e esclarecendo dúvidas mútuas. Como o professor aplica: Monitora o engajamento e intervém com dicas conceituais pontuais quando necessário.`;
+    } else if (dynamicStyle === 'escrever') {
+      title = `Dinâmica "Escrever para o Outro Responder" & Portfólio: Revisando "${m3Name}"`;
+      dynamicDescription = 'Elaboração de problemas autorais em cartões trocados entre colegas para resolução cruzada.';
+      momento2Texto = `Segundo momento - Desafio Cruzado: Escrever para o Outro Responder (6 a 8 min): Cada estudante escreve em uma folha um problema ou questão reflexiva sobre "${m3Name}" para que o colega resolva. Em seguida, o autor analisa a resposta do amigo e valida a resolução. Como o professor aplica: Acompanha a clareza dos enunciados criados pelos alunos e media as trocas cognitivas.`;
+    } else if (dynamicStyle === 'mapa') {
+      title = `Mapa Conceitual Colaborativo & Portfólio: Revisando "${m3Name}"`;
+      dynamicDescription = 'Estruturação gráfica de conceitos, termos-chave e procedimentos na lousa e no caderno.';
+      momento2Texto = `Segundo momento - Construção Coletiva do Mapa Mental/Conceitual (6 a 8 min): Utilizando post-its coloridos e a lousa, os alunos conectam os conceitos centrais de "${m3Name}" com setas, termos de ligação e desenhos explicativos. Como o professor aplica: Organiza os tópicos na lousa junto com a turma e orienta os alunos a reproduzirem o esquema estruturado em seus cadernos.`;
+    }
+
+    const momento1Texto = `Primeiro momento - Retomada Ativa & Roda de Abertura (3 a 5 min): O professor reúne os alunos e realiza o resgate das experiências práticas vivenciadas em "${m3Name}". Como o professor aplica: Lança a pergunta disparadora reflexiva: "Quais foram nossas maiores descobertas e quais procedimentos foram mais desafiadores no laboratório?". Alunos compartilham suas percepções oralmente.`;
+
+    const momento3Texto = `Terceiro momento - Sistematização Coletiva & Registro no Portfólio do Aluno (4 a 6 min): O professor consolida as respostas essenciais na lousa. Em seguida, cada estudante elabora seu registro autoral (síntese, resolução ou mapa) para documentar a aprendizagem. Como o professor registra: O professor valida e avalia as atividades de cada aluno trabalhadas em sala de aula, anotando a progressão na competência ${m3SkillCode} e arquivando a evidência oficial no Portfólio do Aluno.`;
+
+    const registroPortfolioTexto = `Como Será Registrado & Registro no Portfólio do Aluno: Cada estudante elabora sua síntese autoral anexando a resposta da dinâmica. O professor acompanha individualmente, avalia a evolução na competência ${m3SkillCode} e arquiva formalmente no Portfólio do Aluno como evidência do processo de aprendizagem.`;
+
+    const materiaisTexto = `Caderno de Portfólio do Aluno, fichas de registro autoral, cartões para dinâmica "escrever para o outro responder", post-its coloridos, canetas/lápis, lousa da sala, materiais de apoio de "${m3Name}"`;
+
+    const actId = `m4-rev-unica-${m3.activity_id || 'active'}-${dynamicStyle || 'full'}`;
+
+    return {
+      id: actId,
+      ID: actId,
+      name: title,
+      title: title,
+      activity_name: title,
+      Nome_da_Atividade: title,
+      detailed_description: `Atividade única de revisão e sistematização pedagógica focada no que foi investigado em "${m3Name}". Dinâmicas aplicadas: ${dynamicDescription}. O professor conduz a mediação passo a passo e formaliza o registro individual no Portfólio do Aluno.`,
+      description: `Atividade única de revisão e sistematização pedagógica focada no que foi investigado em "${m3Name}". Dinâmicas aplicadas: ${dynamicDescription}. O professor conduz a mediação passo a passo e formaliza o registro individual no Portfólio do Aluno.`,
+      Objetivos_da_Atividade: `Analisar e revisar completamente os conceitos de "${m3Name}", promovendo fixação ativa entre pares (roda de conversa, quiz, escrita mútua ou mapa conceitual) e arquivando as evidências no Portfólio do Aluno.`,
+      Descricao_da_competencia: `Revisão e consolidação da competência ${m3SkillCode} (${m3CompName}) com base na atividade "${m3Name}".`,
+      Competencia: m3CompName,
+      competency_name: m3CompName,
+      skill_code: m3SkillCode,
+      competency_code: m3SkillCode,
+      Skil_ID: m3SkillCode,
+      materials: [
+        'Caderno de Portfólio do Aluno',
+        'Fichas de registro autoral',
+        'Cartões da dinâmica "Escrever para o outro responder" / Quiz',
+        'Post-its coloridos',
+        'Lousa da sala',
+        'Lápis e canetas coloridas',
+      ],
+      Materiais: materiaisTexto,
+      suggested_duration_minutes: durations[4] || 15,
+      duration_minutes: durations[4] || 15,
+      Duracao_sugerida: durations[4] || 15,
+      required_level: 'Desbravador',
+      Nivel: 'Desbravador',
+      target_group_size: 'Turma inteira com partilha em duplas e registro individual no portfólio',
+      Quantidade_de_alunos: 'Turma inteira com partilha em duplas e registro individual no portfólio',
+      Momento_alocado: 4,
+      track,
+      Trilha: track,
+      Mascote: mascot,
+      Links: '',
+      articulated_skills: m3ArticulatedSkills,
+      articulated_competencies: m3Articulated,
+      Resumo: `Revisão e sistematização focada em "${m3Name}". Consolida o aprendizado prático por meio de metodologias ativas e orienta o registro avaliativo no Portfólio de cada aluno.`,
+      resumo: `Revisão e sistematização focada em "${m3Name}". Consolida o aprendizado prático por meio de metodologias ativas e orienta o registro avaliativo no Portfólio de cada aluno.`,
+      Preparação: `Disponibilizar os Cadernos e Fichas de Portfólio de cada estudante, preparar cartões/folhas de registro para a dinâmica e reservar espaço na lousa para o fechamento coletivo sobre "${m3Name}".`,
+      preparacao: `Disponibilizar os Cadernos e Fichas de Portfólio de cada estudante, preparar cartões/folhas de registro para a dinâmica e reservar espaço na lousa para o fechamento coletivo sobre "${m3Name}".`,
+      'Descrição da Atividade': `Atividade estruturada de revisão e sistematização pedagógica focada no que foi investigado em "${m3Name}". O professor conduz a mediação em 3 momentos claros (Retomada em Roda, Fixação Ativa e Sistematização com Portfólio).`,
+      descricao_atividade: `Atividade estruturada de revisão e sistematização pedagógica focada no que foi investigado em "${m3Name}". O professor conduz a mediação em 3 momentos claros (Retomada em Roda, Fixação Ativa e Sistematização com Portfólio).`,
+      'Momento 1 da Atividade': momento1Texto,
+      momento_1_atividade: momento1Texto,
+      'Momento 2 da Atividade': momento2Texto,
+      momento_2_atividade: momento2Texto,
+      'Momento 3 da Atividade': momento3Texto,
+      momento_3_atividade: momento3Texto,
+      momentos_detalhados: [
+        { title: '1º Momento da Atividade - Retomada Ativa & Roda de Conversa', text: momento1Texto },
+        { title: '2º Momento da Atividade - Dinâmica de Fixação e Memorização', text: momento2Texto },
+        { title: '3º Momento da Atividade - Sistematização Coletiva & Portfólio', text: momento3Texto },
+      ],
+      registro_portfolio: registroPortfolioTexto,
+      Registro_no_Portfolio: registroPortfolioTexto,
+      Scaffolding: `Apoio pedagógico com pistas visuais estruturadas e perguntas mediadoras para estudantes que sentiram dificuldade na atividade "${m3Name}".`,
+      scaffolding: `Apoio pedagógico com pistas visuais estruturadas e perguntas mediadoras para estudantes que sentiram dificuldade na atividade "${m3Name}".`,
+      Challenge: `Desafio metacognitivo para alunos que dominam o tema: formular nova questão inédita ou criar uma analogia prática sobre "${m3Name}".`,
+      challenge: `Desafio metacognitivo para alunos que dominam o tema: formular nova questão inédita ou criar uma analogia prática sobre "${m3Name}".`,
+      created_by_ai: true,
+    };
   };
 
   // Carregamento Assíncrono - Momento 1: Acolhimento e Engajamento
@@ -563,8 +604,8 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     return () => { isCancelled = true; };
   }, [selectedTrack, selectedDescobertaTheme, selectedStudentIds, selectedTargetSkillCodes, momentPages[3], momentSearchQueries[3], aiGeneratedByMoment[3]]);
 
-  // Carregamento Assíncrono - Momento 4: Revisão e Sistematização (Portfólio)
-  // Regra de Vínculo: Criada sempre com IA levando em consideração a atividade escolhida no Momento 3
+  // Carregamento Assíncrono - Momento 4: Atividade Única de Revisão e Sistematização (Portfólio)
+  // Regra Estrita: Gera e fixa UMA ÚNICA atividade de revisão e sistematização rigorosamente de acordo com o Momento 3
   useEffect(() => {
     let isCancelled = false;
 
@@ -573,38 +614,31 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
         setMomentActivities((p) => ({ ...p, 4: [] }));
         setMomentTotals((p) => ({ ...p, 4: 0 }));
         setMomentTotalPages((p) => ({ ...p, 4: 1 }));
+        setMoment4(null);
         return;
       }
 
-      setIsSearchingMoments((p) => ({ ...p, 4: true }));
-      try {
-        const targetCodes = moment3?.skill_code ? [moment3.skill_code] : undefined;
-        const res = await dataService.searchActivities({
-          track: selectedTrack,
-          skillCodes: targetCodes,
-          moment: 4,
-          searchQuery: momentSearchQueries[4],
-          page: momentPages[4],
-          limit: 10,
-        });
-
-        if (!isCancelled) {
-          const aiItems = aiGeneratedByMoment[4] || [];
-          const dynOptions = moment3 ? getDynamicM4Options(moment3, selectedTrack, trackMascot) : [];
-          setMomentActivities((p) => ({ ...p, 4: [...aiItems, ...dynOptions, ...res.items] }));
-          setMomentTotals((p) => ({ ...p, 4: res.total + aiItems.length + dynOptions.length }));
-          setMomentTotalPages((p) => ({ ...p, 4: res.totalPages || 1 }));
-        }
-      } catch (err) {
-        console.error('Erro ao carregar Momento 4:', err);
-      } finally {
-        if (!isCancelled) setIsSearchingMoments((p) => ({ ...p, 4: false }));
+      // Se já temos a atividade de revisão gerada para este moment3 atual, sincroniza
+      if (
+        moment4 &&
+        ((moment3.activity_name && moment4.activity_name?.includes(moment3.activity_name)) ||
+          (moment3.activity_name && moment4.competency_name?.includes(moment3.activity_name)) ||
+          (moment3.activity_id && moment4.raw_activity?.id?.includes(moment3.activity_id)))
+      ) {
+        const item = moment4.raw_activity || buildSingleReviewActivity(moment3, selectedTrack, trackMascot, m4SelectedDynamic);
+        setMomentActivities((p) => ({ ...p, 4: [item] }));
+        setMomentTotals((p) => ({ ...p, 4: 1 }));
+        setMomentTotalPages((p) => ({ ...p, 4: 1 }));
+        return;
       }
+
+      // Caso contrário, gera a atividade única de revisão com IA analisando o Momento 3
+      triggerAutoGenerateMomento4(moment3, m4SelectedDynamic);
     }
 
     loadMoment4();
     return () => { isCancelled = true; };
-  }, [moment3, selectedTrack, momentPages[4], momentSearchQueries[4], aiGeneratedByMoment[4], trackMascot]);
+  }, [moment3?.activity_id, moment3?.activity_name, selectedTrack, trackMascot]);
 
   // Alteração de duração direta no card pelo professor (recalcula o Rastreador de Tempo)
   const handleCardDurationChange = (moment: 1 | 2 | 3 | 4, actId: string, newDuration: number) => {
@@ -686,53 +720,97 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
   };
 
   // Auto-geração com IA do Momento 4 vinculada sempre à atividade do Momento 3
-  const triggerAutoGenerateMomento4 = async (m3: MomentSelection) => {
+  const triggerAutoGenerateMomento4 = async (
+    m3: MomentSelection,
+    dynamicStyle?: 'completo' | 'roda' | 'quiz' | 'escrever' | 'mapa'
+  ) => {
     setIsGeneratingM4(true);
     try {
+      let customPrompt = '';
+      if (dynamicStyle === 'roda') {
+        customPrompt = 'Privilegiar Roda de Conversa reflexiva dialógica com perguntas disparadoras e resgate oral das hipóteses levantadas pelos alunos no Momento 3.';
+      } else if (dynamicStyle === 'quiz') {
+        customPrompt = 'Privilegiar Quiz ativo entre duplas com formulação de perguntas desafiadoras e resposta justificada entre os pares sobre os conceitos do Momento 3.';
+      } else if (dynamicStyle === 'escrever') {
+        customPrompt = 'Privilegiar dinâmica "Escrever para o outro responder" onde cada aluno escreve um desafio e entrega ao colega da dupla para resolver e argumentar sobre o Momento 3.';
+      } else if (dynamicStyle === 'mapa') {
+        customPrompt = 'Privilegiar Mapa Mental ou Conceitual colaborativo na lousa e no caderno individual sintetizando os pontos-chave e procedimentos do Momento 3.';
+      }
+
       const generated = await dataService.generateAiActivity({
         moment: 4,
         track: m3.track || selectedTrack,
         skill_code: m3.skill_code || 'REV-M3',
         remaining_time: durations[4] || 15,
-        moment3_activity: m3,
+        moment3_activity: { ...m3, ...(m3.raw_activity || {}) },
+        custom_prompt: customPrompt,
       });
+
+      // Se por algum motivo o gerador não trouxe a atividade enriquecida, usamos o builder estruturado
+      const enrichedItem = generated?.['Nome da Atividade'] || generated?.Nome_da_Atividade
+        ? generated
+        : buildSingleReviewActivity(m3, selectedTrack, trackMascot, dynamicStyle);
 
       setAiGeneratedByMoment((prev) => ({
         ...prev,
-        [4]: [generated, ...(prev[4] || [])],
+        [4]: [enrichedItem],
       }));
       setMomentActivities((prev) => ({
         ...prev,
-        [4]: [generated, ...(prev[4] || [])],
+        [4]: [enrichedItem],
       }));
+      setMomentTotals((prev) => ({ ...prev, 4: 1 }));
+      setMomentTotalPages((prev) => ({ ...prev, 4: 1 }));
 
       // Já seleciona e fixa automaticamente a revisão gerada por IA no Momento 4
-      const duration = generated.suggested_duration_minutes || durations[4] || 15;
-      const mats = Array.isArray(generated.materials)
-        ? generated.materials
-        : [generated.Materiais || 'Caderno de Portfólio, Post-its, Lousa'];
+      const duration = enrichedItem.suggested_duration_minutes || durations[4] || 15;
+      const mats = Array.isArray(enrichedItem.materials)
+        ? enrichedItem.materials
+        : [enrichedItem.Materiais || 'Caderno de Portfólio, Post-its, Lousa'];
       const m4Selection: MomentSelection = {
-        activity_id: generated.id || generated.ID,
-        activity_name: generated.name || generated.Nome_da_Atividade,
+        activity_id: enrichedItem.id || enrichedItem.ID,
+        activity_name: enrichedItem.name || enrichedItem.Nome_da_Atividade,
         duration,
-        description: generated.detailed_description || generated.Objetivos_da_Atividade || '',
+        description: enrichedItem.detailed_description || enrichedItem.Objetivos_da_Atividade || '',
         materials: mats,
-        target_group_size: generated.target_group_size || generated.Quantidade_de_alunos || 'Turma inteira com partilha em duplas',
-        skill_code: generated.skill_code || m3.skill_code || 'REV-M3',
-        competency_name: generated.competency_name || `Revisão de ${m3.activity_name}`,
+        target_group_size: enrichedItem.target_group_size || enrichedItem.Quantidade_de_alunos || 'Turma inteira com partilha em duplas e registro individual no portfólio',
+        skill_code: enrichedItem.skill_code || m3.skill_code || 'REV-M3',
+        competency_name: enrichedItem.competency_name || `Revisão de ${m3.activity_name}`,
         track: m3.track || selectedTrack,
-        scaffolding: generated.scaffolding || generated.Scaffolding,
-        challenge: generated.challenge || generated.Challenge,
-        mascot: generated.Mascote || trackMascot,
+        scaffolding: enrichedItem.scaffolding || enrichedItem.Scaffolding,
+        challenge: enrichedItem.challenge || enrichedItem.Challenge,
+        mascot: enrichedItem.Mascote || trackMascot,
         created_by_ai: true,
-        articulated_competencies: generated.articulated_competencies,
-        raw_activity: generated,
+        articulated_competencies: enrichedItem.articulated_competencies,
+        raw_activity: enrichedItem,
       };
       setMoment4(m4Selection);
-      setFeedbackMessage(`Momento 4 gerado com IA para revisar "${m3.activity_name}"!`);
+      setFeedbackMessage(`Atividade única de revisão gerada com IA para "${m3.activity_name}"!`);
       setTimeout(() => setFeedbackMessage(null), 4000);
     } catch (err) {
       console.error('Erro na auto-geração do Momento 4 com IA:', err);
+      // Fallback garantido localmente
+      const fallbackItem = buildSingleReviewActivity(m3, selectedTrack, trackMascot, dynamicStyle);
+      setMomentActivities((prev) => ({ ...prev, 4: [fallbackItem] }));
+      setMomentTotals((prev) => ({ ...prev, 4: 1 }));
+      setMomentTotalPages((prev) => ({ ...prev, 4: 1 }));
+      setMoment4({
+        activity_id: fallbackItem.id,
+        activity_name: fallbackItem.name,
+        duration: durations[4] || 15,
+        description: fallbackItem.detailed_description,
+        materials: fallbackItem.materials,
+        target_group_size: fallbackItem.target_group_size,
+        skill_code: fallbackItem.skill_code,
+        competency_name: fallbackItem.competency_name,
+        track: m3.track || selectedTrack,
+        scaffolding: fallbackItem.scaffolding,
+        challenge: fallbackItem.challenge,
+        mascot: trackMascot,
+        created_by_ai: true,
+        articulated_competencies: fallbackItem.articulated_competencies,
+        raw_activity: fallbackItem,
+      });
     } finally {
       setIsGeneratingM4(false);
     }
@@ -756,8 +834,8 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
       description: act.detailed_description || act.Objetivos_da_Atividade || '',
       materials: mats,
       target_group_size: act.target_group_size || act.Quantidade_de_alunos || 'Pequenos grupos',
-      skill_code: act.skill_code || act.Skil_ID,
-      competency_name: act.competency_name || act.Competencia,
+      skill_code: act.Competencia || act.competency_code || act.skill_code || act.Skil_ID,
+      competency_name: act.Descricao_da_competencia || act.competency_name || act.Competencia,
       track: act.track,
       scaffolding: act.scaffolding || act.Scaffolding,
       challenge: act.challenge || act.Challenge,
@@ -772,7 +850,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     if (moment === 3) {
       setMoment3(selection);
       // Requisito: O momento 4 deve ser criada sempre com IA levando sempre em consideração a atividade escolhida no momento 3
-      triggerAutoGenerateMomento4(selection);
+      triggerAutoGenerateMomento4(selection, m4SelectedDynamic);
     }
     if (moment === 4) setMoment4(selection);
 
@@ -1069,71 +1147,194 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     }
   };
 
-  // Renderizador de Múltiplas Competências por Atividade (Diferenciação da Instrução Pedagógica)
+  // Renderizador de Múltiplas Competências por Atividade (Diferenciação da Instrução Pedagógica & Discriminação da Habilidade)
   const renderCompetenciesBadges = (
     competencies?: ArticulatedCompetency[],
     primaryCode?: string,
-    primaryName?: string
+    primaryName?: string,
+    primaryDesc?: string,
+    activityTrack?: string
   ) => {
-    const list =
+    const isSalesforceId = (val?: string) => Boolean(val && /^a1[yz][0-9a-zA-Z]{10,20}$/i.test(val));
+
+    // Resolve o código limpo e genuíno da competência (ex: H22, MA75, L128, EF01LP01)
+    let fallbackCode = primaryCode && !isSalesforceId(primaryCode) ? primaryCode.trim() : '';
+    if (!fallbackCode && primaryName && !isSalesforceId(primaryName)) {
+      if (/^[A-Za-z]{1,4}\d{1,4}[A-Za-z0-9]*$/.test(primaryName.trim())) {
+        fallbackCode = primaryName.trim();
+      }
+    }
+
+    const list: ArticulatedCompetency[] =
       competencies && competencies.length > 0
-        ? competencies
-        : primaryCode
-        ? [{ code: primaryCode, name: primaryName || 'Competência Focal', role: 'focal' as const }]
+        ? competencies.map((c) => ({
+            ...c,
+            code: isSalesforceId(c.code) && fallbackCode ? fallbackCode : c.code,
+          }))
+        : fallbackCode || primaryName || primaryDesc
+        ? [
+            {
+              code: fallbackCode || 'COMP',
+              name: primaryDesc || primaryName || 'Competência Focal',
+              description: primaryDesc,
+              role: 'focal' as const,
+              differentiation_note: 'Foco central da intervenção pedagógica direta',
+            },
+          ]
         : [];
 
-    if (list.length === 0) return null;
+    if (list.length === 0 && !fallbackCode && !primaryDesc) return null;
+
+    // Identifica a competência focal trabalhada na respectiva atividade
+    const focalItem = list.find((c) => c.role === 'focal') || list[0] || {
+      code: fallbackCode || 'COMP',
+      name: primaryDesc || primaryName || 'Competência Focal',
+      description: primaryDesc,
+      role: 'focal' as const,
+      differentiation_note: 'Foco central da intervenção pedagógica direta',
+    };
+
+    const focalCode = focalItem.code !== 'COMP' ? focalItem.code : fallbackCode || 'COMP';
+    const dictFocal = dataService.getCompetencySync(focalCode);
+    const treeFocal = ATIVA_COMPETENCY_TREE.find(
+      (n) =>
+        n.code.toLowerCase() === focalCode.toLowerCase() ||
+        (fallbackCode && n.code.toLowerCase() === fallbackCode.toLowerCase())
+    );
+
+    // Extrai o título e a discriminação textual completa da habilidade trabalhada
+    let focalTitle = treeFocal?.name || dictFocal?.name || '';
+    let focalDesc =
+      primaryDesc ||
+      focalItem.description ||
+      dictFocal?.description ||
+      treeFocal?.description ||
+      focalItem.name ||
+      '';
+
+    // Limpa código duplicado do início do título ou da descrição (ex: "H22 - ...")
+    if (focalCode && focalCode !== 'COMP') {
+      const prefixRegex = new RegExp(`^${focalCode}\\s*[-–—:]\\s*`, 'i');
+      if (focalTitle) focalTitle = focalTitle.replace(prefixRegex, '').trim();
+      if (focalDesc) focalDesc = focalDesc.replace(prefixRegex, '').trim();
+    }
+
+    // Se o título ficou idêntico à descrição, limpa o título para evitar redundância
+    if (focalTitle && focalDesc && focalTitle.toLowerCase() === focalDesc.toLowerCase()) {
+      focalTitle = '';
+    }
+
+    // Trilha curricular contextualizada
+    const trackName =
+      activityTrack ||
+      focalItem.track ||
+      dictFocal?.track ||
+      treeFocal?.track ||
+      (focalCode !== 'COMP' ? deduceTrackFromCode(focalCode) : '');
+
+    // Competências de apoio e desafio articuladas (ZDP)
+    const secondaryList = list.filter((c) => c !== focalItem && c.code !== focalCode);
 
     return (
-      <div className="space-y-1.5 pt-2 border-t border-slate-200/70">
-        <div className="flex items-center justify-between text-[10px]">
-          <span className="font-bold text-slate-700 flex items-center gap-1">
-            <Layers className="w-3 h-3 text-indigo-500 shrink-0" />
-            Competências Trabalhadas ({list.length}):
-          </span>
-          <span className="text-[9px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">
-            Diferenciação Pedagógica
+      <div className="space-y-2 pt-2 border-t border-slate-200/80">
+        {/* Cabeçalho da Seção de Competência */}
+        <div className="flex items-center justify-between text-[11px] gap-2">
+          <span className="font-bold text-slate-800 flex items-center gap-1.5">
+            <Target className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+            <span>Competência Trabalhada na Atividade:</span>
           </span>
         </div>
-        <div className="flex flex-wrap gap-1">
-          {list.map((c, idx) => {
-            const isFocal = c.role === 'focal';
-            const isApoio = c.role === 'apoio';
-            return (
-              <div
-                key={`${c.code}-${idx}`}
-                title={`${c.code}: ${c.name}${c.differentiation_note ? ` • ${c.differentiation_note}` : ''}`}
-                className={`hidden text-[10px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1.5 leading-tight ${
-                  isFocal
-                    ? 'bg-blue-50 text-blue-900 border-blue-300'
-                    : isApoio
-                    ? 'bg-amber-50 text-amber-900 border-amber-300'
-                    : 'bg-emerald-50 text-emerald-900 border-emerald-300'
-                }`}
-              >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    isFocal ? 'bg-blue-600' : isApoio ? 'bg-amber-600' : 'bg-emerald-600'
-                  }`}
-                />
-                <span className="font-extrabold">{c.code}</span>
-                <span className="text-slate-400 font-normal">|</span>
-                <span className="truncate max-w-[125px] font-semibold">{c.name}</span>
-                <span
-                  className={`text-[9px] px-1 py-0.2 rounded font-black uppercase tracking-tighter ${
-                    isFocal
-                      ? 'bg-blue-200/70 text-blue-900'
-                      : isApoio
-                      ? 'bg-amber-200/70 text-amber-900'
-                      : 'bg-emerald-200/70 text-emerald-900'
-                  }`}
-                >
-                  {isFocal ? 'Focal' : isApoio ? 'Apoio' : 'Desafio'}
-                </span>
+
+        {/* Card Principal: Discriminação Cristalina da Competência Trabalhada */}
+        <div className="p-2.5 rounded-xl border border-blue-200/90 bg-gradient-to-br from-blue-50/80 via-white to-blue-50/40 text-blue-950 space-y-2 shadow-2xs">
+          <div className="flex items-center justify-between gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-black text-xs px-2.5 py-0.5 rounded-md bg-blue-600 text-white border border-blue-700 tracking-wider shrink-0 shadow-2xs">
+                {focalCode}
+              </span>
+            </div>
+            {trackName && (
+              <span className="text-[9px] font-semibold text-blue-800 bg-blue-100/70 px-2 py-0.5 rounded-md border border-blue-200 shrink-0">
+                {trackName}
+              </span>
+            )}
+          </div>
+
+          {/* Discriminação Textual da Habilidade Pedagógica */}
+          {focalDesc ? (
+            <div className="bg-white p-2.5 rounded-lg border border-blue-200/70 text-[11px] leading-relaxed text-slate-800 space-y-1">
+              <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-blue-700">
+                <CheckCircle2 className="w-3 h-3 text-blue-600 shrink-0" />
+                <span>Discriminação da Habilidade:</span>
               </div>
-            );
-          })}
+              <p className="font-normal text-slate-800">
+                {focalDesc}
+              </p>
+            </div>
+          ) : null}
         </div>
+
+        {/* Diferenciação Pedagógica: Apoio ZDP e Desafio Cognitivo (se houver) */}
+        {secondaryList.length > 0 && (
+          <div className="space-y-1 pt-1 border-t border-slate-200/60">
+            <div className="flex items-center justify-between text-[10px] text-slate-600">
+              <span className="font-bold flex items-center gap-1">
+                <Layers className="w-3 h-3 text-indigo-500 shrink-0" />
+                <span>Diferenciação Pedagógica & ZDP:</span>
+              </span>
+              <span className="text-[9px] text-slate-500 font-medium">
+                {secondaryList.length} {secondaryList.length > 1 ? 'níveis articulados' : 'nível articulado'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-1">
+              {secondaryList.map((sec, sIdx) => {
+                const isApoio = sec.role === 'apoio';
+                const sDict = dataService.getCompetencySync(sec.code);
+                let sDesc = sec.description || sDict?.description || sec.name || '';
+                if (sec.code) {
+                  sDesc = sDesc.replace(new RegExp(`^${sec.code}\\s*[-–—:]\\s*`, 'i'), '').trim();
+                }
+
+                return (
+                  <div
+                    key={`${sec.code}-${sIdx}`}
+                    className={`p-1.5 rounded-lg border text-[10px] space-y-0.5 ${
+                      isApoio
+                        ? 'bg-amber-50/70 border-amber-200/80 text-amber-950'
+                        : 'bg-emerald-50/70 border-emerald-200/80 text-emerald-950'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <span
+                          className={`font-black text-[10px] px-1.5 py-0.2 rounded border shrink-0 ${
+                            isApoio
+                              ? 'bg-amber-600 text-white border-amber-700'
+                              : 'bg-emerald-600 text-white border-emerald-700'
+                          }`}
+                        >
+                          {sec.code}
+                        </span>
+                        <span className="font-bold truncate text-[10px] text-slate-800">
+                          {isApoio ? 'Apoio (ZDP Proximal)' : 'Desafio (Extensão Cognitiva)'}
+                        </span>
+                      </div>
+                      <span className="text-[9px] text-slate-500 shrink-0">
+                        {sec.differentiation_note || (isApoio ? 'Nivelamento & Suporte' : 'Aprofundamento')}
+                      </span>
+                    </div>
+                    {sDesc && (
+                      <p className="text-[10px] text-slate-700 font-normal leading-snug line-clamp-2">
+                        {sDesc}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     );
   };
@@ -1937,8 +2138,10 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
           {moment !== 1 &&
             renderCompetenciesBadges(
               item.articulated_competencies,
-              item.Skil_ID || item.skill_code,
-              item.Competencia || item.competency_name
+              item.Competencia || item.competency_code || item.skill_code || item.Skil_ID,
+              item.Descricao_da_competencia || item.competency_name || item.Competencia,
+              item.Descricao_da_competencia,
+              item.track || (item as any).Trilha
             )}
         </div>
 
@@ -2224,32 +2427,32 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
               {/* =============================================================== */}
               {/* MOMENTO 1: ACOLHIMENTO E ENGAJAMENTO (RECEPCIONAR OS ALUNOS)    */}
               {/* =============================================================== */}
-              <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+              <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs space-y-3">
                 {/* Header do Momento 1 */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                  <div className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-xs shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100/90 pb-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center font-black text-xs shadow-2xs shrink-0">
                       1
                     </span>
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-900 font-['Outfit']">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-slate-900 font-['Outfit'] leading-tight truncate">
                         Momento 1: Acolhimento e Engajamento
                       </h3>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
                         Recepcionar os alunos, estabelecer segurança psicológica e ativar a prontidão mental
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
                     {/* Ajuste de Tempo com Botões Rápidos */}
-                    <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-xl">
-                      <Clock className="w-3.5 h-3.5 text-blue-600" />
-                      <span className="text-[11px] font-bold text-slate-500 mr-0.5">Tempo:</span>
+                    <div className="flex items-center gap-1 bg-slate-50 hover:bg-slate-100/70 border border-slate-200 px-2 py-0.5 rounded-lg h-7 transition-colors shadow-2xs">
+                      <Clock className="w-3 h-3 text-blue-600 shrink-0" />
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mr-0.5">Tempo:</span>
                       <button
                         type="button"
                         onClick={() => handleDurationChange(1, m1Duration - 5)}
-                        className="w-5 h-5 rounded-md hover:bg-slate-200 text-slate-700 flex items-center justify-center font-black text-xs cursor-pointer"
+                        className="w-4 h-4 rounded text-slate-600 hover:text-blue-700 hover:bg-white text-xs font-black flex items-center justify-center cursor-pointer transition"
                         title="Diminuir 5 minutos"
                       >
                         -
@@ -2260,13 +2463,13 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                         max={45}
                         value={m1Duration}
                         onChange={(e) => handleDurationChange(1, Number(e.target.value))}
-                        className="w-8 text-xs font-black text-blue-900 bg-transparent text-center focus:outline-none"
+                        className="w-6 text-xs font-bold text-blue-900 bg-transparent text-center focus:outline-none p-0"
                       />
-                      <span className="text-[10px] text-slate-400 mr-0.5">min</span>
+                      <span className="text-[10px] text-slate-400">min</span>
                       <button
                         type="button"
                         onClick={() => handleDurationChange(1, m1Duration + 5)}
-                        className="w-5 h-5 rounded-md hover:bg-slate-200 text-slate-700 flex items-center justify-center font-black text-xs cursor-pointer"
+                        className="w-4 h-4 rounded text-slate-600 hover:text-blue-700 hover:bg-white text-xs font-black flex items-center justify-center cursor-pointer transition"
                         title="Aumentar 5 minutos"
                       >
                         +
@@ -2276,9 +2479,9 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                     {/* Botão de IA */}
                     <button
                       onClick={() => handleOpenAiModal(1)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition cursor-pointer shadow-2xs"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition cursor-pointer h-7 shadow-2xs"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                      <Sparkles className="w-3 h-3 text-amber-500" />
                       <span>Gerar com IA</span>
                     </button>
                   </div>
@@ -2286,98 +2489,103 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
                 {/* Status da Atividade Selecionada no Momento 1 */}
                 {moment1 ? (
-                  <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-300 space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
-                        <div className="min-w-0">
-                          <span className="text-[10px] font-bold uppercase text-blue-600 block">
-                            ATIVIDADE FIXADA
-                          </span>
-                          <strong className="text-xs text-blue-950 font-extrabold truncate block">
-                            {moment1.activity_name}
-                          </strong>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <div className="flex items-center gap-1 bg-white border border-blue-200 px-2 py-0.5 rounded-lg text-xs font-bold text-blue-900">
-                          <button
-                            type="button"
-                            onClick={() => handleDurationChange(1, moment1.duration - 5)}
-                            className="w-4 h-4 rounded hover:bg-blue-100 flex items-center justify-center text-blue-700 cursor-pointer"
-                            title="Reduzir 5 min"
-                          >
-                            -
-                          </button>
-                          <span>{moment1.duration} min</span>
-                          <button
-                            type="button"
-                            onClick={() => handleDurationChange(1, moment1.duration + 5)}
-                            className="w-4 h-4 rounded hover:bg-blue-100 flex items-center justify-center text-blue-700 cursor-pointer"
-                            title="Aumentar 5 min"
-                          >
-                            +
-                          </button>
-                        </div>
+                  <div className="px-3 py-1.5 rounded-xl bg-blue-50/80 border border-blue-200/90 shadow-2xs flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                      <span className="text-[10px] font-black uppercase tracking-wider text-blue-700 bg-blue-100/70 px-1.5 py-0.5 rounded shrink-0">
+                        FIXADA
+                      </span>
+                      <strong className="text-xs text-slate-900 font-bold truncate">
+                        {moment1.activity_name}
+                      </strong>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1 bg-white border border-blue-200 px-1.5 py-0.5 rounded-md text-[11px] font-bold text-blue-900 h-6">
                         <button
                           type="button"
-                          onClick={() => handleOpenActivityModal(1)}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-blue-700 bg-white hover:bg-blue-100 border border-blue-200 inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
-                          title="Ver conteúdo completo da atividade"
+                          onClick={() => handleDurationChange(1, moment1.duration - 5)}
+                          className="w-3.5 h-3.5 rounded hover:bg-blue-100 flex items-center justify-center text-blue-700 cursor-pointer"
+                          title="Reduzir 5 min"
                         >
-                          <Eye className="w-3.5 h-3.5 text-blue-600" />
-                          <span>Ver atividade</span>
+                          -
                         </button>
+                        <span>{moment1.duration} min</span>
                         <button
                           type="button"
-                          onClick={() => handleUnpinActivity(1)}
-                          className="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 border border-blue-200 hover:border-red-200 bg-white inline-flex items-center justify-center transition cursor-pointer"
-                          title="Desfixar atividade deste momento"
+                          onClick={() => handleDurationChange(1, moment1.duration + 5)}
+                          className="w-3.5 h-3.5 rounded hover:bg-blue-100 flex items-center justify-center text-blue-700 cursor-pointer"
+                          title="Aumentar 5 min"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          +
                         </button>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenActivityModal(1)}
+                        className="px-2 py-0.5 rounded-md text-[11px] font-bold text-blue-700 bg-white hover:bg-blue-100 border border-blue-200 inline-flex items-center gap-1 transition cursor-pointer shadow-2xs h-6"
+                        title="Ver conteúdo completo da atividade"
+                      >
+                        <Eye className="w-3 h-3 text-blue-600" />
+                        <span>Ver</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleUnpinActivity(1)}
+                        className="p-1 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 border border-blue-200 hover:border-red-200 bg-white inline-flex items-center justify-center transition cursor-pointer h-6 w-6"
+                        title="Desfixar atividade deste momento"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="p-2.5 bg-amber-50/60 border border-amber-200 rounded-xl text-[11px] text-amber-800 flex items-center gap-2">
-                    <Info className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    <span>Nenhuma atividade fixada ainda. Navegue pelo carrossel abaixo e clique em "Incluir no Plano".</span>
+                  <div className="px-3 py-1.5 bg-slate-50/80 border border-slate-200/90 rounded-xl text-xs flex items-center justify-between gap-2 shadow-2xs">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="text-[11px] text-slate-600 truncate">
+                        Nenhuma atividade fixada ainda no plano deste momento.
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-semibold text-slate-400 shrink-0 hidden sm:inline">
+                      Escolha uma opção no carrossel abaixo
+                    </span>
                   </div>
                 )}
 
                 {/* Carrossel de Cards do Momento 1 */}
-                <div className="space-y-2.5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-                    <span className="font-bold text-slate-700 shrink-0">
-                      Opções do Banco ({momentTotals[1]} disponíveis • Página {momentPages[1]} de {momentTotalPages[1] || 1}):
+                <div className="space-y-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-slate-700 shrink-0 flex items-center gap-1.5 text-xs">
+                      <span className="font-bold text-slate-900">Opções do Banco ({momentTotals[1]})</span>
+                      <span className="text-slate-300" aria-hidden="true">·</span>
+                      <span className="text-slate-500 font-medium">Pág. {momentPages[1]} de {momentTotalPages[1] || 1}</span>
                     </span>
-                    <div className="flex items-center gap-2 flex-1 justify-end flex-wrap">
-                      <div className="relative w-full sm:w-60 max-w-xs">
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <div className="flex items-center gap-2 flex-1 justify-end flex-wrap sm:flex-nowrap">
+                      <div className="relative w-full sm:w-56 max-w-xs">
+                        <Search className="w-3 h-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                           type="text"
                           value={momentSearchQueries[1] || ''}
                           onChange={(e) => handleSearchQueryChange(1, e.target.value)}
-                          placeholder="Pesquisar por palavras do nome..."
-                          className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-slate-800 placeholder-slate-400 transition"
+                          placeholder="Pesquisar atividades..."
+                          className="w-full pl-7 pr-6 py-1 text-xs bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-slate-800 placeholder-slate-400 transition h-7 shadow-2xs"
                         />
                         {momentSearchQueries[1] && (
                           <button
                             type="button"
                             onClick={() => handleSearchQueryChange(1, '')}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 rounded cursor-pointer"
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 rounded cursor-pointer"
                             title="Limpar pesquisa"
                           >
-                            <X className="w-3.5 h-3.5" />
+                            <X className="w-3 h-3" />
                           </button>
                         )}
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-0.5 shrink-0 bg-slate-50 border border-slate-200 rounded-lg p-0.5 h-7 shadow-2xs">
                         <button
                           type="button"
                           onClick={() => setMomentsFullView((prev) => ({ ...prev, [1]: !prev[1] }))}
-                          className={`hidden mr-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                          className={`hidden mr-1 px-2 py-0.5 rounded border text-[11px] font-bold flex items-center gap-1 transition cursor-pointer ${
                             momentsFullView[1]
                               ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
                               : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
@@ -2385,30 +2593,30 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                           title="Expandir ou recolher todos os textos de todos os cards de Acolhimento"
                         >
                           <BookOpen className="w-3 h-3" />
-                          <span>{momentsFullView[1] ? 'Modo Resumido' : '📖 Textos Completos'}</span>
+                          <span>{momentsFullView[1] ? 'Resumo' : 'Textos'}</span>
                         </button>
                         <button
                           onClick={() => handlePageChange(1, 'prev')}
                           disabled={momentPages[1] <= 1}
-                          className={`p-1 rounded-lg transition cursor-pointer ${
-                            momentPages[1] <= 1 ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                          className={`p-1 rounded transition cursor-pointer ${
+                            momentPages[1] <= 1 ? 'opacity-30 cursor-not-allowed text-slate-300' : 'hover:bg-white text-slate-600 hover:text-blue-700'
                           }`}
                           title="Página anterior"
                         >
-                          <ChevronLeft className="w-4 h-4" />
+                          <ChevronLeft className="w-3.5 h-3.5" />
                         </button>
-                        <span className="text-[11px] text-slate-500 font-bold">
-                          {momentPages[1]} / {momentTotalPages[1] || 1}
+                        <span className="px-1 text-[11px] font-bold text-slate-600 min-w-7 text-center">
+                          {momentPages[1]}/{momentTotalPages[1] || 1}
                         </span>
                         <button
                           onClick={() => handlePageChange(1, 'next')}
                           disabled={momentPages[1] >= momentTotalPages[1]}
-                          className={`p-1 rounded-lg transition cursor-pointer ${
-                            momentPages[1] >= momentTotalPages[1] ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                          className={`p-1 rounded transition cursor-pointer ${
+                            momentPages[1] >= momentTotalPages[1] ? 'opacity-30 cursor-not-allowed text-slate-300' : 'hover:bg-white text-slate-600 hover:text-blue-700'
                           }`}
                           title="Próxima página"
                         >
-                          <ChevronRight className="w-4 h-4" />
+                          <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
@@ -2441,31 +2649,31 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
               {/* =============================================================== */}
               {/* MOMENTO 2: HABILIDADES PARA A VIDA (SOCIOEMOCIONAL)             */}
               {/* =============================================================== */}
-              <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+              <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs space-y-3">
                 {/* Header do Momento 2 */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                  <div className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-xl bg-rose-600 text-white flex items-center justify-center font-black text-xs shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100/90 pb-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-6 h-6 rounded-lg bg-rose-600 text-white flex items-center justify-center font-black text-xs shadow-2xs shrink-0">
                       2
                     </span>
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-900 font-['Outfit']">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-slate-900 font-['Outfit'] leading-tight truncate">
                         Momento 2: Habilidades para a Vida
                       </h3>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
                         Trabalhar as atividades socioemocionais, autorregulação, empatia e mentalidade de crescimento
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-xl">
-                      <Clock className="w-3.5 h-3.5 text-rose-600" />
-                      <span className="text-[11px] font-bold text-slate-500 mr-0.5">Tempo:</span>
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                    <div className="flex items-center gap-1 bg-slate-50 hover:bg-slate-100/70 border border-slate-200 px-2 py-0.5 rounded-lg h-7 transition-colors shadow-2xs">
+                      <Clock className="w-3 h-3 text-rose-600 shrink-0" />
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mr-0.5">Tempo:</span>
                       <button
                         type="button"
                         onClick={() => handleDurationChange(2, m2Duration - 5)}
-                        className="w-5 h-5 rounded-md hover:bg-slate-200 text-slate-700 flex items-center justify-center font-black text-xs cursor-pointer"
+                        className="w-4 h-4 rounded text-slate-600 hover:text-rose-700 hover:bg-white text-xs font-black flex items-center justify-center cursor-pointer transition"
                         title="Diminuir 5 minutos"
                       >
                         -
@@ -2476,13 +2684,13 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                         max={45}
                         value={m2Duration}
                         onChange={(e) => handleDurationChange(2, Number(e.target.value))}
-                        className="w-8 text-xs font-black text-rose-900 bg-transparent text-center focus:outline-none"
+                        className="w-6 text-xs font-black text-rose-900 bg-transparent text-center focus:outline-none p-0"
                       />
-                      <span className="text-[10px] text-slate-400 mr-0.5">min</span>
+                      <span className="text-[10px] text-slate-400">min</span>
                       <button
                         type="button"
                         onClick={() => handleDurationChange(2, m2Duration + 5)}
-                        className="w-5 h-5 rounded-md hover:bg-slate-200 text-slate-700 flex items-center justify-center font-black text-xs cursor-pointer"
+                        className="w-4 h-4 rounded text-slate-600 hover:text-rose-700 hover:bg-white text-xs font-black flex items-center justify-center cursor-pointer transition"
                         title="Aumentar 5 minutos"
                       >
                         +
@@ -2491,9 +2699,9 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
                     <button
                       onClick={() => handleOpenAiModal(2)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer shadow-2xs"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer h-7 shadow-2xs"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                      <Sparkles className="w-3 h-3 text-amber-500" />
                       <span>Gerar com IA</span>
                     </button>
                   </div>
@@ -2501,25 +2709,23 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
                 {/* Status da Atividade Selecionada no Momento 2 */}
                 {moment2 ? (
-                  <div className="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-300 space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <CheckCircle2 className="w-4 h-4 text-rose-600 shrink-0" />
-                        <div className="min-w-0">
-                          <span className="text-[10px] font-bold uppercase text-rose-600 block">
-                            ATIVIDADE FIXADA
-                          </span>
-                          <strong className="text-xs text-rose-950 font-extrabold truncate block">
-                            {moment2.activity_name}
-                          </strong>
-                        </div>
+                  <div className="px-3 py-1.5 rounded-xl bg-rose-50/80 border border-rose-200/90 shadow-2xs space-y-1.5">
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                        <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-100/70 px-1.5 py-0.5 rounded shrink-0">
+                          FIXADA
+                        </span>
+                        <strong className="text-xs text-slate-900 font-bold truncate">
+                          {moment2.activity_name}
+                        </strong>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <div className="flex items-center gap-1 bg-white border border-rose-200 px-2 py-0.5 rounded-lg text-xs font-bold text-rose-900">
+                        <div className="flex items-center gap-1 bg-white border border-rose-200 px-1.5 py-0.5 rounded-md text-[11px] font-bold text-rose-900 h-6">
                           <button
                             type="button"
                             onClick={() => handleDurationChange(2, moment2.duration - 5)}
-                            className="w-4 h-4 rounded hover:bg-rose-100 flex items-center justify-center text-rose-700 cursor-pointer"
+                            className="w-3.5 h-3.5 rounded hover:bg-rose-100 flex items-center justify-center text-rose-700 cursor-pointer"
                             title="Reduzir 5 min"
                           >
                             -
@@ -2528,7 +2734,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                           <button
                             type="button"
                             onClick={() => handleDurationChange(2, moment2.duration + 5)}
-                            className="w-4 h-4 rounded hover:bg-rose-100 flex items-center justify-center text-rose-700 cursor-pointer"
+                            className="w-3.5 h-3.5 rounded hover:bg-rose-100 flex items-center justify-center text-rose-700 cursor-pointer"
                             title="Aumentar 5 min"
                           >
                             +
@@ -2537,81 +2743,96 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenActivityModal(2)}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-700 bg-white hover:bg-rose-100 border border-rose-200 inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                          className="px-2 py-0.5 rounded-md text-[11px] font-bold text-rose-700 bg-white hover:bg-rose-100 border border-rose-200 inline-flex items-center gap-1 transition cursor-pointer shadow-2xs h-6"
                           title="Ver conteúdo completo da atividade"
                         >
-                          <Eye className="w-3.5 h-3.5 text-rose-600" />
-                          <span>Ver atividade</span>
+                          <Eye className="w-3 h-3 text-rose-600" />
+                          <span>Ver</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleUnpinActivity(2)}
-                          className="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 border border-rose-200 hover:border-red-200 bg-white inline-flex items-center justify-center transition cursor-pointer"
+                          className="p-1 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 border border-rose-200 hover:border-red-200 bg-white inline-flex items-center justify-center transition cursor-pointer h-6 w-6"
                           title="Desfixar atividade deste momento"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
-                    {renderCompetenciesBadges(moment2.articulated_competencies, moment2.skill_code, moment2.competency_name)}
+                    {renderCompetenciesBadges(
+                      moment2.articulated_competencies,
+                      moment2.skill_code,
+                      moment2.competency_name,
+                      moment2.raw_activity?.Descricao_da_competencia,
+                      moment2.track
+                    )}
                   </div>
                 ) : (
-                  <div className="p-2.5 bg-amber-50/60 border border-amber-200 rounded-xl text-[11px] text-amber-800 flex items-center gap-2">
-                    <Info className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    <span>Nenhuma atividade socioemocional fixada ainda. Escolha no carrossel abaixo.</span>
+                  <div className="px-3 py-1.5 bg-slate-50/80 border border-slate-200/90 rounded-xl text-xs flex items-center justify-between gap-2 shadow-2xs">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="text-[11px] text-slate-600 truncate">
+                        Nenhuma atividade socioemocional fixada ainda. Escolha no carrossel abaixo.
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-semibold text-slate-400 shrink-0 hidden sm:inline">
+                      Selecione uma opção no carrossel abaixo
+                    </span>
                   </div>
                 )}
 
                 {/* Carrossel de Cards do Momento 2 */}
-                <div className="space-y-2.5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-                    <span className="font-bold text-slate-700 shrink-0">
-                      Opções Socioemocionais ({momentTotals[2]} disponíveis • Página {momentPages[2]} de {momentTotalPages[2] || 1}):
+                <div className="space-y-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-slate-700 shrink-0 flex items-center gap-1.5 text-xs">
+                      <span className="font-bold text-slate-900">Opções Socioemocionais ({momentTotals[2]})</span>
+                      <span className="text-slate-300" aria-hidden="true">·</span>
+                      <span className="text-slate-500 font-medium">Pág. {momentPages[2]} de {momentTotalPages[2] || 1}</span>
                     </span>
-                    <div className="flex items-center gap-2 flex-1 justify-end flex-wrap">
-                      <div className="relative w-full sm:w-60 max-w-xs">
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <div className="flex items-center gap-2 flex-1 justify-end flex-wrap sm:flex-nowrap">
+                      <div className="relative w-full sm:w-56 max-w-xs">
+                        <Search className="w-3 h-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                           type="text"
                           value={momentSearchQueries[2] || ''}
                           onChange={(e) => handleSearchQueryChange(2, e.target.value)}
-                          placeholder="Pesquisar por palavras do nome..."
-                          className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-400 text-slate-800 placeholder-slate-400 transition"
+                          placeholder="Pesquisar socioemocionais..."
+                          className="w-full pl-7 pr-6 py-1 text-xs bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-rose-500 focus:border-rose-500 text-slate-800 placeholder-slate-400 transition h-7 shadow-2xs"
                         />
                         {momentSearchQueries[2] && (
                           <button
                             type="button"
                             onClick={() => handleSearchQueryChange(2, '')}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 rounded cursor-pointer"
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 rounded cursor-pointer"
                             title="Limpar pesquisa"
                           >
-                            <X className="w-3.5 h-3.5" />
+                            <X className="w-3 h-3" />
                           </button>
                         )}
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-0.5 shrink-0 bg-slate-50 border border-slate-200 rounded-lg p-0.5 h-7 shadow-2xs">
                         <button
                           onClick={() => handlePageChange(2, 'prev')}
                           disabled={momentPages[2] <= 1}
-                          className={`p-1 rounded-lg transition cursor-pointer ${
-                            momentPages[2] <= 1 ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                          className={`p-1 rounded transition cursor-pointer ${
+                            momentPages[2] <= 1 ? 'opacity-30 cursor-not-allowed text-slate-300' : 'hover:bg-white text-slate-600 hover:text-rose-700'
                           }`}
                           title="Página anterior"
                         >
-                          <ChevronLeft className="w-4 h-4" />
+                          <ChevronLeft className="w-3.5 h-3.5" />
                         </button>
-                        <span className="text-[11px] text-slate-500 font-bold">
-                          {momentPages[2]} / {momentTotalPages[2] || 1}
+                        <span className="px-1 text-[11px] font-bold text-slate-600 min-w-7 text-center">
+                          {momentPages[2]}/{momentTotalPages[2] || 1}
                         </span>
                         <button
                           onClick={() => handlePageChange(2, 'next')}
                           disabled={momentPages[2] >= momentTotalPages[2]}
-                          className={`p-1 rounded-lg transition cursor-pointer ${
-                            momentPages[2] >= momentTotalPages[2] ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                          className={`p-1 rounded transition cursor-pointer ${
+                            momentPages[2] >= momentTotalPages[2] ? 'opacity-30 cursor-not-allowed text-slate-300' : 'hover:bg-white text-slate-600 hover:text-rose-700'
                           }`}
                           title="Próxima página"
                         >
-                          <ChevronRight className="w-4 h-4" />
+                          <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
@@ -2644,31 +2865,31 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
               {/* =============================================================== */}
               {/* MOMENTO 3: LABORATÓRIO (TRABALHA AS DEMAIS COMPETÊNCIAS)         */}
               {/* =============================================================== */}
-              <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+              <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs space-y-3">
                 {/* Header do Momento 3 */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                  <div className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-xs shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100/90 pb-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-black text-xs shadow-2xs shrink-0">
                       3
                     </span>
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-900 font-['Outfit']">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-slate-900 font-['Outfit'] leading-tight truncate">
                         Momento 3: Laboratório Prático & Concreto
                       </h3>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
                         Trabalha as demais competências focais da trilha através de investigação em duplas e materiais concretos
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-xl">
-                      <Clock className="w-3.5 h-3.5 text-indigo-600" />
-                      <span className="text-[11px] font-bold text-slate-500 mr-0.5">Tempo:</span>
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                    <div className="flex items-center gap-1 bg-slate-50 hover:bg-slate-100/70 border border-slate-200 px-2 py-0.5 rounded-lg h-7 transition-colors shadow-2xs">
+                      <Clock className="w-3 h-3 text-indigo-600 shrink-0" />
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mr-0.5">Tempo:</span>
                       <button
                         type="button"
                         onClick={() => handleDurationChange(3, m3Duration - 5)}
-                        className="w-5 h-5 rounded-md hover:bg-slate-200 text-slate-700 flex items-center justify-center font-black text-xs cursor-pointer"
+                        className="w-4 h-4 rounded text-slate-600 hover:text-indigo-700 hover:bg-white text-xs font-black flex items-center justify-center cursor-pointer transition"
                         title="Diminuir 5 minutos"
                       >
                         -
@@ -2679,13 +2900,13 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                         max={60}
                         value={m3Duration}
                         onChange={(e) => handleDurationChange(3, Number(e.target.value))}
-                        className="w-8 text-xs font-black text-indigo-900 bg-transparent text-center focus:outline-none"
+                        className="w-6 text-xs font-black text-indigo-900 bg-transparent text-center focus:outline-none p-0"
                       />
-                      <span className="text-[10px] text-slate-400 mr-0.5">min</span>
+                      <span className="text-[10px] text-slate-400">min</span>
                       <button
                         type="button"
                         onClick={() => handleDurationChange(3, m3Duration + 5)}
-                        className="w-5 h-5 rounded-md hover:bg-slate-200 text-slate-700 flex items-center justify-center font-black text-xs cursor-pointer"
+                        className="w-4 h-4 rounded text-slate-600 hover:text-indigo-700 hover:bg-white text-xs font-black flex items-center justify-center cursor-pointer transition"
                         title="Aumentar 5 minutos"
                       >
                         +
@@ -2694,9 +2915,9 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
                     <button
                       onClick={() => handleOpenAiModal(3)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition cursor-pointer shadow-2xs"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition cursor-pointer h-7 shadow-2xs"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                      <Sparkles className="w-3 h-3 text-amber-500" />
                       <span>Gerar com IA</span>
                     </button>
                   </div>
@@ -2704,17 +2925,17 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
                 {/* FILTRO DE TEMA DA TRILHA DESCOBERTA (ASSUNTO PRINCIPAL) */}
                 {selectedTrack === 'Descoberta' && (
-                  <div className="p-3.5 bg-teal-50/90 border border-teal-200 rounded-2xl space-y-2">
+                  <div className="p-3 bg-teal-50/90 border border-teal-200 rounded-2xl space-y-1.5">
                     <div className="flex items-center justify-between text-xs flex-wrap gap-2">
-                      <span className="font-black text-teal-950 flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
+                      <span className="font-bold text-teal-950 flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
                         <Compass className="w-3.5 h-3.5 text-teal-600" />
-                        <span>Filtro de Tema / Assunto Principal (Trilha Descoberta)</span>
+                        <span>Filtro de Tema / Assunto Principal</span>
                       </span>
-                      <span className="text-[10px] font-bold text-teal-800 bg-white px-2.5 py-0.5 rounded-full border border-teal-200">
+                      <span className="text-[10px] font-bold text-teal-800 bg-white px-2 py-0.5 rounded-full border border-teal-200">
                         {selectedDescobertaTheme === 'Todos' ? '11 Temas Interdisciplinares' : selectedDescobertaTheme}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-thin">
                       {DESCOBERTA_THEMES.map((theme) => {
                         const isSelected = selectedDescobertaTheme === theme;
                         return (
@@ -2725,7 +2946,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                               setSelectedDescobertaTheme(theme);
                               setMomentPages((p) => ({ ...p, 3: 1 }));
                             }}
-                            className={`px-3 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition cursor-pointer border ${
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition cursor-pointer border ${
                               isSelected
                                 ? 'bg-teal-600 text-white border-teal-600 shadow-2xs'
                                 : 'bg-white text-teal-800 border-teal-200 hover:bg-teal-100/70'
@@ -2741,25 +2962,23 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
                 {/* Status da Atividade Selecionada no Momento 3 */}
                 {moment3 ? (
-                  <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-300 space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />
-                        <div className="min-w-0">
-                          <span className="text-[10px] font-bold uppercase text-indigo-600 block">
-                            ATIVIDADE FIXADA
-                          </span>
-                          <strong className="text-xs text-indigo-950 font-extrabold truncate block">
-                            {moment3.activity_name}
-                          </strong>
-                        </div>
+                  <div className="px-3 py-1.5 rounded-xl bg-indigo-50/80 border border-indigo-200/90 shadow-2xs space-y-1.5">
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                        <span className="text-[10px] font-black uppercase tracking-wider text-indigo-700 bg-indigo-100/70 px-1.5 py-0.5 rounded shrink-0">
+                          FIXADA
+                        </span>
+                        <strong className="text-xs text-slate-900 font-bold truncate">
+                          {moment3.activity_name}
+                        </strong>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <div className="flex items-center gap-1 bg-white border border-indigo-200 px-2 py-0.5 rounded-lg text-xs font-bold text-indigo-900">
+                        <div className="flex items-center gap-1 bg-white border border-indigo-200 px-1.5 py-0.5 rounded-md text-[11px] font-bold text-indigo-900 h-6">
                           <button
                             type="button"
                             onClick={() => handleDurationChange(3, moment3.duration - 5)}
-                            className="w-4 h-4 rounded hover:bg-indigo-100 flex items-center justify-center text-indigo-700 cursor-pointer"
+                            className="w-3.5 h-3.5 rounded hover:bg-indigo-100 flex items-center justify-center text-indigo-700 cursor-pointer"
                             title="Reduzir 5 min"
                           >
                             -
@@ -2768,7 +2987,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                           <button
                             type="button"
                             onClick={() => handleDurationChange(3, moment3.duration + 5)}
-                            className="w-4 h-4 rounded hover:bg-indigo-100 flex items-center justify-center text-indigo-700 cursor-pointer"
+                            className="w-3.5 h-3.5 rounded hover:bg-indigo-100 flex items-center justify-center text-indigo-700 cursor-pointer"
                             title="Aumentar 5 min"
                           >
                             +
@@ -2777,81 +2996,96 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenActivityModal(3)}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-indigo-700 bg-white hover:bg-indigo-100 border border-indigo-200 inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                          className="px-2 py-0.5 rounded-md text-[11px] font-bold text-indigo-700 bg-white hover:bg-indigo-100 border border-indigo-200 inline-flex items-center gap-1 transition cursor-pointer shadow-2xs h-6"
                           title="Ver conteúdo completo da atividade"
                         >
-                          <Eye className="w-3.5 h-3.5 text-indigo-600" />
-                          <span>Ver atividade</span>
+                          <Eye className="w-3 h-3 text-indigo-600" />
+                          <span>Ver</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleUnpinActivity(3)}
-                          className="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 border border-indigo-200 hover:border-red-200 bg-white inline-flex items-center justify-center transition cursor-pointer"
+                          className="p-1 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 border border-indigo-200 hover:border-red-200 bg-white inline-flex items-center justify-center transition cursor-pointer h-6 w-6"
                           title="Desfixar atividade deste momento"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
-                    {renderCompetenciesBadges(moment3.articulated_competencies, moment3.skill_code, moment3.competency_name)}
+                    {renderCompetenciesBadges(
+                      moment3.articulated_competencies,
+                      moment3.skill_code,
+                      moment3.competency_name,
+                      moment3.raw_activity?.Descricao_da_competencia,
+                      moment3.track
+                    )}
                   </div>
                 ) : (
-                  <div className="p-2.5 bg-amber-50/60 border border-amber-200 rounded-xl text-[11px] text-amber-800 flex items-center gap-2">
-                    <Info className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    <span>Nenhuma atividade focal fixada ainda. Escolha no carrossel de laboratório abaixo.</span>
+                  <div className="px-3 py-1.5 bg-slate-50/80 border border-slate-200/90 rounded-xl text-xs flex items-center justify-between gap-2 shadow-2xs">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="text-[11px] text-slate-600 truncate">
+                        Nenhuma atividade focal fixada ainda. Escolha no carrossel de laboratório abaixo.
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-semibold text-slate-400 shrink-0 hidden sm:inline">
+                      Selecione uma opção no carrossel abaixo
+                    </span>
                   </div>
                 )}
 
                 {/* Carrossel de Cards do Momento 3 */}
-                <div className="space-y-2.5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-                    <span className="font-bold text-slate-700 shrink-0">
-                      Opções de Laboratório Focal ({momentTotals[3]} disponíveis • Página {momentPages[3]} de {momentTotalPages[3] || 1}):
+                <div className="space-y-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-slate-700 shrink-0 flex items-center gap-1.5 text-xs">
+                      <span className="font-bold text-slate-900">Opções de Laboratório Focal ({momentTotals[3]})</span>
+                      <span className="text-slate-300" aria-hidden="true">·</span>
+                      <span className="text-slate-500 font-medium">Pág. {momentPages[3]} de {momentTotalPages[3] || 1}</span>
                     </span>
-                    <div className="flex items-center gap-2 flex-1 justify-end flex-wrap">
-                      <div className="relative w-full sm:w-60 max-w-xs">
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <div className="flex items-center gap-2 flex-1 justify-end flex-wrap sm:flex-nowrap">
+                      <div className="relative w-full sm:w-56 max-w-xs">
+                        <Search className="w-3 h-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                           type="text"
                           value={momentSearchQueries[3] || ''}
                           onChange={(e) => handleSearchQueryChange(3, e.target.value)}
-                          placeholder="Pesquisar por palavras do nome..."
-                          className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 text-slate-800 placeholder-slate-400 transition"
+                          placeholder="Pesquisar laboratório..."
+                          className="w-full pl-7 pr-6 py-1 text-xs bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-slate-800 placeholder-slate-400 transition h-7 shadow-2xs"
                         />
                         {momentSearchQueries[3] && (
                           <button
                             type="button"
                             onClick={() => handleSearchQueryChange(3, '')}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 rounded cursor-pointer"
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 rounded cursor-pointer"
                             title="Limpar pesquisa"
                           >
-                            <X className="w-3.5 h-3.5" />
+                            <X className="w-3 h-3" />
                           </button>
                         )}
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-0.5 shrink-0 bg-slate-50 border border-slate-200 rounded-lg p-0.5 h-7 shadow-2xs">
                         <button
                           onClick={() => handlePageChange(3, 'prev')}
                           disabled={momentPages[3] <= 1}
-                          className={`p-1 rounded-lg transition cursor-pointer ${
-                            momentPages[3] <= 1 ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                          className={`p-1 rounded transition cursor-pointer ${
+                            momentPages[3] <= 1 ? 'opacity-30 cursor-not-allowed text-slate-300' : 'hover:bg-white text-slate-600 hover:text-indigo-700'
                           }`}
                           title="Página anterior"
                         >
-                          <ChevronLeft className="w-4 h-4" />
+                          <ChevronLeft className="w-3.5 h-3.5" />
                         </button>
-                        <span className="text-[11px] text-slate-500 font-bold">
-                          {momentPages[3]} / {momentTotalPages[3] || 1}
+                        <span className="px-1 text-[11px] font-bold text-slate-600 min-w-7 text-center">
+                          {momentPages[3]}/{momentTotalPages[3] || 1}
                         </span>
                         <button
                           onClick={() => handlePageChange(3, 'next')}
                           disabled={momentPages[3] >= momentTotalPages[3]}
-                          className={`p-1 rounded-lg transition cursor-pointer ${
-                            momentPages[3] >= momentTotalPages[3] ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
+                          className={`p-1 rounded transition cursor-pointer ${
+                            momentPages[3] >= momentTotalPages[3] ? 'opacity-30 cursor-not-allowed text-slate-300' : 'hover:bg-white text-slate-600 hover:text-indigo-700'
                           }`}
                           title="Próxima página"
                         >
-                          <ChevronRight className="w-4 h-4" />
+                          <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
@@ -2892,31 +3126,31 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
               {/* =============================================================== */}
               {/* MOMENTO 4: REVISÃO E SISTEMATIZAÇÃO (PORTFÓLIO E MEMORIZAÇÃO)    */}
               {/* =============================================================== */}
-              <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+              <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs space-y-3">
                 {/* Header do Momento 4 */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                  <div className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-xs shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100/90 pb-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-black text-xs shadow-2xs shrink-0">
                       4
                     </span>
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-900 font-['Outfit']">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-slate-900 font-['Outfit'] leading-tight truncate">
                         Momento 4: Revisão e Sistematização
                       </h3>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-[11px] text-slate-500 leading-tight truncate mt-0.5">
                         Memorizar e registrar no portfólio as atividades trabalhadas durante o Laboratório
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-xl">
-                      <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                      <span className="text-[11px] font-bold text-slate-500 mr-0.5">Tempo:</span>
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                    <div className="flex items-center gap-1 bg-slate-50 hover:bg-slate-100/70 border border-slate-200 px-2 py-0.5 rounded-lg h-7 transition-colors shadow-2xs">
+                      <Clock className="w-3 h-3 text-emerald-600 shrink-0" />
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mr-0.5">Tempo:</span>
                       <button
                         type="button"
                         onClick={() => handleDurationChange(4, m4Duration - 5)}
-                        className="w-5 h-5 rounded-md hover:bg-slate-200 text-slate-700 flex items-center justify-center font-black text-xs cursor-pointer"
+                        className="w-4 h-4 rounded text-slate-600 hover:text-emerald-700 hover:bg-white text-xs font-black flex items-center justify-center cursor-pointer transition"
                         title="Diminuir 5 minutos"
                       >
                         -
@@ -2927,13 +3161,13 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                         max={45}
                         value={m4Duration}
                         onChange={(e) => handleDurationChange(4, Number(e.target.value))}
-                        className="w-8 text-xs font-black text-emerald-900 bg-transparent text-center focus:outline-none"
+                        className="w-6 text-xs font-black text-emerald-900 bg-transparent text-center focus:outline-none p-0"
                       />
-                      <span className="text-[10px] text-slate-400 mr-0.5">min</span>
+                      <span className="text-[10px] text-slate-400">min</span>
                       <button
                         type="button"
                         onClick={() => handleDurationChange(4, m4Duration + 5)}
-                        className="w-5 h-5 rounded-md hover:bg-slate-200 text-slate-700 flex items-center justify-center font-black text-xs cursor-pointer"
+                        className="w-4 h-4 rounded text-slate-600 hover:text-emerald-700 hover:bg-white text-xs font-black flex items-center justify-center cursor-pointer transition"
                         title="Aumentar 5 minutos"
                       >
                         +
@@ -2942,9 +3176,9 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
                     <button
                       onClick={() => handleOpenAiModal(4)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition cursor-pointer shadow-2xs"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition cursor-pointer h-7 shadow-2xs"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                      <Sparkles className="w-3 h-3 text-amber-500" />
                       <span>Gerar com IA</span>
                     </button>
                   </div>
@@ -2963,180 +3197,316 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                   </div>
                 )}
 
-                {/* Banner de Vínculo: Momento 4 sempre baseado no Momento 3 */}
-                {moment3 ? (
-                  <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-2xl flex items-center justify-between gap-3 text-xs flex-wrap">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="font-extrabold text-emerald-950 block truncate">
-                          Revisão Vinculada ao Momento 3: "{moment3.activity_name}"
-                        </span>
-                        <span className="text-[11px] text-emerald-700 block">
-                          Atividade elaborada com IA para revisar, fixar e memorizar o que foi trabalhado no Laboratório.
-                        </span>
-                      </div>
+                {/* Atividade Única de Revisão e Sistematização do Momento 3 */}
+                {!moment3 ? (
+                  <div className="p-6 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto shadow-2xs">
+                      <BookOpen className="w-6 h-6" />
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => triggerAutoGenerateMomento4(moment3)}
-                      disabled={isGeneratingM4}
-                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold shrink-0 transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                      title="Gerar nova proposta de revisão com IA para este Momento 3"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                      <span>{isGeneratingM4 ? 'Gerando...' : 'Regenerar com IA'}</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="p-3 bg-amber-50/70 border border-dashed border-amber-300 rounded-2xl flex items-center gap-2.5 text-xs text-amber-900">
-                    <Info className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>
-                      💡 Selecione primeiro a atividade do <strong>Momento 3 (Laboratório)</strong> para que a IA crie automaticamente a proposta de revisão, memorização e sistematização no portfólio.
-                    </span>
-                  </div>
-                )}
-
-                {/* Status da Atividade Selecionada no Momento 4 */}
-                {moment4 ? (
-                  <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-300 space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <div className="min-w-0">
-                          <span className="text-[10px] font-bold uppercase text-emerald-600 block">
-                            ATIVIDADE FIXADA
-                          </span>
-                          <strong className="text-xs text-emerald-950 font-extrabold truncate block">
-                            {moment4.activity_name}
-                          </strong>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <div className="flex items-center gap-1 bg-white border border-emerald-200 px-2 py-0.5 rounded-lg text-xs font-bold text-emerald-900">
-                          <button
-                            type="button"
-                            onClick={() => handleDurationChange(4, moment4.duration - 5)}
-                            className="w-4 h-4 rounded hover:bg-emerald-100 flex items-center justify-center text-emerald-700 cursor-pointer"
-                            title="Reduzir 5 min"
-                          >
-                            -
-                          </button>
-                          <span>{moment4.duration} min</span>
-                          <button
-                            type="button"
-                            onClick={() => handleDurationChange(4, moment4.duration + 5)}
-                            className="w-4 h-4 rounded hover:bg-emerald-100 flex items-center justify-center text-emerald-700 cursor-pointer"
-                            title="Aumentar 5 min"
-                          >
-                            +
-                          </button>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenActivityModal(4)}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-700 bg-white hover:bg-emerald-100 border border-emerald-200 inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
-                          title="Ver conteúdo completo da atividade"
-                        >
-                          <Eye className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Ver atividade</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleUnpinActivity(4)}
-                          className="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 border border-emerald-200 hover:border-red-200 bg-white inline-flex items-center justify-center transition cursor-pointer"
-                          title="Desfixar atividade deste momento"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                    {renderCompetenciesBadges(moment4.articulated_competencies, moment4.skill_code, moment4.competency_name)}
-                  </div>
-                ) : (
-                  <div className="p-2.5 bg-amber-50/60 border border-amber-200 rounded-xl text-[11px] text-amber-800 flex items-center gap-2">
-                    <Info className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    <span>Nenhuma atividade de sistematização fixada ainda. Escolha no carrossel abaixo.</span>
-                  </div>
-                )}
-
-                {/* Carrossel de Cards do Momento 4 */}
-                <div className="space-y-2.5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-                    <span className="font-bold text-slate-700 shrink-0">
-                      Opções de Sistematização & Portfólio ({momentTotals[4]} disponíveis • Página {momentPages[4]} de {momentTotalPages[4] || 1}):
-                    </span>
-                    <div className="flex items-center gap-2 flex-1 justify-end flex-wrap">
-                      <div className="relative w-full sm:w-60 max-w-xs">
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type="text"
-                          value={momentSearchQueries[4] || ''}
-                          onChange={(e) => handleSearchQueryChange(4, e.target.value)}
-                          placeholder="Pesquisar por palavras do nome..."
-                          className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 text-slate-800 placeholder-slate-400 transition"
-                        />
-                        {momentSearchQueries[4] && (
-                          <button
-                            type="button"
-                            onClick={() => handleSearchQueryChange(4, '')}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 rounded cursor-pointer"
-                            title="Limpar pesquisa"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          onClick={() => handlePageChange(4, 'prev')}
-                          disabled={momentPages[4] <= 1}
-                          className={`p-1 rounded-lg transition cursor-pointer ${
-                            momentPages[4] <= 1 ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
-                          }`}
-                          title="Página anterior"
-                        >
-                          <ChevronLeft className="w-4 h-4" />
-                        </button>
-                        <span className="text-[11px] text-slate-500 font-bold">
-                          {momentPages[4]} / {momentTotalPages[4] || 1}
-                        </span>
-                        <button
-                          onClick={() => handlePageChange(4, 'next')}
-                          disabled={momentPages[4] >= momentTotalPages[4]}
-                          className={`p-1 rounded-lg transition cursor-pointer ${
-                            momentPages[4] >= momentTotalPages[4] ? 'opacity-40 cursor-not-allowed text-slate-300' : 'hover:bg-slate-100 text-slate-600'
-                          }`}
-                          title="Próxima página"
-                        >
-                          <ChevronRight className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {momentActivities[4].length === 0 ? (
-                    <div className="p-6 rounded-2xl border-2 border-dashed border-emerald-200 bg-emerald-50/40 text-center space-y-3">
-                      <p className="text-xs text-slate-600">
-                        Nenhuma atividade de sistematização encontrada.
+                    <div className="space-y-1">
+                      <h4 className="text-sm font-extrabold text-emerald-950 font-['Outfit']">
+                        Aguardando Seleção da Atividade do Momento 3 (Laboratório)
+                      </h4>
+                      <p className="text-xs text-slate-600 max-w-xl mx-auto leading-relaxed">
+                        Selecione primeiro a atividade investigativa do <strong>Momento 3</strong> acima. O sistema analisará integralmente o que foi trabalhado em sala e gerará automaticamente uma <strong>única atividade de Revisão e Sistematização</strong>, com dinâmicas ativas (roda de conversa, quiz entre duplas, "escrever para o outro responder", mapa conceitual) e orientações detalhadas para registrar as produções no <strong>Portfólio do Aluno</strong>.
                       </p>
-                      <button
-                        onClick={() => handleOpenAiModal(4)}
-                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-2 cursor-pointer shadow-xs"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>✨ Gerar Atividade de Sistematização com IA</span>
-                      </button>
                     </div>
-                  ) : (
-                    <div
-                      ref={carouselRefs[4]}
-                      className="flex gap-4 overflow-x-auto scroll-smooth snap-x pb-2 pt-1 scrollbar-thin"
-                    >
-                      {momentActivities[4].map((item) => renderActivityCard(item, 4))}
+                  </div>
+                ) : isGeneratingM4 ? (
+                  <div className="p-6 rounded-2xl bg-emerald-50/90 border border-emerald-300 text-center space-y-3 animate-pulse shadow-xs">
+                    <Sparkles className="w-8 h-8 text-emerald-600 animate-spin mx-auto" />
+                    <div>
+                      <h4 className="text-sm font-black text-emerald-950 font-['Outfit']">
+                        ✨ Analisando "{moment3.activity_name}" e Estruturando a Atividade de Revisão...
+                      </h4>
+                      <p className="text-xs text-emerald-800 max-w-xl mx-auto mt-1 leading-relaxed">
+                        Analisando objetivos, procedimentos e conceitos trabalhados no laboratório para gerar a dinâmica de revisão pedagógica e o protocolo de registro no Portfólio do Aluno.
+                      </p>
                     </div>
-                  )}
-                </div>
+                  </div>
+                ) : (() => {
+                  const m4Item: BancoDeRecursosAtividadeItem =
+                    moment4?.raw_activity ||
+                    momentActivities[4][0] ||
+                    buildSingleReviewActivity(moment3, selectedTrack, trackMascot, m4SelectedDynamic);
+
+                  return (
+                    <div className="rounded-2xl border-2 border-emerald-300 bg-gradient-to-b from-emerald-50/40 via-white to-slate-50/60 p-5 sm:p-6 space-y-5 shadow-xs">
+                      {/* Header com Metadados e Controles */}
+                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-emerald-200 pb-4">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="px-3 py-1 rounded-full bg-emerald-600 text-white font-black text-[10px] tracking-wide uppercase inline-flex items-center gap-1.5 shadow-2xs">
+                              <Sparkles className="w-3 h-3 text-amber-300" />
+                              Atividade Única de Revisão & Sistematização
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100/90 text-emerald-900 font-extrabold text-[11px] border border-emerald-200">
+                              Trilha: {moment3.track || selectedTrack}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-indigo-100/90 text-indigo-900 font-extrabold text-[11px] border border-indigo-200">
+                              Competência: {moment3.skill_code}
+                            </span>
+                          </div>
+                          <p className="text-xs text-emerald-900 font-semibold mt-1">
+                            🔗 Vinculada e analisada a partir do Momento 3: <strong className="text-emerald-950 underline underline-offset-2">"{moment3.activity_name}"</strong>
+                          </p>
+                        </div>
+
+                        {/* Controles de Ação */}
+                        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                          {/* Ajuste de Duração */}
+                          <div className="flex items-center gap-1 bg-white border border-emerald-200 px-2.5 py-1 rounded-xl text-xs font-bold text-emerald-900 shadow-2xs">
+                            <Clock className="w-3.5 h-3.5 text-emerald-600 mr-0.5" />
+                            <button
+                              type="button"
+                              onClick={() => handleDurationChange(4, (moment4?.duration || m4Duration) - 5)}
+                              className="w-5 h-5 rounded hover:bg-emerald-100 flex items-center justify-center text-emerald-700 font-black cursor-pointer"
+                              title="Reduzir 5 min"
+                            >
+                              -
+                            </button>
+                            <span className="px-1">{moment4?.duration || m4Duration} min</span>
+                            <button
+                              type="button"
+                              onClick={() => handleDurationChange(4, (moment4?.duration || m4Duration) + 5)}
+                              className="w-5 h-5 rounded hover:bg-emerald-100 flex items-center justify-center text-emerald-700 font-black cursor-pointer"
+                              title="Aumentar 5 min"
+                            >
+                              +
+                            </button>
+                          </div>
+
+                          {/* Ver Atividade Completa */}
+                          <button
+                            type="button"
+                            onClick={() => handleOpenActivityModal(4)}
+                            className="px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-100 border border-emerald-200 inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                            title="Ver conteúdo completo no modal"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-emerald-600" />
+                            <span>Ver Detalhes</span>
+                          </button>
+
+                          {/* Regenerar com IA */}
+                          <button
+                            type="button"
+                            onClick={() => triggerAutoGenerateMomento4(moment3, m4SelectedDynamic)}
+                            disabled={isGeneratingM4}
+                            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shrink-0 transition inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                            title="Regenerar proposta de revisão para este Momento 3"
+                          >
+                            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                            <span>{isGeneratingM4 ? 'Gerando...' : 'Regenerar com IA'}</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Seletor Rápido de Dinâmicas Pedagógicas de Revisão */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-extrabold uppercase text-slate-500 tracking-wider">
+                            Metodologia Pedagógica da Revisão:
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            (Clique para alternar a abordagem pedagógica)
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {[
+                            { id: 'completo', label: '⚡ Completa (Roda + Quiz + Portfólio)' },
+                            { id: 'roda', label: '🗣️ Roda de Conversa Reflexiva' },
+                            { id: 'quiz', label: '❓ Quiz entre Duplas' },
+                            { id: 'escrever', label: '✍️ Escrever para o Outro Responder' },
+                            { id: 'mapa', label: '🧠 Mapa Conceitual / Mental' },
+                          ].map((dyn) => {
+                            const isActive = m4SelectedDynamic === dyn.id;
+                            return (
+                              <button
+                                key={dyn.id}
+                                type="button"
+                                onClick={() => {
+                                  setM4SelectedDynamic(dyn.id as any);
+                                  triggerAutoGenerateMomento4(moment3, dyn.id as any);
+                                }}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                                  isActive
+                                    ? 'bg-emerald-700 text-white shadow-2xs border border-emerald-800'
+                                    : 'bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-900 border border-slate-200'
+                                }`}
+                              >
+                                {dyn.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Título da Atividade */}
+                      <div className="space-y-1">
+                        <h3 className="text-base sm:text-lg font-black text-emerald-950 font-['Outfit'] leading-snug">
+                          {m4Item['Nome da Atividade'] || m4Item.Nome_da_Atividade || m4Item.name || moment4?.activity_name}
+                        </h3>
+                      </div>
+
+                      {/* 1. Resumo Pedagógico e Objetivos */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
+                        <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-1 shadow-2xs">
+                          <strong className="text-slate-900 font-bold block flex items-center gap-1.5">
+                            <span>📌</span> Resumo da Revisão:
+                          </strong>
+                          <p className="text-slate-800 leading-relaxed whitespace-pre-line">
+                            {m4Item.Resumo || m4Item.resumo || 'Consolidação e sistematização pedagógica das descobertas vivenciadas na atividade prática.'}
+                          </p>
+                        </div>
+
+                        <div className="p-3.5 bg-blue-50/60 rounded-xl border border-blue-200 space-y-1 shadow-2xs">
+                          <strong className="text-blue-950 font-bold block flex items-center gap-1.5">
+                            <span>🎯</span> Objetivos de Aprendizagem & Retenção:
+                          </strong>
+                          <p className="text-blue-950 leading-relaxed whitespace-pre-line">
+                            {m4Item.Objetivo || m4Item.objetivo || m4Item.Objetivos_da_Atividade || m4Item['Objetivos da Atividade'] || 'Revisar conceitos fundamentais, promover argumentação ativa entre pares e documentar a evolução no portfólio.'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* 2. Materiais Necessários Detalhados */}
+                      <div className="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200 space-y-2">
+                        <strong className="text-slate-900 font-bold text-xs block flex items-center gap-1.5">
+                          <span>📦</span> Materiais Necessários:
+                        </strong>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(Array.isArray(m4Item.materials) && m4Item.materials.length > 0
+                            ? m4Item.materials
+                            : String(m4Item.Materiais || 'Caderno de Portfólio, Fichas de registro, Post-its, Lousa, Canetas').split(',')
+                          ).map((mat: string, idx: number) => (
+                            <span
+                              key={idx}
+                              className="px-2.5 py-1 bg-white border border-slate-200 text-slate-800 rounded-lg text-[11px] font-bold shadow-2xs inline-flex items-center gap-1"
+                            >
+                              <span>•</span> {mat.trim()}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* 3. Como o Professor Deve Aplicar este Momento (Passo a Passo da Mediação) */}
+                      <div className="p-4 bg-white rounded-xl border border-slate-200 space-y-3 shadow-2xs">
+                        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                          <strong className="text-xs font-black uppercase text-slate-900 tracking-wider flex items-center gap-1.5">
+                            <span>🧭</span> Como o Professor Deve Aplicar este Momento (Mediação Passo a Passo)
+                          </strong>
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                            Prática Pedagógica ZDP
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          {/* 1º Momento */}
+                          <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-200 space-y-1.5 text-xs">
+                            <span className="text-[10px] font-black uppercase text-blue-800 block">
+                              1º Momento • Retomada Ativa (3-5 min)
+                            </span>
+                            <p className="text-slate-800 leading-relaxed whitespace-pre-line text-[11px]">
+                              {m4Item['Momento 1 da Atividade'] || m4Item.momento_1_atividade || 'Roda de conversa com questionamento disparador relembrando o experimento prático do Momento 3.'}
+                            </p>
+                          </div>
+
+                          {/* 2º Momento */}
+                          <div className="p-3 rounded-xl bg-purple-50/60 border border-purple-200 space-y-1.5 text-xs">
+                            <span className="text-[10px] font-black uppercase text-purple-800 block">
+                              2º Momento • Fixação & Dinâmica Ativa (6-8 min)
+                            </span>
+                            <p className="text-slate-800 leading-relaxed whitespace-pre-line text-[11px]">
+                              {m4Item['Momento 2 da Atividade'] || m4Item.momento_2_atividade || 'Quiz entre duplas e dinâmica "escrever para o outro responder", incentivando a tutoria entre pares.'}
+                            </p>
+                          </div>
+
+                          {/* 3º Momento */}
+                          <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1.5 text-xs">
+                            <span className="text-[10px] font-black uppercase text-emerald-800 block">
+                              3º Momento • Sistematização Coletiva (3-5 min)
+                            </span>
+                            <p className="text-slate-800 leading-relaxed whitespace-pre-line text-[11px]">
+                              {m4Item['Momento 3 da Atividade'] || m4Item.momento_3_atividade || 'Consolidação gráfica na lousa (mapa mental/conceitual) e fechamento reflexivo.'}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 4. BLOCO DE DESTAQUE: COMO SERÁ REGISTRADO & REGISTRO NO PORTFÓLIO DO ALUNO */}
+                      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-50 via-emerald-100/40 to-teal-50 border-2 border-emerald-300 space-y-3 shadow-xs">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                            <FolderKanban className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <h4 className="text-xs font-black uppercase text-emerald-950 tracking-wider">
+                              Como Será Registrado & Registro no Portfólio do Aluno
+                            </h4>
+                            <span className="text-[11px] text-emerald-800 font-medium">
+                              Protocolo oficial para o professor avaliar as atividades trabalhadas em sala e registrar as evidências
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs pt-1">
+                          <div className="p-3 bg-white/90 rounded-xl border border-emerald-200 space-y-1 shadow-2xs">
+                            <span className="text-[10px] font-extrabold uppercase text-emerald-800 block">
+                              1. Produção Individual do Aluno
+                            </span>
+                            <p className="text-slate-700 leading-relaxed text-[11px]">
+                              Cada estudante preenche sua folha de síntese autoral, respondendo ao desafio da dinâmica e anexando sua autoavaliação conceitual.
+                            </p>
+                          </div>
+
+                          <div className="p-3 bg-white/90 rounded-xl border border-emerald-200 space-y-1 shadow-2xs">
+                            <span className="text-[10px] font-extrabold uppercase text-emerald-800 block">
+                              2. Acompanhamento em Sala
+                            </span>
+                            <p className="text-slate-700 leading-relaxed text-[11px]">
+                              O professor circula validando as resoluções, verificando a argumentação oral dos alunos e anotando a evolução na competência {moment3.skill_code}.
+                            </p>
+                          </div>
+
+                          <div className="p-3 bg-white/90 rounded-xl border border-emerald-200 space-y-1 shadow-2xs">
+                            <span className="text-[10px] font-extrabold uppercase text-emerald-800 block">
+                              3. Arquivamento no Portfólio
+                            </span>
+                            <p className="text-slate-700 leading-relaxed text-[11px]">
+                              As produções são formalmente anexadas na pasta/caderno individual de Portfólio de cada aluno, servindo como documento de desenvolvimento formativo.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 5. Diferenciação Pedagógica (ZDP) */}
+                      {(m4Item.Scaffolding || m4Item.Challenge) && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                          {m4Item.Scaffolding && (
+                            <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
+                              <strong className="text-amber-900 font-bold block flex items-center gap-1 text-[11px]">
+                                <span>🌱</span> Apoio Pedagógico (Scaffolding):
+                              </strong>
+                              <p className="text-amber-950 text-[11px] leading-relaxed">
+                                {m4Item.Scaffolding}
+                              </p>
+                            </div>
+                          )}
+                          {m4Item.Challenge && (
+                            <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1">
+                              <strong className="text-indigo-900 font-bold block flex items-center gap-1 text-[11px]">
+                                <span>🚀</span> Desafio de Aprofundamento (Challenge):
+                              </strong>
+                              <p className="text-indigo-950 text-[11px] leading-relaxed">
+                                {m4Item.Challenge}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* =============================================================== */}
@@ -4116,6 +4486,19 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                             </p>
                           </div>
                         ) : null}
+                      </div>
+                    )}
+
+                    {/* 5. Registro no Portfólio do Aluno (quando presente ou momento 4) */}
+                    {(activityDetailModalItem.item.registro_portfolio || activityDetailModalItem.item.Registro_no_Portfolio || activityDetailModalItem.moment === 4) && (
+                      <div className="p-4 bg-emerald-50/80 rounded-2xl border border-emerald-300 space-y-1.5">
+                        <strong className="text-emerald-950 block font-bold text-xs uppercase tracking-wider flex items-center gap-1.5">
+                          <FolderKanban className="w-4 h-4 text-emerald-700" />
+                          <span>Como Será Registrado & Registro no Portfólio do Aluno:</span>
+                        </strong>
+                        <p className="text-emerald-950 leading-relaxed whitespace-pre-line text-xs font-medium">
+                          {activityDetailModalItem.item.registro_portfolio || activityDetailModalItem.item.Registro_no_Portfolio || 'Cada estudante elabora sua síntese autoral e anexa ao caderno/pasta de Portfólio. O professor avalia e valida as atividades de cada aluno trabalhadas em sala de aula e formaliza o registro da competência.'}
+                        </p>
                       </div>
                     )}
                   </>

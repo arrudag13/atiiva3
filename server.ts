@@ -1782,15 +1782,31 @@ function parseActivityContentServer(
 
   const textToParseMoments = descricao || text;
   if (textToParseMoments) {
-    const momentRegex = /(?:^|\n|[\.\s])\s*((?:PRIMEIRO|SEGUNDO|TERCEIRO|QUARTO|QUINTO|MOMENTO\s+\d+|1[ºo°]|2[ºo°]|3[ºo°]|4[ºo°])\s+MOMENTO[^\n:]*[:—\-–]?)/gi;
+    const momentRegex = /(?:^|\n|(?<=\.\s+))\s*((?:(?:PRIMEIRO|SEGUNDO|TERCEIRO|QUARTO|QUINTO|SEXTO|S[EÉ]TIMO|[UÚ]LTIMO|1[ºo°]|2[ºo°]|3[ºo°]|4[ºo°]|5[ºo°])\s+MOMENTO|MOMENTO\s+\d+|Primeiro\s+momento|Segundo\s+momento|Terceiro\s+momento|Quarto\s+momento|Quinto\s+momento|[UÚ]ltimo\s+momento)(?:(?:\s*[—\-–]\s*revis[ãa]o\s+(?:de|do)\s+conte[úu]do)?[^\n:]*?(?:\([^)]*min[^)]*\)|[:—\-–]))?)/gi;
     let mMatch: RegExpExecArray | null;
     const mIndices: Array<{ title: string; index: number; end: number }> = [];
 
     while ((mMatch = momentRegex.exec(textToParseMoments)) !== null) {
+      const matchedTitle = mMatch[1].trim();
+      const matchIndex = mMatch.index + (mMatch[0].length - mMatch[1].length);
+
+      // Descarta falsos positivos causados por menções narrativas no meio de frases:
+      // Ex: "No segundo momento...", "Neste segundo momento...", "Finalizado o segundo momento..."
+      const prefix = textToParseMoments.slice(Math.max(0, matchIndex - 30), matchIndex).toLowerCase();
+      if (/\b(no|neste|num|do|da|nesse|durante\s+o|após\s+o|finalizado\s+o|ao\s+final\s+do)\s+$/i.test(prefix)) {
+        continue;
+      }
+
+      // Descarta menções em prosa que não têm formato de cabeçalho e terminam com pontuação narrativa
+      const postChar = textToParseMoments.slice(matchIndex + matchedTitle.length, matchIndex + matchedTitle.length + 5);
+      if (!/[:—\-–]|\([^)]*min/i.test(matchedTitle) && /^[,.]/.test(postChar.trim())) {
+        continue;
+      }
+
       mIndices.push({
-        title: mMatch[1].trim(),
-        index: mMatch.index,
-        end: momentRegex.lastIndex,
+        title: matchedTitle,
+        index: matchIndex,
+        end: matchIndex + matchedTitle.length,
       });
     }
 
@@ -2333,33 +2349,40 @@ app.post('/api/activities/generate-ai', async (req: Request, res: Response) => {
     if (process.env.GEMINI_API_KEY) {
       let prompt = '';
       if (isMomento4) {
-        prompt = `Você é um especialista em pedagogia histórico-cultural de Lev Vygotsky, metacognição e portfólio autoral.
-Crie UMA atividade de REVISÃO, MEMORIZAÇÃO E SISTEMATIZAÇÃO (Momento 4 da aula ATIVA).
-Esta atividade TEM COMO OBJETIVO CENTRAL REVISAR, FIXAR E SISTEMATIZAR O QUE FOI TRABALHADO NO MOMENTO 3 DA AULA.
+        prompt = `Você é um especialista sênior em pedagogia histórico-cultural de Lev Vygotsky, metacognição, metodologias ativas e avaliação formativa com Portfólio do Aluno.
+Crie UMA ÚNICA atividade estruturada e completa de REVISÃO E SISTEMATIZAÇÃO (Momento 4 da aula ATIVA).
+Esta atividade DEVE ANALISAR COMPLETAMENTE a atividade selecionada no Momento 3 e gerar uma Atividade de Revisão e Sistematização, estritamente de acordo com o que foi trabalhado no Momento 3.
 
-DADOS DA ATIVIDADE DO MOMENTO 3 QUE DEVE SER REVISADA:
+DADOS DA ATIVIDADE DO MOMENTO 3 QUE DEVE SER ANALISADA E REVISADA:
 - Nome da Atividade do Momento 3: "${m3Name}"
 - Trilha: ${m3Track} ${m3Subject ? `(Tema: ${m3Subject})` : ''}
 - Competência / Habilidade: ${m3Code}
-- O que foi investigado no Momento 3: ${m3Desc}
+- Conteúdo / Objetivos / O que foi investigado no Momento 3: ${m3Desc}
 - Duração do Momento 4: ${targetDuration} minutos
 - Nível da Turma: ${(student_levels && student_levels[0]) || 'Mochileiro'}
-${custom_prompt ? `- Instruções adicionais do professor: ${custom_prompt}` : ''}
+${custom_prompt ? `- Diretrizes adicionais do professor: ${custom_prompt}` : ''}
 
-A atividade de Momento 4 deve:
-1. Conectar diretamente e citar a experiência de "${m3Name}".
-2. Desenvolver dinâmicas ativas de retenção e memorização (ex: Quiz entre duplas, Roda de Síntese, Mapa Mental ou Desafio Rápido de Fixação).
-3. Concluir com registro individual/autoral no Caderno de Portfólio.
+DIRETRIZES PEDAGÓGICAS OBRIGATÓRIAS PARA ESTE MOMENTO 4:
+1. Conectar diretamente e citar os conceitos, procedimentos e conclusões específicas vivenciadas em "${m3Name}".
+2. Aplicar recursos da pedagogia para revisão de conteúdo (escolha a melhor dinâmica entre: roda de conversa reflexiva, quiz entre duplas, "escrever para o outro responder", mapa mental, mapa conceitual, mural relâmpago de síntese ou desafio prático de retenção).
+3. Descrever detalhadamente COMO o professor deve mediar e aplicar cada momento.
+4. Descrever com rigor o REGISTRO NO PORTFÓLIO DO ALUNO: este momento também serve para o professor registrar as atividades de cada aluno trabalhadas em sala e registrar a evidência no portfólio autoral do Aluno.
 
-Retorne ESTRITAMENTE um objeto JSON válido com os campos:
+Retorne ESTRITAMENTE um objeto JSON válido (sem delimitadores adicionais além de json válido) com os seguintes campos detalhados:
 {
-  "Nome_da_Atividade": "Nome criativo de revisão (ex: Mural de Sistematização: ${m3Name})",
-  "Objetivos_da_Atividade": "Descrição clara dos objetivos de revisão e dos 3 momentos internos de sistematização",
-  "Materiais": "Lista de materiais separados por vírgula (ex: Caderno de Portfólio, Post-its, Lousa)",
+  "Nome_da_Atividade": "Nome criativo e pedagógico da revisão (ex: Roda de Síntese & Quiz entre Pares: Revisando ${m3Name})",
+  "Resumo": "Resumo pedagógico conciso conectando os conceitos de ${m3Name} à dinâmica de revisão e ao registro no portfólio.",
+  "Preparacao": "Instruções prévias para o professor organizar o espaço, separar os portfólios dos alunos, murais ou instrumentos de mediação.",
+  "Objetivo": "Objetivo pedagógico claro da revisão, fixação de conteúdo e sistematização avaliativa.",
+  "Descricao_da_Atividade": "Descrição completa e detalhada da atividade e de como o professor a conduzirá.",
+  "Momento_1_da_Atividade": "Primeiro momento - Retomada Ativa (3 a 5 min): Como o professor inicia a roda de conversa ou questionamento disparador relembrando o que foi feito em ${m3Name}.",
+  "Momento_2_da_Atividade": "Segundo momento - Dinâmica de Fixação e Memorização (6 a 10 min): Como os alunos realizam o quiz em pares, 'escrever para o outro responder', mapa mental/conceitual ou síntese mediada.",
+  "Momento_3_da_Atividade": "Terceiro momento - Sistematização & Registro no Portfólio (4 a 6 min): Passo a passo de como o aluno produz o registro autoral e como o professor avalia e arquiva a evidência no Portfólio do Aluno.",
+  "Materiais": "Caderno de Portfólio do Aluno, fichas de registro, post-its, canetas coloridas, lousa (listar todos com precisão)",
   "Duracao_sugerida": ${targetDuration},
-  "Quantidade_de_alunos": "Turma inteira com partilha em duplas",
-  "Scaffolding": "Dica para apoiar alunos que tiveram dificuldade no Momento 3",
-  "Challenge": "Dica de desafio de consolidação avançada"
+  "Quantidade_de_alunos": "Turma inteira com momentos em duplas e registro individual no portfólio",
+  "Scaffolding": "Orientações de mediação ZDP para apoiar alunos que apresentaram dúvidas na atividade ${m3Name}",
+  "Challenge": "Desafio metacognitivo para alunos que dominam o conteúdo (ex: formular nova pergunta ou criar analogia)"
 }`;
       } else {
         prompt = `Você é um especialista em pedagogia histórico-cultural de Lev Vygotsky, BNCC e ODS 4 da ONU.
@@ -2377,7 +2400,13 @@ ${custom_prompt ? `- Instruções adicionais do professor: ${custom_prompt}` : '
 Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os campos:
 {
   "Nome_da_Atividade": "Nome criativo e instigante",
-  "Objetivos_da_Atividade": "Descrição detalhada com 3 momentos internos (1. Preparação/Acolhida; 2. Desenvolvimento com mediação; 3. Síntese e Portfólio)",
+  "Resumo": "Resumo pedagógico claro da atividade",
+  "Preparacao": "Preparação antes da aula",
+  "Objetivo": "Objetivo pedagógico da atividade",
+  "Descricao_da_Atividade": "Descrição detalhada com os momentos",
+  "Momento_1_da_Atividade": "Primeiro momento (Contextualização e disparador)",
+  "Momento_2_da_Atividade": "Segundo momento (Investigação prática e colaborativa)",
+  "Momento_3_da_Atividade": "Terceiro momento (Síntese e registro)",
   "Materiais": "Lista de materiais concretos separados por vírgula",
   "Duracao_sugerida": ${targetDuration},
   "Quantidade_de_alunos": "Pequenos grupos ou duplas produtivas",
@@ -2387,7 +2416,7 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
       }
 
       const aiResponse = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.8-flash',
         contents: prompt,
         config: {
           temperature: 0.7,
@@ -2413,29 +2442,44 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
   else if (targetTrack === 'Descoberta') mascot = 'Milo';
 
   const defaultActName = isMomento4
-    ? `Mural de Sistematização & Portfólio: Revisão de "${m3Name}"`
+    ? `Roda de Síntese, Quiz entre Pares & Portfólio: Revisando "${m3Name}"`
     : `Desafio Investigativo: ${targetCode} (Inédita IA)`;
   const defaultDesc = isMomento4
-    ? `Atividade de revisão, memorização e sistematização autoral baseada no Momento 3 ("${m3Name}"). Os estudantes sistematizam os aprendizados, resolvem questões de fixação em duplas e registram a evidência no portfólio.`
+    ? `Atividade estruturada de revisão e sistematização pedagógica focada no que foi investigado em "${m3Name}". O professor conduz a turma por meio de dinâmicas ativas consagradas: roda de conversa reflexiva, dinâmica "escrever para o outro responder" em duplas, formulação de quiz relâmpago e elaboração de mapa conceitual na lousa. O professor orienta a reflexão metacognitiva, acompanha o desempenho individual e registra as evidências de aprendizagem no Portfólio do Aluno.`
     : `Atividade gerada sob medida para a janela de ${targetDuration} minutos, focada em ${compDesc}. Desenvolve 3 momentos internos estruturados com mediação ZDP e registro autoral no portfólio.`;
   const defaultResumo = isMomento4
-    ? `Sistematização e retenção da aprendizagem desenvolvida na oficina "${m3Name}".`
+    ? `Revisão profunda e sistematização da atividade "${m3Name}". Consolida conceitos essenciais através de roda de diálogo, quiz em duplas ('escrever para o outro responder') e mapa conceitual, finalizando com o registro avaliativo individual no Portfólio do Aluno.`
     : `Atividade inédita personalizada para o Momento ${targetMoment} da aula ATIVA com foco direto na competência ${targetCode}.`;
   const defaultPrep = isMomento4
-    ? `Projetar na lousa os pontos principais de "${m3Name}" e disponibilizar os cadernos de portfólio.`
+    ? `Disponibilizar os Cadernos e Fichas de Portfólio do Aluno para cada estudante; preparar fichas ou folhas de registro para a dinâmica 'escrever para o outro responder'; organizar a sala em semi-círculo para a roda de conversa; reservar espaço na lousa para a construção do mapa mental/conceitual colaborativo sobre "${m3Name}".`
     : 'Organizar os alunos em duplas colaborativas ZDP, projetar a pergunta disparadora e distribuir fichas autorais.';
   const defaultM1 = isMomento4
-    ? `Retomada e Ponto de Partida (3-5 min): Relembrar a investigação realizada em "${m3Name}" e elencar as 3 maiores descobertas da turma.`
+    ? `Primeiro momento - Retomada Ativa & Roda de Conversa (3-5 min): O professor reúne a turma em roda e faz perguntas disparadoras resgatando o experimento de "${m3Name}". Como mediar: Pedir que dois estudantes voluntários expliquem com suas próprias palavras o principal desafio enfrentado no laboratório e o que descobriram, conectando os conceitos centrais.`
     : `Contextualização & Problematização (5 min): A mascote ${mascot} lança o desafio disparador conectando ${targetCode} à vivência dos estudantes.`;
   const defaultM2 = isMomento4
-    ? `Quiz de Retenção e Partilha em Pares (5-8 min): Em duplas produtivas, cada estudante propõe uma pergunta desafiadora sobre o tema investigado no Momento 3 para o colega responder.`
+    ? `Segundo momento - Dinâmica de Fixação, Quiz & "Escrever para o Outro Responder" (6-8 min): Em duplas produtivas, cada aluno elabora em uma ficha uma pergunta-desafio ou mini-quiz com base em "${m3Name}" e entrega ao colega para que ele responda e justifique o raciocínio. Como o professor aplica: O professor circula entre as duplas atuando na ZDP, estimulando o uso correto dos termos pedagógicos e incentivando a tutoria entre pares.`
     : `Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em duplas produtivas com tutoria mediada e manipulação de recursos.`;
   const defaultM3 = isMomento4
-    ? `Registro Autoral e Portfólio (4-5 min): Cada aluno ilustra ou sintetiza sua maior evidência de aprendizagem no Caderno de Portfólio.`
+    ? `Terceiro momento - Sistematização Coletiva & Registro no Portfólio do Aluno (4-6 min): O professor consolida na lousa um mapa conceitual com as respostas-chave da turma. Em seguida, cada aluno preenche sua folha de síntese autoral anexando a resposta da dinâmica. Como o professor registra: O professor valida as produções trabalhadas em sala de cada aluno, anota as observações de desenvolvimento e arquiva a evidência oficial no Portfólio do Aluno.`
     : `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem da competência ${targetCode} no caderno de portfólio.`;
 
   const finalName = generatedActivity?.Nome_da_Atividade || defaultActName;
-  const finalDesc = generatedActivity?.Objetivos_da_Atividade || defaultDesc;
+  const finalResumo = generatedActivity?.Resumo || generatedActivity?.resumo || defaultResumo;
+  const finalPrep = generatedActivity?.Preparacao || generatedActivity?.Preparação || generatedActivity?.preparacao || defaultPrep;
+  const finalObj = generatedActivity?.Objetivo || generatedActivity?.objetivo || generatedActivity?.Objetivos_da_Atividade || defaultDesc;
+  const finalDesc = generatedActivity?.Descricao_da_Atividade || generatedActivity?.descricao_da_atividade || generatedActivity?.Objetivos_da_Atividade || defaultDesc;
+
+  const finalM1 = generatedActivity?.Momento_1_da_Atividade || generatedActivity?.['Momento 1 da Atividade'] || generatedActivity?.momento_1_atividade || defaultM1;
+  const finalM2 = generatedActivity?.Momento_2_da_Atividade || generatedActivity?.['Momento 2 da Atividade'] || generatedActivity?.momento_2_atividade || defaultM2;
+  const finalM3 = generatedActivity?.Momento_3_da_Atividade || generatedActivity?.['Momento 3 da Atividade'] || generatedActivity?.momento_3_atividade || defaultM3;
+
+  const finalRegistroPortfolio = isMomento4
+    ? (generatedActivity?.Registro_no_Portfolio || generatedActivity?.registro_portfolio || `Registro e Avaliação no Portfólio do Aluno: Cada estudante elabora sua síntese autoral e arquiva a produção no seu caderno/pasta individual de Portfólio. O professor avalia as atividades de cada aluno trabalhadas em sala e registra formalmente no Portfólio a rubrica de desenvolvimento da competência ${m3Code}.`)
+    : '';
+
+  const finalMats = isMomento4
+    ? (generatedActivity?.Materiais || 'Caderno de Portfólio do Aluno, fichas de registro autoral, cartões de perguntas para dinâmica "escrever para o outro responder", post-its coloridos, canetas/lápis, lousa da sala')
+    : matsStr;
 
   const responseItem = {
     ID: actId,
@@ -2453,22 +2497,34 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
     name: finalName,
     title: finalName,
     activity_name: finalName,
-    'Objetivos da Atividade': finalDesc,
-    Objetivos_da_Atividade: finalDesc,
+    Objetivo: finalObj,
+    objetivo: finalObj,
+    'Objetivos da Atividade': finalObj,
+    Objetivos_da_Atividade: finalObj,
     detailed_description: finalDesc,
     description: finalDesc,
-    Resumo: defaultResumo,
-    resumo: defaultResumo,
-    Preparação: defaultPrep,
-    preparacao: defaultPrep,
-    'Momento 1 da Atividade': defaultM1,
-    momento_1_atividade: defaultM1,
-    'Momento 2 da Atividade': defaultM2,
-    momento_2_atividade: defaultM2,
-    'Momento 3 da Atividade': defaultM3,
-    momento_3_atividade: defaultM3,
-    Materiais: matsStr,
-    materials: matsStr.split(',').map((s: string) => s.trim()),
+    'Descrição da Atividade': finalDesc,
+    descricao_atividade: finalDesc,
+    Resumo: finalResumo,
+    resumo: finalResumo,
+    Preparação: finalPrep,
+    preparacao: finalPrep,
+    'Preparação prévia': finalPrep,
+    'Momento 1 da Atividade': finalM1,
+    momento_1_atividade: finalM1,
+    'Momento 2 da Atividade': finalM2,
+    momento_2_atividade: finalM2,
+    'Momento 3 da Atividade': finalM3,
+    momento_3_atividade: finalM3,
+    momentos_detalhados: [
+      { title: '1º Momento da Atividade - Retomada', text: finalM1 },
+      { title: '2º Momento da Atividade - Dinâmica de Fixação', text: finalM2 },
+      { title: '3º Momento da Atividade - Registro no Portfólio', text: finalM3 },
+    ],
+    Materiais: finalMats,
+    materials: finalMats.split(',').map((s: string) => s.trim()),
+    registro_portfolio: finalRegistroPortfolio,
+    Registro_no_Portfolio: finalRegistroPortfolio,
     'Duração sugerida': targetDuration,
     Duracao_sugerida: targetDuration,
     suggested_duration_minutes: targetDuration,
