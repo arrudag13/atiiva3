@@ -1214,12 +1214,14 @@ class ApiService {
     } catch {}
 
     const stored = getStored<LessonPlan[]>('lesson_plans', SEED_LESSON_PLANS);
-    return stored.filter((p) => {
+    const filtered = stored.filter((p) => {
       let match = true;
       if (classId) match = match && p.class_id === classId;
       if (track) match = match && p.primary_track === track;
       return match;
     });
+    filtered.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    return filtered;
   }
 
   async saveLessonPlan(plan: Partial<LessonPlan>): Promise<LessonPlan> {

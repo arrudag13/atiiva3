@@ -130,7 +130,7 @@ export function parseActivityContent(
 
   const textToParseMoments = descricao || text;
   if (textToParseMoments) {
-    const momentRegex = /(?:^|\n|(?<=\.\s+))\s*((?:(?:PRIMEIRO|SEGUNDO|TERCEIRO|QUARTO|QUINTO|SEXTO|S[EÉ]TIMO|[UÚ]LTIMO|1[ºo°]|2[ºo°]|3[ºo°]|4[ºo°]|5[ºo°])\s+MOMENTO|MOMENTO\s+\d+|Primeiro\s+momento|Segundo\s+momento|Terceiro\s+momento|Quarto\s+momento|Quinto\s+momento|[UÚ]ltimo\s+momento)(?:(?:\s*[—\-–]\s*revis[ãa]o\s+(?:de|do)\s+conte[úu]do)?[^\n:]*?(?:\([^)]*min[^)]*\)|[:—\-–]))?)/gi;
+    const momentRegex = /(?:^|\n|(?<=\.\s+))\s*((?:(?:PRIMEIR[OA]|SEGUND[OA]|TERCEIR[OA]|QUART[OA]|QUINT[OA]|SEXT[OA]|S[EÉ]TIM[OA]|[UÚ]LTIM[OA]|1[ºo°ªa]|2[ºo°ªa]|3[ºo°ªa]|4[ºo°ªa]|5[ºo°ªa])\s+(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)|(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)\s+(?:\d+|[IVXLCDM]+)|Primeir[oa]\s+(?:momento|parte|etapa|fase|passo)|Segund[oa]\s+(?:momento|parte|etapa|fase|passo)|Terceir[oa]\s+(?:momento|parte|etapa|fase|passo)|Quart[oa]\s+(?:momento|parte|etapa|fase|passo)|Quint[oa]\s+(?:momento|parte|etapa|fase|passo)|[UÚ]ltim[oa]\s+(?:momento|parte|etapa|fase|passo))(?:(?:\s*[—\-–]\s*revis[ãa]o\s+(?:de|do)\s+conte[úu]do)?[^\n:]*?(?:\([^)]*min[^)]*\)|[:—\-–]))?)/gi;
     let mMatch: RegExpExecArray | null;
     const mIndices: Array<{ title: string; index: number; end: number }> = [];
 
@@ -167,6 +167,13 @@ export function parseActivityContent(
         const cleanTitle = curr.title.replace(/[:—\-–\s]+$/, '').trim();
         momentos.push({ title: cleanTitle, text: body });
       }
+    } else if (descricao && descricao.length > 20) {
+      // Se não há divisão explícita em sub-momentos, mas há uma descrição estruturada,
+      // transforma a descrição em momento prático para que o professor veja todo o roteiro da atividade
+      momentos.push({
+        title: 'Desenvolvimento Prático da Atividade',
+        text: descricao,
+      });
     }
   }
 
@@ -461,20 +468,52 @@ export function normalizeActivityItem(
       : desc
       ? `Compreender e aplicar: ${desc}`
       : 'Desenvolver a habilidade proposta.');
-  const realDesc = parsed.descricao;
-  const realMomentos = parsed.momentos;
+  const m1Raw = raw['Momento 1 da Atividade'] || raw.momento_1_atividade || raw['RECEPÇÃO E CONEXÃO NA PORTA'] || raw.m1;
+  const m2Raw = raw['Momento 2 da Atividade'] || raw.momento_2_atividade || raw['CHAMADA CRIATIVA'] || raw.m2;
+  const m3Raw = raw['Momento 3 da Atividade'] || raw.momento_3_atividade || raw['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] || raw.m3;
+
+  const dedicatedMoments: ActivityMomentItem[] = [];
+  if (m1Raw) {
+    const match = String(m1Raw).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+    dedicatedMoments.push({
+      title: match ? match[1].trim() : (raw['RECEPÇÃO E CONEXÃO NA PORTA'] ? 'Recepção e Conexão na Porta' : '1º Momento da Atividade'),
+      text: match ? match[2].trim() : String(m1Raw).trim(),
+    });
+  }
+  if (m2Raw) {
+    const match = String(m2Raw).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+    dedicatedMoments.push({
+      title: match ? match[1].trim() : (raw['CHAMADA CRIATIVA'] ? 'Chamada Criativa' : '2º Momento da Atividade'),
+      text: match ? match[2].trim() : String(m2Raw).trim(),
+    });
+  }
+  if (m3Raw) {
+    const match = String(m3Raw).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+    dedicatedMoments.push({
+      title: match ? match[1].trim() : (raw['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] ? 'Roteiro da Atividade de Mindfulness' : '3º Momento da Atividade'),
+      text: match ? match[2].trim() : String(m3Raw).trim(),
+    });
+  }
+
+  const realMomentos: ActivityMomentItem[] =
+    dedicatedMoments.length > 0
+      ? dedicatedMoments
+      : parsed.momentos;
+
+  const realDesc =
+    parsed.descricao ||
+    (realMomentos.length > 0
+      ? realMomentos.map((m) => `${m.title}: ${m.text}`).join('\n\n')
+      : rawDescText);
 
   const m1Parsed =
-    raw['Momento 1 da Atividade'] ||
-    raw.momento_1_atividade ||
+    m1Raw ||
     (realMomentos[0] ? `${realMomentos[0].title}: ${realMomentos[0].text}` : '');
   const m2Parsed =
-    raw['Momento 2 da Atividade'] ||
-    raw.momento_2_atividade ||
+    m2Raw ||
     (realMomentos[1] ? `${realMomentos[1].title}: ${realMomentos[1].text}` : '');
   const m3Parsed =
-    raw['Momento 3 da Atividade'] ||
-    raw.momento_3_atividade ||
+    m3Raw ||
     (realMomentos[2] ? `${realMomentos[2].title}: ${realMomentos[2].text}` : '');
 
   // Duração sugerida (coluna Duração sugerida do JSON como valor inicial)
@@ -557,8 +596,8 @@ export function normalizeActivityItem(
     Objetivo: realObj,
     objetivo: realObj,
     Objetivos_da_Atividade: realObj,
-    detailed_description: realObj,
-    description: realObj,
+    detailed_description: realDesc || realObj,
+    description: realDesc || realObj,
     Resumo: realResumo,
     resumo: realResumo,
     Preparação: realPrep,

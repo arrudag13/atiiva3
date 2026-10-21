@@ -387,6 +387,8 @@ export interface LessonPlan {
   general_notes?: string;
   google_sheets_url?: string;
   google_sheets_synced?: boolean;
+  archived?: boolean;
+  archive_status?: 'active' | 'auto_archived';
   created_at: string;
 }
 

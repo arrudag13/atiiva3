@@ -74,6 +74,15 @@ import { GuestRestrictedModal } from './GuestRestrictedModal.tsx';
 import { exportLessonPlanToGoogleSheets } from '../services/googleSheetsService.ts';
 import { getCachedGoogleAccessToken } from '../services/firebaseAuth.ts';
 
+import {
+  getTodayDateString,
+  formatFullDateBR,
+  formatDateBR,
+  getWeekdayName,
+  getWeekRangeForDate,
+  shiftDateDays,
+} from '../utils/dateUtils.ts';
+
 interface ActivityPlannerProps {
   students: Student[];
   classes: ClassRoom[];
@@ -95,6 +104,7 @@ interface MomentSelection {
   track?: KnowledgeTrack;
   scaffolding?: string;
   challenge?: string;
+  step_by_step?: string[];
   mascot?: string;
   created_by_ai?: boolean;
   articulated_competencies?: ArticulatedCompetency[];
@@ -148,6 +158,13 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
   const [selectedClassId, setSelectedClassId] = useState<string>(classes[0]?.id || 'class-1');
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [selectedTargetSkillCodes, setSelectedTargetSkillCodes] = useState<string[]>([]);
+
+  // =========================================================================
+  // DATA DO PLANEJAMENTO (1 Plano de Aula = 1 Dia de Planejamento)
+  // Permite ao professor selecionar a data exata da aula que deseja planejar
+  // =========================================================================
+  const [selectedPlanningDate, setSelectedPlanningDate] = useState<string>(() => getTodayDateString());
+  const [existingPlansForDate, setExistingPlansForDate] = useState<LessonPlan[]>([]);
 
   // Momentos da Aula: INICIAM SEM NENHUMA ATIVIDADE PRÉ-SELECIONADA (null)
   const [moment1, setMoment1] = useState<MomentSelection | null>(null);
@@ -311,6 +328,26 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     }
     loadComments();
   }, [moment3?.activity_id]);
+
+  // Carrega planos já existentes para a turma e data selecionadas
+  useEffect(() => {
+    let isMounted = true;
+    async function checkExisting() {
+      try {
+        const plans = await api.getLessonPlans(selectedClassId);
+        if (isMounted) {
+          const matching = plans.filter((p) => p.date === selectedPlanningDate);
+          setExistingPlansForDate(matching);
+        }
+      } catch (err) {
+        // não bloqueante
+      }
+    }
+    checkExisting();
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedClassId, selectedPlanningDate]);
 
   // Rastreamento de Tempo Total da Aula (Soma dos 4 momentos)
   // Utiliza a duração das atividades selecionadas ou das durações ajustadas
@@ -827,11 +864,67 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     // Sincroniza a duração do momento com a atividade selecionada
     setDurations((prev) => ({ ...prev, [moment]: duration }));
 
+    // Extrair momentos detalhados da atividade selecionada (suporta colunas dedicadas de Descoberta e Acolhimento)
+    let actMomentos: ActivityMomentItem[] = [];
+    if (act.momentos_detalhados && act.momentos_detalhados.length > 0) {
+      actMomentos = act.momentos_detalhados;
+    } else {
+      const d1 = act['Momento 1 da Atividade'] || act.momento_1_atividade || act['RECEPÇÃO E CONEXÃO NA PORTA'] || act.m1;
+      const d2 = act['Momento 2 da Atividade'] || act.momento_2_atividade || act['CHAMADA CRIATIVA'] || act.m2;
+      const d3 = act['Momento 3 da Atividade'] || act.momento_3_atividade || act['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] || act.m3;
+      if (d1 || d2 || d3) {
+        if (d1) {
+          const match = String(d1).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+          actMomentos.push({
+            title: match ? match[1].trim() : (act['RECEPÇÃO E CONEXÃO NA PORTA'] ? 'Recepção e Conexão na Porta' : '1º Momento da Atividade'),
+            text: match ? match[2].trim() : String(d1).trim(),
+          });
+        }
+        if (d2) {
+          const match = String(d2).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+          actMomentos.push({
+            title: match ? match[1].trim() : (act['CHAMADA CRIATIVA'] ? 'Chamada Criativa' : '2º Momento da Atividade'),
+            text: match ? match[2].trim() : String(d2).trim(),
+          });
+        }
+        if (d3) {
+          const match = String(d3).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+          actMomentos.push({
+            title: match ? match[1].trim() : (act['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] ? 'Roteiro de Mindfulness' : '3º Momento da Atividade'),
+            text: match ? match[2].trim() : String(d3).trim(),
+          });
+        }
+      }
+    }
+
+    let actFullDescription =
+      act['Descrição da Atividade'] ||
+      act.descricao_atividade ||
+      act.detailed_description ||
+      '';
+
+    if (actMomentos.length > 0) {
+      const momentsText = actMomentos.map((m) => `${m.title}:\n${m.text}`).join('\n\n');
+      if (!actFullDescription || actFullDescription === act.Objetivos_da_Atividade) {
+        actFullDescription = momentsText;
+      } else if (!actFullDescription.includes(actMomentos[0].text.slice(0, 25))) {
+        actFullDescription = `${actFullDescription}\n\n${momentsText}`;
+      }
+    }
+
+    if (!actFullDescription) {
+      actFullDescription = act.Objetivos_da_Atividade || act.description || '';
+    }
+
+    const stepByStep = actMomentos.length > 0
+      ? actMomentos.map((m) => `${m.title}: ${m.text}`)
+      : undefined;
+
     const selection: MomentSelection = {
       activity_id: act.id || act.ID,
       activity_name: act.name || act.Nome_da_Atividade || 'Atividade ZDP',
       duration,
-      description: act.detailed_description || act.Objetivos_da_Atividade || '',
+      description: actFullDescription,
       materials: mats,
       target_group_size: act.target_group_size || act.Quantidade_de_alunos || 'Pequenos grupos',
       skill_code: act.Competencia || act.competency_code || act.skill_code || act.Skil_ID,
@@ -842,7 +935,13 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
       mascot: act.Mascote || trackMascot,
       created_by_ai: act.created_by_ai,
       articulated_competencies: act.articulated_competencies,
-      raw_activity: act,
+      raw_activity: {
+        ...act,
+        momentos_detalhados: actMomentos.length > 0 ? actMomentos : act.momentos_detalhados,
+        detailed_description: actFullDescription,
+        descricao_atividade: actFullDescription,
+      },
+      step_by_step: stepByStep,
     };
 
     if (moment === 1) setMoment1(selection);
@@ -1009,14 +1108,17 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     const targetStudentNames = targetedStudents.map((s) => s.name);
     const currentYear = new Date().getFullYear();
 
+    const weekRange = getWeekRangeForDate(selectedPlanningDate);
+    const dateFormatted = formatDateBR(selectedPlanningDate);
+
     const planPayload: Partial<LessonPlan> = {
-      title: `Plano ZDP: ${moment3?.activity_name || moment2?.activity_name || 'Aula Integrada ATIVA'}`,
+      title: `Plano ZDP (${dateFormatted}): ${moment3?.activity_name || moment2?.activity_name || 'Aula Integrada ATIVA'}`,
       class_id: selectedClass?.id || 'class-1',
       class_name: selectedClass?.name || 'Turma 101 - Desbravadores',
       teacher_id: currentUser?.id || 'teacher-1',
       teacher_name: currentUser?.name || 'Educador ATIVA',
-      date: new Date().toISOString().split('T')[0],
-      week_range: `Semana ${Math.ceil(new Date().getDate() / 7)} (${currentYear})`,
+      date: selectedPlanningDate,
+      week_range: weekRange,
       target_student_ids: selectedStudentIds,
       target_student_names: targetStudentNames,
       primary_track: selectedTrack,
@@ -1028,40 +1130,60 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
           moment_name: 'Momento 1 - Acolhimento e Engajamento (Recepcionar os alunos)',
           activity_name: moment1?.activity_name || 'Acolhida e Roda de Recepção',
           duration_minutes: m1Duration,
-          materials: moment1?.materials || ['Cartões de boas-vindas'],
-          description: moment1?.description || 'Recepcionar os alunos com clima seguro e atividade de quebra-gelo.',
+          materials: moment1?.materials || ['Cartões ilustrados de boas-vindas', 'Painel das Emoções'],
+          description: moment1?.description || 'Acolhimento individualizado dos estudantes na entrada da sala de aula com clima seguro e afetuoso. Organização das estações em círculo/ilhas pedagógicas e apresentação do roteiro dos 4 Momentos da Metodologia ATIVA.',
+          step_by_step: moment1?.step_by_step || [
+            'Recepcionar cada estudante calorosamente na entrada da sala com escuta ativa.',
+            'Apresentar a proposta do dia e alinhar expectativas de forma dialógica.',
+            'Realizar dinâmica disparadora para conectar os estudantes à temática central.'
+          ],
         },
         moment2: {
           moment: 2,
           moment_name: 'Momento 2 - Habilidades para a Vida (Trabalhar atividades socioemocionais)',
           activity_id: moment2?.activity_id,
-          activity_name: moment2?.activity_name || 'Dinâmica Socioemocional',
+          activity_name: moment2?.activity_name || 'Dinâmica Socioemocional e Empatia',
           skill_code: moment2?.skill_code || 'H1',
           track: 'Habilidades para a Vida',
           duration_minutes: m2Duration,
-          materials: moment2?.materials || ['Mascote Garu'],
-          description: moment2?.description || 'Trabalho de autorregulação e empatia.',
+          materials: moment2?.materials || ['Mascote Garu / Guima', 'Cartões de Dilemas de Convivência'],
+          description: moment2?.description || 'Desenvolvimento intencional de competências socioemocionais (autorregulação, cooperação, comunicação empática e escuta ativa) com dinâmicas mediadas pelo mascote ATIVA.',
+          step_by_step: moment2?.step_by_step || [
+            'Apresentar o dilema ou conto disparador trazido pelo mascote.',
+            'Estimular a escuta ativa e o debate empático em pequenos grupos ou duplas.',
+            'Sistematizar atitudes colaborativas para o convívio saudável na sala de aula.'
+          ],
         },
         moment3: {
           moment: 3,
           moment_name: 'Momento 3 - Laboratório (Trabalha as demais competências focais)',
           activity_id: moment3?.activity_id,
-          activity_name: moment3?.activity_name || 'Laboratório Prático e Concreto',
+          activity_name: moment3?.activity_name || 'Laboratório Prático e Concreto na ZDP',
           skill_code: moment3?.skill_code || selectedTargetSkillCodes[0] || 'L2',
           track: selectedTrack,
           duration_minutes: m3Duration,
-          materials: moment3?.materials || ['Materiais concretos'],
-          description: moment3?.description || 'Investigação prática e cooperativa.',
-          scaffolding: moment3?.scaffolding,
-          challenge: moment3?.challenge,
+          materials: moment3?.materials || ['Materiais manipulativos concretos', 'Fichas investigativas'],
+          description: moment3?.description || 'Investigação prática e cooperativa na Zona de Desenvolvimento Proximal (ZDP). Os estudantes manipulam materiais concretos e exercitam as competências focais com mediação docente direta e diferenciada.',
+          scaffolding: moment3?.scaffolding || 'Fornecer pistas visuais passo a passo e mediação orientada para consolidação conceitual na ZDP.',
+          challenge: moment3?.challenge || 'Propor uma variação investigativa ampliada com maior complexidade de resolução para avanço cognitivo.',
+          step_by_step: moment3?.step_by_step || [
+            'Distribuir os materiais concretos para as duplas ou equipes heterogêneas.',
+            'Acompanhar e mediar a investigação na ZDP com base nos níveis de aprendizagem.',
+            'Registrar avanços conceituais e orientar a resolução colaborativa das tarefas.'
+          ],
         },
         moment4: {
           moment: 4,
           moment_name: 'Momento 4 - Revisão e Sistematização (Memorizar e registrar no portfólio)',
-          activity_name: moment4?.activity_name || 'Síntese Coletiva e Portfólio',
+          activity_name: moment4?.activity_name || 'Síntese Coletiva e Registro no Portfólio',
           duration_minutes: m4Duration,
-          materials: moment4?.materials || ['Diário de Bordo', 'Portfólio'],
-          description: moment4?.description || 'Socialização e registro fotográfico no portfólio.',
+          materials: moment4?.materials || ['Diário de Bordo', 'Portfólio Autêntico', 'Câmera/tablet'],
+          description: moment4?.description || 'Fechamento pedagógico estruturado para consolidação dos aprendizados do dia, autoavaliação formativa e registro autoral fotográfico no portfólio/diário de bordo dos estudantes.',
+          step_by_step: moment4?.step_by_step || [
+            'Compartilhar em plenária as principais produções e descobertas do laboratório.',
+            'Sistematizar os conceitos no quadro de forma dialógica com a turma.',
+            'Registrar a produção individual/coletiva no Diário de Bordo e fotografar para o portfólio.'
+          ],
         },
       },
     };
@@ -1425,17 +1547,17 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
       item.Objetivo || item.objetivo
     );
 
-    // Estados de expansão de texto no card
-    const isCardFullyExpanded = !!expandedTextKeys[`${cardId}-all`] || !!momentsFullView[moment];
-    const isResumoExpanded = isCardFullyExpanded || !!expandedTextKeys[`${cardId}-resumo`];
-    const isPrepExpanded = isCardFullyExpanded || !!expandedTextKeys[`${cardId}-prep`];
-    const isObjExpanded = isCardFullyExpanded || !!expandedTextKeys[`${cardId}-obj`];
-    const isDescExpanded = isCardFullyExpanded || !!expandedTextKeys[`${cardId}-desc`];
-    const isRoteiroExpanded = isCardFullyExpanded || !!expandedTextKeys[`${cardId}-roteiro`];
-    const isM1Expanded = isRoteiroExpanded || !!expandedTextKeys[`${cardId}-m1`];
-    const isM2Expanded = isRoteiroExpanded || !!expandedTextKeys[`${cardId}-m2`];
-    const isM3Expanded = isRoteiroExpanded || !!expandedTextKeys[`${cardId}-m3`];
-    const isMateriaisExpanded = isCardFullyExpanded || !!expandedTextKeys[`${cardId}-mats`];
+    // Estados de expansão de texto no card: a descrição de todas as atividades e momentos devem aparecer completas
+    const isCardFullyExpanded = true;
+    const isResumoExpanded = true;
+    const isPrepExpanded = true;
+    const isObjExpanded = true;
+    const isDescExpanded = true;
+    const isRoteiroExpanded = true;
+    const isM1Expanded = true;
+    const isM2Expanded = true;
+    const isM3Expanded = true;
+    const isMateriaisExpanded = true;
 
     // 1. Resumo (apenas resumo do banco de atividades, nunca inventado)
     let rawResumoVal = (item.Resumo || item.resumo || '').trim();
@@ -1454,27 +1576,61 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
       '';
     const isPrepLong = prepText.length > 185 || prepText.split('\n').filter(Boolean).length > 3;
 
-    // 3. Objetivo
-    const objText =
-      parsedCardContent.objetivo ||
-      item.Objetivo ||
-      item.objetivo ||
-      (item.detailed_description && !parsedCardContent.descricao ? item.detailed_description : '') ||
-      (item.Objetivos_da_Atividade && !parsedCardContent.descricao ? item.Objetivos_da_Atividade : '');
-    const isObjLong = objText.length > 195 || objText.split('\n').filter(Boolean).length > 3;
+    // 4. Momentos da Atividade (suporte nativo aos 220 itens de Descoberta e todas as trilhas)
+    let momentosList: ActivityMomentItem[] = [];
+    if (item.momentos_detalhados && item.momentos_detalhados.length > 0) {
+      momentosList = item.momentos_detalhados;
+    } else if (parsedCardContent.momentos && parsedCardContent.momentos.length > 0) {
+      momentosList = parsedCardContent.momentos;
+    } else {
+      const dM1 = item['Momento 1 da Atividade'] || item.momento_1_atividade;
+      const dM2 = item['Momento 2 da Atividade'] || item.momento_2_atividade;
+      const dM3 = item['Momento 3 da Atividade'] || item.momento_3_atividade;
+      if (dM1 || dM2 || dM3) {
+        if (dM1) {
+          const match = String(dM1).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+          momentosList.push({
+            title: match ? match[1].trim() : '1º Momento da Atividade',
+            text: match ? match[2].trim() : String(dM1).trim(),
+          });
+        }
+        if (dM2) {
+          const match = String(dM2).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+          momentosList.push({
+            title: match ? match[1].trim() : '2º Momento da Atividade',
+            text: match ? match[2].trim() : String(dM2).trim(),
+          });
+        }
+        if (dM3) {
+          const match = String(dM3).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+          momentosList.push({
+            title: match ? match[1].trim() : '3º Momento da Atividade',
+            text: match ? match[2].trim() : String(dM3).trim(),
+          });
+        }
+      }
+    }
 
-    // 4. Descrição da Atividade e Momentos
-    const descText =
+    // 4b. Descrição da Atividade (se houver texto de descrição separado dos momentos)
+    const rawDesc =
       item['Descrição da Atividade'] ||
       item.descricao_atividade ||
       parsedCardContent.descricao ||
       '';
+    const descText = (momentosList.length > 0 && rawDesc.includes(momentosList[0].text.slice(0, 30)))
+      ? ''
+      : rawDesc;
     const isDescLong = descText.length > 185 || descText.split('\n').filter(Boolean).length > 3;
 
-    const momentosList: ActivityMomentItem[] =
-      item.momentos_detalhados && item.momentos_detalhados.length > 0
-        ? item.momentos_detalhados
-        : parsedCardContent.momentos;
+    // 3. Objetivo pedagógico
+    const rawObjVal =
+      parsedCardContent.objetivo ||
+      item.Objetivo ||
+      item.objetivo ||
+      (item.track === 'Descoberta' ? (item['Objetivos da Atividade'] || item.Objetivos_da_Atividade || '') : '') ||
+      (momentosList.length > 0 || descText ? '' : (item.detailed_description || item.Objetivos_da_Atividade || ''));
+    const objText = (rawObjVal && rawObjVal !== descText) ? rawObjVal : '';
+    const isObjLong = objText.length > 195 || objText.split('\n').filter(Boolean).length > 3;
 
     const hasDescOrMoments = (momentosList && momentosList.length > 0) || Boolean(descText);
 
@@ -2033,71 +2189,6 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
             </>
           )}
 
-          {/* Materiais e Links (apenas exibe links validados e existentes nos bancos; caso não tenha, o espaço fica vazio) */}
-          {(() => {
-            const rawLink = item.Links || item.links || (item as any).Link || (item as any).link;
-            const validCardLink = isValidExternalLink(rawLink) ? String(rawLink).trim() : '';
-            const showMaterials = !hasDuplicateMats && Boolean(item.Materiais);
-
-            if (!showMaterials && !validCardLink) {
-              return null;
-            }
-
-            return (
-              <div className="space-y-1 text-[10px]">
-                {showMaterials && (
-                  <div
-                    onClick={() => isMatsLong && toggleTextExpanded(`${cardId}-mats`)}
-                    className={`text-slate-700 bg-white p-2 rounded-lg border border-slate-200 ${
-                      isMateriaisExpanded
-                        ? 'whitespace-pre-line'
-                        : isMatsLong
-                        ? 'line-clamp-2 cursor-pointer'
-                        : ''
-                    }`}
-                    title={isMatsLong && !isMateriaisExpanded ? 'Clique para ver materiais completos' : undefined}
-                  >
-                    <div className="flex items-center justify-between gap-1 mb-0.5">
-                      <strong className="text-slate-900">📦 Materiais: </strong>
-                      {isMatsLong && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleTextExpanded(`${cardId}-mats`);
-                          }}
-                          className="p-0.5 rounded hover:bg-slate-200/60 text-slate-500 hover:text-slate-800 transition cursor-pointer flex items-center justify-center shrink-0"
-                          title={isMateriaisExpanded ? 'Encolher materiais' : 'Ampliar materiais'}
-                          aria-label={isMateriaisExpanded ? 'Encolher materiais' : 'Ampliar materiais'}
-                        >
-                          {isMateriaisExpanded ? (
-                            <ChevronUp className="w-3.5 h-3.5 text-slate-700" />
-                          ) : (
-                            <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
-                          )}
-                        </button>
-                      )}
-                    </div>
-                    <span>{item.Materiais}</span>
-                  </div>
-                )}
-                {validCardLink ? (
-                  <div className="text-blue-700 bg-blue-50/80 p-2 rounded-lg border border-blue-200 flex items-center justify-between gap-1">
-                    <span className="truncate"><strong>🔗 Link / Ficha: </strong> {validCardLink}</span>
-                    <a
-                      href={validCardLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-1 hover:bg-blue-100 rounded text-blue-700 shrink-0"
-                      title="Abrir recurso externo oficial"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                ) : null}
-              </div>
-            );
-          })()}
 
           {/* Botão de Expansão para ZDP Scaffolding e Desafio (Apenas para Momentos 2, 3 e 4) */}
           {moment !== 1 && (item.Scaffolding || item.Challenge) && (
@@ -2215,6 +2306,80 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
               <span>Ver Planos da Semana</span>
             </button>
           )}
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* FILTRO E SELEÇÃO DE DATA DO PLANEJAMENTO (1 PLANO = 1 DIA DE AULA)       */}
+      {/* ========================================================================= */}
+      <div className="bg-white p-5 sm:p-6 rounded-3xl border border-blue-200/90 bg-gradient-to-r from-blue-50/50 via-white to-indigo-50/40 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-black uppercase text-blue-900 tracking-wider flex items-center gap-1.5">
+              <Calendar className="w-4 h-4 text-blue-600" />
+              <span>Data do Planejamento da Aula</span>
+            </span>
+            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+              1 Plano de Aula = 1 Dia de Planejamento
+            </span>
+            {existingPlansForDate.length > 0 && (
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1">
+                <AlertCircle className="w-3 h-3 text-amber-600" />
+                <span>{existingPlansForDate.length} plano(s) já existente(s) nesta data</span>
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-slate-600">
+            Selecione qual data você deseja planejar. Cada aula salva equivale a um dia letivo e ficará elencada em ordem na aba Planos de Aula da Semana.
+          </p>
+          <div className="text-xs font-bold text-slate-800 pt-0.5">
+            📅 <span className="text-blue-700 capitalize">{formatFullDateBR(selectedPlanningDate)}</span>
+            <span className="text-slate-400 font-normal"> • {getWeekRangeForDate(selectedPlanningDate)}</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          <button
+            type="button"
+            onClick={() => setSelectedPlanningDate(shiftDateDays(selectedPlanningDate, -1))}
+            className="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs transition cursor-pointer flex items-center gap-1 text-xs font-bold"
+            title="Planejar dia anterior"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span className="hidden sm:inline">Dia Anterior</span>
+          </button>
+
+          <input
+            type="date"
+            value={selectedPlanningDate}
+            onChange={(e) => {
+              if (e.target.value) setSelectedPlanningDate(e.target.value);
+            }}
+            className="text-xs font-bold px-3 py-2 rounded-xl border border-blue-300 bg-white text-slate-900 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+          />
+
+          <button
+            type="button"
+            onClick={() => setSelectedPlanningDate(getTodayDateString())}
+            className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer border shadow-2xs ${
+              selectedPlanningDate === getTodayDateString()
+                ? 'bg-blue-600 text-white border-blue-600'
+                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
+            }`}
+            title="Definir para hoje"
+          >
+            Hoje
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSelectedPlanningDate(shiftDateDays(selectedPlanningDate, 1))}
+            className="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs transition cursor-pointer flex items-center gap-1 text-xs font-bold"
+            title="Planejar próximo dia"
+          >
+            <span className="hidden sm:inline">Próximo Dia</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
@@ -3845,6 +4010,12 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-left space-y-1">
               <div className="flex justify-between">
+                <span className="text-slate-500">Data da Aula:</span>
+                <span className="font-bold text-slate-800">
+                  {formatFullDateBR(createdLessonPlan.date)}
+                </span>
+              </div>
+              <div className="flex justify-between">
                 <span className="text-slate-500">Turma:</span>
                 <span className="font-bold text-slate-800">{createdLessonPlan.class_name}</span>
               </div>
@@ -4396,19 +4567,6 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                   modalParsed.preparacao ||
                   '';
 
-                const modalObj =
-                  modalParsed.objetivo ||
-                  activityDetailModalItem.item.Objetivo ||
-                  activityDetailModalItem.item.objetivo ||
-                  (activityDetailModalItem.item.detailed_description && !modalParsed.descricao ? activityDetailModalItem.item.detailed_description : '') ||
-                  (activityDetailModalItem.item.Objetivos_da_Atividade && !modalParsed.descricao ? activityDetailModalItem.item.Objetivos_da_Atividade : '');
-
-                const modalDesc =
-                  activityDetailModalItem.item['Descrição da Atividade'] ||
-                  activityDetailModalItem.item.descricao_atividade ||
-                  modalParsed.descricao ||
-                  '';
-
                 const modalMomentos: ActivityMomentItem[] =
                   (activityDetailModalItem.item.momentos_detalhados && activityDetailModalItem.item.momentos_detalhados.length > 0)
                     ? activityDetailModalItem.item.momentos_detalhados
@@ -4416,15 +4574,44 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                     ? modalParsed.momentos
                     : [
                         activityDetailModalItem.item['Momento 1 da Atividade'] || activityDetailModalItem.item.momento_1_atividade
-                          ? { title: '1º Momento da Atividade', text: activityDetailModalItem.item['Momento 1 da Atividade'] || activityDetailModalItem.item.momento_1_atividade || '' }
+                          ? (() => {
+                              const raw = String(activityDetailModalItem.item['Momento 1 da Atividade'] || activityDetailModalItem.item.momento_1_atividade);
+                              const match = raw.match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+                              return { title: match ? match[1].trim() : '1º Momento da Atividade', text: match ? match[2].trim() : raw.trim() };
+                            })()
                           : null,
                         activityDetailModalItem.item['Momento 2 da Atividade'] || activityDetailModalItem.item.momento_2_atividade
-                          ? { title: '2º Momento da Atividade', text: activityDetailModalItem.item['Momento 2 da Atividade'] || activityDetailModalItem.item.momento_2_atividade || '' }
+                          ? (() => {
+                              const raw = String(activityDetailModalItem.item['Momento 2 da Atividade'] || activityDetailModalItem.item.momento_2_atividade);
+                              const match = raw.match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+                              return { title: match ? match[1].trim() : '2º Momento da Atividade', text: match ? match[2].trim() : raw.trim() };
+                            })()
                           : null,
                         activityDetailModalItem.item['Momento 3 da Atividade'] || activityDetailModalItem.item.momento_3_atividade
-                          ? { title: '3º Momento da Atividade', text: activityDetailModalItem.item['Momento 3 da Atividade'] || activityDetailModalItem.item.momento_3_atividade || '' }
+                          ? (() => {
+                              const raw = String(activityDetailModalItem.item['Momento 3 da Atividade'] || activityDetailModalItem.item.momento_3_atividade);
+                              const match = raw.match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+                              return { title: match ? match[1].trim() : '3º Momento da Atividade', text: match ? match[2].trim() : raw.trim() };
+                            })()
                           : null,
                       ].filter(Boolean) as ActivityMomentItem[];
+
+                const rawModalDesc =
+                  activityDetailModalItem.item['Descrição da Atividade'] ||
+                  activityDetailModalItem.item.descricao_atividade ||
+                  modalParsed.descricao ||
+                  '';
+                const modalDesc = (modalMomentos.length > 0 && rawModalDesc.includes(modalMomentos[0].text.slice(0, 30)))
+                  ? ''
+                  : rawModalDesc;
+
+                const rawModalObj =
+                  modalParsed.objetivo ||
+                  activityDetailModalItem.item.Objetivo ||
+                  activityDetailModalItem.item.objetivo ||
+                  (activityDetailModalItem.item.track === 'Descoberta' ? (activityDetailModalItem.item['Objetivos da Atividade'] || activityDetailModalItem.item.Objetivos_da_Atividade || '') : '') ||
+                  (modalMomentos.length > 0 || modalDesc ? '' : (activityDetailModalItem.item.detailed_description || activityDetailModalItem.item.Objetivos_da_Atividade || ''));
+                const modalObj = (rawModalObj && rawModalObj !== modalDesc) ? rawModalObj : '';
 
                 const modalHasDescOrMoments = modalMomentos.length > 0 || Boolean(modalDesc);
 

@@ -212,7 +212,26 @@ function loadDatabase() {
         dbResults = data.results;
       }
       if (data.lessonPlans && Array.isArray(data.lessonPlans)) {
-        dbLessonPlans = data.lessonPlans;
+        const planMap = new Map<string, LessonPlan>();
+        for (const p of data.lessonPlans) {
+          planMap.set(p.id, p);
+        }
+        for (const sp of SEED_LESSON_PLANS) {
+          const existing = planMap.get(sp.id);
+          if (existing) {
+            planMap.set(sp.id, {
+              ...sp,
+              ...existing,
+              moments: sp.moments || existing.moments,
+              general_notes: sp.general_notes || existing.general_notes,
+            });
+          } else {
+            planMap.set(sp.id, sp);
+          }
+        }
+        dbLessonPlans = Array.from(planMap.values());
+      } else {
+        dbLessonPlans = [...SEED_LESSON_PLANS];
       }
       if (data.adaptiveSessions && typeof data.adaptiveSessions === 'object') {
         dbAdaptiveSessions = data.adaptiveSessions;
@@ -1782,7 +1801,7 @@ function parseActivityContentServer(
 
   const textToParseMoments = descricao || text;
   if (textToParseMoments) {
-    const momentRegex = /(?:^|\n|(?<=\.\s+))\s*((?:(?:PRIMEIRO|SEGUNDO|TERCEIRO|QUARTO|QUINTO|SEXTO|S[EÉ]TIMO|[UÚ]LTIMO|1[ºo°]|2[ºo°]|3[ºo°]|4[ºo°]|5[ºo°])\s+MOMENTO|MOMENTO\s+\d+|Primeiro\s+momento|Segundo\s+momento|Terceiro\s+momento|Quarto\s+momento|Quinto\s+momento|[UÚ]ltimo\s+momento)(?:(?:\s*[—\-–]\s*revis[ãa]o\s+(?:de|do)\s+conte[úu]do)?[^\n:]*?(?:\([^)]*min[^)]*\)|[:—\-–]))?)/gi;
+    const momentRegex = /(?:^|\n|(?<=\.\s+))\s*((?:(?:PRIMEIR[OA]|SEGUND[OA]|TERCEIR[OA]|QUART[OA]|QUINT[OA]|SEXT[OA]|S[EÉ]TIM[OA]|[UÚ]LTIM[OA]|1[ºo°ªa]|2[ºo°ªa]|3[ºo°ªa]|4[ºo°ªa]|5[ºo°ªa])\s+(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)|(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)\s+(?:\d+|[IVXLCDM]+)|Primeir[oa]\s+(?:momento|parte|etapa|fase|passo)|Segund[oa]\s+(?:momento|parte|etapa|fase|passo)|Terceir[oa]\s+(?:momento|parte|etapa|fase|passo)|Quart[oa]\s+(?:momento|parte|etapa|fase|passo)|Quint[oa]\s+(?:momento|parte|etapa|fase|passo)|[UÚ]ltim[oa]\s+(?:momento|parte|etapa|fase|passo))(?:(?:\s*[—\-–]\s*revis[ãa]o\s+(?:de|do)\s+conte[úu]do)?[^\n:]*?(?:\([^)]*min[^)]*\)|[:—\-–]))?)/gi;
     let mMatch: RegExpExecArray | null;
     const mIndices: Array<{ title: string; index: number; end: number }> = [];
 
@@ -1819,6 +1838,11 @@ function parseActivityContentServer(
         const cleanTitle = curr.title.replace(/[:—\-–\s]+$/, '').trim();
         momentos.push({ title: cleanTitle, text: body });
       }
+    } else if (descricao && descricao.length > 20) {
+      momentos.push({
+        title: 'Desenvolvimento Prático da Atividade',
+        text: descricao,
+      });
     }
   }
 
@@ -1931,6 +1955,37 @@ const handleActivitySearch = (req: Request, res: Response) => {
       const mats = String(item.Materiais || 'Materiais manipuláveis investigativos de Descoberta');
       const assunto = String(item['Assunto Principal'] || item.assunto_principal || 'Ciência e Descoberta');
 
+      const m1Raw = item['Momento 1 da Atividade'] || item.momento_1_atividade || '';
+      const m2Raw = item['Momento 2 da Atividade'] || item.momento_2_atividade || '';
+      const m3Raw = item['Momento 3 da Atividade'] || item.momento_3_atividade || '';
+
+      const dedicatedMoments: Array<{ title: string; text: string }> = [];
+      if (m1Raw) {
+        const match = String(m1Raw).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+        dedicatedMoments.push({
+          title: match ? match[1].trim() : '1º Momento: Contextualização e Problematização',
+          text: match ? match[2].trim() : String(m1Raw).trim(),
+        });
+      }
+      if (m2Raw) {
+        const match = String(m2Raw).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+        dedicatedMoments.push({
+          title: match ? match[1].trim() : '2º Momento: Investigação Prática e Colaborativa',
+          text: match ? match[2].trim() : String(m2Raw).trim(),
+        });
+      }
+      if (m3Raw) {
+        const match = String(m3Raw).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+        dedicatedMoments.push({
+          title: match ? match[1].trim() : '3º Momento: Síntese e Compartilhamento',
+          text: match ? match[2].trim() : String(m3Raw).trim(),
+        });
+      }
+
+      const fullDesc = dedicatedMoments.length > 0
+        ? dedicatedMoments.map((m) => `${m.title}: ${m.text}`).join('\n\n')
+        : detailedDesc;
+
       return {
         id: item.ID,
         ID: item.ID,
@@ -1944,19 +1999,24 @@ const handleActivitySearch = (req: Request, res: Response) => {
         name: actName,
         title: actName,
         activity_name: actName,
+        Objetivo: detailedDesc,
+        objetivo: detailedDesc,
         Objetivos_da_Atividade: detailedDesc,
-        detailed_description: detailedDesc,
-        description: detailedDesc,
+        detailed_description: fullDesc,
+        description: fullDesc,
+        'Descrição da Atividade': fullDesc,
+        descricao_atividade: fullDesc,
+        momentos_detalhados: dedicatedMoments,
         Resumo: item.Resumo || item.resumo || `Investigação interdisciplinar do tema ${assunto}.`,
         resumo: item.Resumo || item.resumo || `Investigação interdisciplinar do tema ${assunto}.`,
         Preparação: item['Preparação'] || item.Preparacao || item.preparacao || 'Organizar a sala em ilhas colaborativas e separar os materiais de observação.',
         preparacao: item['Preparação'] || item.Preparacao || item.preparacao || 'Organizar a sala em ilhas colaborativas e separar os materiais de observação.',
-        'Momento 1 da Atividade': item['Momento 1 da Atividade'] || item.momento_1_atividade || 'Contextualização e Problematização (10 min).',
-        momento_1_atividade: item['Momento 1 da Atividade'] || item.momento_1_atividade || 'Contextualização e Problematização (10 min).',
-        'Momento 2 da Atividade': item['Momento 2 da Atividade'] || item.momento_2_atividade || 'Investigação Prática e Colaborativa (30 min).',
-        momento_2_atividade: item['Momento 2 da Atividade'] || item.momento_2_atividade || 'Investigação Prática e Colaborativa (30 min).',
-        'Momento 3 da Atividade': item['Momento 3 da Atividade'] || item.momento_3_atividade || 'Síntese e Compartilhamento (10 min).',
-        momento_3_atividade: item['Momento 3 da Atividade'] || item.momento_3_atividade || 'Síntese e Compartilhamento (10 min).',
+        'Momento 1 da Atividade': m1Raw || 'Contextualização e Problematização (10 min).',
+        momento_1_atividade: m1Raw || 'Contextualização e Problematização (10 min).',
+        'Momento 2 da Atividade': m2Raw || 'Investigação Prática e Colaborativa (30 min).',
+        momento_2_atividade: m2Raw || 'Investigação Prática e Colaborativa (30 min).',
+        'Momento 3 da Atividade': m3Raw || 'Síntese e Compartilhamento (10 min).',
+        momento_3_atividade: m3Raw || 'Síntese e Compartilhamento (10 min).',
         Materiais: mats,
         materials: mats.split(',').map((s) => s.trim()),
         Duracao_sugerida: rawDur,
@@ -2249,8 +2309,8 @@ const handleActivitySearch = (req: Request, res: Response) => {
       Objetivo: realObj,
       objetivo: realObj,
       Objetivos_da_Atividade: realObj,
-      detailed_description: realObj,
-      description: realObj,
+      detailed_description: realDesc || realObj,
+      description: realDesc || realObj,
       Resumo: realResumo,
       resumo: realResumo,
       Preparação: realPrep,
@@ -2561,18 +2621,39 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
 });
 
 // ================= LESSON PLANS (PLANOS DE AULAS DA SEMANA) =================
-// GET /api/lesson-plans - Lista todos os planos de aulas da semana
+// GET /api/lesson-plans - Lista planos de aulas com arquivamento automático de meses anteriores
 app.get('/api/lesson-plans', (req: Request, res: Response) => {
-  const { class_id, track } = req.query;
-  let plans = [...dbLessonPlans];
+  const { class_id, track, view } = req.query;
+  const now = new Date();
+  const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+  let plans = dbLessonPlans.map((p) => {
+    const planYM = (p.date || '').substring(0, 7);
+    const isPastMonth = planYM ? planYM < currentYM : false;
+    return {
+      ...p,
+      archived: isPastMonth,
+      archive_status: isPastMonth ? ('auto_archived' as const) : ('active' as const),
+    };
+  });
+
   if (class_id) {
     plans = plans.filter((p) => p.class_id === class_id);
   }
   if (track) {
     plans = plans.filter((p) => p.primary_track === track);
   }
+  if (view === 'current_month') {
+    plans = plans.filter((p) => !p.archived);
+  } else if (view === 'archived') {
+    plans = plans.filter((p) => p.archived);
+  }
+
+  // Ordena por ordem cronológica (crescente por data da aula)
+  plans.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   res.json(plans);
 });
+
 
 // POST /api/lesson-plans - Salva um novo plano de aula com validação de tempo (máx. 90 minutos)
 app.post('/api/lesson-plans', (req: Request, res: Response) => {

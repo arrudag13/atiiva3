@@ -1940,48 +1940,76 @@
       "moments": {
         "moment1": {
           "moment": 1,
-          "moment_name": "Momento 1 - Acolhimento e Engajamento (Recepcionar os alunos)",
-          "activity_name": "Acolhida e Roda de Recepção",
+          "moment_name": "Momento 1: Preparação do Ambiente e Acolhimento",
+          "activity_name": "Organização das Estações de Aprendizagem e Roda de Chegada",
           "duration_minutes": 10,
           "materials": [
-            "Cartões de boas-vindas"
+            "Cartões ilustrados de sentimentos",
+            "Termômetro socioemocional",
+            "Mascote Garu"
           ],
-          "description": "Recepcionar os alunos com clima seguro e atividade de quebra-gelo."
+          "description": "Recepção calorosa dos estudantes na entrada da sala de aula com ambientação acolhedora e clima seguro. Organização dos grupos em círculo e apresentação dialógica dos 4 Momentos da Metodologia ATIVA e das metas do dia.",
+          "step_by_step": [
+            "Acolher cada estudante individualmente na porta com escuta ativa e empatia.",
+            "Apresentar a trilha pedagógica e o objetivo da aula no quadro com apoio visual do mascote Garu.",
+            "Realizar a checagem rápida do termômetro socioemocional para engajar e conectar a turma."
+          ]
         },
         "moment2": {
           "moment": 2,
-          "moment_name": "Momento 2 - Habilidades para a Vida (Trabalhar atividades socioemocionais)",
-          "activity_name": "Dinâmica Socioemocional",
-          "skill_code": "H1",
+          "moment_name": "Momento 2: Acolhimento e Habilidades para a Vida (Life Skills)",
+          "activity_name": "Dilemas de Convivência e Escuta Empática em Grupo (H7 / H2)",
+          "skill_code": "H7",
           "track": "Habilidades para a Vida",
           "duration_minutes": 15,
           "materials": [
-            "Mascote Garu"
+            "Cartões com dilemas de cooperação",
+            "Painel das Emoções do Coração"
           ],
-          "description": "Trabalho de autorregulação e empatia."
+          "description": "Desenvolvimento intencional de competências socioemocionais: escuta empática, autorregulação e resolução pacífica de conflitos. Os estudantes refletem em duplas sobre situações cotidianas da escola e compartilham estratégias colaborativas.",
+          "step_by_step": [
+            "Sortear um dilema do cotidiano escolar envolvendo trabalho em equipe e tomada de decisão ética.",
+            "Debater em duplas como agir de forma construtiva, ouvindo a perspectiva do colega.",
+            "Socializar no grande grupo as melhores atitudes identificadas para a convivência harmônica."
+          ]
         },
         "moment3": {
           "moment": 3,
-          "moment_name": "Momento 3 - Laboratório (Trabalha as demais competências focais)",
-          "activity_name": "Laboratório Prático e Concreto",
-          "skill_code": "H7",
+          "moment_name": "Momento 3: Laboratório Prático & Concreto (ZDP)",
+          "activity_name": "Laboratório Cooperativo de Resolução de Problemas e Mediação ZDP",
+          "skill_code": "H6",
           "track": "Habilidades para a Vida",
           "duration_minutes": 40,
           "materials": [
-            "Materiais concretos"
+            "Jogos de tabuleiro cooperativos",
+            "Fichas de registro de estratégias",
+            "Cronômetro lúdico"
           ],
-          "description": "Investigação prática e cooperativa."
+          "description": "Investigação prática e colaborativa na Zona de Desenvolvimento Proximal (ZDP). Os estudantes formam equipes heterogêneas para superar desafios coletivos que exigem divisão de papéis, negociação de ideias e raciocínio compartilhado, com mediação docente direta.",
+          "scaffolding": "Fornecer papéis pré-definidos na equipe (mediador, relator, facilitador) e cartões com perguntas norteadoras para apoiar a resolução do desafio.",
+          "challenge": "Propor uma restrição de tempo reduzida ou uma nova regra inesperada no jogo para estimular flexibilidade cognitiva e autorregulação ampliada.",
+          "step_by_step": [
+            "Distribuir os kits de desafios práticos para as equipes heterogêneas organizadas por nível ZDP.",
+            "Circular entre os grupos observando a comunicação verbal e mediando intervenções pedagógicas quando surgirem impasses.",
+            "Orientar o preenchimento das fichas com as soluções construídas em conjunto."
+          ]
         },
         "moment4": {
           "moment": 4,
-          "moment_name": "Momento 4 - Revisão e Sistematização (Memorizar e registrar no portfólio)",
-          "activity_name": "Síntese Coletiva e Portfólio",
+          "moment_name": "Momento 4: Revisão, Sistematização e Registro no Portfólio",
+          "activity_name": "Assembleia de Avaliação Coletiva e Registro Fotográfico",
           "duration_minutes": 15,
           "materials": [
-            "Diário de Bordo",
-            "Portfólio"
+            "Diário de Bordo do Estudante",
+            "Quadro branco",
+            "Câmera/tablet para registro"
           ],
-          "description": "Socialização e registro fotográfico no portfólio."
+          "description": "Momento de sistematização reflexiva e celebração das conquistas do dia. Os alunos expressam o que aprenderam sobre cooperação e empatia, registram seus aprendizados no Diário de Bordo e realizam o registro fotográfico para o portfólio autêntico.",
+          "step_by_step": [
+            "Reunir a turma em plenária para compartilhar as maiores descobertas do laboratório.",
+            "Sistematizar os aprendizados no quadro conectando a teoria às vivências práticas do dia.",
+            "Realizar o registro individual no Diário de Bordo e arquivar no portfólio autêntico da turma."
+          ]
         }
       },
       "general_notes": "",
