@@ -68,6 +68,14 @@ import {
   isScryptEncoded,
 } from './server/dataSanitizer.ts';
 import { anonymizeForAI, scrubPiiFromText } from './server/aiPrivacy.ts';
+import {
+  ZdpAdaptRequestSchema,
+  ZdpRadarQuerySchema,
+  buildClassZdpRadar,
+  generateOrGetPrintableSheetA4,
+  generateZdpAdaptationForMoment3,
+  normalizeTrackParameter,
+} from './server/pedagogyEngine.ts';
 
 dotenv.config();
 
@@ -692,9 +700,13 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   const isMutationMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method.toUpperCase());
   if (!isMutationMethod) return next();
 
-  // Exceções públicas de autenticação, logout e busca paginada somente-leitura
+  // Exceções públicas de autenticação, logout, busca paginada somente-leitura e consulta de folha A4 sem forceRegenerate
   const openPaths = ['/auth/login', '/auth/google', '/auth/logout', '/activities/search'];
-  if (openPaths.includes(req.path)) {
+  const isPrintableSheetRead =
+    /^\/activities\/[^/]+\/printable-sheet$/i.test(req.path) &&
+    String(req.query.forceRegenerate || '').toLowerCase() !== 'true' &&
+    req.body?.forceRegenerate !== true;
+  if (openPaths.includes(req.path) || isPrintableSheetRead) {
     return next();
   }
 
@@ -3254,6 +3266,229 @@ app.get('/api/competencies', (_req: Request, res: Response) => {
   const { list } = getBankData();
   res.json(list);
 });
+
+/**
+ * Localiza uma atividade pelo ID nos bancos saneados das trilhas (com Lazy Loading) ou em dbActivities.
+ */
+function findSanitizedActivityById(
+  activityId: string,
+  trackHint?: string
+): Record<string, any> | null {
+  const cleanId = String(activityId || '').trim();
+  if (!cleanId) return null;
+
+  const candidateTracks: string[] = [];
+  if (trackHint) {
+    const normTrack = normalizeTrackParameter(trackHint).canonicalTrack;
+    candidateTracks.push(normTrack);
+  }
+  for (const t of [
+    'Leitura',
+    'Redação',
+    'Matemática',
+    'Inglês',
+    'Habilidades para a Vida',
+    'Descoberta',
+  ]) {
+    if (!candidateTracks.includes(t)) candidateTracks.push(t);
+  }
+
+  for (const t of candidateTracks) {
+    const bank = getTrackActivitiesLazy(t);
+    const hit = bank.find(
+      (item) =>
+        String(item.ID || item.id || '').trim().toUpperCase() === cleanId.toUpperCase() ||
+        String(item['Skil ID'] || item.Skil_ID || '').trim().toUpperCase() === cleanId.toUpperCase()
+    );
+    if (hit) return hit;
+  }
+
+  const acolhimentoHit = getAcolhimentoActivitiesLazy().find(
+    (item) => String(item.ID || item.id || '').trim().toUpperCase() === cleanId.toUpperCase()
+  );
+  if (acolhimentoHit) return acolhimentoHit;
+
+  const seedHit = dbActivities.find(
+    (a) =>
+      String(a.id || '').trim().toUpperCase() === cleanId.toUpperCase() ||
+      String(a.skill_code || '').trim().toUpperCase() === cleanId.toUpperCase()
+  );
+  if (seedHit) {
+    return {
+      ID: seedHit.id,
+      id: seedHit.id,
+      Competência: seedHit.skill_code,
+      'Nome da Atividade': seedHit.title || (seedHit as any).name || seedHit.id,
+      'Objetivos da Atividade': seedHit.description,
+      Materiais: Array.isArray(seedHit.materials)
+        ? seedHit.materials.join(', ')
+        : seedHit.materials || '',
+      'Duração sugerida': seedHit.duration_minutes || 35,
+      Nível: seedHit.required_level,
+      track: seedHit.track,
+    };
+  }
+
+  return null;
+}
+
+// =============================================================================
+// MOTORES DE INTELIGÊNCIA PEDAGÓGICA (ZDP VYGOTSKY & FOLHA IMPRIMÍVEL A4)
+// =============================================================================
+
+// 1. Endpoint de Radar ZDP e Agrupamentos Produtivos (GET /api/classes/:classId/zdp-radar)
+app.get(
+  '/api/classes/:classId/zdp-radar',
+  requireAuth,
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const classId = String(req.params.classId || '').trim();
+
+    const targetClass = dbClasses.find((c) => c.id === classId);
+    if (!targetClass) {
+      return res.status(404).json({
+        error: `Turma "${classId}" não encontrada.`,
+      });
+    }
+
+    if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(targetClass.id)) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (HTTP 403 Forbidden — Escopo Escolar): Esta turma não pertence à sua escola ou às suas equipes autorizadas.',
+      });
+    }
+
+    const rawTrackParam =
+      typeof req.query.track === 'string' && req.query.track.trim()
+        ? req.query.track.trim()
+        : 'Leitura';
+
+    const parsedTrack = ZdpRadarQuerySchema.safeParse({ track: rawTrackParam });
+    if (!parsedTrack.success) {
+      return res.status(400).json({
+        error:
+          'Parâmetro track inválido. Valores aceitos: Leitura, Escrita, Matemática, Inglês ou Habilidades para a Vida.',
+        details: parsedTrack.error.flatten(),
+      });
+    }
+
+    const { canonicalTrack } = normalizeTrackParameter(parsedTrack.data.track);
+    const classStudents = dbStudents.filter((s) => s.class_id === targetClass.id);
+    const { list: competencyCatalog } = loadCompetencyDictionary();
+    const trackActivities = getTrackActivitiesLazy(canonicalTrack);
+
+    const radarPayload = buildClassZdpRadar({
+      classroom: targetClass,
+      students: classStudents,
+      requestedTrack: parsedTrack.data.track,
+      competencyCatalog,
+      trackActivities,
+    });
+
+    return res.json(radarPayload);
+  }
+);
+
+// 2. Endpoint de Adaptação ZDP para o Momento 3 (POST /api/ai/zdp-adapt)
+app.post(
+  '/api/ai/zdp-adapt',
+  requireAuth,
+  requireWriteAccess,
+  async (req: Request, res: Response) => {
+    const parsedBody = ZdpAdaptRequestSchema.safeParse(req.body);
+    if (!parsedBody.success) {
+      return res.status(400).json({
+        error: 'Payload inválido para adaptação ZDP do Momento 3.',
+        details: parsedBody.error.flatten(),
+      });
+    }
+
+    const input = parsedBody.data;
+    const activityRecord = findSanitizedActivityById(input.activityId);
+    const knownStudentNames = dbStudents.map((s) => s.name);
+
+    const adaptation = await generateZdpAdaptationForMoment3({
+      input,
+      activityRecord,
+      knownStudentNames,
+    });
+
+    return res.json(adaptation);
+  }
+);
+
+// 3. Endpoint de Folha Imprimível A4 com Cache (POST /api/activities/:activityId/printable-sheet)
+app.post(
+  '/api/activities/:activityId/printable-sheet',
+  requireAuth,
+  async (req: Request, res: Response, next: NextFunction) => {
+    const user = req.authUser!;
+    const roleUpper = String(user.role || '').toUpperCase();
+
+    // Bloqueia estritamente perfil ALUNO
+    if (roleUpper === 'ALUNO' || roleUpper === 'STUDENT') {
+      return res.status(403).json({
+        error:
+          'Acesso negado (HTTP 403 Forbidden — RBAC): O gerador de Folha Imprimível A4 e Gabarito do Professor é restrito a docentes, coordenadores, diretores e administradores.',
+      });
+    }
+
+    const forceRegenerate =
+      String(req.query.forceRegenerate || '').toLowerCase() === 'true' ||
+      req.body?.forceRegenerate === true;
+
+    // Permite ?forceRegenerate=true somente quando o usuário passar na regra de requireWriteAccess
+    if (forceRegenerate) {
+      return requireWriteAccess(req, res, async () => {
+        try {
+          const activityId = String(req.params.activityId || '').trim();
+          const activityRecord =
+            findSanitizedActivityById(activityId, req.body?.track) || req.body?.activity || null;
+
+          if (!activityRecord && !req.body?.activity) {
+            return res.status(404).json({
+              error: `Atividade "${activityId}" não encontrada no banco saneado.`,
+            });
+          }
+
+          const sheet = await generateOrGetPrintableSheetA4({
+            activityId,
+            forceRegenerate: true,
+            activityRecord,
+            knownStudentNames: dbStudents.map((s) => s.name),
+          });
+          return res.json(sheet);
+        } catch (err) {
+          next(err);
+        }
+      });
+    }
+
+    try {
+      const activityId = String(req.params.activityId || '').trim();
+      const activityRecord =
+        findSanitizedActivityById(activityId, req.body?.track) || req.body?.activity || null;
+
+      if (!activityRecord && !req.body?.activity) {
+        return res.status(404).json({
+          error: `Atividade "${activityId}" não encontrada no banco saneado.`,
+        });
+      }
+
+      const sheet = await generateOrGetPrintableSheetA4({
+        activityId,
+        forceRegenerate: false,
+        activityRecord,
+        knownStudentNames: dbStudents.map((s) => s.name),
+      });
+
+      return res.json(sheet);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 // POST /api/activities/generate-ai - Gera atividade inédita com IA mantendo rigorosamente a estrutura do JSON (LGPD Art. 14 - Anonimizado)
 app.post('/api/activities/generate-ai', requireAuth, requireWriteAccess, requireSchoolScope, async (req: Request, res: Response) => {

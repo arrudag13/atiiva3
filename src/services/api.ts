@@ -47,6 +47,14 @@ import {
   setSessionToken,
 } from './dataService.ts';
 
+export {
+  authFetch,
+  clearSessionToken,
+  getAuthHeaders,
+  getSessionToken,
+  setSessionToken,
+};
+
 // Local storage helper for instant reactivity and persistence
 const getStored = <T>(key: string, fallback: T): T => {
   try {

@@ -1506,6 +1506,270 @@ class DataService {
 
     return normalizeActivityItem(mockGenerated, this.competencyDictionaryMap);
   }
+
+  /**
+   * 1. Endpoint de Radar ZDP e Agrupamentos Produtivos (GET /api/classes/:classId/zdp-radar)
+   * Usa obrigatoriamente authFetch para enviar Authorization: Bearer <token>.
+   */
+  async getClassZdpRadar(
+    classId: string,
+    track:
+      | 'Leitura'
+      | 'Escrita'
+      | 'Redação'
+      | 'Matemática'
+      | 'Inglês'
+      | 'Habilidades para a Vida'
+      | KnowledgeTrack = 'Leitura'
+  ): Promise<ZdpRadarResponse> {
+    const cleanClassId = encodeURIComponent(String(classId || '').trim());
+    const params = new URLSearchParams({ track: String(track || 'Leitura') });
+    const res = await authFetch(`/api/classes/${cleanClassId}/zdp-radar?${params.toString()}`, {
+      method: 'GET',
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(
+        errData.error || `Falha ao carregar Radar ZDP da turma (HTTP ${res.status}).`
+      );
+    }
+
+    return (await res.json()) as ZdpRadarResponse;
+  }
+
+  /**
+   * 2. Endpoint de Adaptação ZDP para o Momento 3 (POST /api/ai/zdp-adapt)
+   * Usa obrigatoriamente authFetch para enviar Authorization: Bearer <token>.
+   */
+  async adaptActivityZdpMoment3(payload: ZdpAdaptRequestPayload): Promise<ZdpAdaptResponse> {
+    const res = await authFetch('/api/ai/zdp-adapt', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(
+        errData.error || `Falha ao gerar adaptação ZDP do Momento 3 (HTTP ${res.status}).`
+      );
+    }
+
+    return (await res.json()) as ZdpAdaptResponse;
+  }
+
+  /**
+   * 3. Endpoint de Folha Imprimível A4 com Cache (POST /api/activities/:activityId/printable-sheet)
+   * Usa obrigatoriamente authFetch para enviar Authorization: Bearer <token>.
+   */
+  async generatePrintableSheetA4(
+    activityId: string,
+    options?: {
+      forceRegenerate?: boolean;
+      track?: KnowledgeTrack | string;
+      activity?: Partial<BancoDeRecursosAtividadeItem> | Record<string, any>;
+    }
+  ): Promise<PrintableSheetDocument> {
+    const cleanActivityId = encodeURIComponent(String(activityId || '').trim());
+    const query = options?.forceRegenerate ? '?forceRegenerate=true' : '';
+    const res = await authFetch(`/api/activities/${cleanActivityId}/printable-sheet${query}`, {
+      method: 'POST',
+      body: JSON.stringify({
+        forceRegenerate: Boolean(options?.forceRegenerate),
+        track: options?.track,
+        activity: options?.activity,
+      }),
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(
+        errData.error || `Falha ao gerar Folha Imprimível A4 (HTTP ${res.status}).`
+      );
+    }
+
+    return (await res.json()) as PrintableSheetDocument;
+  }
+}
+
+// =========================================================================
+// TIPAGENS TYPESCRIPT E FUNÇÕES CLIENTE DOS 3 MOTORES PEDAGÓGICOS ZDP / A4
+// =========================================================================
+
+export type ZdpCellStatus = 'MASTERED' | 'ZDP_NEXT' | 'PENDING';
+
+export type SupportedZdpRadarTrack =
+  | 'Leitura'
+  | 'Escrita'
+  | 'Redação'
+  | 'Matemática'
+  | 'Inglês'
+  | 'Habilidades para a Vida';
+
+export type NormalizedGroupSizeEnum =
+  | 'INDIVIDUAL'
+  | 'DUPLA'
+  | 'PEQUENOS_GRUPOS'
+  | 'TURMA';
+
+export interface ZdpRadarCompetencyColumn {
+  code: string;
+  normalizedCode: string;
+  name: string;
+  description: string;
+  track: KnowledgeTrack;
+  level: StudentLevel;
+  orderIndex: number;
+  hasSemanticCollision: boolean;
+}
+
+export interface ZdpRadarStudentCell {
+  competencyCode: string;
+  status: ZdpCellStatus;
+}
+
+export interface ZdpRadarStudentRow {
+  studentId: string;
+  studentName: string;
+  avatar?: string;
+  currentLevel: StudentLevel;
+  masteredCount: number;
+  zdpNextSkills: string[];
+  cells: Record<string, ZdpCellStatus>;
+  orderedCells: ZdpRadarStudentCell[];
+}
+
+export interface RankedSuggestedActivity {
+  id: string;
+  title: string;
+  competencies: string[];
+  primaryCompetency: string;
+  track: KnowledgeTrack;
+  recommendedLevel: StudentLevel;
+  groupSize: NormalizedGroupSizeEnum;
+  durationMinutes: number;
+  requiresPrintableSheet: boolean;
+  objective: string;
+  materials: string;
+  matchScore: number;
+}
+
+export interface SuggestedProductiveGroup {
+  groupId: string;
+  groupName: string;
+  groupType: 'DUPLA' | 'TRIO';
+  studentIds: string[];
+  studentNames: string[];
+  studentLevels: StudentLevel[];
+  targetSkills: string[];
+  recommendedLevel: StudentLevel;
+  pedagogicalRationale: string;
+  topActivities: RankedSuggestedActivity[];
+}
+
+export interface ZdpRadarResponse {
+  classId: string;
+  className: string;
+  requestedTrack: string;
+  canonicalTrack: KnowledgeTrack;
+  generatedAt: string;
+  competencies: ZdpRadarCompetencyColumn[];
+  students: ZdpRadarStudentRow[];
+  summary: {
+    totalStudents: number;
+    totalCompetencies: number;
+    averageMasteryPercent: number;
+    priorityZdpSkills: string[];
+  };
+  suggestedGroups: SuggestedProductiveGroup[];
+}
+
+export interface ZdpAdaptRequestPayload {
+  activityId: string;
+  targetSkills: string[];
+  studentLevel: StudentLevel | string;
+  groupSize: NormalizedGroupSizeEnum | string;
+  ageRange: string;
+  customNotes?: string;
+}
+
+export interface ZdpAdaptResponse {
+  activityId: string;
+  activityName: string;
+  track: KnowledgeTrack;
+  targetSkills: string[];
+  studentLevel: StudentLevel;
+  groupSize: NormalizedGroupSizeEnum;
+  ageRange: string;
+  scaffolding: string;
+  challenge: string;
+  generatedByAI: boolean;
+  generatedAt: string;
+}
+
+export type PrintableSectionType =
+  | 'reading_text'
+  | 'questions'
+  | 'cutout_cards'
+  | 'word_search'
+  | 'writing_lines';
+
+export interface PrintableSheetSection {
+  type: PrintableSectionType;
+  heading: string;
+  instructions?: string;
+  content?: string;
+  items: string[];
+  grid?: string[][];
+  lineCount?: number;
+}
+
+export interface PrintableTeacherAnswerItem {
+  sectionHeading: string;
+  expectedAnswer: string;
+  mediationTip: string;
+}
+
+export interface PrintableSheetDocument {
+  activityId: string;
+  title: string;
+  subtitle: string;
+  track: KnowledgeTrack;
+  competencies: string[];
+  recommendedLevel: StudentLevel;
+  estimatedMinutes: number;
+  requiresPrintableSheet: boolean;
+  studentInstructions: string;
+  sections: PrintableSheetSection[];
+  teacherAnswerKey: PrintableTeacherAnswerItem[];
+  cached: boolean;
+  generatedByAI: boolean;
+  generatedAt: string;
 }
 
 export const dataService = new DataService();
+
+export async function getClassZdpRadar(
+  classId: string,
+  track: SupportedZdpRadarTrack | KnowledgeTrack = 'Leitura'
+): Promise<ZdpRadarResponse> {
+  return dataService.getClassZdpRadar(classId, track);
+}
+
+export async function adaptActivityZdpMoment3(
+  payload: ZdpAdaptRequestPayload
+): Promise<ZdpAdaptResponse> {
+  return dataService.adaptActivityZdpMoment3(payload);
+}
+
+export async function generatePrintableSheetA4(
+  activityId: string,
+  options?: {
+    forceRegenerate?: boolean;
+    track?: KnowledgeTrack | string;
+    activity?: Partial<BancoDeRecursosAtividadeItem> | Record<string, any>;
+  }
+): Promise<PrintableSheetDocument> {
+  return dataService.generatePrintableSheetA4(activityId, options);
+}
+
