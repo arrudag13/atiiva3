@@ -859,7 +859,9 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     act: BancoDeRecursosAtividadeItem
   ) => {
     const duration = act.suggested_duration_minutes || act.Duracao_sugerida || durations[moment] || 15;
-    const mats = Array.isArray(act.materials) ? act.materials : [act.Materiais || 'Materiais concretos ATIVA'];
+    const mats = Array.isArray(act.materials)
+      ? act.materials
+      : [act.Materiais || act['Preparação prévia'] || 'Materiais concretos ATIVA'];
 
     // Sincroniza a duração do momento com a atividade selecionada
     setDurations((prev) => ({ ...prev, [moment]: duration }));
@@ -922,11 +924,15 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
     const selection: MomentSelection = {
       activity_id: act.id || act.ID,
-      activity_name: act.name || act.Nome_da_Atividade || 'Atividade ZDP',
+      activity_name: act.name || act.Nome_da_Atividade || act['Nome da Atividade'] || 'Atividade ZDP',
       duration,
       description: actFullDescription,
       materials: mats,
-      target_group_size: act.target_group_size || act.Quantidade_de_alunos || 'Pequenos grupos',
+      target_group_size:
+        act.target_group_size ||
+        act.Quantidade_de_alunos ||
+        (act as any)['Quantidade de alunos'] ||
+        (moment === 1 ? 'Turma inteira' : 'Pequenos grupos'),
       skill_code: act.Competencia || act.competency_code || act.skill_code || act.Skil_ID,
       competency_name: act.Descricao_da_competencia || act.competency_name || act.Competencia,
       track: act.track,
@@ -1683,7 +1689,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
           {/* Header do Card */}
           <div className="flex items-start justify-between gap-2">
             <span className="text-xs font-black text-slate-900 leading-snug">
-              {item.name || item.Nome_da_Atividade}
+              {item.name || item.Nome_da_Atividade || item['Nome da Atividade']}
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
@@ -1785,7 +1791,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
             {/* Quantidade de alunos */}
             <span className="text-slate-600 bg-white px-2 py-0.5 rounded-md border border-slate-200 font-medium inline-flex items-center gap-1">
               <Users className="w-2.5 h-2.5 text-slate-400" />
-              <span>{item.Quantidade_de_alunos || (moment === 1 ? 'Turma inteira' : 'Pequenos grupos')}</span>
+              <span>{item.Quantidade_de_alunos || (item as any)['Quantidade de alunos'] || (moment === 1 ? 'Turma inteira' : 'Pequenos grupos')}</span>
             </span>
 
             {/* Mascote (apenas Momentos 2, 3 e 4) */}
@@ -4432,7 +4438,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                   )}
                 </div>
                 <h3 className="text-base font-extrabold text-slate-900 leading-snug font-['Outfit']">
-                  {activityDetailModalItem.item.name || activityDetailModalItem.item.Nome_da_Atividade}
+                  {activityDetailModalItem.item.name || activityDetailModalItem.item.Nome_da_Atividade || activityDetailModalItem.item['Nome da Atividade']}
                 </h3>
               </div>
               <button
@@ -4454,7 +4460,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                 </span>
                 <span className="bg-slate-100 px-2.5 py-1 rounded-lg font-medium flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-slate-500" />
-                  <span>{activityDetailModalItem.item.Quantidade_de_alunos || 'Turma inteira'}</span>
+                  <span>{activityDetailModalItem.item.Quantidade_de_alunos || (activityDetailModalItem.item as any)['Quantidade de alunos'] || 'Turma inteira'}</span>
                 </span>
                 {activityDetailModalItem.moment !== 1 && activityDetailModalItem.item.Mascote && (
                   <span className="bg-purple-50 text-purple-800 border border-purple-200 px-2.5 py-1 rounded-lg font-bold">
@@ -4752,7 +4758,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                 const isFixed =
                   currentFixed &&
                   ((currentFixed.activity_id && currentFixed.activity_id === (activityDetailModalItem.item.id || activityDetailModalItem.item.ID)) ||
-                    currentFixed.activity_name === (activityDetailModalItem.item.name || activityDetailModalItem.item.Nome_da_Atividade));
+                    currentFixed.activity_name === (activityDetailModalItem.item.name || activityDetailModalItem.item.Nome_da_Atividade || activityDetailModalItem.item['Nome da Atividade']));
 
                 if (isFixed) {
                   return (

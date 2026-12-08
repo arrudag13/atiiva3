@@ -49,6 +49,17 @@ import type {
   User,
   KnowledgeTrack,
 } from './src/types/index.ts';
+import {
+  sanitizeCompetencyCatalog,
+  sanitizeDescobertaBank,
+  sanitizeTrackActivityBank,
+  sanitizeAcolhimentoBank,
+  normalizeSkillCode,
+  getReconciledSkillCodes,
+  normalizeStudentGroupSize,
+  detectRequiresPrintableSheet,
+  parseStructuredActivityObjectives,
+} from './server/dataSanitizer.ts';
 
 dotenv.config();
 
@@ -1473,43 +1484,19 @@ function loadCompetencyDictionary() {
     }
 
     const rawCompItems: any[] = JSON.parse(rawComp);
+    const sanitized = sanitizeCompetencyCatalog(rawCompItems, { logReport: true });
+
     cachedCompetencyDict.clear();
-    cachedCompetencyList = [];
+    cachedCompetencyList = sanitized.catalog;
 
-    for (const item of rawCompItems) {
-      const code = String(item['Competência'] || item.Competencia || '').trim();
-      if (!code) continue;
-      const cleanUpper = code.toUpperCase();
-      const norm = cleanUpper.replace(/^([A-Za-z]+)0*(\d+)$/, '$1$2');
-      const desc = String(item['Descrição da competência'] || item.Descricao_da_competencia || '').trim();
-      const skilId = String(item['Skil ID'] || item.Skil_ID || '').trim();
-      const id = String(item.ID || '').trim();
-
-      let trk: KnowledgeTrack = 'Habilidades para a Vida';
-      if (cleanUpper.startsWith('H')) trk = 'Habilidades para a Vida';
-      else if (cleanUpper.startsWith('L')) trk = 'Leitura';
-      else if (cleanUpper.startsWith('MA') || cleanUpper.startsWith('MB') || cleanUpper.startsWith('MC')) trk = 'Matemática';
-      else if (cleanUpper.startsWith('E')) trk = 'Redação';
-      else if (cleanUpper.startsWith('I')) trk = 'Inglês';
-      else if (cleanUpper.startsWith('D')) trk = 'Descoberta';
-
-      let existing = cachedCompetencyDict.get(norm);
-      if (!existing) {
-        existing = {
-          code,
-          normalizedCode: norm,
-          name: `${code} - ${desc ? desc.slice(0, 50) + '...' : code}`,
-          description: desc,
-          track: trk,
-          level: 'Desbravador' as StudentLevel,
-          skil_ids: [],
-          resource_ids: [],
-        };
-        cachedCompetencyDict.set(norm, existing);
-        cachedCompetencyList.push(existing);
+    for (const entry of sanitized.catalog) {
+      cachedCompetencyDict.set(entry.code, entry);
+      cachedCompetencyDict.set(entry.normalizedCode, entry);
+      for (const alias of entry.aliases || []) {
+        if (!cachedCompetencyDict.has(alias)) {
+          cachedCompetencyDict.set(alias, entry);
+        }
       }
-      if (skilId && !existing.skil_ids.includes(skilId)) existing.skil_ids.push(skilId);
-      if (id && !existing.resource_ids.includes(id)) existing.resource_ids.push(id);
     }
   } catch (err) {
     console.error('[loadCompetencyDictionary] Erro ao carregar banco_de_competencia.json:', err);
@@ -1521,9 +1508,10 @@ function loadCompetencyDictionary() {
 let cachedAcolhimento: BankActivityRecord[] | null = null;
 
 /**
- * REQUISITO 1: Gatilho do Momento 1 (Acolhimento)
+ * REQUISITO 1 & 4: Gatilho do Momento 1 (Acolhimento)
  * Roteamento exclusivo para o arquivo banco_atividades_acolhimento_momento1.json
- * Independentemente da trilha acadêmica selecionada.
+ * preservando intacta a estrutura exclusiva do Momento 1 (RECEPÇÃO E CONEXÃO NA PORTA,
+ * Preparação prévia, CHAMADA CRIATIVA, ROTEIRO DA ATIVIDADE DE MINDFULNESS).
  */
 function getAcolhimentoActivitiesLazy(): BankActivityRecord[] {
   if (cachedAcolhimento && cachedAcolhimento.length > 0) return cachedAcolhimento;
@@ -1546,99 +1534,8 @@ function getAcolhimentoActivitiesLazy(): BankActivityRecord[] {
 
   try {
     const rawItems: any[] = JSON.parse(raw);
-    cachedAcolhimento = rawItems.map((item, idx) => {
-      const id = item.ID || `ACOLHIMENTO-${String(idx + 1).padStart(3, '0')}`;
-      const nome =
-        item['Nome da Atividade'] || item.nome || item.Nome || item.name || `Acolhimento ${idx + 1}`;
-      const recepcao =
-        item['RECEPÇÃO E CONEXÃO NA PORTA'] ||
-        item.m1 ||
-        item['Momento 1 da Atividade'] ||
-        '';
-      const prep =
-        item['Preparação prévia'] ||
-        item.Preparação ||
-        item.preparacao ||
-        '';
-      const chamada =
-        item['CHAMADA CRIATIVA'] ||
-        item.m2 ||
-        item['Momento 2 da Atividade'] ||
-        '';
-      const mindfulness =
-        item['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] ||
-        item.m3 ||
-        item['Momento 3 da Atividade'] ||
-        '';
-      const mats = prep.match(/Materiais:\s*([^.]*)/i)?.[1]?.trim() || prep || 'Nenhum';
-
-      return {
-        ID: id,
-        id: id,
-        'Skil ID': id,
-        Skil_ID: id,
-        skill_code: id,
-        Competência: 'ACOLHIMENTO',
-        Competencia: 'ACOLHIMENTO',
-        competency_code: 'ACOLHIMENTO',
-        competency_name: 'Acolhimento & Mindfulness',
-        'Descrição da competência': 'Desenvolvimento socioemocional, acolhida humanizada, prontidão e presença consciente.',
-        Descricao_da_competencia: 'Desenvolvimento socioemocional, acolhida humanizada, prontidão e presença consciente.',
-        'Nome da Atividade': nome,
-        Nome_da_Atividade: nome,
-        name: nome,
-        title: nome,
-        activity_name: nome,
-        'Objetivos da Atividade': '',
-        Objetivos_da_Atividade: '',
-        detailed_description: '',
-        description: '',
-        Resumo: '',
-        resumo: '',
-        Preparação: prep,
-        preparacao: prep,
-        'Preparação prévia': prep,
-        'RECEPÇÃO E CONEXÃO NA PORTA': recepcao,
-        'Momento 1 da Atividade': recepcao,
-        momento_1_atividade: recepcao,
-        'CHAMADA CRIATIVA': chamada,
-        'Momento 2 da Atividade': chamada,
-        momento_2_atividade: chamada,
-        'ROTEIRO DA ATIVIDADE DE MINDFULNESS': mindfulness,
-        'Momento 3 da Atividade': mindfulness,
-        momento_3_atividade: mindfulness,
-        Materiais: mats,
-        materials: [mats],
-        'Duração sugerida': 15,
-        Duracao_sugerida: 15,
-        suggested_duration_minutes: 15,
-        duration_minutes: 15,
-        'Quantidade de alunos': 'Turma inteira',
-        Quantidade_de_alunos: 'Turma inteira',
-        target_group_size: 'Turma inteira',
-        Momento_alocado: 1,
-        Trilha: 'Habilidades para a Vida',
-        track: 'Habilidades para a Vida',
-        Nivel: 'Desbravador',
-        'Nível': 'Desbravador',
-        required_level: 'Desbravador',
-        Mascote: 'Garu',
-        created_by_ai: false,
-        'Assunto Principal': 'Acolhimento Socioemocional & Mindfulness',
-        assunto_principal: 'Acolhimento Socioemocional & Mindfulness',
-        articulated_skills: ['ACOLHIMENTO'],
-        articulated_competencies: [
-          {
-            code: 'ACOLHIMENTO',
-            name: 'Acolhimento & Mindfulness',
-            role: 'focal',
-            differentiation_note: 'Rito de acolhida e transição atenta para o ambiente de aprendizagem',
-          },
-        ],
-      };
-    });
-
-    console.log(`[Lazy Loading] Banco de Acolhimento Momento 1 carregado sob demanda: ${cachedAcolhimento.length} rituais de acolhimento.`);
+    cachedAcolhimento = sanitizeAcolhimentoBank(rawItems) as unknown as BankActivityRecord[];
+    console.log(`[Lazy Loading] Banco de Acolhimento Momento 1 carregado sob demanda (estrutura intacta): ${cachedAcolhimento.length} rituais de acolhimento.`);
     return cachedAcolhimento;
   } catch (e) {
     console.error('[Lazy Loading] Erro ao carregar acolhimento momento 1:', e);
@@ -1647,9 +1544,9 @@ function getAcolhimentoActivitiesLazy(): BankActivityRecord[] {
 }
 
 /**
- * REQUISITO 1: Lazy Loading de Acordo com a Trilha
+ * REQUISITO 1, 2 & 3: Lazy Loading de Acordo com a Trilha + Saneamento Programático
  * O sistema não carrega todos os arquivos na memória de uma vez.
- * A leitura do JSON é executada dinamicamente, condicionada à Trilha requisitada.
+ * A leitura e o saneamento do JSON são executados dinamicamente, condicionados à Trilha requisitada.
  * Roteamento bifurcado para Linguagens (Leitura + Escrita).
  */
 function getTrackActivitiesLazy(track?: string): BankActivityRecord[] {
@@ -1704,9 +1601,24 @@ function getTrackActivitiesLazy(track?: string): BankActivityRecord[] {
     }
 
     try {
-      const items: BankActivityRecord[] = JSON.parse(raw);
+      const parsedRaw: any[] = JSON.parse(raw);
+
+      if (cleanTrack === 'Descoberta') {
+        const sanitizedDesc = sanitizeDescobertaBank(parsedRaw);
+        const items = sanitizedDesc.items as unknown as BankActivityRecord[];
+        cachedTrackBanks.set(cleanTrack, items);
+        console.log(
+          `[Lazy Loading] Trilha "Descoberta" carregada e saneada sob demanda: ${items.length} itens (${sanitizedDesc.repairedCount} Momento 2 corrigidos).`
+        );
+        return items;
+      }
+
+      const sanitizedTrack = sanitizeTrackActivityBank(parsedRaw, cleanTrack);
+      const items = sanitizedTrack.items as unknown as BankActivityRecord[];
       cachedTrackBanks.set(cleanTrack, items);
-      console.log(`[Lazy Loading] Trilha "${cleanTrack}" carregada sob demanda: ${items.length} itens de ${targetFilename}.`);
+      console.log(
+        `[Lazy Loading] Trilha "${cleanTrack}" carregada e saneada sob demanda: ${sanitizedTrack.rawRowCount} linhas -> ${items.length} atividades únicas (-${sanitizedTrack.mergedDuplicatesCount} duplicatas agrupadas).`
+      );
       return items;
     } catch (e) {
       console.error(`[Lazy Loading] Erro ao carregar arquivo da trilha ${cleanTrack}:`, e);
@@ -1734,9 +1646,14 @@ function getTrackActivitiesLazy(track?: string): BankActivityRecord[] {
   }
 
   try {
-    const allItems: BankActivityRecord[] = JSON.parse(rawAll);
-    cachedTrackBanks.set('ALL', allItems);
-    return allItems;
+    const allRaw: any[] = JSON.parse(rawAll);
+    if (allRaw.length > 0) {
+      const sanitizedAll = sanitizeTrackActivityBank(allRaw);
+      const items = sanitizedAll.items as unknown as BankActivityRecord[];
+      cachedTrackBanks.set('ALL', items);
+      return items;
+    }
+    return [];
   } catch {
     return [];
   }
@@ -1874,13 +1791,10 @@ const handleActivitySearch = (req: Request, res: Response) => {
     let filteredAcolhimento = acolhimentoList;
     if (searchQuery) {
       filteredAcolhimento = acolhimentoList.filter((a) =>
-        (a.Nome_da_Atividade || a.name || '').toLowerCase().includes(searchQuery) ||
+        (a['Nome da Atividade'] || a.Nome_da_Atividade || a.name || '').toLowerCase().includes(searchQuery) ||
         (a['RECEPÇÃO E CONEXÃO NA PORTA'] || '').toLowerCase().includes(searchQuery) ||
         (a['CHAMADA CRIATIVA'] || '').toLowerCase().includes(searchQuery) ||
         (a['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] || '').toLowerCase().includes(searchQuery) ||
-        (a['Momento 1 da Atividade'] || '').toLowerCase().includes(searchQuery) ||
-        (a['Momento 2 da Atividade'] || '').toLowerCase().includes(searchQuery) ||
-        (a['Momento 3 da Atividade'] || '').toLowerCase().includes(searchQuery) ||
         (a['Preparação prévia'] || '').toLowerCase().includes(searchQuery)
       );
     }
@@ -1925,14 +1839,23 @@ const handleActivitySearch = (req: Request, res: Response) => {
       });
     }
 
-    // Busca textual opcional
+    // Busca textual opcional (normalizada sem acentos)
     if (searchQuery) {
+      const normSearch = searchQuery.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       filteredDescoberta = filteredDescoberta.filter((item) => {
-        const name = String(item['Nome da Atividade'] || item.Nome_da_Atividade || '').toLowerCase();
-        const obj = String(item['Objetivos da Atividade'] || item.Objetivos_da_Atividade || '').toLowerCase();
-        const resumo = String(item.Resumo || item.resumo || '').toLowerCase();
-        const assunto = String(item['Assunto Principal'] || '').toLowerCase();
-        return name.includes(searchQuery) || obj.includes(searchQuery) || resumo.includes(searchQuery) || assunto.includes(searchQuery);
+        const hay = [
+          item['Nome da Atividade'] || item.Nome_da_Atividade,
+          item['Objetivos da Atividade'] || item.Objetivos_da_Atividade,
+          item.Resumo || item.resumo,
+          item['Assunto Principal'],
+          item.ID,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        return hay.includes(normSearch);
       });
     }
 
@@ -2032,6 +1955,12 @@ const handleActivitySearch = (req: Request, res: Response) => {
         track: 'Descoberta',
         'Assunto Principal': assunto,
         assunto_principal: assunto,
+        groupSize: item.groupSize || normalizeStudentGroupSize(item['Quantidade de alunos']).primary,
+        groupSizes: item.groupSizes || normalizeStudentGroupSize(item['Quantidade de alunos']).all,
+        requiresPrintableSheet:
+          typeof item.requiresPrintableSheet === 'boolean'
+            ? item.requiresPrintableSheet
+            : detectRequiresPrintableSheet(actName, detailedDesc, mats),
         Mascote: 'Milo',
         created_by_ai: false,
         articulated_skills: ['DESCOBERTA'],
@@ -2073,8 +2002,8 @@ const handleActivitySearch = (req: Request, res: Response) => {
     ? skillCodesParam
     : String(skillCodesParam).split(',').map((s) => s.trim()).filter(Boolean);
 
-  const normalizedTargetCodes = targetCodes.map((c) =>
-    c.toUpperCase().replace(/^([A-Za-z]+)0*(\d+)$/, '$1$2')
+  const normalizedTargetCodes = Array.from(
+    new Set(targetCodes.flatMap((c) => getReconciledSkillCodes(c)))
   );
 
   const targetSkilIds: string[] = Array.isArray(skilIdsParam)
@@ -2085,22 +2014,29 @@ const handleActivitySearch = (req: Request, res: Response) => {
     ? studentLevelsParam
     : String(studentLevelsParam).split(',').map((s) => s.trim()).filter(Boolean);
 
-  // EXECUÇÃO DA LÓGICA DE INTERSEÇÃO (MATCH PERFEITO)
+  // EXECUÇÃO DA LÓGICA DE INTERSEÇÃO (MATCH PERFEITO COM COMPETÊNCIAS AGRUPADAS E RECONCILIADAS)
   const filtered = bank.filter((item) => {
     const rawCode = String(item['Competência'] || item.Competencia || '').trim();
     const cleanUpper = rawCode.toUpperCase();
-    const itemNormCode = cleanUpper.replace(/^([A-Za-z]+)0*(\d+)$/, '$1$2');
-    const skilId = String(item['Skil ID'] || item.Skil_ID || '').trim();
+    const itemNormCode = normalizeSkillCode(cleanUpper);
+    const itemCompetencies: string[] = Array.isArray(item.competencies) && item.competencies.length > 0
+      ? item.competencies
+      : (itemNormCode ? [itemNormCode] : []);
+    const itemSkillIds: string[] = Array.isArray(item.skillIds) && item.skillIds.length > 0
+      ? item.skillIds
+      : [String(item['Skil ID'] || item.Skil_ID || '').trim()].filter(Boolean);
     const itemId = String(item.ID || '').trim();
 
     // A. Trilha
-    let itemTrack: KnowledgeTrack = 'Habilidades para a Vida';
-    if (cleanUpper.startsWith('H')) itemTrack = 'Habilidades para a Vida';
-    else if (cleanUpper.startsWith('L')) itemTrack = 'Leitura';
-    else if (cleanUpper.startsWith('MA') || cleanUpper.startsWith('MB') || cleanUpper.startsWith('MC')) itemTrack = 'Matemática';
-    else if (cleanUpper.startsWith('E')) itemTrack = 'Redação';
-    else if (cleanUpper.startsWith('I')) itemTrack = 'Inglês';
-    else if (cleanUpper.startsWith('D')) itemTrack = 'Descoberta';
+    let itemTrack: KnowledgeTrack = (item.track as KnowledgeTrack) || 'Habilidades para a Vida';
+    if (!item.track) {
+      if (cleanUpper.startsWith('H')) itemTrack = 'Habilidades para a Vida';
+      else if (cleanUpper.startsWith('L')) itemTrack = 'Leitura';
+      else if (cleanUpper.startsWith('MA') || cleanUpper.startsWith('MB') || cleanUpper.startsWith('MC')) itemTrack = 'Matemática';
+      else if (cleanUpper.startsWith('E')) itemTrack = 'Redação';
+      else if (cleanUpper.startsWith('I')) itemTrack = 'Inglês';
+      else if (cleanUpper.startsWith('D')) itemTrack = 'Descoberta';
+    }
 
     if (track) {
       if (track === 'Linguagens' || track === 'Língua Portuguesa' || track === 'Português') {
@@ -2117,13 +2053,12 @@ const handleActivitySearch = (req: Request, res: Response) => {
       return true;
     }
 
-    // B. & C. Interseção Focal por Skil ID e Competência
-    // Quando o usuário faz uma busca textual específica (searchQuery), ela tem precedência
-    // sobre os filtros restritivos de competência/nível do aluno para permitir encontrar qualquer atividade da trilha
+    // B. & C. Interseção Focal por Skil ID e Competência (suporta array competencies[] agrupado por ID)
     if (!searchQuery) {
       if (normalizedTargetCodes.length > 0 || targetSkilIds.length > 0) {
-        const matchCode = normalizedTargetCodes.includes(itemNormCode);
-        const matchSkilId = targetSkilIds.includes(skilId) || targetSkilIds.includes(itemId);
+        const matchCode = itemCompetencies.some((c) => normalizedTargetCodes.includes(c));
+        const matchSkilId =
+          itemSkillIds.some((sid) => targetSkilIds.includes(sid)) || targetSkilIds.includes(itemId);
         if (!matchCode && !matchSkilId) {
           return false;
         }
@@ -2162,7 +2097,6 @@ const handleActivitySearch = (req: Request, res: Response) => {
         const levelOrder = ['Desbravador', 'Mochileiro', 'Navegador', 'Mergulhador', 'Alpinista', 'Aviador', 'Astronauta'];
         const actIdx = levelOrder.indexOf(actLevel);
         const matchesLevel = targetLevels.some((tl) => {
-          // Trata mapeamento G1 -> Mochileiro, G2 -> Navegador, GA -> Alpinista
           let cleanLvl = tl;
           if (tl.toUpperCase() === 'G1') cleanLvl = 'Mochileiro';
           if (tl.toUpperCase() === 'G2') cleanLvl = 'Navegador';
@@ -2199,7 +2133,7 @@ const handleActivitySearch = (req: Request, res: Response) => {
           String(item['Descrição da competência'] || '') + ' ' +
           String(item['Objetivos da Atividade'] || '') + ' ' +
           String(item.Resumo || '') + ' ' +
-          rawCode
+          itemCompetencies.join(' ')
         );
         if (!qWords.every((w) => otherNorm.includes(w))) {
           return false;
@@ -2215,29 +2149,35 @@ const handleActivitySearch = (req: Request, res: Response) => {
   const startIndex = (page - 1) * limit;
   const rawPageItems = filtered.slice(startIndex, startIndex + limit);
 
-  // Normalização rica para entrega ao frontend
+  // Normalização rica para entrega ao frontend (incluindo competencies[], groupSize, requiresPrintableSheet e variations)
   const items = rawPageItems.map((item) => {
     const rawCode = String(item['Competência'] || item.Competencia || '').trim();
     const cleanUpper = rawCode.toUpperCase();
+    const primaryCode = normalizeSkillCode(cleanUpper) || rawCode;
+    const competencies: string[] = Array.isArray(item.competencies) && item.competencies.length > 0
+      ? item.competencies
+      : (primaryCode ? [primaryCode] : []);
     const desc = String(item['Descrição da competência'] || item.Descricao_da_competencia || '').trim();
     const skilId = String(item['Skil ID'] || item.Skil_ID || item.ID || '').trim();
 
-    let itemTrack: KnowledgeTrack = 'Habilidades para a Vida';
-    if (cleanUpper.startsWith('H')) itemTrack = 'Habilidades para a Vida';
-    else if (cleanUpper.startsWith('L')) itemTrack = 'Leitura';
-    else if (cleanUpper.startsWith('MA') || cleanUpper.startsWith('MB') || cleanUpper.startsWith('MC')) itemTrack = 'Matemática';
-    else if (cleanUpper.startsWith('E')) itemTrack = 'Redação';
-    else if (cleanUpper.startsWith('I')) itemTrack = 'Inglês';
-    else if (cleanUpper.startsWith('D')) itemTrack = 'Descoberta';
+    let itemTrack: KnowledgeTrack = (item.track as KnowledgeTrack) || 'Habilidades para a Vida';
+    if (!item.track) {
+      if (cleanUpper.startsWith('H')) itemTrack = 'Habilidades para a Vida';
+      else if (cleanUpper.startsWith('L')) itemTrack = 'Leitura';
+      else if (cleanUpper.startsWith('MA') || cleanUpper.startsWith('MB') || cleanUpper.startsWith('MC')) itemTrack = 'Matemática';
+      else if (cleanUpper.startsWith('E')) itemTrack = 'Redação';
+      else if (cleanUpper.startsWith('I')) itemTrack = 'Inglês';
+      else if (cleanUpper.startsWith('D')) itemTrack = 'Descoberta';
+    }
 
     let actName = String(item['Nome da Atividade'] || item.Nome_da_Atividade || '').trim();
     if (!actName) {
       const shortDesc = desc.length > 55 ? desc.slice(0, 52) + '...' : desc;
-      if (itemTrack === 'Habilidades para a Vida') actName = `Roda & Vivência: ${shortDesc || rawCode}`;
-      else if (itemTrack === 'Matemática') actName = `Laboratório Matemático: ${shortDesc || rawCode}`;
-      else if (itemTrack === 'Redação') actName = `Oficina Autoral: ${shortDesc || rawCode}`;
-      else if (itemTrack === 'Inglês') actName = `Immersion Practice: ${shortDesc || rawCode}`;
-      else actName = `Laboratório Prático: ${shortDesc || rawCode}`;
+      if (itemTrack === 'Habilidades para a Vida') actName = `Roda & Vivência: ${shortDesc || primaryCode}`;
+      else if (itemTrack === 'Matemática') actName = `Laboratório Matemático: ${shortDesc || primaryCode}`;
+      else if (itemTrack === 'Redação') actName = `Oficina Autoral: ${shortDesc || primaryCode}`;
+      else if (itemTrack === 'Inglês') actName = `Immersion Practice: ${shortDesc || primaryCode}`;
+      else actName = `Laboratório Prático: ${shortDesc || primaryCode}`;
     }
 
     const rawItemLvl = String(item['Nível'] || item.Nivel || '').trim().toUpperCase();
@@ -2277,30 +2217,37 @@ const handleActivitySearch = (req: Request, res: Response) => {
       ''
     ).trim();
 
-    const parsed = parseActivityContentServer(
-      rawDescText,
-      item.Resumo || item.resumo,
-      item['Preparação prévia'] || item.Preparação || item.preparacao,
-      item.Objetivo || item.objetivo
-    );
+    const structuredParsed = item.parsedObjectives || parseStructuredActivityObjectives(rawDescText, {
+      resumo: item.Resumo || item.resumo,
+      preparacao: item['Preparação prévia'] || item.Preparação || item.preparacao,
+      objetivo: item.Objetivo || item.objetivo,
+    });
 
-    const realResumo = parsed.resumo;
-    const realPrep = parsed.preparacao;
-    const realObj = parsed.objetivo || desc || rawCode;
-    const realDesc = parsed.descricao || rawDescText;
+    const realResumo = structuredParsed.summary;
+    const realPrep = structuredParsed.preparation;
+    const realObj = structuredParsed.objective || desc || primaryCode;
+    const realDesc = structuredParsed.description || rawDescText;
+    const realMoments = structuredParsed.moments || [];
 
     const mats = String(item.Materiais || 'Fichas didáticas ATIVA, Materiais manipuláveis, Caderno de Registro / Portfólio');
-
     const mascot = itemTrack === 'Habilidades para a Vida' ? 'Garu' : itemTrack === 'Matemática' ? 'Cléo' : 'Guima';
+    const groupNorm = item.groupSize
+      ? { primary: item.groupSize, all: item.groupSizes || [item.groupSize] }
+      : normalizeStudentGroupSize(item['Quantidade de alunos'] || item.Quantidade_de_alunos);
+    const requiresPrintable =
+      typeof item.requiresPrintableSheet === 'boolean'
+        ? item.requiresPrintableSheet
+        : detectRequiresPrintableSheet(actName, rawDescText, mats);
 
     return {
       id: item.ID,
       ID: item.ID,
       Skil_ID: skilId,
       skill_code: skilId,
-      competency_code: rawCode,
-      Competencia: rawCode,
-      competency_name: rawCode,
+      competency_code: primaryCode,
+      Competencia: primaryCode,
+      competency_name: primaryCode,
+      competencies,
       Descricao_da_competencia: desc,
       Nome_da_Atividade: actName,
       name: actName,
@@ -2317,13 +2264,18 @@ const handleActivitySearch = (req: Request, res: Response) => {
       preparacao: realPrep,
       'Descrição da Atividade': realDesc,
       descricao_atividade: realDesc,
-      momentos_detalhados: parsed.momentos,
-      'Momento 1 da Atividade': (parsed.momentos[0]?.text) || item['Momento 1 da Atividade'] || item.momento_1_atividade || `Contextualização & Problematização com a mascote ${mascot}.`,
-      momento_1_atividade: (parsed.momentos[0]?.text) || item['Momento 1 da Atividade'] || item.momento_1_atividade || `Contextualização & Problematização com a mascote ${mascot}.`,
-      'Momento 2 da Atividade': (parsed.momentos[1]?.text) || item['Momento 2 da Atividade'] || item.momento_2_atividade || `Investigação Prática Colaborativa em duplas ou pequenos grupos com mediação para ${rawCode}.`,
-      momento_2_atividade: (parsed.momentos[1]?.text) || item['Momento 2 da Atividade'] || item.momento_2_atividade || `Investigação Prática Colaborativa em duplas ou pequenos grupos com mediação para ${rawCode}.`,
-      'Momento 3 da Atividade': (parsed.momentos[2]?.text) || item['Momento 3 da Atividade'] || item.momento_3_atividade || `Síntese Coletiva, Autoavaliação e Registro no Caderno de Portfólio.`,
-      momento_3_atividade: (parsed.momentos[2]?.text) || item['Momento 3 da Atividade'] || item.momento_3_atividade || `Síntese Coletiva, Autoavaliação e Registro no Caderno de Portfólio.`,
+      momentos_detalhados: realMoments,
+      variations: structuredParsed.variations,
+      parsedObjectives: structuredParsed,
+      requiresPrintableSheet: requiresPrintable,
+      groupSize: groupNorm.primary,
+      groupSizes: groupNorm.all,
+      'Momento 1 da Atividade': (realMoments[0]?.text) || item['Momento 1 da Atividade'] || item.momento_1_atividade || `Contextualização & Problematização com a mascote ${mascot}.`,
+      momento_1_atividade: (realMoments[0]?.text) || item['Momento 1 da Atividade'] || item.momento_1_atividade || `Contextualização & Problematização com a mascote ${mascot}.`,
+      'Momento 2 da Atividade': (realMoments[1]?.text) || item['Momento 2 da Atividade'] || item.momento_2_atividade || `Investigação Prática Colaborativa em duplas ou pequenos grupos com mediação para ${primaryCode}.`,
+      momento_2_atividade: (realMoments[1]?.text) || item['Momento 2 da Atividade'] || item.momento_2_atividade || `Investigação Prática Colaborativa em duplas ou pequenos grupos com mediação para ${primaryCode}.`,
+      'Momento 3 da Atividade': (realMoments[2]?.text) || item['Momento 3 da Atividade'] || item.momento_3_atividade || `Síntese Coletiva, Autoavaliação e Registro no Caderno de Portfólio.`,
+      momento_3_atividade: (realMoments[2]?.text) || item['Momento 3 da Atividade'] || item.momento_3_atividade || `Síntese Coletiva, Autoavaliação e Registro no Caderno de Portfólio.`,
       Materiais: mats,
       materials: mats.split(',').map((s) => s.trim()),
       Duracao_sugerida: duration,
@@ -2340,21 +2292,26 @@ const handleActivitySearch = (req: Request, res: Response) => {
       Momento_alocado: momentParam as 1 | 2 | 3 | 4,
       Trilha: itemTrack,
       track: itemTrack,
-      Scaffolding: item.Scaffolding || `Oferecer apoio visual e tutoria mediada entre pares para ${rawCode}.`,
-      scaffolding: item.Scaffolding || `Oferecer apoio visual e tutoria mediada entre pares para ${rawCode}.`,
-      Challenge: item.Challenge || `Desafio de investigação autônoma e novo contexto para ${rawCode}.`,
-      challenge: item.Challenge || `Desafio de investigação autônoma e novo contexto para ${rawCode}.`,
+      Scaffolding: structuredParsed.variations?.G1 || item.Scaffolding || `Oferecer apoio visual e tutoria mediada entre pares para ${primaryCode}.`,
+      scaffolding: structuredParsed.variations?.G1 || item.Scaffolding || `Oferecer apoio visual e tutoria mediada entre pares para ${primaryCode}.`,
+      Challenge: structuredParsed.variations?.GA || structuredParsed.variations?.G2 || item.Challenge || `Desafio de investigação autônoma e novo contexto para ${primaryCode}.`,
+      challenge: structuredParsed.variations?.GA || structuredParsed.variations?.G2 || item.Challenge || `Desafio de investigação autônoma e novo contexto para ${primaryCode}.`,
       Mascote: mascot,
       created_by_ai: !!item.created_by_ai,
-      articulated_skills: [rawCode],
-      articulated_competencies: [
-        {
-          code: rawCode,
-          name: desc ? `${rawCode} - ${desc.slice(0, 45)}...` : rawCode,
-          role: 'focal',
-          differentiation_note: 'Foco central da intervenção pedagógica direta',
-        },
-      ],
+      articulated_skills: competencies,
+      articulated_competencies: competencies.map((code, idx) => {
+        const compEntry = dict.get(code);
+        const compDesc = compEntry?.description || desc;
+        return {
+          code,
+          name: compDesc ? `${code} - ${compDesc.slice(0, 45)}...` : code,
+          role: idx === 0 ? 'focal' : 'apoio',
+          differentiation_note:
+            idx === 0
+              ? 'Foco central da intervenção pedagógica direta'
+              : 'Competência articulada da mesma atividade',
+        };
+      }),
     };
   });
 

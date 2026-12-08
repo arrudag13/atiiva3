@@ -9,7 +9,8 @@
     "start": "node server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "sanitize:data": "tsx scripts/sanitize-data.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

@@ -2,12 +2,843 @@
 import express from "express";
 import dotenv from "dotenv";
 import path from "path";
+import fs from "fs";
 import { fileURLToPath } from "url";
 import swaggerUi from "swagger-ui-express";
 import { GoogleGenAI } from "@google/genai";
 
+// src/data/additionalFictionalClasses.ts
+var ADDITIONAL_CLASSES = [
+  {
+    id: "class-6",
+    name: "Turma 202 - Guardi\xF5es da Palavra",
+    teacher_id: "teacher-1",
+    grade_level: "2\xBA Ano (Fundamental I)",
+    shift: "Vespertino",
+    academic_year: 2026,
+    school_id: "org-1",
+    school_name: "Escola Municipal de Tempo Integral Futuro Ativo"
+  },
+  {
+    id: "class-7",
+    name: "Turma 302 - Cientistas da Natureza",
+    teacher_id: "teacher-2",
+    grade_level: "3\xBA e 4\xBA Ano (Fundamental I)",
+    shift: "Matutino",
+    academic_year: 2026,
+    school_id: "org-1",
+    school_name: "Escola Municipal de Tempo Integral Futuro Ativo"
+  },
+  {
+    id: "class-8",
+    name: "Turma 502 - Astronautas do Racioc\xEDnio",
+    teacher_id: "teacher-1",
+    grade_level: "5\xBA Ano (Fundamental I)",
+    shift: "Integral",
+    academic_year: 2026,
+    school_id: "org-2",
+    school_name: "Col\xE9gio Experimental Inova\xE7\xE3o Pedag\xF3gica"
+  }
+];
+var ADDITIONAL_STUDENTS = [
+  // ==========================================
+  // TURMA 202 - Guardiões da Palavra (20 Alunos)
+  // ==========================================
+  {
+    id: "std-601",
+    name: "Mariana Silva Rocha",
+    class_id: "class-6",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Mariana%20Silva%20Rocha",
+    registration_number: "2026-601",
+    birth_date: "2019-03-15",
+    age: 7,
+    last_assessment_score: 86,
+    mastered_skills: ["L1", "L2", "L3", "MA1", "H1"]
+  },
+  {
+    id: "std-602",
+    name: "Enzo Gabriel Oliveira",
+    class_id: "class-6",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Enzo%20Gabriel%20Oliveira",
+    registration_number: "2026-602",
+    birth_date: "2018-10-22",
+    age: 8,
+    last_assessment_score: 82,
+    mastered_skills: ["L1", "L3", "MA1", "MA2", "H1"]
+  },
+  {
+    id: "std-603",
+    name: "Helena Costa Barbosa",
+    class_id: "class-6",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Helena%20Costa%20Barbosa",
+    registration_number: "2026-603",
+    birth_date: "2018-05-14",
+    age: 8,
+    last_assessment_score: 91,
+    mastered_skills: ["L1", "L2", "L3", "L5", "MA1", "MA2", "H6"]
+  },
+  {
+    id: "std-604",
+    name: "Pedro Henrique Santos",
+    class_id: "class-6",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Pedro%20Henrique%20Santos",
+    registration_number: "2026-604",
+    birth_date: "2019-01-29",
+    age: 7,
+    last_assessment_score: 79,
+    mastered_skills: ["L1", "MA1", "H1", "H2"]
+  },
+  {
+    id: "std-605",
+    name: "Isabella Ferreira Lima",
+    class_id: "class-6",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Isabella%20Ferreira%20Lima",
+    registration_number: "2026-605",
+    birth_date: "2018-08-08",
+    age: 8,
+    last_assessment_score: 89,
+    mastered_skills: ["L1", "L2", "L5", "MA1", "MA3", "H1", "H6"]
+  },
+  {
+    id: "std-606",
+    name: "Arthur Ramos Guimar\xE3es",
+    class_id: "class-6",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Arthur%20Ramos%20Guimar%C3%A3es",
+    registration_number: "2026-606",
+    birth_date: "2019-06-11",
+    age: 7,
+    last_assessment_score: 84,
+    mastered_skills: ["L1", "L3", "MA1", "MA2"]
+  },
+  {
+    id: "std-607",
+    name: "Valentina Pereira Dias",
+    class_id: "class-6",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Valentina%20Pereira%20Dias",
+    registration_number: "2026-607",
+    birth_date: "2018-11-03",
+    age: 8,
+    last_assessment_score: 93,
+    mastered_skills: ["L1", "L2", "L3", "L5", "MA1", "MA2", "MA3", "H6"]
+  },
+  {
+    id: "std-608",
+    name: "Bernardo Lima Castro",
+    class_id: "class-6",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Bernardo%20Lima%20Castro",
+    registration_number: "2026-608",
+    birth_date: "2018-04-19",
+    age: 8,
+    last_assessment_score: 77,
+    mastered_skills: ["L1", "L3", "MA1"]
+  },
+  {
+    id: "std-609",
+    name: "Lorena Martins Souza",
+    class_id: "class-6",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Lorena%20Martins%20Souza",
+    registration_number: "2026-609",
+    birth_date: "2019-02-25",
+    age: 7,
+    last_assessment_score: 88,
+    mastered_skills: ["L1", "L2", "L5", "MA1", "MA2", "H1"]
+  },
+  {
+    id: "std-610",
+    name: "Theo Rocha Albuquerque",
+    class_id: "class-6",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Theo%20Rocha%20Albuquerque",
+    registration_number: "2026-610",
+    birth_date: "2018-09-17",
+    age: 8,
+    last_assessment_score: 81,
+    mastered_skills: ["L1", "MA1", "MA2", "H2"]
+  },
+  {
+    id: "std-611",
+    name: "Alice Barbosa Meireles",
+    class_id: "class-6",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Alice%20Barbosa%20Meireles",
+    registration_number: "2026-611",
+    birth_date: "2018-07-06",
+    age: 8,
+    last_assessment_score: 94,
+    mastered_skills: ["L1", "L2", "L3", "L5", "L9", "MA1", "MA2", "MA3", "H6"]
+  },
+  {
+    id: "std-612",
+    name: "Heitor Ribeiro Gomes",
+    class_id: "class-6",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Heitor%20Ribeiro%20Gomes",
+    registration_number: "2026-612",
+    birth_date: "2019-04-18",
+    age: 7,
+    last_assessment_score: 83,
+    mastered_skills: ["L1", "L2", "MA1", "H1"]
+  },
+  {
+    id: "std-613",
+    name: "Manuela Cavalcanti Neto",
+    class_id: "class-6",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Manuela%20Cavalcanti%20Neto",
+    registration_number: "2026-613",
+    birth_date: "2018-12-01",
+    age: 8,
+    last_assessment_score: 85,
+    mastered_skills: ["L1", "L3", "MA1", "MA2", "H1"]
+  },
+  {
+    id: "std-614",
+    name: "Davi Lucas Almeida",
+    class_id: "class-6",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Davi%20Lucas%20Almeida",
+    registration_number: "2026-614",
+    birth_date: "2018-03-30",
+    age: 8,
+    last_assessment_score: 90,
+    mastered_skills: ["L1", "L2", "L3", "L5", "MA1", "MA2", "H6"]
+  },
+  {
+    id: "std-615",
+    name: "Cec\xEDlia Gomes Moreira",
+    class_id: "class-6",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Cec%C3%ADlia%20Gomes%20Moreira",
+    registration_number: "2026-615",
+    birth_date: "2019-05-12",
+    age: 7,
+    last_assessment_score: 80,
+    mastered_skills: ["L1", "MA1", "H1"]
+  },
+  {
+    id: "std-616",
+    name: "Samuel Castro Silveira",
+    class_id: "class-6",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Samuel%20Castro%20Silveira",
+    registration_number: "2026-616",
+    birth_date: "2018-06-27",
+    age: 8,
+    last_assessment_score: 78,
+    mastered_skills: ["L1", "L2", "MA1", "H2"]
+  },
+  {
+    id: "std-617",
+    name: "J\xFAlia Monteiro Vieira",
+    class_id: "class-6",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=J%C3%BAlia%20Monteiro%20Vieira",
+    registration_number: "2026-617",
+    birth_date: "2018-02-14",
+    age: 8,
+    last_assessment_score: 92,
+    mastered_skills: ["L1", "L2", "L3", "L5", "MA1", "MA3", "H1", "H6"]
+  },
+  {
+    id: "std-618",
+    name: "Murilo Cardoso Dantas",
+    class_id: "class-6",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Murilo%20Cardoso%20Dantas",
+    registration_number: "2026-618",
+    birth_date: "2019-08-20",
+    age: 7,
+    last_assessment_score: 85,
+    mastered_skills: ["L1", "L3", "MA1", "MA2"]
+  },
+  {
+    id: "std-619",
+    name: "Elo\xE1 Nogueira Farias",
+    class_id: "class-6",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Elo%C3%A1%20Nogueira%20Farias",
+    registration_number: "2026-619",
+    birth_date: "2018-11-15",
+    age: 8,
+    last_assessment_score: 87,
+    mastered_skills: ["L1", "L2", "L3", "MA1", "H1"]
+  },
+  {
+    id: "std-620",
+    name: "Benjamin Vieira Pires",
+    class_id: "class-6",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Benjamin%20Vieira%20Pires",
+    registration_number: "2026-620",
+    birth_date: "2018-01-23",
+    age: 8,
+    last_assessment_score: 89,
+    mastered_skills: ["L1", "L2", "L5", "MA1", "MA2", "H6"]
+  },
+  // ==========================================
+  // TURMA 302 - Cientistas da Natureza (20 Alunos)
+  // ==========================================
+  {
+    id: "std-701",
+    name: "Gabriel Nogueira Prado",
+    class_id: "class-7",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Gabriel%20Nogueira%20Prado",
+    registration_number: "2026-701",
+    birth_date: "2017-04-10",
+    age: 9,
+    last_assessment_score: 87,
+    mastered_skills: ["L1", "L2", "L5", "L9", "MA1", "MA3", "MA9", "H6"]
+  },
+  {
+    id: "std-702",
+    name: "L\xEDvia Duarte Antunes",
+    class_id: "class-7",
+    current_level: "Navegador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=L%C3%ADvia%20Duarte%20Antunes",
+    registration_number: "2026-702",
+    birth_date: "2017-09-02",
+    age: 9,
+    last_assessment_score: 95,
+    mastered_skills: ["L1", "L2", "L9", "L13", "L38", "MA1", "MA9", "MA15", "MA26", "H6", "H11"]
+  },
+  {
+    id: "std-703",
+    name: "Mateus Vasconcelos Rios",
+    class_id: "class-7",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Mateus%20Vasconcelos%20Rios",
+    registration_number: "2026-703",
+    birth_date: "2017-06-18",
+    age: 9,
+    last_assessment_score: 84,
+    mastered_skills: ["L1", "L2", "L3", "L9", "MA1", "MA7", "MA9", "H1", "H6"]
+  },
+  {
+    id: "std-704",
+    name: "Beatriz Fontes Cunha",
+    class_id: "class-7",
+    current_level: "Navegador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Beatriz%20Fontes%20Cunha",
+    registration_number: "2026-704",
+    birth_date: "2016-11-25",
+    age: 10,
+    last_assessment_score: 93,
+    mastered_skills: ["L1", "L2", "L13", "L38", "MA1", "MA9", "MA15", "H6", "H11"]
+  },
+  {
+    id: "std-705",
+    name: "Felipe Camargo Leite",
+    class_id: "class-7",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Felipe%20Camargo%20Leite",
+    registration_number: "2026-705",
+    birth_date: "2017-08-14",
+    age: 9,
+    last_assessment_score: 78,
+    mastered_skills: ["L1", "L3", "L5", "MA1", "MA2", "H1"]
+  },
+  {
+    id: "std-706",
+    name: "Clara Medeiros Sales",
+    class_id: "class-7",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Clara%20Medeiros%20Sales",
+    registration_number: "2026-706",
+    birth_date: "2017-03-30",
+    age: 9,
+    last_assessment_score: 89,
+    mastered_skills: ["L1", "L2", "L5", "L9", "L13", "MA1", "MA3", "MA9", "H6"]
+  },
+  {
+    id: "std-707",
+    name: "Thiago Brand\xE3o Tavares",
+    class_id: "class-7",
+    current_level: "Navegador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Thiago%20Brand%C3%A3o%20Tavares",
+    registration_number: "2026-707",
+    birth_date: "2016-12-07",
+    age: 10,
+    last_assessment_score: 92,
+    mastered_skills: ["L1", "L2", "L13", "L38", "MA1", "MA9", "MA15", "MA26", "H6", "H7"]
+  },
+  {
+    id: "std-708",
+    name: "Sophia Macedo Lins",
+    class_id: "class-7",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Sophia%20Macedo%20Lins",
+    registration_number: "2026-708",
+    birth_date: "2017-05-21",
+    age: 9,
+    last_assessment_score: 86,
+    mastered_skills: ["L1", "L2", "L9", "MA1", "MA7", "MA9", "H1", "H6"]
+  },
+  {
+    id: "std-709",
+    name: "Lucas Silveira Campos",
+    class_id: "class-7",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Lucas%20Silveira%20Campos",
+    registration_number: "2026-709",
+    birth_date: "2017-10-16",
+    age: 9,
+    last_assessment_score: 83,
+    mastered_skills: ["L1", "L3", "L9", "MA1", "MA3", "MA9", "H6"]
+  },
+  {
+    id: "std-710",
+    name: "Laura Farias Resende",
+    class_id: "class-7",
+    current_level: "Navegador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Laura%20Farias%20Resende",
+    registration_number: "2026-710",
+    birth_date: "2016-07-04",
+    age: 10,
+    last_assessment_score: 96,
+    mastered_skills: ["L1", "L2", "L13", "L38", "L42", "MA1", "MA9", "MA15", "MA26", "H6", "H11"]
+  },
+  {
+    id: "std-711",
+    name: "Guilherme Toledo Ramos",
+    class_id: "class-7",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Guilherme%20Toledo%20Ramos",
+    registration_number: "2026-711",
+    birth_date: "2017-02-19",
+    age: 9,
+    last_assessment_score: 80,
+    mastered_skills: ["L1", "L2", "L5", "MA1", "MA2", "H1", "H2"]
+  },
+  {
+    id: "std-712",
+    name: "Yasmin Peixoto Muniz",
+    class_id: "class-7",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Yasmin%20Peixoto%20Muniz",
+    registration_number: "2026-712",
+    birth_date: "2017-11-11",
+    age: 9,
+    last_assessment_score: 88,
+    mastered_skills: ["L1", "L2", "L9", "L13", "MA1", "MA9", "MA15", "H6"]
+  },
+  {
+    id: "std-713",
+    name: "Nicolas Bezerra Maia",
+    class_id: "class-7",
+    current_level: "Navegador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Nicolas%20Bezerra%20Maia",
+    registration_number: "2026-713",
+    birth_date: "2016-09-28",
+    age: 10,
+    last_assessment_score: 91,
+    mastered_skills: ["L1", "L2", "L13", "L38", "MA1", "MA9", "MA15", "H6", "H11"]
+  },
+  {
+    id: "std-714",
+    name: "Marina Dornelles Teles",
+    class_id: "class-7",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Marina%20Dornelles%20Teles",
+    registration_number: "2026-714",
+    birth_date: "2017-01-15",
+    age: 9,
+    last_assessment_score: 85,
+    mastered_skills: ["L1", "L2", "L5", "L9", "MA1", "MA7", "MA9", "H1"]
+  },
+  {
+    id: "std-715",
+    name: "Rafael Siqueira Viana",
+    class_id: "class-7",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Rafael%20Siqueira%20Viana",
+    registration_number: "2026-715",
+    birth_date: "2017-07-23",
+    age: 9,
+    last_assessment_score: 82,
+    mastered_skills: ["L1", "L3", "L9", "MA1", "MA9", "H6"]
+  },
+  {
+    id: "std-716",
+    name: "Larissa Prado Carvalho",
+    class_id: "class-7",
+    current_level: "Navegador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Larissa%20Prado%20Carvalho",
+    registration_number: "2026-716",
+    birth_date: "2016-05-17",
+    age: 10,
+    last_assessment_score: 94,
+    mastered_skills: ["L1", "L2", "L13", "L38", "MA1", "MA9", "MA15", "MA26", "H6", "H11"]
+  },
+  {
+    id: "std-717",
+    name: "Ot\xE1vio Fontoura Sim\xF5es",
+    class_id: "class-7",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Ot%C3%A1vio%20Fontoura%20Sim%C3%B5es",
+    registration_number: "2026-717",
+    birth_date: "2017-12-03",
+    age: 9,
+    last_assessment_score: 79,
+    mastered_skills: ["L1", "L2", "MA1", "MA3", "H1"]
+  },
+  {
+    id: "std-718",
+    name: "Ana Carolina Borges",
+    class_id: "class-7",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Ana%20Carolina%20Borges",
+    registration_number: "2026-718",
+    birth_date: "2017-04-29",
+    age: 9,
+    last_assessment_score: 90,
+    mastered_skills: ["L1", "L2", "L9", "L13", "MA1", "MA9", "MA15", "H6", "H7"]
+  },
+  {
+    id: "std-719",
+    name: "Leonardo Freire Paiva",
+    class_id: "class-7",
+    current_level: "Mochileiro",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Leonardo%20Freire%20Paiva",
+    registration_number: "2026-719",
+    birth_date: "2017-08-08",
+    age: 9,
+    last_assessment_score: 85,
+    mastered_skills: ["L1", "L2", "L5", "L9", "MA1", "MA7", "MA9", "H6"]
+  },
+  {
+    id: "std-720",
+    name: "Isadora Brito Chaves",
+    class_id: "class-7",
+    current_level: "Navegador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Isadora%20Brito%20Chaves",
+    registration_number: "2026-720",
+    birth_date: "2016-10-12",
+    age: 10,
+    last_assessment_score: 92,
+    mastered_skills: ["L1", "L2", "L13", "L38", "MA1", "MA9", "MA15", "H6", "H11"]
+  },
+  // ==========================================
+  // TURMA 502 - Astronautas do Raciocínio (20 Alunos)
+  // ==========================================
+  {
+    id: "std-801",
+    name: "Gustavo Henrique Bueno",
+    class_id: "class-8",
+    current_level: "Mergulhador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Gustavo%20Henrique%20Bueno",
+    registration_number: "2026-801",
+    birth_date: "2015-05-19",
+    age: 11,
+    last_assessment_score: 92,
+    mastered_skills: ["L1", "L2", "L38", "L52", "L62", "MA15", "MA26", "MA34", "MA44", "H11", "H14"]
+  },
+  {
+    id: "std-802",
+    name: "Camila Albuquerque Neves",
+    class_id: "class-8",
+    current_level: "Alpinista",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Camila%20Albuquerque%20Neves",
+    registration_number: "2026-802",
+    birth_date: "2014-08-11",
+    age: 12,
+    last_assessment_score: 96,
+    mastered_skills: ["L38", "L52", "L66", "L76", "MA34", "MA44", "MA53", "H14", "H16", "E55"]
+  },
+  {
+    id: "std-803",
+    name: "Vin\xEDcius Morais Pontes",
+    class_id: "class-8",
+    current_level: "Navegador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Vin%C3%ADcius%20Morais%20Pontes",
+    registration_number: "2026-803",
+    birth_date: "2015-11-04",
+    age: 11,
+    last_assessment_score: 88,
+    mastered_skills: ["L1", "L13", "L38", "L42", "MA9", "MA15", "MA26", "MA34", "H6", "H11"]
+  },
+  {
+    id: "std-804",
+    name: "Rebeca Fonseca Arag\xE3o",
+    class_id: "class-8",
+    current_level: "Mergulhador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Rebeca%20Fonseca%20Arag%C3%A3o",
+    registration_number: "2026-804",
+    birth_date: "2015-02-17",
+    age: 11,
+    last_assessment_score: 91,
+    mastered_skills: ["L1", "L38", "L52", "L62", "L66", "MA15", "MA26", "MA34", "MA44", "H11", "H14"]
+  },
+  {
+    id: "std-805",
+    name: "Caio Eduardo Ferraz",
+    class_id: "class-8",
+    current_level: "Navegador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Caio%20Eduardo%20Ferraz",
+    registration_number: "2026-805",
+    birth_date: "2015-09-23",
+    age: 11,
+    last_assessment_score: 86,
+    mastered_skills: ["L1", "L2", "L13", "L38", "MA15", "MA26", "MA34", "H6", "H11"]
+  },
+  {
+    id: "std-806",
+    name: "Bianca Aguiar Valente",
+    class_id: "class-8",
+    current_level: "Aviador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Bianca%20Aguiar%20Valente",
+    registration_number: "2026-806",
+    birth_date: "2014-04-30",
+    age: 12,
+    last_assessment_score: 97,
+    mastered_skills: ["L52", "L66", "L76", "L86", "MA34", "MA44", "MA53", "H14", "H16", "E55", "D5"]
+  },
+  {
+    id: "std-807",
+    name: "Daniel Sampaio Esteves",
+    class_id: "class-8",
+    current_level: "Mergulhador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Daniel%20Sampaio%20Esteves",
+    registration_number: "2026-807",
+    birth_date: "2015-07-12",
+    age: 11,
+    last_assessment_score: 90,
+    mastered_skills: ["L13", "L38", "L52", "L62", "MA15", "MA26", "MA34", "MA44", "H11", "H14"]
+  },
+  {
+    id: "std-808",
+    name: "Helo\xEDsa Figueiredo Moura",
+    class_id: "class-8",
+    current_level: "Alpinista",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Helo%C3%ADsa%20Figueiredo%20Moura",
+    registration_number: "2026-808",
+    birth_date: "2014-10-05",
+    age: 12,
+    last_assessment_score: 94,
+    mastered_skills: ["L38", "L52", "L66", "L76", "MA34", "MA44", "MA53", "H14", "H16"]
+  },
+  {
+    id: "std-809",
+    name: "Diego Bittencourt Vaz",
+    class_id: "class-8",
+    current_level: "Navegador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Diego%20Bittencourt%20Vaz",
+    registration_number: "2026-809",
+    birth_date: "2015-03-28",
+    age: 11,
+    last_assessment_score: 85,
+    mastered_skills: ["L1", "L13", "L38", "MA15", "MA26", "MA34", "H6", "H11"]
+  },
+  {
+    id: "std-810",
+    name: "Carolina Lacerda Pinho",
+    class_id: "class-8",
+    current_level: "Mergulhador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Carolina%20Lacerda%20Pinho",
+    registration_number: "2026-810",
+    birth_date: "2015-12-15",
+    age: 11,
+    last_assessment_score: 93,
+    mastered_skills: ["L1", "L38", "L52", "L62", "L66", "MA15", "MA26", "MA34", "MA44", "H11", "H14"]
+  },
+  {
+    id: "std-811",
+    name: "Matheus Cordeiro Assis",
+    class_id: "class-8",
+    current_level: "Navegador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Matheus%20Cordeiro%20Assis",
+    registration_number: "2026-811",
+    birth_date: "2015-06-08",
+    age: 11,
+    last_assessment_score: 87,
+    mastered_skills: ["L1", "L2", "L13", "L38", "MA15", "MA26", "MA34", "H6", "H11"]
+  },
+  {
+    id: "std-812",
+    name: "Giovanna Paes Gusm\xE3o",
+    class_id: "class-8",
+    current_level: "Astronauta",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Giovanna%20Paes%20Gusm%C3%A3o",
+    registration_number: "2026-812",
+    birth_date: "2014-02-14",
+    age: 12,
+    last_assessment_score: 99,
+    mastered_skills: ["L52", "L66", "L76", "L86", "L95", "MA44", "MA53", "MA62", "H14", "H16", "E55", "D5"]
+  },
+  {
+    id: "std-813",
+    name: "Vitor Hugo Castilho",
+    class_id: "class-8",
+    current_level: "Mergulhador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Vitor%20Hugo%20Castilho",
+    registration_number: "2026-813",
+    birth_date: "2015-08-20",
+    age: 11,
+    last_assessment_score: 89,
+    mastered_skills: ["L13", "L38", "L52", "L62", "MA15", "MA26", "MA34", "MA44", "H11"]
+  },
+  {
+    id: "std-814",
+    name: "Nicole Barreto Couto",
+    class_id: "class-8",
+    current_level: "Alpinista",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Nicole%20Barreto%20Couto",
+    registration_number: "2026-814",
+    birth_date: "2014-11-29",
+    age: 12,
+    last_assessment_score: 95,
+    mastered_skills: ["L38", "L52", "L66", "L76", "MA34", "MA44", "MA53", "H14", "H16", "E55"]
+  },
+  {
+    id: "std-815",
+    name: "Rodrigo Diniz Furtado",
+    class_id: "class-8",
+    current_level: "Navegador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Rodrigo%20Diniz%20Furtado",
+    registration_number: "2026-815",
+    birth_date: "2015-01-16",
+    age: 11,
+    last_assessment_score: 84,
+    mastered_skills: ["L1", "L13", "L38", "MA15", "MA26", "MA34", "H6", "H11"]
+  },
+  {
+    id: "std-816",
+    name: "Fernanda Guedes Louren\xE7o",
+    class_id: "class-8",
+    current_level: "Mergulhador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Fernanda%20Guedes%20Louren%C3%A7o",
+    registration_number: "2026-816",
+    birth_date: "2015-04-25",
+    age: 11,
+    last_assessment_score: 91,
+    mastered_skills: ["L1", "L38", "L52", "L62", "MA15", "MA26", "MA34", "MA44", "H11", "H14"]
+  },
+  {
+    id: "std-817",
+    name: "Marcelo Brand\xE3o Paes",
+    class_id: "class-8",
+    current_level: "Navegador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Marcelo%20Brand%C3%A3o%20Paes",
+    registration_number: "2026-817",
+    birth_date: "2015-10-18",
+    age: 11,
+    last_assessment_score: 86,
+    mastered_skills: ["L1", "L2", "L13", "L38", "MA15", "MA26", "MA34", "H6", "H11"]
+  },
+  {
+    id: "std-818",
+    name: "Let\xEDcia Miranda Coimbra",
+    class_id: "class-8",
+    current_level: "Alpinista",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Let%C3%ADcia%20Miranda%20Coimbra",
+    registration_number: "2026-818",
+    birth_date: "2014-09-07",
+    age: 12,
+    last_assessment_score: 94,
+    mastered_skills: ["L38", "L52", "L66", "L76", "MA34", "MA44", "MA53", "H14", "H16"]
+  },
+  {
+    id: "std-819",
+    name: "Bruno Tavares Amaral",
+    class_id: "class-8",
+    current_level: "Mergulhador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Bruno%20Tavares%20Amaral",
+    registration_number: "2026-819",
+    birth_date: "2015-03-03",
+    age: 11,
+    last_assessment_score: 89,
+    mastered_skills: ["L13", "L38", "L52", "L62", "MA15", "MA26", "MA34", "MA44", "H11"]
+  },
+  {
+    id: "std-820",
+    name: "Milena Correia Passos",
+    class_id: "class-8",
+    current_level: "Aviador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Milena%20Correia%20Passos",
+    registration_number: "2026-820",
+    birth_date: "2014-07-22",
+    age: 12,
+    last_assessment_score: 96,
+    mastered_skills: ["L52", "L66", "L76", "L86", "MA34", "MA44", "MA53", "H14", "H16", "E55"]
+  }
+];
+
 // src/data/seedData.ts
+var SEED_ORGANIZATIONS = [
+  {
+    id: "org-1",
+    name: "Escola Municipal de Tempo Integral Futuro Ativo",
+    cnpj: "12.345.678/0001-90",
+    phone: "(11) 3214-5678",
+    email: "contato@futuroativo.edu.br",
+    contact_person: "Dra. Maria Helena Guimar\xE3es",
+    address: {
+      street: "Av. Tiradentes",
+      number: "1420",
+      neighborhood: "Jardins",
+      city: "S\xE3o Paulo",
+      state: "SP",
+      zipCode: "01042-000"
+    },
+    created_at: "2026-01-05"
+  },
+  {
+    id: "org-2",
+    name: "Col\xE9gio Experimental Inova\xE7\xE3o Pedag\xF3gica",
+    cnpj: "98.765.432/0001-10",
+    phone: "(21) 2555-8900",
+    email: "secretaria@colegioinovacao.edu.br",
+    contact_person: "Prof. An\xEDsio Silva",
+    address: {
+      street: "Rua das Flores",
+      number: "350",
+      neighborhood: "Botafogo",
+      city: "Rio de Janeiro",
+      state: "RJ",
+      zipCode: "22280-000"
+    },
+    created_at: "2026-01-12"
+  }
+];
 var SEED_USERS = [
+  {
+    id: "user-admin",
+    name: "Luiz Arruda",
+    email: "luiz@atiiva.com",
+    googleEmail: "luizarrudag13@gmail.com",
+    role: "ADMIN",
+    schoolName: "Gest\xE3o Central ATIVA Global",
+    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=LuizArrudaAdmin",
+    specialty: "Administrador Master da Plataforma ATIVA",
+    registration_number: "ATV-2026-0001",
+    allowedTeams: ["*"],
+    status: "active",
+    temporaryPassword: "123",
+    created_at: "2026-01-10"
+  },
+  {
+    id: "user-mariana",
+    name: "Mariana Drummond",
+    email: "mariana.drummond@ativa.edu.br",
+    role: "COORDENADOR",
+    schoolName: "Gest\xE3o Central ATIVA Global",
+    avatar: "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=150&auto=format&fit=crop&q=80",
+    specialty: "Coordena\xE7\xE3o Pedag\xF3gica ATIVA",
+    registration_number: "ATV-2026-0002",
+    allowedTeams: ["*"],
+    status: "active",
+    temporaryPassword: "123",
+    created_at: "2026-01-10"
+  },
   {
     id: "user-diretor",
     name: "Dra. Maria Helena Guimar\xE3es",
@@ -15,7 +846,12 @@ var SEED_USERS = [
     role: "DIRETOR",
     schoolName: "Escola Municipal de Tempo Integral Futuro Ativo",
     avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80",
-    specialty: "Gest\xE3o Escolar e Pol\xEDticas P\xFAblicas ODS 4"
+    specialty: "Gest\xE3o Escolar e Pol\xEDticas P\xFAblicas ODS 4",
+    registration_number: "ATV-2026-0100",
+    allowedTeams: ["*"],
+    status: "active",
+    temporaryPassword: "Ativa@123",
+    created_at: "2026-01-15"
   },
   {
     id: "user-coord",
@@ -24,7 +860,12 @@ var SEED_USERS = [
     role: "COORDENADOR",
     schoolName: "Escola Municipal de Tempo Integral Futuro Ativo",
     avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80",
-    specialty: "Supervis\xE3o Pedag\xF3gica & Articula\xE7\xE3o BNCC"
+    specialty: "Supervis\xE3o Pedag\xF3gica & Articula\xE7\xE3o BNCC",
+    registration_number: "ATV-2026-0200",
+    allowedTeams: ["class-1", "class-2", "class-3"],
+    status: "active",
+    temporaryPassword: "Ativa@123",
+    created_at: "2026-01-20"
   },
   {
     id: "teacher-1",
@@ -33,7 +874,12 @@ var SEED_USERS = [
     role: "PROFESSOR",
     schoolName: "Escola Municipal de Tempo Integral Futuro Ativo",
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
-    specialty: "Alfabetiza\xE7\xE3o & Letramento (1\xBA ao 3\xBA Ano)"
+    specialty: "Alfabetiza\xE7\xE3o & Letramento (1\xBA ao 3\xBA Ano)",
+    registration_number: "ATV-2026-0301",
+    allowedTeams: ["class-1", "class-2"],
+    status: "active",
+    temporaryPassword: "Ativa@123",
+    created_at: "2026-02-01"
   },
   {
     id: "teacher-2",
@@ -42,7 +888,12 @@ var SEED_USERS = [
     role: "PROFESSOR",
     schoolName: "Escola Municipal de Tempo Integral Futuro Ativo",
     avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80",
-    specialty: "Linguagens, Produ\xE7\xE3o Textual e Matem\xE1tica"
+    specialty: "Linguagens, Produ\xE7\xE3o Textual e Matem\xE1tica",
+    registration_number: "ATV-2026-0302",
+    allowedTeams: ["class-3", "class-4"],
+    status: "active",
+    temporaryPassword: "Ativa@123",
+    created_at: "2026-02-01"
   },
   {
     id: "user-aluno-1",
@@ -52,7 +903,12 @@ var SEED_USERS = [
     schoolName: "Escola Municipal de Tempo Integral Futuro Ativo",
     avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80",
     specialty: "N\xEDvel Desbravador \u2022 Foco em Rimas e Contagem",
-    studentId: "std-1"
+    studentId: "std-1",
+    registration_number: "ATV-2026-1001",
+    allowedTeams: ["class-1"],
+    status: "active",
+    temporaryPassword: "Ativa@123",
+    created_at: "2026-02-05"
   },
   {
     id: "user-aluno-2",
@@ -62,7 +918,50 @@ var SEED_USERS = [
     schoolName: "Escola Municipal de Tempo Integral Futuro Ativo",
     avatar: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80",
     specialty: "N\xEDvel Desbravador \u2022 Leitura de S\xEDlabas",
-    studentId: "std-2"
+    studentId: "std-2",
+    registration_number: "ATV-2026-1002",
+    allowedTeams: ["class-1"],
+    status: "active",
+    temporaryPassword: "Ativa@123",
+    created_at: "2026-02-05"
+  },
+  {
+    id: "user-aluno-luiz",
+    name: "Luiz Arruda",
+    email: "luiz.aluno@edu.pbh.gov.br",
+    role: "ALUNO",
+    schoolName: "Escola Municipal de Tempo Integral Futuro Ativo",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Luiz%20Arruda",
+    specialty: "Estudante Matriculado \u2022 N\xEDvel Desbravador",
+    studentId: "std-luiz-arruda",
+    registration_number: "ATV-2026-1003",
+    allowedTeams: ["class-1"],
+    status: "active",
+    temporaryPassword: "123",
+    age: 9,
+    created_at: "2026-02-10"
+  }
+];
+var SEED_COMMENTS = [
+  {
+    id: "com-1",
+    activity_id: "act-1",
+    user_id: "user-coord",
+    user_name: "Prof. Fernando Rocha",
+    user_role: "COORDENADOR",
+    user_avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80",
+    content: "Excelente plano de media\xE7\xE3o. Sugiro enfatizar o Momento 2 com materiais concretos para os alunos em ZDP ativa.",
+    created_at: "2026-09-22T10:15:00Z"
+  },
+  {
+    id: "com-2",
+    activity_id: "act-1",
+    user_id: "teacher-1",
+    user_name: "Prof. Carlos Drummond",
+    user_role: "PROFESSOR",
+    user_avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+    content: "Apliquei a din\xE2mica em duplas com as cartelas de rimas na Turma 101 e o engajamento dos alunos foi superior a 90%.",
+    created_at: "2026-09-23T08:30:00Z"
   }
 ];
 var SEED_CLASSES = [
@@ -72,7 +971,9 @@ var SEED_CLASSES = [
     teacher_id: "teacher-1",
     grade_level: "1\xBA e 2\xBA Ano (Fundamental I)",
     shift: "Matutino",
-    academic_year: 2026
+    academic_year: 2026,
+    school_id: "org-1",
+    school_name: "Escola Municipal de Tempo Integral Futuro Ativo"
   },
   {
     id: "class-2",
@@ -80,7 +981,9 @@ var SEED_CLASSES = [
     teacher_id: "teacher-1",
     grade_level: "3\xBA Ano (Fundamental I)",
     shift: "Matutino",
-    academic_year: 2026
+    academic_year: 2026,
+    school_id: "org-1",
+    school_name: "Escola Municipal de Tempo Integral Futuro Ativo"
   },
   {
     id: "class-3",
@@ -88,7 +991,9 @@ var SEED_CLASSES = [
     teacher_id: "teacher-2",
     grade_level: "4\xBA Ano (Fundamental I)",
     shift: "Vespertino",
-    academic_year: 2026
+    academic_year: 2026,
+    school_id: "org-1",
+    school_name: "Escola Municipal de Tempo Integral Futuro Ativo"
   },
   {
     id: "class-4",
@@ -96,10 +1001,35 @@ var SEED_CLASSES = [
     teacher_id: "teacher-2",
     grade_level: "5\xBA Ano (Fundamental I)",
     shift: "Integral",
-    academic_year: 2026
-  }
+    academic_year: 2026,
+    school_id: "org-1",
+    school_name: "Escola Municipal de Tempo Integral Futuro Ativo"
+  },
+  {
+    id: "class-5",
+    name: "Turma A1 - Exploradores do Amanh\xE3",
+    teacher_id: "teacher-1",
+    grade_level: "1\xBA Ano (Fundamental I)",
+    shift: "Matutino",
+    academic_year: 2026,
+    school_id: "org-2",
+    school_name: "Col\xE9gio Experimental Inova\xE7\xE3o Pedag\xF3gica"
+  },
+  ...ADDITIONAL_CLASSES
 ];
 var SEED_STUDENTS = [
+  {
+    id: "std-luiz-arruda",
+    name: "Luiz Arruda",
+    class_id: "class-1",
+    current_level: "Desbravador",
+    avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Luiz%20Arruda",
+    registration_number: "ATV-2026-1003",
+    birth_date: "2017-05-10",
+    age: 9,
+    last_assessment_score: 85,
+    mastered_skills: ["L1", "L2", "MA1"]
+  },
   {
     id: "std-1",
     name: "Sofia Mendes",
@@ -219,7 +1149,8 @@ var SEED_STUDENTS = [
     age: 12,
     last_assessment_score: 95,
     mastered_skills: ["L38", "L52", "L66", "L76", "L86", "MA34", "MA44", "MA53", "E55", "H14", "H16"]
-  }
+  },
+  ...ADDITIONAL_STUDENTS
 ];
 var SEED_ACTIVITIES = [
   // 1. CARGA INICIAL OBRIGATÓRIA 1: Habilidade L2 (Nível Desbravador)
@@ -547,300 +1478,251 @@ var SEED_PORTFOLIO = [
     tags: ["H6", "Socioemocional", "Autoconhecimento"]
   }
 ];
-var SEED_ADAPTIVE_QUESTIONS = [
-  // L1 (Desbravador)
+var SEED_LESSON_PLANS = [
   {
-    id: "q-l1-1",
-    skill_code: "L1",
-    skill_name: "Discrimina\xE7\xE3o Fonol\xF3gica Inicial",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual das palavras abaixo come\xE7a com o mesmo som da palavra "BOLA"?',
-    options: [
-      { id: "a", text: "BONECA" },
-      { id: "b", text: "PATO" },
-      { id: "c", text: "CASA" },
-      { id: "d", text: "GATO" }
-    ],
-    correct_option_id: "a",
-    explanation: '"BONECA" e "BOLA" iniciam com a mesma s\xEDlaba e com o mesmo som fon\xEAmico /b/.'
+    id: "plan-1",
+    title: "Oficina de Flu\xEAncia e Rimas Coletivas com Guima",
+    class_id: "class-1",
+    class_name: "Turma 2\xBA Ano A - Alfabetiza\xE7\xE3o",
+    teacher_id: "teacher-1",
+    teacher_name: "Prof\xAA. Beatriz Lima",
+    date: "2026-09-29",
+    week_range: "Semana 39 (28/09 a 02/10/2026)",
+    target_student_ids: ["std-1", "std-2", "std-3"],
+    target_student_names: ["Lucas Silva", "Ana Souza", "Pedro Santos"],
+    primary_track: "Leitura",
+    target_skills: ["L2", "H1"],
+    total_duration_minutes: 80,
+    moments: {
+      moment1: {
+        moment: 1,
+        moment_name: "Momento 1: Prepara\xE7\xE3o do Ambiente e Materiais",
+        activity_name: "Organiza\xE7\xE3o das Ilhas de Leitura e Fichas Fonol\xF3gicas",
+        duration_minutes: 10,
+        materials: ["Mesas em ilhas de 4", "Cart\xF5es de rimas coloridos", "L\xE1pis e papel"],
+        description: "Organiza\xE7\xE3o do espa\xE7o pedag\xF3gico em ilhas colaborativas de 4 estudantes. Distribui\xE7\xE3o pr\xE9via dos cart\xF5es de rimas com ilustra\xE7\xF5es para manipula\xE7\xE3o imediata.",
+        step_by_step: [
+          "Organizar o espa\xE7o em c\xEDrculo e ilhas.",
+          "Colocar os envelopes com fichas ilustradas no centro de cada mesa.",
+          "Escrever o tema do dia no quadro com a ilustra\xE7\xE3o do mascote Guima."
+        ]
+      },
+      moment2: {
+        moment: 2,
+        moment_name: "Momento 2: Acolhimento e Engajamento",
+        activity_name: "Roda de Acolhida: Escuta Ativa e Sentimentos de Aprendiz (H1)",
+        skill_code: "H1",
+        skill_name: "Express\xE3o de Emo\xE7\xF5es e Escuta Emp\xE1tica",
+        track: "Habilidades para a Vida",
+        duration_minutes: 15,
+        materials: ["Term\xF4metro das emo\xE7\xF5es", "Mascote Guima de pel\xFAcia"],
+        description: "Momento 2 dedicado ao acolhimento e desenvolvimento socioemocional (Habilidades para a Vida). Cada crian\xE7a compartilha como chega \xE0 aula e participa do enigma disparador de rimas trazido por Guima.",
+        step_by_step: [
+          "Passar o mascote Guima na roda para que cada aluno fale seu sentimento.",
+          "Lan\xE7ar a parlenda cantada como desafio disparador.",
+          "Conectar a curiosidade dos alunos com as palavras que rimam."
+        ]
+      },
+      moment3: {
+        moment: 3,
+        moment_name: "Momento 3: Laborat\xF3rio Pr\xE1tico & Concreto",
+        activity_name: "Laborat\xF3rio das Rimas: Ca\xE7a ao Par Sonoro e Ditado Ilustrado (L2)",
+        skill_code: "L2",
+        skill_name: "Identifica\xE7\xE3o de Rimas e Alitera\xE7\xF5es",
+        track: "Leitura",
+        duration_minutes: 40,
+        materials: ["Cartelas de mem\xF3ria fonol\xF3gica", "Material manipulativo", "Quadro magn\xE9tico"],
+        description: "Trabalho focal pr\xE1tico em duplas de ZDP heterog\xEAnea. Os estudantes manipulam as cartelas sonoras, identificando palavras que terminam com o mesmo som e compondo novos versos.",
+        scaffolding: "Fornecer pistas visuais com destaque em cores nas termina\xE7\xF5es das palavras e media\xE7\xE3o docente assistida.",
+        challenge: "Desafiar a dupla a compor uma estrofe in\xE9dita de 4 versos rimados para apresentar \xE0 turma.",
+        step_by_step: [
+          "Distribuir as cartelas de mem\xF3ria fonol\xF3gica em pares.",
+          "Mediar duplas formadas estrategicamente por ZDP (um aluno mais fluente com outro em consolida\xE7\xE3o).",
+          "Acompanhar a leitura em voz alta e a justificativa das rimas.",
+          "Registrar avan\xE7os nas fichas formativas."
+        ]
+      },
+      moment4: {
+        moment: 4,
+        moment_name: "Momento 4: Revis\xE3o e Sistematiza\xE7\xE3o Coletiva",
+        activity_name: "Mural das Rimas Vencedoras e Registro no Portf\xF3lio Aut\xEAntico",
+        duration_minutes: 15,
+        materials: ["Mural de papel pardo", "Post-its coloridos", "C\xE2mera/tablet para registro"],
+        description: "Socializa\xE7\xE3o coletiva das duplas no mural da sala. O professor sistematiza a regra das rimas no quadro e orienta o registro fotogr\xE1fico dos trabalhos para compor o portf\xF3lio aut\xEAntico.",
+        step_by_step: [
+          "Cada dupla cola seu par rimado preferido no mural.",
+          "S\xEDntese dial\xF3gica orientada pelo professor.",
+          "Fotografia do trabalho coletivo para arquivamento no portf\xF3lio formativo."
+        ]
+      }
+    },
+    general_notes: "Plano com total de 80 minutos, plenamente dentro do limite regulamentar de 90 minutos (01:30h).",
+    created_at: (/* @__PURE__ */ new Date()).toISOString()
   },
   {
-    id: "q-l1-2",
-    skill_code: "L1",
-    skill_name: "Discrimina\xE7\xE3o Fonol\xF3gica Inicial",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Descubra a palavra que come\xE7a com o mesmo som de "PIPA":',
-    options: [
-      { id: "a", text: "BALA" },
-      { id: "b", text: "PATO" },
-      { id: "c", text: "DADO" },
-      { id: "d", text: "MESA" }
-    ],
-    correct_option_id: "b",
-    explanation: '"PIPA" e "PATO" come\xE7am com o fonema /p/.'
-  },
-  // L2 (Desbravador)
-  {
-    id: "q-l2-1",
-    skill_code: "L2",
-    skill_name: "Discrimina\xE7\xE3o de Rimas Finais",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual palavra termina com o mesmo som (rima) de "P\xC3O"?',
-    options: [
-      { id: "a", text: "CH\xC3O" },
-      { id: "b", text: "P\xC9" },
-      { id: "c", text: "BOLO" },
-      { id: "d", text: "SOL" }
-    ],
-    correct_option_id: "a",
-    explanation: '"P\xC3O" e "CH\xC3O" terminam com a mesma sonoridade nasal "-\xC3O".'
-  },
-  {
-    id: "q-l2-2",
-    skill_code: "L2",
-    skill_name: "Discrimina\xE7\xE3o de Rimas Finais",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual das palavras abaixo rima com "FIM"?',
-    options: [
-      { id: "a", text: "SIM" },
-      { id: "b", text: "CASA" },
-      { id: "c", text: "GATO" },
-      { id: "d", text: "LUA" }
-    ],
-    correct_option_id: "a",
-    explanation: '"FIM" e "SIM" terminam com a sonoridade id\xEAntica "-IM".'
-  },
-  // L3 (Desbravador)
-  {
-    id: "q-l3-1",
-    skill_code: "L3",
-    skill_name: "Reconhecimento de Letras do Alfabeto",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: "Identifique o grupo que cont\xE9m apenas LETRAS do nosso alfabeto:",
-    options: [
-      { id: "a", text: "B, M, A, T" },
-      { id: "b", text: "3, 7, 9, 2" },
-      { id: "c", text: "\u2605, \u2663, \u2660, \u2666" },
-      { id: "d", text: "@, #, $, %" }
-    ],
-    correct_option_id: "a",
-    explanation: "B, M, A, T s\xE3o s\xEDmbolos que comp\xF5em o sistema alfab\xE9tico da l\xEDngua portuguesa."
-  },
-  {
-    id: "q-l3-2",
-    skill_code: "L3",
-    skill_name: "Reconhecimento de Letras do Alfabeto",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: "Qual dos seguintes caracteres \xE9 uma letra?",
-    options: [
-      { id: "a", text: "R" },
-      { id: "b", text: "8" },
-      { id: "c", text: "?" },
-      { id: "d", text: "+" }
-    ],
-    correct_option_id: "a",
-    explanation: '"R" \xE9 uma consoante do alfabeto.'
-  },
-  // L13 (Mochileiro - anterior/início)
-  {
-    id: "q-l13-1",
-    skill_code: "L13",
-    skill_name: "Composi\xE7\xE3o Sil\xE1bica Can\xF4nica",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: 'Juntando as s\xEDlabas "BO" e "LO", qual palavra n\xF3s formamos?',
-    options: [
-      { id: "a", text: "BOLO" },
-      { id: "b", text: "LAMA" },
-      { id: "c", text: "BOCA" },
-      { id: "d", text: "LOBO" }
-    ],
-    correct_option_id: "a",
-    explanation: '"BO" + "LO" = BOLO.'
+    id: "plan-2",
+    title: "Laborat\xF3rio de Problemas: Adi\xE7\xE3o e Subtra\xE7\xE3o no Mercadinho Ativo",
+    class_id: "class-1",
+    class_name: "Turma 2\xBA Ano A - Alfabetiza\xE7\xE3o",
+    teacher_id: "teacher-1",
+    teacher_name: "Prof\xAA. Beatriz Lima",
+    date: "2026-10-01",
+    week_range: "Semana 39 (28/09 a 02/10/2026)",
+    target_student_ids: ["std-1", "std-4", "std-5"],
+    target_student_names: ["Lucas Silva", "Mariana Oliveira", "Gabriel Costa"],
+    primary_track: "Matem\xE1tica",
+    target_skills: ["MA2", "H6"],
+    total_duration_minutes: 85,
+    moments: {
+      moment1: {
+        moment: 1,
+        moment_name: "Momento 1: Prepara\xE7\xE3o do Ambiente e Materiais",
+        activity_name: "Montagem das Esta\xE7\xF5es de Compra e C\xE9dulas L\xFAdicas",
+        duration_minutes: 10,
+        materials: ["Embalagens recicladas higienizadas", "Dinheirinho l\xFAdico", "Tabelas de pre\xE7os"],
+        description: "Organiza\xE7\xE3o do espa\xE7o escolar em 3 esta\xE7\xF5es de mercadinho colaborativo com produtos etiquetados com valores monet\xE1rios inteiros at\xE9 20 reais. Distribui\xE7\xE3o pr\xE9via das c\xE9dulas l\xFAdicas, bloquinhos de notas fiscais e alinhamento do ambiente para circula\xE7\xE3o din\xE2mica dos alunos.",
+        step_by_step: [
+          "Organizar 3 bancadas tem\xE1ticas na sala de aula: Hortifr\xFAti, Mercearia e Padaria.",
+          "Distribuir as embalagens etiquetadas com pre\xE7os inteiros vis\xEDveis e afixar a tabela geral de valores no quadro.",
+          "Entregar kits com c\xE9dulas pedag\xF3gicas (R$ 1, R$ 2, R$ 5, R$ 10 e R$ 20) para cada dupla de estudantes.",
+          "Apresentar as regras de conviv\xEAncia, cuidado com os materiais l\xFAdicos e o objetivo da simula\xE7\xE3o."
+        ]
+      },
+      moment2: {
+        moment: 2,
+        moment_name: "Momento 2: Acolhimento e Engajamento (Habilidades para a Vida)",
+        activity_name: "Hist\xF3ria Problematizadora: O Troco Esquecido no Mercadinho do Bairro (H6)",
+        skill_code: "H6",
+        skill_name: "Colabora\xE7\xE3o e Resolu\xE7\xE3o Construtiva de Problemas",
+        track: "Habilidades para a Vida",
+        duration_minutes: 15,
+        materials: ["Fantoche ou cartaz da hist\xF3ria", "Moedas gigantes ilustradas", "Painel dial\xF3gico"],
+        description: "Acolhida problematizadora: conto narrado com o mascote sobre solidariedade, honestidade e coopera\xE7\xE3o ao devolver um troco recebido a mais. Os alunos refletem sobre a tomada de decis\xE3o \xE9tica, escuta emp\xE1tica e s\xE3o desafiados a calcular trocos e valores justos na pr\xE1tica.",
+        step_by_step: [
+          "Reunir os estudantes em semic\xEDrculo com a media\xE7\xE3o afetuosa do mascote Guima.",
+          "Narrar a breve hist\xF3ria do personagem que recebeu troco a mais e escolheu avisar a atendente.",
+          'Promover a reflex\xE3o guiada: "Como voc\xEA se sentiria se estivesse no lugar do vendedor ou do cliente?"',
+          "Conectar a atitude \xE9tica de coopera\xE7\xE3o com as opera\xE7\xF5es matem\xE1ticas necess\xE1rias para o com\xE9rcio justo."
+        ]
+      },
+      moment3: {
+        moment: 3,
+        moment_name: "Momento 3: Laborat\xF3rio Pr\xE1tico & Concreto (ZDP)",
+        activity_name: "Esta\xE7\xF5es de Compra, Venda e C\xE1lculo Mental com Material Dourado (MA2)",
+        skill_code: "MA2",
+        skill_name: "Adi\xE7\xE3o e Subtra\xE7\xE3o com Significados B\xE1sicos",
+        track: "Matem\xE1tica",
+        duration_minutes: 45,
+        materials: ["Material Dourado (barras e cubinhos)", "Fichas de registro de compra e venda", "Calculadoras simples para confer\xEAncia formativa"],
+        description: "Os estudantes revezam nos pap\xE9is de caixas e clientes em duplas organizadas com ZDP heterog\xEAnea. Utilizam pe\xE7as do material dourado para representar concretamente somas de produtos e o c\xE1lculo de troco atrav\xE9s da subtra\xE7\xE3o, com media\xE7\xE3o ativa do professor para garantir a compreens\xE3o s\xF3lida do sistema de numera\xE7\xE3o decimal.",
+        scaffolding: "Uso obrigat\xF3rio de barras de dezenas e cubinhos de unidades do material dourado para apoiar a contagem t\xE1til e evitar abstra\xE7\xE3o precoce, acompanhado de perguntas norteadoras do professor.",
+        challenge: "Calcular compras compostas por 3 itens com c\xE9dulas de 50 reais e verificar o troco mentalmente sem aux\xEDlio da calculadora.",
+        step_by_step: [
+          "Formar as duplas de ZDP: um aluno com maior dom\xEDnio do c\xE1lculo mental junto a um colega em fase de consolida\xE7\xE3o.",
+          "Rodada 1 (20 min): O cliente escolhe 2 produtos, calcula o valor total usando o material dourado e entrega o pagamento.",
+          "O caixa confere as pe\xE7as, efetua a subtra\xE7\xE3o para calcular o troco e registra na ficha de confer\xEAncia.",
+          "Rodada 2 (20 min): Invers\xE3o de pap\xE9is com novos desafios de compras de 3 itens.",
+          'Media\xE7\xE3o docente cont\xEDnua, fazendo perguntas de metacogni\xE7\xE3o ("Como voc\xEA pensou para encontrar esse valor?").'
+        ]
+      },
+      moment4: {
+        moment: 4,
+        moment_name: "Momento 4: Revis\xE3o, Sistematiza\xE7\xE3o e Registro",
+        activity_name: "Auditoria Coletiva dos Caixas e Fechamento Conceitual",
+        duration_minutes: 15,
+        materials: ["Quadro branco", "Notas de fechamento", "C\xE2mera/tablet para portf\xF3lio aut\xEAntico"],
+        description: "Discuss\xE3o coletiva sobre as diferentes estrat\xE9gias de c\xE1lculo mental observadas (decomposi\xE7\xE3o num\xE9rica, contagem ascendente e uso do material dourado). Registro no quadro dos algoritmos descobertos pelas crian\xE7as e autoavalia\xE7\xE3o formativa no Di\xE1rio de Bordo.",
+        step_by_step: [
+          "Convidar duas duplas para demonstrarem no quadro como calcularam seus trocos usando diferentes caminhos.",
+          "Sistematizar no quadro as estrat\xE9gias mais eficientes de c\xE1lculo mental.",
+          'Orientar o preenchimento da autoavalia\xE7\xE3o no Di\xE1rio de Bordo: "O que aprendi hoje sobre somar e subtrair?".',
+          "Fotografar as fichas preenchidas para inser\xE7\xE3o no portf\xF3lio digital formativo da turma."
+        ]
+      }
+    },
+    general_notes: "Dura\xE7\xE3o total de 85 minutos (respeitando o teto de 90 minutos). Alinhado ao ODS 4.",
+    created_at: (/* @__PURE__ */ new Date()).toISOString()
   },
   {
-    id: "q-l13-2",
-    skill_code: "L13",
-    skill_name: "Composi\xE7\xE3o Sil\xE1bica Can\xF4nica",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: 'Juntando as s\xEDlabas "PA" e "TO", qual palavra \xE9 formada?',
-    options: [
-      { id: "a", text: "PATO" },
-      { id: "b", text: "BATO" },
-      { id: "c", text: "SAPO" },
-      { id: "d", text: "TETO" }
-    ],
-    correct_option_id: "a",
-    explanation: '"PA" + "TO" = PATO.'
-  },
-  // L38 (Mochileiro)
-  {
-    id: "q-l38-1",
-    skill_code: "L38",
-    skill_name: "Classifica\xE7\xE3o Sil\xE1bica",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: 'A palavra "BORBOLETA" possui quantas s\xEDlabas?',
-    options: [
-      { id: "a", text: "4 s\xEDlabas (Poliss\xEDlaba)" },
-      { id: "b", text: "2 s\xEDlabas (Diss\xEDlaba)" },
-      { id: "c", text: "3 s\xEDlabas (Triss\xEDlaba)" },
-      { id: "d", text: "1 s\xEDlaba (Monoss\xEDlaba)" }
-    ],
-    correct_option_id: "a",
-    explanation: "BOR-BO-LE-TA tem 4 partes sonoras, sendo portanto classificada como poliss\xEDlaba."
-  },
-  {
-    id: "q-l38-2",
-    skill_code: "L38",
-    skill_name: "Classifica\xE7\xE3o Sil\xE1bica",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: 'A palavra "SOL" \xE9 classificada como:',
-    options: [
-      { id: "a", text: "Monoss\xEDlaba" },
-      { id: "b", text: "Diss\xEDlaba" },
-      { id: "c", text: "Triss\xEDlaba" },
-      { id: "d", text: "Poliss\xEDlaba" }
-    ],
-    correct_option_id: "a",
-    explanation: "Possui apenas uma \xFAnica emiss\xE3o de voz (1 s\xEDlaba)."
-  },
-  // MATEMÁTICA (MA1, MA9, MA15, MA26)
-  {
-    id: "q-ma1-1",
-    skill_code: "MA1",
-    skill_name: "N\xFAmeros no Cotidiano",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Em qual das seguintes situa\xE7\xF5es o n\xFAmero \xE9 usado para indicar uma ORDEM de chegada?",
-    options: [
-      { id: "a", text: "1\xBA Lugar na corrida" },
-      { id: "b", text: "Caneca custa 10 reais" },
-      { id: "c", text: "Telefone 9876-5432" },
-      { id: "d", text: "A garrafa tem 2 litros" }
-    ],
-    correct_option_id: "a",
-    explanation: "1\xBA Lugar indica ordem ordinal de classifica\xE7\xE3o."
-  },
-  {
-    id: "q-ma1-2",
-    skill_code: "MA1",
-    skill_name: "N\xFAmeros no Cotidiano",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Qual dos n\xFAmeros abaixo serve como um C\xD3DIGO de identifica\xE7\xE3o?",
-    options: [
-      { id: "a", text: "CEP da resid\xEAncia (ex: 01310-100)" },
-      { id: "b", text: "3 ma\xE7\xE3s na cesta" },
-      { id: "c", text: "2\xBA colocado na fila" },
-      { id: "d", text: "5 quilogramas de arroz" }
-    ],
-    correct_option_id: "a",
-    explanation: "O CEP funciona como c\xF3digo postal."
-  },
-  {
-    id: "q-ma9-1",
-    skill_code: "MA9",
-    skill_name: "Fatos B\xE1sicos da Adi\xE7\xE3o",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Lucas tinha 4 l\xE1pis e ganhou mais 3 de presente. Com quantos l\xE1pis ele ficou?",
-    options: [
-      { id: "a", text: "7 l\xE1pis" },
-      { id: "b", text: "6 l\xE1pis" },
-      { id: "c", text: "8 l\xE1pis" },
-      { id: "d", text: "1 l\xE1pis" }
-    ],
-    correct_option_id: "a",
-    explanation: "4 + 3 = 7 l\xE1pis."
-  },
-  {
-    id: "q-ma9-2",
-    skill_code: "MA9",
-    skill_name: "Fatos B\xE1sicos da Adi\xE7\xE3o",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Quanto \xE9 5 + 5?",
-    options: [
-      { id: "a", text: "10" },
-      { id: "b", text: "9" },
-      { id: "c", text: "11" },
-      { id: "d", text: "15" }
-    ],
-    correct_option_id: "a",
-    explanation: "5 + 5 = 10."
-  },
-  {
-    id: "q-ma15-1",
-    skill_code: "MA15",
-    skill_name: "Fatos B\xE1sicos da Subtra\xE7\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Cl\xE9o tinha 12 feij\xF5es no saco e separou 5 para plantar. Quantos feij\xF5es restaram?",
-    options: [
-      { id: "a", text: "7 feij\xF5es" },
-      { id: "b", text: "6 feij\xF5es" },
-      { id: "c", text: "8 feij\xF5es" },
-      { id: "d", text: "17 feij\xF5es" }
-    ],
-    correct_option_id: "a",
-    explanation: "12 - 5 = 7 feij\xF5es."
-  },
-  {
-    id: "q-ma15-2",
-    skill_code: "MA15",
-    skill_name: "Fatos B\xE1sicos da Subtra\xE7\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Em uma caixa havia 15 ma\xE7\xE3s. Comeram 8. Quantas ma\xE7\xE3s sobraram?",
-    options: [
-      { id: "a", text: "7" },
-      { id: "b", text: "6" },
-      { id: "c", text: "9" },
-      { id: "d", text: "8" }
-    ],
-    correct_option_id: "a",
-    explanation: "15 - 8 = 7 ma\xE7\xE3s."
-  },
-  {
-    id: "q-ma26-1",
-    skill_code: "MA26",
-    skill_name: "Fatos B\xE1sicos da Multiplica\xE7\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Tr\xEAs amigos compraram 4 figurinhas cada um. Quantas figurinhas eles t\xEAm no total?",
-    options: [
-      { id: "a", text: "12 figurinhas" },
-      { id: "b", text: "7 figurinhas" },
-      { id: "c", text: "10 figurinhas" },
-      { id: "d", text: "15 figurinhas" }
-    ],
-    correct_option_id: "a",
-    explanation: "3 x 4 = 12 figurinhas."
-  },
-  {
-    id: "q-ma26-2",
-    skill_code: "MA26",
-    skill_name: "Fatos B\xE1sicos da Multiplica\xE7\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Quanto \xE9 5 x 6?",
-    options: [
-      { id: "a", text: "30" },
-      { id: "b", text: "25" },
-      { id: "c", text: "35" },
-      { id: "d", text: "11" }
-    ],
-    correct_option_id: "a",
-    explanation: "5 x 6 = 30."
+    id: "plan-3",
+    title: "Oficina de Cria\xE7\xE3o Autoral: Contos e Aventuras com Guima",
+    class_id: "class-1",
+    class_name: "Turma 2\xBA Ano A - Alfabetiza\xE7\xE3o",
+    teacher_id: "teacher-1",
+    teacher_name: "Prof\xAA. Beatriz Lima",
+    date: "2026-10-14",
+    week_range: "Semana 42 (12/10 a 16/10/2026)",
+    target_student_ids: ["std-1", "std-2", "std-3", "std-5"],
+    target_student_names: ["Lucas Silva", "Ana Souza", "Pedro Santos", "Gabriel Costa"],
+    primary_track: "Reda\xE7\xE3o",
+    target_skills: ["E1", "H1"],
+    total_duration_minutes: 80,
+    moments: {
+      moment1: {
+        moment: 1,
+        moment_name: "Momento 1: Prepara\xE7\xE3o do Ambiente e Materiais",
+        activity_name: "Ateli\xEA dos Escritores e Fichas de Personagens",
+        duration_minutes: 10,
+        materials: ["Papel pardo", "Marcadores coloridos", "Fichas de in\xEDcio de hist\xF3ria", "Pranchetas ilustradas"],
+        description: "Organiza\xE7\xE3o do espa\xE7o pedag\xF3gico em ilhas de cria\xE7\xE3o liter\xE1ria (Ateli\xEA dos Escritores), com distribui\xE7\xE3o pr\xE9via de pranchetas, marcadores coloridos, fichas ilustradas com personagens do universo Guima e fichas com ganchos disparadores de hist\xF3rias.",
+        step_by_step: [
+          "Organizar as mesas em ilhas colaborativas de 4 estudantes, simulando bancadas de uma reda\xE7\xE3o editorial infantil.",
+          "Dispor sobre as mesas os envelopes com fichas visuais de cen\xE1rios, personagens e dilemas narrativos.",
+          "Apresentar a proposta da oficina e as metas pedag\xF3gicas de escrita autoral do dia."
+        ]
+      },
+      moment2: {
+        moment: 2,
+        moment_name: "Momento 2: Acolhimento e Engajamento (Habilidades para a Vida)",
+        activity_name: "Roda das Hist\xF3rias Coletivas e Inspira\xE7\xE3o do Dia (H1)",
+        skill_code: "H1",
+        skill_name: "Express\xE3o de Emo\xE7\xF5es e Escuta Emp\xE1tica",
+        track: "Habilidades para a Vida",
+        duration_minutes: 15,
+        materials: ["Mascote Guima de pel\xFAcia", "Mala dos Enigmas", "Cart\xF5es de sentimentos"],
+        description: 'Momento de acolhimento focado em escuta ativa e regula\xE7\xE3o emocional (Habilidades para a Vida). Abertura festiva da "Mala dos Enigmas" de Guima, convidando os estudantes a expressarem sentimentos e constru\xEDrem verbalmente um in\xEDcio compartilhado para a aventura.',
+        step_by_step: [
+          "Abrir a Mala dos Enigmas de Guima e retirar um objeto misterioso como elemento disparador da narrativa.",
+          "Realizar a roda de hip\xF3teses: cada crian\xE7a contribui com uma frase para a introdu\xE7\xE3o coletiva.",
+          "Sistematizar a escuta respeitosa: valorizar cada contribui\xE7\xE3o sem julgamentos pr\xE9vios."
+        ]
+      },
+      moment3: {
+        moment: 3,
+        moment_name: "Momento 3: Laborat\xF3rio Pr\xE1tico & Concreto (ZDP)",
+        activity_name: "Laborat\xF3rio de Reda\xE7\xE3o: Produ\xE7\xE3o em Duplas Heterog\xEAneas (E1)",
+        skill_code: "E1",
+        skill_name: "Produ\xE7\xE3o Textual com Coer\xEAncia Narrativa",
+        track: "Reda\xE7\xE3o",
+        duration_minutes: 40,
+        materials: ["Folhas pautadas ilustradas", "Guia de pontua\xE7\xE3o e conectivos", "L\xE1pis grafite e borrachas"],
+        description: "Laborat\xF3rio focal pr\xE1tico de escrita em duplas de ZDP heterog\xEAnea. Os estudantes exercitam a estrutura narrativa cl\xE1ssica (introdu\xE7\xE3o, complica\xE7\xE3o, cl\xEDmax e desfecho), negociando ideias, praticando a pontua\xE7\xE3o expressiva e a coes\xE3o textual sob media\xE7\xE3o ativa do professor.",
+        scaffolding: 'Fornecer cart\xF5es guia com bancos de palavras-chave, conectivos temporais ("Certo dia...", "De repente...", "Por fim...") e suporte individualizado na caligrafia e segmenta\xE7\xE3o de palavras.',
+        challenge: "Desafiar a dupla a incorporar um di\xE1logo dram\xE1tico com travess\xE3o e ponto de exclama\xE7\xE3o no cl\xEDmax, al\xE9m de criar uma reviravolta c\xF4mica na trama.",
+        step_by_step: [
+          "Formar duplas complementares por ZDP (um redator com repert\xF3rio ampliado e um colega em desenvolvimento).",
+          "Fase 1 (15 min): Planejamento e rascunho do roteiro em 3 atos.",
+          "Fase 2 (20 min): Escrita autoral da narrativa a quatro m\xE3os e ilustra\xE7\xE3o do \xE1pice.",
+          "Fase 3 (5 min): Leitura em voz baixa para revis\xE3o ortogr\xE1fica e pontua\xE7\xE3o com o aux\xEDlio do professor."
+        ]
+      },
+      moment4: {
+        moment: 4,
+        moment_name: "Momento 4: Revis\xE3o, Sistematiza\xE7\xE3o e Registro",
+        activity_name: "Sarau Rel\xE2mpago e Varal de Hist\xF3rias Autorais",
+        duration_minutes: 15,
+        materials: ["Varal de barbante e pregadores decorados", "Livro coletivo da turma", "C\xE2mera/tablet"],
+        description: "Socializa\xE7\xE3o das narrativas atrav\xE9s de um Sarau Liter\xE1rio Rel\xE2mpago. Cada dupla exp\xF5e seu conto no Varal de Hist\xF3rias Autorais da sala de aula e participa da avalia\xE7\xE3o formativa dialogada, registrando a produ\xE7\xE3o no Livro Coletivo da Turma.",
+        step_by_step: [
+          "Fixar os contos produzidos no varal de barbante com pregadores decorados.",
+          "Realizar a leitura de excertos marcantes escolhidos pelos pr\xF3prios alunos no Sarau Rel\xE2mpago.",
+          "Sistematizar as qualidades textuais observadas no quadro e celebrar as conquistas coletivas.",
+          "Fotografar o varal e as p\xE1ginas dos contos para o portf\xF3lio digital formativo da turma."
+        ]
+      }
+    },
+    general_notes: "Plano com 80 minutos de dura\xE7\xE3o total. Foco em produ\xE7\xE3o escrita autoral e colabora\xE7\xE3o.",
+    created_at: (/* @__PURE__ */ new Date()).toISOString()
   }
 ];
 
@@ -1560,22 +2442,4372 @@ var ATIVA_COMPETENCY_TREE = [
   }
 ];
 
+// src/data/questionGenerator.ts
+function shuffle(array) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+var TRACK_SPECIFIC_POOLS = {
+  // --- LEITURA ---
+  L1: [
+    {
+      statement: 'Qual das palavras abaixo come\xE7a com o mesmo som inicial da palavra "BOLA"?',
+      correct: "BONECA",
+      distractors: ["PATO", "CASA", "GATO"],
+      explanation: '"BOLA" e "BONECA" come\xE7am com o mesmo fonema /b/.'
+    },
+    {
+      statement: 'Descubra a palavra que come\xE7a com o mesmo som da palavra "PIPA":',
+      correct: "PATO",
+      distractors: ["BALA", "DADO", "MESA"],
+      explanation: '"PIPA" e "PATO" iniciam com o fonema /p/.'
+    },
+    {
+      statement: 'Qual palavra come\xE7a com o mesmo som da palavra "TATU"?',
+      correct: "TAPETE",
+      distractors: ["DADO", "SAPO", "FOCA"],
+      explanation: '"TATU" e "TAPETE" come\xE7am com o fonema /t/.'
+    },
+    {
+      statement: 'Qual das palavras abaixo come\xE7a com o mesmo som de "MACACO"?',
+      correct: "MALA",
+      distractors: ["VACA", "LATA", "FACA"],
+      explanation: '"MACACO" e "MALA" compartilham o som inicial /m/.'
+    },
+    {
+      statement: 'Identifique a palavra que inicia com o mesmo som de "SAPO":',
+      correct: "SACOLA",
+      distractors: ["ZEBRA", "GATO", "RATO"],
+      explanation: '"SAPO" e "SACOLA" come\xE7am com o som /s/.'
+    },
+    {
+      statement: 'Qual palavra come\xE7a com o mesmo som de "GATO"?',
+      correct: "GOIABA",
+      distractors: ["JACAR\xC9", "CASA", "RATO"],
+      explanation: '"GATO" e "GOIABA" come\xE7am com o fonema /g/.'
+    },
+    {
+      statement: 'Qual das palavras abaixo tem o mesmo som inicial de "FOCA"?',
+      correct: "FADA",
+      distractors: ["VACA", "PATO", "BALA"],
+      explanation: '"FOCA" e "FADA" come\xE7am com o fonema /f/.'
+    },
+    {
+      statement: 'Descubra a palavra que come\xE7a com o mesmo som de "LUA":',
+      correct: "L\xC1PIS",
+      distractors: ["RUA", "SUCO", "TELA"],
+      explanation: '"LUA" e "L\xC1PIS" iniciam com a consoante /l/.'
+    }
+  ],
+  L2: [
+    {
+      statement: 'Qual palavra termina com o mesmo som (rima) de "P\xC3O"?',
+      correct: "CH\xC3O",
+      distractors: ["P\xC9", "BOLO", "SOL"],
+      explanation: '"P\xC3O" e "CH\xC3O" compartilham a termina\xE7\xE3o nasal "-\xC3O".'
+    },
+    {
+      statement: 'Qual das palavras abaixo rima com "FIM"?',
+      correct: "SIM",
+      distractors: ["CASA", "GATO", "LUA"],
+      explanation: '"FIM" e "SIM" terminam com o som "-IM".'
+    },
+    {
+      statement: 'Qual palavra rima com "CORA\xC7\xC3O"?',
+      correct: "BAL\xC3O",
+      distractors: ["MENINO", "FLOR", "RIO"],
+      explanation: '"CORA\xC7\xC3O" e "BAL\xC3O" rimam com a termina\xE7\xE3o "-\xC3O".'
+    },
+    {
+      statement: 'Qual palavra rima com "PANELA"?',
+      correct: "JANELA",
+      distractors: ["PORTA", "MESA", "CADERNO"],
+      explanation: '"PANELA" e "JANELA" rimam com "-ELA".'
+    },
+    {
+      statement: 'Descubra a palavra que rima com "CANETA":',
+      correct: "BORBOLETA",
+      distractors: ["L\xC1PIS", "LIVRO", "MOCHILA"],
+      explanation: '"CANETA" e "BORBOLETA" rimam com a termina\xE7\xE3o "-ETA".'
+    },
+    {
+      statement: 'Qual palavra abaixo rima com "DENTE"?',
+      correct: "PENTE",
+      distractors: ["BOCA", "OLHO", "NARIZ"],
+      explanation: '"DENTE" e "PENTE" compartilham a termina\xE7\xE3o "-ENTE".'
+    },
+    {
+      statement: 'Qual palavra rima com "JARDIM"?',
+      correct: "PUDIM",
+      distractors: ["FLOR", "GRAMA", "\xC1RVORE"],
+      explanation: '"JARDIM" e "PUDIM" rimam com a termina\xE7\xE3o sonora "-IM".'
+    },
+    {
+      statement: 'Qual palavra rima com "CASTELO"?',
+      correct: "MARTELO",
+      distractors: ["REI", "RAINHA", "TORRE"],
+      explanation: '"CASTELO" e "MARTELO" rimam com a termina\xE7\xE3o "-ELO".'
+    }
+  ],
+  L3: [
+    {
+      statement: "Identifique o grupo que cont\xE9m apenas LETRAS do nosso alfabeto:",
+      correct: "B, M, A, T",
+      distractors: ["3, 7, 9, 2", "\u2605, \u2663, \u2660, \u2666", "@, #, $, %"],
+      explanation: "B, M, A, T s\xE3o s\xEDmbolos gr\xE1ficos alfab\xE9ticos."
+    },
+    {
+      statement: "Qual dos seguintes caracteres \xE9 uma letra?",
+      correct: "R",
+      distractors: ["8", "?", "+"],
+      explanation: '"R" \xE9 uma letra (consoante) do alfabeto.'
+    },
+    {
+      statement: "Qual das op\xE7\xF5es possui SOMENTE letras mai\xFAsculas?",
+      correct: "G - H - J - K",
+      distractors: ["4 - 5 - 6 - 7", "! - ? - . - ,", "a - b - c - d"],
+      explanation: "G, H, J, K s\xE3o grafemas alfab\xE9ticos em caixa alta."
+    },
+    {
+      statement: "Em qual das alternativas encontramos apenas letras min\xFAsculas?",
+      correct: "p, q, r, s",
+      distractors: ["P, Q, R, S", "1, 2, 3, 4", "&, %, $, #"],
+      explanation: "p, q, r, s s\xE3o caracteres alfab\xE9ticos min\xFAsculos."
+    },
+    {
+      statement: "Quantas letras comp\xF5em o alfabeto da l\xEDngua portuguesa oficial?",
+      correct: "26 letras",
+      distractors: ["20 letras", "30 letras", "10 letras"],
+      explanation: "O alfabeto da l\xEDngua portuguesa possui 26 letras (incluindo K, W e Y)."
+    },
+    {
+      statement: "Qual das sequ\xEAncias abaixo est\xE1 na ordem alfab\xE9tica correta?",
+      correct: "A - B - C - D",
+      distractors: ["B - A - D - C", "Z - Y - X - W", "A - C - B - D"],
+      explanation: "A, B, C, D segue a ordem can\xF4nica do alfabeto."
+    }
+  ],
+  L4: [
+    {
+      statement: "Observe a placa: [RUA 12 \u2605]. Qual elemento representa uma LETRA?",
+      correct: "R",
+      distractors: ["1", "2", "\u2605"],
+      explanation: '"R" \xE9 uma letra do alfabeto, enquanto 1 e 2 s\xE3o algarismos e \u2605 \xE9 um \xEDcone.'
+    },
+    {
+      statement: "Em um texto, para que usamos as LETRAS?",
+      correct: "Para escrever palavras e expressar a linguagem verbal",
+      distractors: [
+        "Apenas para fazer contas num\xE9ricas",
+        "Somente para ilustrar com desenhos",
+        "Para medir temperaturas"
+      ],
+      explanation: "Letras s\xE3o signos lingu\xEDsticos para a escrita de palavras."
+    },
+    {
+      statement: "Qual item abaixo \xE9 um N\xDAMERO e N\xC3O uma letra?",
+      correct: "7",
+      distractors: ["F", "M", "T"],
+      explanation: '"7" \xE9 um algarismo num\xE9rico ar\xE1bico, n\xE3o uma letra.'
+    },
+    {
+      statement: "Qual dos s\xEDmbolos abaixo \xE9 um SINAL DE PONTUA\xC7\xC3O e n\xE3o uma letra?",
+      correct: "?",
+      distractors: ["E", "A", "O"],
+      explanation: '"?" \xE9 o ponto de interroga\xE7\xE3o.'
+    }
+  ],
+  L5: [
+    {
+      statement: "Quais s\xE3o as CINCO VOGAIS da l\xEDngua portuguesa?",
+      correct: "A, E, I, O, U",
+      distractors: ["B, C, D, F, G", "A, B, C, D, E", "L, M, N, P, R"],
+      explanation: "As vogais b\xE1sicas do alfabeto s\xE3o A, E, I, O, U."
+    },
+    {
+      statement: "Qual das letras abaixo \xE9 uma VOGAL?",
+      correct: "E",
+      distractors: ["P", "T", "M"],
+      explanation: '"E" \xE9 uma vogal; P, T, M s\xE3o consoantes.'
+    },
+    {
+      statement: 'Na palavra "PIPOCA", quais s\xE3o as vogais presentes?',
+      correct: "I, O, A",
+      distractors: ["P, C", "P, I, P", "O, C, A"],
+      explanation: "Em PIPOCA as vogais s\xE3o I, O, A."
+    },
+    {
+      statement: "Qual das palavras abaixo come\xE7a com uma VOGAL?",
+      correct: "AMIGO",
+      distractors: ["BOLA", "CASA", "DADO"],
+      explanation: '"AMIGO" inicia com a vogal A.'
+    }
+  ],
+  L6: [
+    {
+      statement: "Qual das letras abaixo \xE9 uma CONSOANTE?",
+      correct: "D",
+      distractors: ["A", "E", "O"],
+      explanation: '"D" \xE9 uma consoante; A, E, O s\xE3o vogais.'
+    },
+    {
+      statement: 'Quantas consoantes existem na palavra "GATO"?',
+      correct: "2 consoantes (G e T)",
+      distractors: ["4 consoantes", "1 consoante", "3 consoantes"],
+      explanation: 'Em "GATO", G e T s\xE3o consoantes; A e O s\xE3o vogais.'
+    },
+    {
+      statement: "Qual das palavras abaixo come\xE7a com uma CONSOANTE?",
+      correct: "NAVIO",
+      distractors: ["ELEFANTE", "IGLU", "UVA"],
+      explanation: '"NAVIO" come\xE7a com a consoante N.'
+    },
+    {
+      statement: "Identifique a op\xE7\xE3o que possui APENAS consoantes:",
+      correct: "B, C, D, F",
+      distractors: ["A, B, C, D", "E, I, O, U", "A, E, I, O"],
+      explanation: "B, C, D e F s\xE3o todas consoantes."
+    }
+  ],
+  L7: [
+    {
+      statement: 'Qual palavra come\xE7a com o som da letra "T"?',
+      correct: "TOMATE",
+      distractors: ["DOMINGO", "POMADA", "BOMBA"],
+      explanation: '"TOMATE" come\xE7a com o fonema /t/.'
+    },
+    {
+      statement: 'Ao juntar a consoante "P" com a vogal "A", formamos o som:',
+      correct: "PA",
+      distractors: ["BA", "TA", "DA"],
+      explanation: "P + A = PA (/pa/)."
+    },
+    {
+      statement: 'Qual palavra come\xE7a com o som da consoante "V"?',
+      correct: "VASSOURA",
+      distractors: ["FACA", "BOLA", "PATO"],
+      explanation: '"VASSOURA" inicia com a consoante sonora /v/.'
+    },
+    {
+      statement: 'Qual letra completa a palavra "_APO" para formar o nome de um anf\xEDbio verde que pula?',
+      correct: "S",
+      distractors: ["L", "P", "R"],
+      explanation: "S + APO = SAPO."
+    }
+  ],
+  L9: [
+    {
+      statement: 'Quantas s\xEDlabas (peda\xE7os sonoros) tem a palavra "BO-LE-TI-M"?',
+      correct: "3 s\xEDlabas",
+      distractors: ["2 s\xEDlabas", "4 s\xEDlabas", "1 s\xEDlaba"],
+      explanation: "BO-LE-TIM possui 3 emiss\xF5es sonoras."
+    },
+    {
+      statement: 'Quantas s\xEDlabas tem a palavra "SOL"?',
+      correct: "1 s\xEDlaba (monoss\xEDlaba)",
+      distractors: ["2 s\xEDlabas", "3 s\xEDlabas", "0 s\xEDlabas"],
+      explanation: '"SOL" \xE9 pronunciada em um \xFAnico impulso de voz.'
+    },
+    {
+      statement: "Qual das palavras abaixo \xE9 formada por DUAS s\xEDlabas (diss\xEDlaba)?",
+      correct: "CA-SA",
+      distractors: ["A-MA-RE-LO", "PI-PO-CA", "P\xC9"],
+      explanation: '"CA-SA" tem 2 s\xEDlabas.'
+    },
+    {
+      statement: 'Como fica a separa\xE7\xE3o sil\xE1bica correta da palavra "BORBOLETA"?',
+      correct: "BOR - BO - LE - TA",
+      distractors: ["BO - RBO - LE - TA", "BORB - O - LE - TA", "BOR - BOL - ETA"],
+      explanation: "A parti\xE7\xE3o correta \xE9 BOR-BO-LE-TA (4 s\xEDlabas)."
+    }
+  ],
+  L10: [
+    {
+      statement: 'Ao juntar as s\xEDlabas "MA" + "LA", qual palavra formamos?',
+      correct: "MALA",
+      distractors: ["LAMA", "MATA", "LATA"],
+      explanation: "MA + LA = MALA."
+    },
+    {
+      statement: 'Juntando as s\xEDlabas "BO" + "LO", formamos:',
+      correct: "BOLO",
+      distractors: ["LOBO", "BOLA", "BOTE"],
+      explanation: "BO + LO = BOLO."
+    },
+    {
+      statement: 'Qual palavra \xE9 formada pelas s\xEDlabas "SA" + "PA" + "TO"?',
+      correct: "SAPATO",
+      distractors: ["TAPETE", "PACOTE", "SACOLA"],
+      explanation: "SA + PA + TO = SAPATO."
+    },
+    {
+      statement: 'Qual \xE9 a primeira s\xEDlaba da palavra "PIPOCA"?',
+      correct: "PI",
+      distractors: ["PO", "CA", "P"],
+      explanation: "A primeira s\xEDlaba \xE9 PI."
+    }
+  ],
+  L13: [
+    {
+      statement: "Qual das palavras abaixo possui um encontro com consoante no final da s\xEDlaba (CVC)?",
+      correct: "PASTA",
+      distractors: ["PATO", "BOLO", "CASA"],
+      explanation: 'Em "PAS-TA", a primeira s\xEDlaba termina com "S" (CVC).'
+    },
+    {
+      statement: 'Leia a palavra "PRATO". A s\xEDlaba "PRA" \xE9 um exemplo de:',
+      correct: "Encontro consonantal (CCV: Consoante + Consoante + Vogal)",
+      distractors: ["Vogal isolada", "D\xEDgrafo nasal", "Apenas consoantes"],
+      explanation: "P + R + A forma uma estrutura CCV."
+    },
+    {
+      statement: 'Qual palavra \xE9 lida corretamente como "FLOR"?',
+      correct: "FLOR",
+      distractors: ["FOR", "FOL", "FRO"],
+      explanation: "F-L-O-R = FLOR."
+    },
+    {
+      statement: 'Em "LIVRO", qual \xE9 a segunda s\xEDlaba?',
+      correct: "VRO",
+      distractors: ["RO", "VO", "LIV"],
+      explanation: "A divis\xE3o de LIVRO \xE9 LI-VRO, logo a 2\xAA s\xEDlaba \xE9 VRO."
+    }
+  ],
+  // --- MATEMÁTICA ---
+  MA1: [
+    {
+      statement: "Em qual das situa\xE7\xF5es abaixo utilizamos os N\xDAMEROS para identificar um c\xF3digo e n\xE3o para contar?",
+      correct: "No n\xFAmero do telefone ou CEP de uma rua",
+      distractors: [
+        "Ao contar quantos alunos vieram hoje",
+        "Ao medir a quantidade de ma\xE7\xE3s na fruteira",
+        "Ao somar a pontua\xE7\xE3o de um jogo"
+      ],
+      explanation: "Telefone e CEP s\xE3o n\xFAmeros usados como c\xF3digo identificador."
+    },
+    {
+      statement: "Onde vemos n\xFAmeros sendo usados para medir o tempo no dia a dia?",
+      correct: "No rel\xF3gio de parede e no calend\xE1rio escolar",
+      distractors: ["No espelho do banheiro", "Na capa lisa de um caderno", "Na janela da sala"],
+      explanation: "Rel\xF3gios e calend\xE1rios expressam unidades num\xE9ricas de tempo."
+    },
+    {
+      statement: "Ao olhar a placa de um carro (ex: ABC-1234), os algarismos servem para:",
+      correct: "Identificar unicamente aquele ve\xEDculo",
+      distractors: ["Medir a velocidade m\xE1xima", "Pesar o motor", "Contar a quantidade de rodas"],
+      explanation: "Placas de ve\xEDculos utilizam numera\xE7\xE3o como c\xF3digo de registro."
+    }
+  ],
+  MA2: [
+    {
+      statement: "Se voc\xEA tem 4 ma\xE7\xE3s na mesa e ganha mais 3 ma\xE7\xE3s, com quantas ma\xE7\xE3s fica no total?",
+      correct: "7 ma\xE7\xE3s",
+      distractors: ["6 ma\xE7\xE3s", "8 ma\xE7\xE3s", "5 ma\xE7\xE3s"],
+      explanation: "4 + 3 = 7 ma\xE7\xE3s."
+    },
+    {
+      statement: "Conte os dedinhos de uma m\xE3o inteira. Quantos dedinhos temos?",
+      correct: "5 dedos",
+      distractors: ["4 dedos", "6 dedos", "10 dedos"],
+      explanation: "Uma m\xE3o humana t\xEDpica possui 5 dedos."
+    },
+    {
+      statement: "Qual n\xFAmero vem imediatamente depois do 8 na contagem?",
+      correct: "9",
+      distractors: ["7", "10", "6"],
+      explanation: "O sucessor imediato de 8 \xE9 o 9."
+    },
+    {
+      statement: "Qual n\xFAmero vem imediatamente antes do 6 na contagem?",
+      correct: "5",
+      distractors: ["7", "4", "8"],
+      explanation: "O antecessor de 6 \xE9 5."
+    }
+  ],
+  MA3: [
+    {
+      statement: "Ana tem 8 l\xE1pis de cor e Pedro tem 3 l\xE1pis. Quem tem MAIS l\xE1pis?",
+      correct: "Ana tem mais l\xE1pis (8 \xE9 maior que 3)",
+      distractors: ["Pedro tem mais l\xE1pis", "Ambos t\xEAm a mesma quantidade", "Pedro tem o dobro"],
+      explanation: "8 > 3, logo Ana tem maior quantidade."
+    },
+    {
+      statement: "Uma caixa tem 5 brinquedos e outra tem 5 brinquedos. As quantidades s\xE3o:",
+      correct: "Iguais (mesma quantidade)",
+      distractors: ["Diferentes", "A primeira tem o dobro", "A segunda tem menos"],
+      explanation: "5 \xE9 igual a 5."
+    },
+    {
+      statement: "Qual n\xFAmero \xE9 MENOR: 2 ou 9?",
+      correct: "2",
+      distractors: ["9", "S\xE3o iguais", "Nenhum dos dois"],
+      explanation: "2 representa uma quantidade menor que 9."
+    }
+  ],
+  MA7: [
+    {
+      statement: "Quanto \xE9 5 + 4?",
+      correct: "9",
+      distractors: ["8", "10", "7"],
+      explanation: "5 + 4 = 9."
+    },
+    {
+      statement: "Em um ninho havia 6 passarinhos. Chegaram mais 2. Quantos passarinhos h\xE1 agora?",
+      correct: "8 passarinhos",
+      distractors: ["7 passarinhos", "9 passarinhos", "10 passarinhos"],
+      explanation: "6 + 2 = 8."
+    },
+    {
+      statement: "Quanto \xE9 3 + 3?",
+      correct: "6",
+      distractors: ["5", "7", "9"],
+      explanation: "3 + 3 = 6."
+    },
+    {
+      statement: "Se somarmos 7 + 0, qual \xE9 o resultado?",
+      correct: "7",
+      distractors: ["0", "70", "8"],
+      explanation: "Zero \xE9 o elemento neutro da adi\xE7\xE3o: 7 + 0 = 7."
+    }
+  ],
+  MA9: [
+    {
+      statement: "Quanto \xE9 9 - 4?",
+      correct: "5",
+      distractors: ["6", "4", "3"],
+      explanation: "9 - 4 = 5."
+    },
+    {
+      statement: "Havia 7 bal\xF5es na festa e 2 estouraram. Quantos bal\xF5es sobraram?",
+      correct: "5 bal\xF5es",
+      distractors: ["4 bal\xF5es", "6 bal\xF5es", "9 bal\xF5es"],
+      explanation: "7 - 2 = 5."
+    },
+    {
+      statement: "Quanto \xE9 10 - 7?",
+      correct: "3",
+      distractors: ["2", "4", "5"],
+      explanation: "10 - 7 = 3."
+    },
+    {
+      statement: "Se voc\xEA tem 8 figurinhas e d\xE1 8 figurinhas para um amigo, com quantas fica?",
+      correct: "0 figurinhas",
+      distractors: ["1 figurinha", "8 figurinhas", "16 figurinhas"],
+      explanation: "8 - 8 = 0."
+    }
+  ],
+  MA15: [
+    {
+      statement: "Um fazendeiro colheu 14 laranjas pela manh\xE3 e 12 laranjas \xE0 tarde. Quantas colheu no total?",
+      correct: "26 laranjas",
+      distractors: ["24 laranjas", "28 laranjas", "22 laranjas"],
+      explanation: "14 + 12 = 26."
+    },
+    {
+      statement: "Na biblioteca havia 20 livros na prateleira e foram colocados mais 15 livros. Quantos h\xE1 agora?",
+      correct: "35 livros",
+      distractors: ["30 livros", "40 livros", "25 livros"],
+      explanation: "20 + 15 = 35."
+    },
+    {
+      statement: "Lucas economizou 25 reais em janeiro e 30 reais em fevereiro. Qual \xE9 o valor total economizado?",
+      correct: "55 reais",
+      distractors: ["50 reais", "60 reais", "45 reais"],
+      explanation: "25 + 30 = 55."
+    }
+  ],
+  MA23: [
+    {
+      statement: "Quanto \xE9 3 x 4 (ou 3 grupos de 4)?",
+      correct: "12",
+      distractors: ["7", "10", "14"],
+      explanation: "3 x 4 = 4 + 4 + 4 = 12."
+    },
+    {
+      statement: "Mariana comprou 5 pacotes com 2 figurinhas cada. Quantas figurinhas comprou ao todo?",
+      correct: "10 figurinhas",
+      distractors: ["7 figurinhas", "8 figurinhas", "12 figurinhas"],
+      explanation: "5 x 2 = 10."
+    },
+    {
+      statement: "Quanto \xE9 6 x 2?",
+      correct: "12",
+      distractors: ["8", "14", "16"],
+      explanation: "6 x 2 = 12."
+    }
+  ],
+  MA26: [
+    {
+      statement: "Dividindo 12 balas igualmente entre 3 crian\xE7as, quantas balas cada crian\xE7a receber\xE1?",
+      correct: "4 balas cada",
+      distractors: ["3 balas cada", "5 balas cada", "6 balas cada"],
+      explanation: "12 \xF7 3 = 4 balas."
+    },
+    {
+      statement: "Quanto \xE9 15 dividido por 3?",
+      correct: "5",
+      distractors: ["4", "6", "3"],
+      explanation: "15 \xF7 3 = 5, pois 5 x 3 = 15."
+    },
+    {
+      statement: "Se voc\xEA tem 20 l\xE1pis e quer guardar igualmente em 4 estojos, quantos cabem em cada estojo?",
+      correct: "5 l\xE1pis",
+      distractors: ["4 l\xE1pis", "6 l\xE1pis", "10 l\xE1pis"],
+      explanation: "20 \xF7 4 = 5."
+    }
+  ],
+  // --- REDAÇÃO ---
+  E1: [
+    {
+      statement: "Qual das palavras abaixo est\xE1 escrita com a grafia correta da l\xEDngua portuguesa?",
+      correct: "P\xC1SSARO",
+      distractors: ["P\xC1SARO", "P\xC1\xC7ARO", "P\xC1ZARO"],
+      explanation: '"P\xE1ssaro" grafia-se com d\xEDgrafo SS entre vogais para som de /s/.'
+    },
+    {
+      statement: "Qual \xE9 a forma correta da palavra que indica o animal que mia?",
+      correct: "GATO",
+      distractors: ["JATO", "CATO", "GHATO"],
+      explanation: '"Gato" escreve-se com G.'
+    },
+    {
+      statement: "Como se escreve corretamente o nome do objeto usado para apagar o l\xE1pis?",
+      correct: "BORRACHA",
+      distractors: ["BORAXA", "BURRACHA", "BORRAXA"],
+      explanation: '"Borracha" escreve-se com RR e CH.'
+    }
+  ],
+  E5: [
+    {
+      statement: "Qual das op\xE7\xF5es forma uma FRASE COMPLETA e com sentido claro?",
+      correct: "Os alunos leram um livro interessante na biblioteca.",
+      distractors: [
+        "Na biblioteca livro interessante ontem muito.",
+        "Os leram alunos quando mas.",
+        "Biblioteca livro leram."
+      ],
+      explanation: "A frase possui sujeito, predicado e complementos articulados com sentido pleno."
+    },
+    {
+      statement: "Em qual frase o verbo concorda corretamente com o sujeito?",
+      correct: "As crian\xE7as brincam no p\xE1tio.",
+      distractors: [
+        "As crian\xE7as brinca no p\xE1tio.",
+        "A crian\xE7a brincam no p\xE1tio.",
+        "Eles brincou no p\xE1tio."
+      ],
+      explanation: "Sujeito plural (as crian\xE7as) concorda com verbo no plural (brincam)."
+    }
+  ],
+  E18: [
+    {
+      statement: "Qual sinal de pontua\xE7\xE3o deve ser colocado no final de uma PERGUNTA?",
+      correct: "Ponto de interroga\xE7\xE3o (?)",
+      distractors: ["Ponto final (.)", "Ponto de exclama\xE7\xE3o (!)", "V\xEDrgula (,)"],
+      explanation: "O ponto de interroga\xE7\xE3o indica entona\xE7\xE3o e finalidade interrogativa."
+    },
+    {
+      statement: "Para demonstrar SURPRESA ou ENTUSIASMO em uma frase, usamos:",
+      correct: "Ponto de exclama\xE7\xE3o (!)",
+      distractors: ["Ponto de interroga\xE7\xE3o (?)", "Dois pontos (:)", "Ponto e v\xEDrgula (;)"],
+      explanation: "O ponto de exclama\xE7\xE3o exprime espanto, emo\xE7\xE3o, ordem ou alegria."
+    }
+  ],
+  // --- INGLÊS ---
+  IL2: [
+    {
+      statement: 'How do you say "BOM DIA" in English?',
+      correct: "Good morning",
+      distractors: ["Good night", "Goodbye", "Good afternoon"],
+      explanation: '"Good morning" significa "bom dia" em ingl\xEAs.'
+    },
+    {
+      statement: "Which color is the sky on a sunny day in English?",
+      correct: "Blue",
+      distractors: ["Red", "Green", "Yellow"],
+      explanation: '"Blue" \xE9 a cor azul.'
+    },
+    {
+      statement: 'What animal is "CAT" in Portuguese?',
+      correct: "Gato",
+      distractors: ["Cachorro", "P\xE1ssaro", "Peixe"],
+      explanation: '"Cat" traduz-se como gato.'
+    }
+  ],
+  // --- DESCOBERTA ---
+  D1: [
+    {
+      statement: "Qual dos seguintes elementos \xE9 um SER VIVO?",
+      correct: "Uma planta de girassol",
+      distractors: ["Uma pedra", "A \xE1gua da chuva", "Um peda\xE7o de pl\xE1stico"],
+      explanation: "Plantas nascem, crescem, reproduzem-se e necessitam de nutrientes, sendo seres vivos."
+    },
+    {
+      statement: "De que as plantas necessitam para realizar fotoss\xEDntese e produzir alimento?",
+      correct: "Luz do sol, \xE1gua e g\xE1s carb\xF4nico",
+      distractors: ["Apenas de escurid\xE3o total", "Somente de suco e sal", "Apenas de vento forte"],
+      explanation: "A fotoss\xEDntese requer luz solar, \xE1gua e di\xF3xido de carbono."
+    }
+  ],
+  // --- HABILIDADES PARA A VIDA ---
+  H1: [
+    {
+      statement: "Quando algu\xE9m reconhece que est\xE1 irritado e decide respirar fundo antes de falar, est\xE1 praticando:",
+      correct: "Autoconhecimento e autorregula\xE7\xE3o emocional",
+      distractors: [
+        "Falta de coragem para discutir",
+        "Desinteresse total pelos amigos",
+        "Fraqueza emocional"
+      ],
+      explanation: "Identificar a pr\xF3pria emo\xE7\xE3o e modular a rea\xE7\xE3o \xE9 a base da autorregula\xE7\xE3o socioemocional."
+    },
+    {
+      statement: "O que significa ter EMPATIA em uma conviv\xEAncia escolar?",
+      correct: "Colocar-se no lugar do colega e buscar compreender seus sentimentos",
+      distractors: [
+        "Concordar sempre com tudo sem pensar",
+        "Fazer piada quando algu\xE9m erra",
+        "Ignorar quando algu\xE9m precisa de ajuda"
+      ],
+      explanation: "Empatia \xE9 a capacidade de acolher e compreender a perspectiva e sentimentos alheios."
+    }
+  ]
+};
+function generateDynamicQuestion(skillCode, variantIndex) {
+  const node = ATIVA_COMPETENCY_TREE.find((n) => n.code === skillCode);
+  const track = node?.track || "Leitura";
+  const level = node?.level || "Desbravador";
+  const name = node?.name || skillCode;
+  const objective = node?.objective || "Desenvolvimento pedag\xF3gico da habilidade";
+  let statement = "";
+  let correct = "";
+  let distractors = [];
+  let explanation = "";
+  if (track === "Matem\xE1tica") {
+    const n1 = 3 + variantIndex * 7 % 20;
+    const n2 = 2 + variantIndex * 5 % 15;
+    const sum = n1 + n2;
+    const prod = n1 * n2;
+    const diff = Math.max(n1, n2) - Math.min(n1, n2);
+    if (variantIndex % 3 === 0) {
+      statement = `Desafio de ${name} (${skillCode}): Em uma atividade pr\xE1tica, foram reunidos ${n1} materiais na primeira etapa e ${n2} na segunda etapa. Quantos materiais foram reunidos no total?`;
+      correct = `${sum} materiais`;
+      distractors = [`${sum - 2} materiais`, `${sum + 3} materiais`, `${sum + 10} materiais`];
+      explanation = `Somando as duas etapas: ${n1} + ${n2} = ${sum}.`;
+    } else if (variantIndex % 3 === 1) {
+      const top = Math.max(n1, n2) + 5;
+      const sub = Math.min(n1, n2);
+      const rest = top - sub;
+      statement = `Situa\xE7\xE3o-problema de ${name} (${skillCode}): Um grupo dispunha de ${top} itens e utilizou ${sub} para montar um projeto. Quantos itens restaram?`;
+      correct = `${rest} itens`;
+      distractors = [`${rest + 2} itens`, `${rest - 1} itens`, `${top + sub} itens`];
+      explanation = `Subtraindo a quantidade utilizada: ${top} - ${sub} = ${rest}.`;
+    } else {
+      statement = `Aplica\xE7\xE3o de ${name} (${skillCode}): Se organizarmos ${n1} grupos com ${n2} elementos cada, quantos elementos teremos ao todo?`;
+      correct = `${prod} elementos`;
+      distractors = [`${prod + n1} elementos`, `${prod - 2} elementos`, `${n1 + n2} elementos`];
+      explanation = `Multiplica\xE7\xE3o dos grupos: ${n1} x ${n2} = ${prod}.`;
+    }
+  } else if (track === "Leitura" || track === "Reda\xE7\xE3o") {
+    const contexts = [
+      "ao ler uma not\xEDcia informativa",
+      "na interpreta\xE7\xE3o de um poema ilustrado",
+      "durante a leitura de um conto com di\xE1logos",
+      "ao analisar um bilhete deixado pelo professor",
+      "ao investigar um texto de divulga\xE7\xE3o cient\xEDfica"
+    ];
+    const ctx = contexts[variantIndex % contexts.length];
+    if (variantIndex % 2 === 0) {
+      statement = `Avalia\xE7\xE3o da compet\xEAncia ${skillCode} (${name}) ${ctx}: Considerando o objetivo "${objective}", qual alternativa representa a aplica\xE7\xE3o aut\xF4noma e correta deste conhecimento?`;
+      correct = `Identificar e aplicar com clareza o objetivo de "${objective}" no contexto apresentado.`;
+      distractors = [
+        `Desconsiderar as evid\xEAncias textuais e responder por suposi\xE7\xE3o sem leitura pr\xE9via.`,
+        `Confundir elementos secund\xE1rios com a informa\xE7\xE3o principal solicitada.`,
+        `Copiar trechos aleat\xF3rios sem estabelecer conex\xE3o de sentido com a quest\xE3o.`
+      ];
+      explanation = `O dom\xEDnio da compet\xEAncia ${skillCode} requer an\xE1lise contextualizada orientada por: ${objective}.`;
+    } else {
+      statement = `Desafio de fixa\xE7\xE3o em ${name} (${skillCode}): Ao vivenciar uma atividade pr\xE1tica na Trilha de ${track}, como o estudante mobiliza com sucesso esta habilidade?`;
+      correct = `Demonstrando compreens\xE3o clara dos conceitos e autonomia na resolu\xE7\xE3o da proposta.`;
+      distractors = [
+        `Dependendo de instru\xE7\xF5es prontas sem refletir sobre o significado do texto.`,
+        `Ignorando as conven\xE7\xF5es da linguagem e as pistas contextuais.`,
+        `Respondendo de forma apressada sem verificar a coer\xEAncia das ideias.`
+      ];
+      explanation = `A resposta reflete o dom\xEDnio cognitivo esperado para a compet\xEAncia ${skillCode} no n\xEDvel ${level}.`;
+    }
+  } else {
+    statement = `Investiga\xE7\xE3o da compet\xEAncia ${skillCode} - ${name}: Em uma situa\xE7\xE3o real de aprendizagem orientada ao objetivo de "${objective}", qual atitude \xE9 a mais assertiva?`;
+    correct = `Aplicar a estrat\xE9gia correspondente com reflex\xE3o, autonomia e fundamenta\xE7\xE3o pr\xE1tica.`;
+    distractors = [
+      `Agir de maneira impulsiva sem planejar os passos da atividade.`,
+      `Esperar que outro colega execute a tarefa sem sua participa\xE7\xE3o.`,
+      `Abandonar o desafio ao encontrar o primeiro obst\xE1culo.`
+    ];
+    explanation = `O objetivo da compet\xEAncia ${skillCode} \xE9 desenvolver autonomia e compet\xEAncia pr\xE1tica em: ${objective}.`;
+  }
+  const allChoices = shuffle([
+    { isCorrect: true, text: correct },
+    { isCorrect: false, text: distractors[0] },
+    { isCorrect: false, text: distractors[1] },
+    { isCorrect: false, text: distractors[2] }
+  ]);
+  const letters = ["a", "b", "c", "d"];
+  const options = allChoices.map((c, i) => ({
+    id: letters[i],
+    text: c.text
+  }));
+  const correctOption = options.find((_, i) => allChoices[i].isCorrect)?.id || "a";
+  return {
+    id: `q-${skillCode.toLowerCase()}-gen-${variantIndex}-${Date.now().toString(36)}`,
+    skill_code: skillCode,
+    skill_name: name,
+    track,
+    level,
+    statement,
+    options,
+    correct_option_id: correctOption,
+    explanation
+  };
+}
+function getTrackSpecificPool(skillCode) {
+  const pool = TRACK_SPECIFIC_POOLS[skillCode];
+  if (!pool || pool.length === 0) return [];
+  const node = ATIVA_COMPETENCY_TREE.find((n) => n.code === skillCode);
+  const track = node?.track || "Leitura";
+  const level = node?.level || "Desbravador";
+  const name = node?.name || skillCode;
+  return pool.map((item, idx) => {
+    const all = [
+      { isCorrect: true, text: item.correct },
+      ...item.distractors.map((d) => ({ isCorrect: false, text: d }))
+    ];
+    const shift = idx % 4;
+    const rotated = [...all.slice(shift), ...all.slice(0, shift)];
+    const letters = ["a", "b", "c", "d"];
+    const options = rotated.map((r, i) => ({ id: letters[i], text: r.text }));
+    const correctOptionId = letters[rotated.findIndex((r) => r.isCorrect)] || "a";
+    return {
+      id: `q-${skillCode.toLowerCase()}-pool-${idx + 1}`,
+      skill_code: skillCode,
+      skill_name: name,
+      track,
+      level,
+      statement: item.statement,
+      options,
+      correct_option_id: correctOptionId,
+      explanation: item.explanation
+    };
+  });
+}
+
+// src/data/allCompetencyBank.ts
+function getOrderedSkillsForTrack(track) {
+  const nodes = ATIVA_COMPETENCY_TREE.filter((node) => node.track === track);
+  return nodes.map((n) => n.code);
+}
+function getStartingSkillForStudent(student, track) {
+  const orderedSkills = getOrderedSkillsForTrack(track);
+  if (!orderedSkills.length) return "L1";
+  if (student && student.mastered_skills && student.mastered_skills.length > 0) {
+    let highestIdx = -1;
+    for (const code of student.mastered_skills) {
+      const idx = orderedSkills.indexOf(code);
+      if (idx > highestIdx) {
+        highestIdx = idx;
+      }
+    }
+    if (highestIdx >= 0) {
+      if (highestIdx < orderedSkills.length - 1) {
+        return orderedSkills[highestIdx + 1];
+      }
+      return orderedSkills[highestIdx];
+    }
+  }
+  const age = student?.age || 8;
+  const level = student?.current_level || "Desbravador";
+  if (track === "Leitura") {
+    if (age <= 7 || level === "Desbravador") return "L2";
+    if (age === 8) return "L13";
+    if (age === 9 || level === "Mochileiro") return "L38";
+    if (age === 10 || level === "Navegador") return "L52";
+    if (age === 11 || level === "Mergulhador") return "L66";
+    if (age === 12 || level === "Alpinista") return "L86";
+    if (age === 13 || level === "Aviador") return "L105";
+    return "L144";
+  }
+  if (track === "Matem\xE1tica") {
+    if (age <= 7 || level === "Desbravador") return "MA2";
+    if (age === 8) return "MA9";
+    if (age === 9 || level === "Mochileiro") return "MA15";
+    if (age === 10 || level === "Navegador") return "MA34";
+    if (age === 11 || level === "Mergulhador") return "MA44";
+    if (age === 12 || level === "Alpinista") return "MA53";
+    if (age === 13 || level === "Aviador") return "MA71";
+    return "MA92";
+  }
+  if (track === "Reda\xE7\xE3o") {
+    if (age <= 8) return "E1";
+    if (age <= 9) return "E23";
+    if (age <= 10) return "E34";
+    if (age <= 12) return "E55";
+    return "E72";
+  }
+  if (track === "Ingl\xEAs") {
+    if (age <= 8) return "IL2";
+    if (age <= 9) return "IL3";
+    return "IR10";
+  }
+  if (track === "Descoberta") {
+    if (age <= 8) return "D1";
+    if (age <= 10) return "D6";
+    return "D15";
+  }
+  if (track === "Habilidades para a Vida") {
+    if (age <= 7) return "H1";
+    if (age <= 8) return "H6";
+    if (age <= 9) return "H7";
+    if (age <= 10) return "H11";
+    if (age <= 11) return "H14";
+    if (age <= 12) return "H16";
+    return "H21";
+  }
+  return orderedSkills[0];
+}
+function varyOptionsForQuestion(q) {
+  const correctOpt = q.options.find((o) => o.id === q.correct_option_id) || q.options[0];
+  const otherOpts = q.options.filter((o) => o.id !== q.correct_option_id);
+  let hash = 0;
+  for (let i = 0; i < q.id.length; i++) {
+    hash = hash * 31 + q.id.charCodeAt(i) & 2147483647;
+  }
+  const totalOptions = q.options.length;
+  const targetPos = hash % totalOptions;
+  const newOptionsList = [];
+  let otherIdx = 0;
+  for (let i = 0; i < totalOptions; i++) {
+    if (i === targetPos) {
+      newOptionsList.push({ text: correctOpt.text, isCorrect: true });
+    } else {
+      newOptionsList.push({ text: otherOpts[otherIdx]?.text || "", isCorrect: false });
+      otherIdx++;
+    }
+  }
+  const letters = ["a", "b", "c", "d", "e"];
+  const newOptions = newOptionsList.map((item, idx) => ({
+    id: letters[idx],
+    text: item.text
+  }));
+  return {
+    ...q,
+    options: newOptions,
+    correct_option_id: letters[targetPos]
+  };
+}
+var RAW_COMPREHENSIVE_QUESTIONS = [
+  // ========================== LEITURA ==========================
+  // L1
+  {
+    id: "q-l1-1",
+    skill_code: "L1",
+    skill_name: "Discrimina\xE7\xE3o Fonol\xF3gica Inicial",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Qual das palavras abaixo come\xE7a com o mesmo som da palavra "BOLA"?',
+    options: [
+      { id: "a", text: "BONECA" },
+      { id: "b", text: "PATO" },
+      { id: "c", text: "CASA" },
+      { id: "d", text: "GATO" }
+    ],
+    correct_option_id: "a",
+    explanation: '"BONECA" e "BOLA" iniciam com a mesma s\xEDlaba e com o mesmo som fon\xEAmico /b/.'
+  },
+  {
+    id: "q-l1-2",
+    skill_code: "L1",
+    skill_name: "Discrimina\xE7\xE3o Fonol\xF3gica Inicial",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Descubra a palavra que come\xE7a com o mesmo som de "PIPA":',
+    options: [
+      { id: "a", text: "BALA" },
+      { id: "b", text: "PATO" },
+      { id: "c", text: "DADO" },
+      { id: "d", text: "MESA" }
+    ],
+    correct_option_id: "b",
+    explanation: '"PIPA" e "PATO" come\xE7am com o fonema /p/.'
+  },
+  {
+    id: "q-l1-3",
+    skill_code: "L1",
+    skill_name: "Discrimina\xE7\xE3o Fonol\xF3gica Inicial",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Qual palavra come\xE7a com o mesmo som de "TATU"?',
+    options: [
+      { id: "a", text: "TAPETE" },
+      { id: "b", text: "DADO" },
+      { id: "c", text: "SAPO" },
+      { id: "d", text: "FOCA" }
+    ],
+    correct_option_id: "a",
+    explanation: '"TATU" e "TAPETE" come\xE7am com a s\xEDlaba TA (/t/).'
+  },
+  // L2
+  {
+    id: "q-l2-1",
+    skill_code: "L2",
+    skill_name: "Discrimina\xE7\xE3o de Rimas Finais",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Qual palavra termina com o mesmo som (rima) de "P\xC3O"?',
+    options: [
+      { id: "a", text: "CH\xC3O" },
+      { id: "b", text: "P\xC9" },
+      { id: "c", text: "BOLO" },
+      { id: "d", text: "SOL" }
+    ],
+    correct_option_id: "a",
+    explanation: '"P\xC3O" e "CH\xC3O" terminam com a mesma termina\xE7\xE3o nasal "-\xC3O".'
+  },
+  {
+    id: "q-l2-2",
+    skill_code: "L2",
+    skill_name: "Discrimina\xE7\xE3o de Rimas Finais",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Qual das palavras abaixo rima com "FIM"?',
+    options: [
+      { id: "a", text: "SIM" },
+      { id: "b", text: "CASA" },
+      { id: "c", text: "GATO" },
+      { id: "d", text: "LUA" }
+    ],
+    correct_option_id: "a",
+    explanation: '"FIM" e "SIM" terminam com a sonoridade id\xEAntica "-IM".'
+  },
+  {
+    id: "q-l2-3",
+    skill_code: "L2",
+    skill_name: "Discrimina\xE7\xE3o de Rimas Finais",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Qual palavra abaixo rima com "CORA\xC7\xC3O"?',
+    options: [
+      { id: "a", text: "BAL\xC3O" },
+      { id: "b", text: "MENINO" },
+      { id: "c", text: "FLOR" },
+      { id: "d", text: "RIO" }
+    ],
+    correct_option_id: "a",
+    explanation: '"CORA\xC7\xC3O" e "BAL\xC3O" compartilham o som final rimado "-\xC3O".'
+  },
+  // L3
+  {
+    id: "q-l3-1",
+    skill_code: "L3",
+    skill_name: "Reconhecimento de Letras do Alfabeto",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: "Identifique o grupo que cont\xE9m apenas LETRAS do nosso alfabeto:",
+    options: [
+      { id: "a", text: "B, M, A, T" },
+      { id: "b", text: "3, 7, 9, 2" },
+      { id: "c", text: "\u2605, \u2663, \u2660, \u2666" },
+      { id: "d", text: "@, #, $, %" }
+    ],
+    correct_option_id: "a",
+    explanation: "B, M, A, T s\xE3o s\xEDmbolos gr\xE1ficos alfab\xE9ticos."
+  },
+  {
+    id: "q-l3-2",
+    skill_code: "L3",
+    skill_name: "Reconhecimento de Letras do Alfabeto",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: "Qual dos seguintes caracteres \xE9 uma letra?",
+    options: [
+      { id: "a", text: "R" },
+      { id: "b", text: "8" },
+      { id: "c", text: "?" },
+      { id: "d", text: "+" }
+    ],
+    correct_option_id: "a",
+    explanation: '"R" \xE9 uma consoante do alfabeto.'
+  },
+  {
+    id: "q-l3-3",
+    skill_code: "L3",
+    skill_name: "Reconhecimento de Letras do Alfabeto",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: "Qual das op\xE7\xF5es possui SOMENTE letras mai\xFAsculas?",
+    options: [
+      { id: "a", text: "G - H - J - K" },
+      { id: "b", text: "4 - 5 - 6 - 7" },
+      { id: "c", text: "! - ? - . - ," },
+      { id: "d", text: "\u25CB - \u25A1 - \u25B3 - \u2606" }
+    ],
+    correct_option_id: "a",
+    explanation: "G, H, J, K s\xE3o letras do alfabeto da L\xEDngua Portuguesa."
+  },
+  // L4
+  {
+    id: "q-l4-1",
+    skill_code: "L4",
+    skill_name: "Reconhecimento das Letras do Pr\xF3prio Nome",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Na palavra "LUCAS", qual \xE9 a primeira letra desse nome?',
+    options: [
+      { id: "a", text: "Letra L" },
+      { id: "b", text: "Letra U" },
+      { id: "c", text: "Letra C" },
+      { id: "d", text: "Letra S" }
+    ],
+    correct_option_id: "a",
+    explanation: "A letra inicial de Lucas \xE9 o L."
+  },
+  {
+    id: "q-l4-2",
+    skill_code: "L4",
+    skill_name: "Reconhecimento das Letras do Pr\xF3prio Nome",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Quantas letras formam o nome "MARIA"?',
+    options: [
+      { id: "a", text: "5 letras" },
+      { id: "b", text: "4 letras" },
+      { id: "c", text: "6 letras" },
+      { id: "d", text: "3 letras" }
+    ],
+    correct_option_id: "a",
+    explanation: "M-A-R-I-A possui exatamente 5 letras."
+  },
+  // L5
+  {
+    id: "q-l5-1",
+    skill_code: "L5",
+    skill_name: "Identifica\xE7\xE3o de Vogais",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: "Qual conjunto \xE9 composto EXCLUSIVAMENTE por vogais?",
+    options: [
+      { id: "a", text: "A, E, I, O, U" },
+      { id: "b", text: "B, C, D, F, G" },
+      { id: "c", text: "A, B, C, D, E" },
+      { id: "d", text: "M, N, P, T, L" }
+    ],
+    correct_option_id: "a",
+    explanation: "A, E, I, O, U s\xE3o as cinco vogais nucleares da l\xEDngua portuguesa."
+  },
+  {
+    id: "q-l5-2",
+    skill_code: "L5",
+    skill_name: "Identifica\xE7\xE3o de Vogais",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Na palavra "PIPOCA", quais s\xE3o as vogais presentes?',
+    options: [
+      { id: "a", text: "I, O, A" },
+      { id: "b", text: "P, C" },
+      { id: "c", text: "A, E, I" },
+      { id: "d", text: "P, P, C" }
+    ],
+    correct_option_id: "a",
+    explanation: 'Em "P-I-P-O-C-A", as vogais s\xE3o I, O e A.'
+  },
+  // L6
+  {
+    id: "q-l6-1",
+    skill_code: "L6",
+    skill_name: "Consoantes Frequentes I",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: "Qual das letras abaixo \xE9 uma CONSOANTE comum (M, N, P, B, T, D, L)?",
+    options: [
+      { id: "a", text: "M" },
+      { id: "b", text: "A" },
+      { id: "c", text: "E" },
+      { id: "d", text: "O" }
+    ],
+    correct_option_id: "a",
+    explanation: "M \xE9 uma consoante bilabial nasal."
+  },
+  {
+    id: "q-l6-2",
+    skill_code: "L6",
+    skill_name: "Consoantes Frequentes I",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Qual letra completa corretamente a palavra "_ATO" para formar o animal dom\xE9stico felino?',
+    options: [
+      { id: "a", text: "G" },
+      { id: "b", text: "M" },
+      { id: "c", text: "R" },
+      { id: "d", text: "P" }
+    ],
+    correct_option_id: "a",
+    explanation: "G + ATO = GATO."
+  },
+  // L7
+  {
+    id: "q-l7-1",
+    skill_code: "L7",
+    skill_name: "Consoantes Frequentes II",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Qual palavra come\xE7a com a consoante "S"?',
+    options: [
+      { id: "a", text: "SAPATO" },
+      { id: "b", text: "BONECA" },
+      { id: "c", text: "PETECA" },
+      { id: "d", text: "NAVIO" }
+    ],
+    correct_option_id: "a",
+    explanation: "SAPATO inicia com a letra S."
+  },
+  {
+    id: "q-l7-2",
+    skill_code: "L7",
+    skill_name: "Consoantes Frequentes II",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Identifique a palavra que come\xE7a com a consoante "V":',
+    options: [
+      { id: "a", text: "VACA" },
+      { id: "b", text: "MACA" },
+      { id: "c", text: "FACA" },
+      { id: "d", text: "JACA" }
+    ],
+    correct_option_id: "a",
+    explanation: "VACA inicia com a consoante V."
+  },
+  // L9
+  {
+    id: "q-l9-1",
+    skill_code: "L9",
+    skill_name: "Rela\xE7\xE3o Grafema/Fonema: Vogais",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Qual som voc\xE1lico voc\xEA ouve no in\xEDcio da palavra "URSO"?',
+    options: [
+      { id: "a", text: "Som da letra U" },
+      { id: "b", text: "Som da letra A" },
+      { id: "c", text: "Som da letra O" },
+      { id: "d", text: "Som da letra E" }
+    ],
+    correct_option_id: "a",
+    explanation: '"URSO" come\xE7a com a vogal U.'
+  },
+  {
+    id: "q-l9-2",
+    skill_code: "L9",
+    skill_name: "Rela\xE7\xE3o Grafema/Fonema: Vogais",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Em "ESCOLA", qual \xE9 o fonema da primeira letra?',
+    options: [
+      { id: "a", text: "Vogal E" },
+      { id: "b", text: "Vogal I" },
+      { id: "c", text: "Vogal U" },
+      { id: "d", text: "Vogal A" }
+    ],
+    correct_option_id: "a",
+    explanation: '"ESCOLA" inicia com a vogal E.'
+  },
+  // L10
+  {
+    id: "q-l10-1",
+    skill_code: "L10",
+    skill_name: "Rela\xE7\xE3o Grafema/Fonema: Consoantes I",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Qual letra representa o som inicial de "DADO"?',
+    options: [
+      { id: "a", text: "D" },
+      { id: "b", text: "B" },
+      { id: "c", text: "P" },
+      { id: "d", text: "T" }
+    ],
+    correct_option_id: "a",
+    explanation: "A consoante D faz o fonema /d/."
+  },
+  {
+    id: "q-l10-2",
+    skill_code: "L10",
+    skill_name: "Rela\xE7\xE3o Grafema/Fonema: Consoantes I",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Qual letra faz o som inicial de "NAVIO"?',
+    options: [
+      { id: "a", text: "N" },
+      { id: "b", text: "M" },
+      { id: "c", text: "V" },
+      { id: "d", text: "L" }
+    ],
+    correct_option_id: "a",
+    explanation: "NAVIO come\xE7a com a letra N."
+  },
+  // L13
+  {
+    id: "q-l13-1",
+    skill_code: "L13",
+    skill_name: "Composi\xE7\xE3o Sil\xE1bica Can\xF4nica",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Juntando as s\xEDlabas "BO" e "LO", qual palavra n\xF3s formamos?',
+    options: [
+      { id: "a", text: "BOLO" },
+      { id: "b", text: "LAMA" },
+      { id: "c", text: "BOCA" },
+      { id: "d", text: "LOBO" }
+    ],
+    correct_option_id: "a",
+    explanation: '"BO" + "LO" = BOLO.'
+  },
+  {
+    id: "q-l13-2",
+    skill_code: "L13",
+    skill_name: "Composi\xE7\xE3o Sil\xE1bica Can\xF4nica",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Juntando as s\xEDlabas "PA" e "TO", qual palavra \xE9 formada?',
+    options: [
+      { id: "a", text: "PATO" },
+      { id: "b", text: "BATO" },
+      { id: "c", text: "SAPO" },
+      { id: "d", text: "TETO" }
+    ],
+    correct_option_id: "a",
+    explanation: '"PA" + "TO" = PATO.'
+  },
+  {
+    id: "q-l13-3",
+    skill_code: "L13",
+    skill_name: "Composi\xE7\xE3o Sil\xE1bica Can\xF4nica",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Juntando "CA" + "SA", qual palavra formamos?',
+    options: [
+      { id: "a", text: "CASA" },
+      { id: "b", text: "COLA" },
+      { id: "c", text: "SACA" },
+      { id: "d", text: "CAPA" }
+    ],
+    correct_option_id: "a",
+    explanation: '"CA" + "SA" = CASA.'
+  },
+  // L26
+  {
+    id: "q-l26-1",
+    skill_code: "L26",
+    skill_name: "Identifica\xE7\xE3o de Personagem Principal",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'No texto: "O coelhinho Zez\xE9 pulava alegre na grama e encontrou uma cenoura." Quem \xE9 o personagem principal?',
+    options: [
+      { id: "a", text: "O coelhinho Zez\xE9" },
+      { id: "b", text: "A grama" },
+      { id: "c", text: "A \xE1rvore" },
+      { id: "d", text: "O fazendeiro" }
+    ],
+    correct_option_id: "a",
+    explanation: "O texto foca nas a\xE7\xF5es do coelhinho Zez\xE9."
+  },
+  {
+    id: "q-l26-2",
+    skill_code: "L26",
+    skill_name: "Identifica\xE7\xE3o de Personagem Principal",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: '"A gatinha Mimi subiu no telhado e miou para a lua." Quem pratica as a\xE7\xF5es centrais do texto?',
+    options: [
+      { id: "a", text: "A gatinha Mimi" },
+      { id: "b", text: "A lua" },
+      { id: "c", text: "O telhado" },
+      { id: "d", text: "A janela" }
+    ],
+    correct_option_id: "a",
+    explanation: "A personagem principal que realiza as a\xE7\xF5es \xE9 a gatinha Mimi."
+  },
+  // L27
+  {
+    id: "q-l27-1",
+    skill_code: "L27",
+    skill_name: "Identifica\xE7\xE3o de Assunto Principal",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: '"Lavar as m\xE3os antes das refei\xE7\xF5es evita doen\xE7as e nos mant\xE9m com boa sa\xFAde." Qual \xE9 o assunto principal deste aviso?',
+    options: [
+      { id: "a", text: "A import\xE2ncia da higiene das m\xE3os" },
+      { id: "b", text: "O pre\xE7o do sabonete" },
+      { id: "c", text: "Tipos de alimentos no prato" },
+      { id: "d", text: "A hora do recreio" }
+    ],
+    correct_option_id: "a",
+    explanation: "A ideia central \xE9 a necessidade e o benef\xEDcio de lavar as m\xE3os."
+  },
+  {
+    id: "q-l27-2",
+    skill_code: "L27",
+    skill_name: "Identifica\xE7\xE3o de Assunto Principal",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: '"Economizar \xE1gua ao escovar os dentes protege o planeta." Qual o tema central da frase?',
+    options: [
+      { id: "a", text: "Preserva\xE7\xE3o da \xE1gua" },
+      { id: "b", text: "Comprar pasta de dente" },
+      { id: "c", text: "O tamanho da torneira" },
+      { id: "d", text: "A cor da toalha" }
+    ],
+    correct_option_id: "a",
+    explanation: "O tema principal \xE9 o uso consciente e a preserva\xE7\xE3o da \xE1gua."
+  },
+  // L34
+  {
+    id: "q-l34-1",
+    skill_code: "L34",
+    skill_name: "Sin\xF4nimos e Prefixo de Nega\xE7\xE3o",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Qual \xE9 o ant\xF4nimo da palavra "POSS\xCDVEL" formado pelo prefixo de nega\xE7\xE3o?',
+    options: [
+      { id: "a", text: "IMPOSS\xCDVEL" },
+      { id: "b", text: "DESPOSS\xCDVEL" },
+      { id: "c", text: "FAC\xCDLIMO" },
+      { id: "d", text: "POSSIVELMENTE" }
+    ],
+    correct_option_id: "a",
+    explanation: 'O prefixo im- antes de p forma a nega\xE7\xE3o "imposs\xEDvel".'
+  },
+  {
+    id: "q-l34-2",
+    skill_code: "L34",
+    skill_name: "Sin\xF4nimos e Prefixo de Nega\xE7\xE3o",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Qual palavra tem o mesmo significado (sin\xF4nimo) de "ALEGRE"?',
+    options: [
+      { id: "a", text: "FELIZ" },
+      { id: "b", text: "TRISTE" },
+      { id: "c", text: "BRAVO" },
+      { id: "d", text: "CANSADO" }
+    ],
+    correct_option_id: "a",
+    explanation: "Alegre e feliz s\xE3o voc\xE1bulos sin\xF4nimos."
+  },
+  // L37
+  {
+    id: "q-l37-1",
+    skill_code: "L37",
+    skill_name: "Leitura com Autonomia no N\xEDvel Desbravador",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'Na placa: "SIL\xCANCIO: HOSPITAL EM FRENTE". O que as pessoas devem fazer naquele local?',
+    options: [
+      { id: "a", text: "Evitar fazer barulho" },
+      { id: "b", text: "Correr depressa" },
+      { id: "c", text: "Ligar o som alto" },
+      { id: "d", text: "Buzinar forte" }
+    ],
+    correct_option_id: "a",
+    explanation: "A palavra SIL\xCANCIO indica instru\xE7\xE3o direta de manter a calma e n\xE3o fazer barulho."
+  },
+  {
+    id: "q-l37-2",
+    skill_code: "L37",
+    skill_name: "Leitura com Autonomia no N\xEDvel Desbravador",
+    track: "Leitura",
+    level: "Desbravador",
+    statement: 'No bilhete: "Mam\xE3e, fui \xE0 casa do vov\xF4 e volto \xE0s 17h. Beijos, Lucas." A que horas Lucas volta?',
+    options: [
+      { id: "a", text: "\xC0s 17h" },
+      { id: "b", text: "\xC0s 12h" },
+      { id: "c", text: "Amanh\xE3 de manh\xE3" },
+      { id: "d", text: "\xC0 noite" }
+    ],
+    correct_option_id: "a",
+    explanation: "A informa\xE7\xE3o expl\xEDcita no bilhete indica o hor\xE1rio exato: 17h."
+  },
+  // L38
+  {
+    id: "q-l38-1",
+    skill_code: "L38",
+    skill_name: "Classifica\xE7\xE3o Sil\xE1bica",
+    track: "Leitura",
+    level: "Mochileiro",
+    statement: 'A palavra "BORBOLETA" possui quantas s\xEDlabas?',
+    options: [
+      { id: "a", text: "4 s\xEDlabas (Poliss\xEDlaba)" },
+      { id: "b", text: "2 s\xEDlabas (Diss\xEDlaba)" },
+      { id: "c", text: "3 s\xEDlabas (Triss\xEDlaba)" },
+      { id: "d", text: "1 s\xEDlaba (Monoss\xEDlaba)" }
+    ],
+    correct_option_id: "a",
+    explanation: "BOR-BO-LE-TA tem 4 partes sonoras, sendo poliss\xEDlaba."
+  },
+  {
+    id: "q-l38-2",
+    skill_code: "L38",
+    skill_name: "Classifica\xE7\xE3o Sil\xE1bica",
+    track: "Leitura",
+    level: "Mochileiro",
+    statement: 'A palavra "SOL" \xE9 classificada como:',
+    options: [
+      { id: "a", text: "Monoss\xEDlaba" },
+      { id: "b", text: "Diss\xEDlaba" },
+      { id: "c", text: "Triss\xEDlaba" },
+      { id: "d", text: "Poliss\xEDlaba" }
+    ],
+    correct_option_id: "a",
+    explanation: "Possui apenas 1 emiss\xE3o de voz sil\xE1bica."
+  },
+  {
+    id: "q-l38-3",
+    skill_code: "L38",
+    skill_name: "Classifica\xE7\xE3o Sil\xE1bica",
+    track: "Leitura",
+    level: "Mochileiro",
+    statement: 'A palavra "ESCOLA" \xE9 classificada como:',
+    options: [
+      { id: "a", text: "Triss\xEDlaba (3 s\xEDlabas)" },
+      { id: "b", text: "Diss\xEDlaba (2 s\xEDlabas)" },
+      { id: "c", text: "Monoss\xEDlaba (1 s\xEDlaba)" },
+      { id: "d", text: "Poliss\xEDlaba (4+ s\xEDlabas)" }
+    ],
+    correct_option_id: "a",
+    explanation: "ES-CO-LA tem 3 s\xEDlabas: triss\xEDlaba."
+  },
+  // L39
+  {
+    id: "q-l39-1",
+    skill_code: "L39",
+    skill_name: "Classifica\xE7\xE3o da S\xEDlaba T\xF4nica",
+    track: "Leitura",
+    level: "Mochileiro",
+    statement: 'Na palavra "CAF\xC9", a s\xEDlaba mais forte \xE9 a \xFAltima ("F\xC9"). Como ela \xE9 classificada?',
+    options: [
+      { id: "a", text: "Ox\xEDtona" },
+      { id: "b", text: "Parox\xEDtona" },
+      { id: "c", text: "Proparox\xEDtona" },
+      { id: "d", text: "Monoss\xEDlaba \xE1tona" }
+    ],
+    correct_option_id: "a",
+    explanation: "Quando a \xFAltima s\xEDlaba \xE9 a t\xF4nica, a palavra \xE9 ox\xEDtona."
+  },
+  {
+    id: "q-l39-2",
+    skill_code: "L39",
+    skill_name: "Classifica\xE7\xE3o da S\xEDlaba T\xF4nica",
+    track: "Leitura",
+    level: "Mochileiro",
+    statement: 'Na palavra "\xC1RVORE", a s\xEDlaba t\xF4nica \xE9 a antepen\xFAltima ("\xC1R"). Ela \xE9 uma palavra:',
+    options: [
+      { id: "a", text: "Proparox\xEDtona" },
+      { id: "b", text: "Ox\xEDtona" },
+      { id: "c", text: "Parox\xEDtona" },
+      { id: "d", text: "Poliss\xEDlaba \xE1tona" }
+    ],
+    correct_option_id: "a",
+    explanation: "Toda palavra com t\xF4nica na antepen\xFAltima s\xEDlaba \xE9 proparox\xEDtona e recebe acento."
+  },
+  // L41
+  {
+    id: "q-l41-1",
+    skill_code: "L41",
+    skill_name: "Identifica\xE7\xE3o de Substantivos",
+    track: "Leitura",
+    level: "Mochileiro",
+    statement: 'Na frase "O cachorro correu no jardim", quais palavras s\xE3o substantivos (nomes)?',
+    options: [
+      { id: "a", text: "Cachorro e jardim" },
+      { id: "b", text: "Correu e no" },
+      { id: "c", text: "O e cachorro" },
+      { id: "d", text: "Apenas correu" }
+    ],
+    correct_option_id: "a",
+    explanation: "Cachorro (ser) e jardim (lugar) d\xE3o nome e s\xE3o substantivos."
+  },
+  {
+    id: "q-l41-2",
+    skill_code: "L41",
+    skill_name: "Identifica\xE7\xE3o de Substantivos",
+    track: "Leitura",
+    level: "Mochileiro",
+    statement: "Qual das seguintes palavras nomeia um sentimento (substantivo abstrato)?",
+    options: [
+      { id: "a", text: "Amizade" },
+      { id: "b", text: "Pular" },
+      { id: "c", text: "Azul" },
+      { id: "d", text: "Rapidamente" }
+    ],
+    correct_option_id: "a",
+    explanation: '"Amizade" \xE9 o substantivo que nomeia o la\xE7o de afeto.'
+  },
+  // L42
+  {
+    id: "q-l42-1",
+    skill_code: "L42",
+    skill_name: "Infer\xEAncia de Significado por Contexto",
+    track: "Leitura",
+    level: "Mochileiro",
+    statement: '"O viajante estava exausto ap\xF3s caminhar 20 quil\xF4metros sob o sol forte." Pelo contexto, o que significa "exausto"?',
+    options: [
+      { id: "a", text: "Muito cansado" },
+      { id: "b", text: "Com muito frio" },
+      { id: "c", text: "Muito alegre" },
+      { id: "d", text: "Com pressa" }
+    ],
+    correct_option_id: "a",
+    explanation: "Caminhar 20km no sol gera fadiga extrema, logo exausto = muito cansado."
+  },
+  {
+    id: "q-l42-2",
+    skill_code: "L42",
+    skill_name: "Infer\xEAncia de Significado por Contexto",
+    track: "Leitura",
+    level: "Mochileiro",
+    statement: '"O p\xE1ssaro construiu um ninho min\xFAsculo, menor que uma moeda de dez centavos." O que significa a palavra "min\xFAsculo"?',
+    options: [
+      { id: "a", text: "Muito pequeno" },
+      { id: "b", text: "Gigantesco" },
+      { id: "c", text: "Colorido" },
+      { id: "d", text: "Perigoso" }
+    ],
+    correct_option_id: "a",
+    explanation: "Comparar com uma moeda de dez centavos evidencia que \xE9 muito pequeno."
+  },
+  // L45
+  {
+    id: "q-l45-1",
+    skill_code: "L45",
+    skill_name: "Textos Instrucionais e Injuntivos",
+    track: "Leitura",
+    level: "Mochileiro",
+    statement: "Em uma receita de bolo, qual parte serve para orientar o passo a passo de como fazer?",
+    options: [
+      { id: "a", text: "Modo de Preparo" },
+      { id: "b", text: "Ingredientes" },
+      { id: "c", text: "T\xEDtulo da receita" },
+      { id: "d", text: "Rendimento das por\xE7\xF5es" }
+    ],
+    correct_option_id: "a",
+    explanation: "O Modo de Preparo traz as a\xE7\xF5es injuntivas (misture, asse, bata)."
+  },
+  {
+    id: "q-l45-2",
+    skill_code: "L45",
+    skill_name: "Textos Instrucionais e Injuntivos",
+    track: "Leitura",
+    level: "Mochileiro",
+    statement: "Qual g\xEAnero textual tem a finalidade principal de ensinar as regras de um jogo de tabuleiro?",
+    options: [
+      { id: "a", text: "Manual de Instru\xE7\xF5es / Regras de Jogo" },
+      { id: "b", text: "Poema l\xEDrico" },
+      { id: "c", text: "Conto de fadas" },
+      { id: "d", text: "Not\xEDcia de jornal" }
+    ],
+    correct_option_id: "a",
+    explanation: "O manual ou regra tem fun\xE7\xE3o instrucional direta."
+  },
+  // L49
+  {
+    id: "q-l49-1",
+    skill_code: "L49",
+    skill_name: "Leitura Aut\xF4noma de N\xEDvel Mochileiro",
+    track: "Leitura",
+    level: "Mochileiro",
+    statement: '"Promo\xE7\xE3o de Livros: Na compra de 2 livros infantis, ganhe um marcador de p\xE1ginas ilustrado. V\xE1lido at\xE9 sexta-feira." O que o cliente ganha de brinde?',
+    options: [
+      { id: "a", text: "Um marcador de p\xE1ginas ilustrado" },
+      { id: "b", text: "Dois cadernos de desenho" },
+      { id: "c", text: "Um estojo de canetinhas" },
+      { id: "d", text: "Um terceiro livro de gra\xE7a" }
+    ],
+    correct_option_id: "a",
+    explanation: "O texto explicita: ganhe um marcador de p\xE1ginas ilustrado."
+  },
+  {
+    id: "q-l49-2",
+    skill_code: "L49",
+    skill_name: "Leitura Aut\xF4noma de N\xEDvel Mochileiro",
+    track: "Leitura",
+    level: "Mochileiro",
+    statement: "At\xE9 quando a promo\xE7\xE3o do an\xFAncio \xE9 v\xE1lida?",
+    options: [
+      { id: "a", text: "At\xE9 sexta-feira" },
+      { id: "b", text: "Durante todo o m\xEAs" },
+      { id: "c", text: "Apenas no domingo" },
+      { id: "d", text: "At\xE9 o final do ano" }
+    ],
+    correct_option_id: "a",
+    explanation: 'A informa\xE7\xE3o expl\xEDcita afirma: "V\xE1lido at\xE9 sexta-feira".'
+  },
+  // L52
+  {
+    id: "q-l52-1",
+    skill_code: "L52",
+    skill_name: "Rela\xE7\xF5es Coesivas Impl\xEDcitas",
+    track: "Leitura",
+    level: "Navegador",
+    statement: '"Mariana comprou uma bicicleta nova. Ela passeia no parque todas as manh\xE3s." A palavra "Ela" substitui qual termo?',
+    options: [
+      { id: "a", text: "Mariana" },
+      { id: "b", text: "A bicicleta" },
+      { id: "c", text: "A manh\xE3" },
+      { id: "d", text: "O parque" }
+    ],
+    correct_option_id: "a",
+    explanation: '"Ela" \xE9 pronome que retoma anaforicamente Mariana para evitar repeti\xE7\xE3o.'
+  },
+  {
+    id: "q-l52-2",
+    skill_code: "L52",
+    skill_name: "Rela\xE7\xF5es Coesivas Impl\xEDcitas",
+    track: "Leitura",
+    level: "Navegador",
+    statement: '"Os cientistas descobriram um novo planeta. O corpo celeste possui atmosfera parecida com a Terra." O termo "O corpo celeste" refere-se a:',
+    options: [
+      { id: "a", text: "Ao novo planeta descoberto" },
+      { id: "b", text: "Aos cientistas" },
+      { id: "c", text: "Ao telesc\xF3pio" },
+      { id: "d", text: "Ao laborat\xF3rio" }
+    ],
+    correct_option_id: "a",
+    explanation: "Express\xE3o sin\xF4nima coesiva para retomar o planeta."
+  },
+  // L62
+  {
+    id: "q-l62-1",
+    skill_code: "L62",
+    skill_name: "Distin\xE7\xE3o entre Fato e Opini\xE3o",
+    track: "Leitura",
+    level: "Navegador",
+    statement: "Qual das alternativas expressa uma OPINI\xC3O e n\xE3o um fato comprov\xE1vel?",
+    options: [
+      { id: "a", text: "O sorvete de baunilha \xE9 o mais saboroso de todos." },
+      { id: "b", text: "A \xE1gua congela a zero graus Celsius." },
+      { id: "c", text: "O Brasil \xE9 um pa\xEDs da Am\xE9rica do Sul." },
+      { id: "d", text: "Um tri\xE2ngulo possui tr\xEAs lados." }
+    ],
+    correct_option_id: "a",
+    explanation: "A prefer\xEAncia por sabor \xE9 subjetiva (opini\xE3o/ju\xEDzo de valor)."
+  },
+  {
+    id: "q-l62-2",
+    skill_code: "L62",
+    skill_name: "Distin\xE7\xE3o entre Fato e Opini\xE3o",
+    track: "Leitura",
+    level: "Navegador",
+    statement: "Qual frase cont\xE9m estritamente um FATO objetivo?",
+    options: [
+      { id: "a", text: "A Terra orbita ao redor do Sol." },
+      { id: "b", text: "A aula de hist\xF3ria foi chata." },
+      { id: "c", text: "Aquele filme \xE9 o melhor j\xE1 feito." },
+      { id: "d", text: "O inverno \xE9 a esta\xE7\xE3o mais bonita." }
+    ],
+    correct_option_id: "a",
+    explanation: "A transla\xE7\xE3o da Terra ao redor do Sol \xE9 um fato cient\xEDfico mensur\xE1vel."
+  },
+  // L66
+  {
+    id: "q-l66-1",
+    skill_code: "L66",
+    skill_name: "Estrutura Narrativa Ficcionais",
+    track: "Leitura",
+    level: "Mergulhador",
+    statement: "Em uma narrativa ficcional, o ponto de maior tens\xE3o ou suspense da hist\xF3ria \xE9 chamado de:",
+    options: [
+      { id: "a", text: "Cl\xEDmax" },
+      { id: "b", text: "Introdu\xE7\xE3o" },
+      { id: "c", text: "Desfecho" },
+      { id: "d", text: "Ep\xEDlogo" }
+    ],
+    correct_option_id: "a",
+    explanation: "O cl\xEDmax \xE9 o momento culminante do conflito dram\xE1tico."
+  },
+  {
+    id: "q-l66-2",
+    skill_code: "L66",
+    skill_name: "Estrutura Narrativa Ficcionais",
+    track: "Leitura",
+    level: "Mergulhador",
+    statement: 'Quando um narrador relata a hist\xF3ria em primeira pessoa ("Eu caminhei pela floresta"), dizemos que \xE9:',
+    options: [
+      { id: "a", text: "Narrador-personagem" },
+      { id: "b", text: "Narrador-observador neutro" },
+      { id: "c", text: "Narrador-onisciente" },
+      { id: "d", text: "Leitor participativo" }
+    ],
+    correct_option_id: "a",
+    explanation: "Narrador-personagem participa ativamente dos acontecimentos da trama."
+  },
+  // L76
+  {
+    id: "q-l76-1",
+    skill_code: "L76",
+    skill_name: "Compara\xE7\xE3o de Fontes e M\xEDdias",
+    track: "Leitura",
+    level: "Mergulhador",
+    statement: "Ao pesquisar uma not\xEDcia na internet, qual crit\xE9rio garante maior confiabilidade \xE0s informa\xE7\xF5es?",
+    options: [
+      { id: "a", text: "Verificar se ve\xEDculos reconhecidos e fontes prim\xE1rias confirmam o dado" },
+      { id: "b", text: "A quantidade de letras mai\xFAsculas e exclama\xE7\xF5es no t\xEDtulo" },
+      { id: "c", text: "Se a postagem promete cura m\xE1gica ou dinheiro f\xE1cil" },
+      { id: "d", text: "Apenas se foi encaminhada muitas vezes no aplicativo de mensagem" }
+    ],
+    correct_option_id: "a",
+    explanation: "A checagem cruzada em ve\xEDculos confi\xE1veis e fontes prim\xE1rias assegura veracidade."
+  },
+  {
+    id: "q-l76-2",
+    skill_code: "L76",
+    skill_name: "Compara\xE7\xE3o de Fontes e M\xEDdias",
+    track: "Leitura",
+    level: "Mergulhador",
+    statement: "Duas mat\xE9rias noticiam o mesmo temporal: uma foca nos preju\xEDzos dos comerciantes e outra na atua\xE7\xE3o dos bombeiros. O que isso demonstra?",
+    options: [
+      { id: "a", text: "Que diferentes m\xEDdias podem escolher \xE2ngulos distintos para cobrir um mesmo evento" },
+      { id: "b", text: "Que uma das mat\xE9rias \xE9 falsa com certeza" },
+      { id: "c", text: "Que o temporal n\xE3o aconteceu" },
+      { id: "d", text: "Que not\xEDcias n\xE3o possuem relev\xE2ncia p\xFAblica" }
+    ],
+    correct_option_id: "a",
+    explanation: "A linha editorial e o recorte tem\xE1tico variam conforme a proposta informativa."
+  },
+  // L86
+  {
+    id: "q-l86-1",
+    skill_code: "L86",
+    skill_name: "An\xE1lise de Textos Argumentativos",
+    track: "Leitura",
+    level: "Alpinista",
+    statement: "Em um artigo de opini\xE3o, qual \xE9 a fun\xE7\xE3o principal da TESE do autor?",
+    options: [
+      { id: "a", text: "Apresentar a ideia central ou ponto de vista defendido" },
+      { id: "b", text: "Contar uma piada para descontrair o leitor" },
+      { id: "c", text: "Descrever a apar\xEAncia f\xEDsica dos personagens" },
+      { id: "d", text: "Listar o pre\xE7o dos produtos \xE0 venda" }
+    ],
+    correct_option_id: "a",
+    explanation: "A tese \xE9 a proposi\xE7\xE3o central que os argumentos buscam sustentar."
+  },
+  {
+    id: "q-l86-2",
+    skill_code: "L86",
+    skill_name: "An\xE1lise de Textos Argumentativos",
+    track: "Leitura",
+    level: "Alpinista",
+    statement: '"Segundo a Organiza\xE7\xE3o Mundial da Sa\xFAde, a pr\xE1tica de atividades f\xEDsicas reduz o estresse." Esse argumento \xE9 sustentado por:',
+    options: [
+      { id: "a", text: "Argumento de autoridade" },
+      { id: "b", text: "Cren\xE7a popular infundada" },
+      { id: "c", text: "Intui\xE7\xE3o pessoal do autor" },
+      { id: "d", text: "Compara\xE7\xE3o ficcional" }
+    ],
+    correct_option_id: "a",
+    explanation: "Citar uma institui\xE7\xE3o de refer\xEAncia m\xE9dica configura argumento de autoridade."
+  },
+  // L105
+  {
+    id: "q-l105-1",
+    skill_code: "L105",
+    skill_name: "Rela\xE7\xF5es L\xF3gico-Discursivas Avan\xE7adas",
+    track: "Leitura",
+    level: "Aviador",
+    statement: '"Como a chuva foi torrencial durante toda a tarde, o evento na pra\xE7a p\xFAblica teve de ser cancelado." Qual rela\xE7\xE3o a conjun\xE7\xE3o "Como" estabelece?',
+    options: [
+      { id: "a", text: "Rela\xE7\xE3o de causa" },
+      { id: "b", text: "Rela\xE7\xE3o de tempo futuro" },
+      { id: "c", text: "Rela\xE7\xE3o de propor\xE7\xE3o inversa" },
+      { id: "d", text: "Rela\xE7\xE3o de finalidade" }
+    ],
+    correct_option_id: "a",
+    explanation: "A chuva foi o motivo (causa) determinante do cancelamento."
+  },
+  {
+    id: "q-l105-2",
+    skill_code: "L105",
+    skill_name: "Rela\xE7\xF5es L\xF3gico-Discursivas Avan\xE7adas",
+    track: "Leitura",
+    level: "Aviador",
+    statement: '"Embora o desafio fosse complexo, os alunos conseguiram montar o prot\xF3tipo com sucesso." O conectivo "Embora" introduz uma ideia de:',
+    options: [
+      { id: "a", text: "Concess\xE3o (oposi\xE7\xE3o superada)" },
+      { id: "b", text: "Conclus\xE3o l\xF3gica simples" },
+      { id: "c", text: "Condi\xE7\xE3o necess\xE1ria" },
+      { id: "d", text: "Explica\xE7\xE3o causal" }
+    ],
+    correct_option_id: "a",
+    explanation: "Indica uma adversidade que n\xE3o impediu o resultado positivo."
+  },
+  // L144
+  {
+    id: "q-l144-1",
+    skill_code: "L144",
+    skill_name: "Interpreta\xE7\xE3o e Intertextualidade Global",
+    track: "Leitura",
+    level: "Astronauta",
+    statement: 'Quando um poema moderno dialoga diretamente com "A Can\xE7\xE3o do Ex\xEDlio" de Gon\xE7alves Dias ("Minha terra tem palmeiras..."), ocorre:',
+    options: [
+      { id: "a", text: "Intertextualidade" },
+      { id: "b", text: "Mon\xF3logo interior" },
+      { id: "c", text: "Pleonasmo vicioso" },
+      { id: "d", text: "Alitera\xE7\xE3o fon\xE9tica" }
+    ],
+    correct_option_id: "a",
+    explanation: "A rela\xE7\xE3o de di\xE1logo expl\xEDcito ou impl\xEDcito entre dois textos \xE9 a intertextualidade."
+  },
+  {
+    id: "q-l144-2",
+    skill_code: "L144",
+    skill_name: "Interpreta\xE7\xE3o e Intertextualidade Global",
+    track: "Leitura",
+    level: "Astronauta",
+    statement: "Em um texto dissertativo denso, qual caracter\xEDstica revela pensamento cr\xEDtico apurado do autor?",
+    options: [
+      { id: "a", text: "Contra-argumenta\xE7\xE3o consciente ponderando diferentes perspectivas antes da s\xEDntese" },
+      { id: "b", text: "Uso de vocabul\xE1rio rebuscado sem nexo tem\xE1tico" },
+      { id: "c", text: "Afirma\xE7\xF5es categ\xF3ricas sem respaldo em evid\xEAncias" },
+      { id: "d", text: "Ataques pessoais aos opositores da tese" }
+    ],
+    correct_option_id: "a",
+    explanation: "O rigor anal\xEDtico reside em considerar teses contr\xE1rias e refut\xE1-las com dados s\xF3lidos."
+  },
+  // ========================== MATEMÁTICA ==========================
+  // MA1
+  {
+    id: "q-ma1-1",
+    skill_code: "MA1",
+    skill_name: "N\xFAmeros no Cotidiano",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Em qual situa\xE7\xE3o o n\xFAmero \xE9 utilizado para expressar uma ORDEM de chegada?",
+    options: [
+      { id: "a", text: "1\xBA Lugar no campeonato" },
+      { id: "b", text: "O bolo custou 15 reais" },
+      { id: "c", text: "Telefone 9876-5432" },
+      { id: "d", text: "A jarra tem 2 litros" }
+    ],
+    correct_option_id: "a",
+    explanation: "1\xBA Lugar indica ordem de classifica\xE7\xE3o (n\xFAmero ordinal)."
+  },
+  {
+    id: "q-ma1-2",
+    skill_code: "MA1",
+    skill_name: "N\xFAmeros no Cotidiano",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Qual dos seguintes n\xFAmeros funciona como um C\xD3DIGO de identifica\xE7\xE3o pessoal?",
+    options: [
+      { id: "a", text: "N\xFAmero da carteira de identidade (RG)" },
+      { id: "b", text: "Ter 3 irm\xE3os na fam\xEDlia" },
+      { id: "c", text: "Chegar em 2\xBA lugar na brincadeira" },
+      { id: "d", text: "Pesar 25 quilogramas" }
+    ],
+    correct_option_id: "a",
+    explanation: "O RG \xE9 um c\xF3digo num\xE9rico de identifica\xE7\xE3o civil."
+  },
+  {
+    id: "q-ma1-3",
+    skill_code: "MA1",
+    skill_name: "N\xFAmeros no Cotidiano",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Quando contamos quantos l\xE1pis h\xE1 no estojo (1, 2, 3, 4 l\xE1pis), estamos usando o n\xFAmero como:",
+    options: [
+      { id: "a", text: "Contagem / Cardinalidade" },
+      { id: "b", text: "C\xF3digo de barra" },
+      { id: "c", text: "Ordem de classifica\xE7\xE3o" },
+      { id: "d", text: "Medida de temperatura" }
+    ],
+    correct_option_id: "a",
+    explanation: "Contar elementos de uma cole\xE7\xE3o \xE9 a fun\xE7\xE3o de cardinalidade."
+  },
+  // MA2
+  {
+    id: "q-ma2-1",
+    skill_code: "MA2",
+    skill_name: "Compara\xE7\xE3o de Quantidades (Subitizing)",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Ao olhar rapidamente para a face de um dado com 3 pontinhos e outra com 6 pontinhos, onde h\xE1 MAIS pontinhos?",
+    options: [
+      { id: "a", text: "Na face com 6 pontinhos" },
+      { id: "b", text: "Na face com 3 pontinhos" },
+      { id: "c", text: "Ambas possuem a mesma quantidade" },
+      { id: "d", text: "Na face com 1 pontinho" }
+    ],
+    correct_option_id: "a",
+    explanation: "6 \xE9 uma quantidade superior a 3."
+  },
+  {
+    id: "q-ma2-2",
+    skill_code: "MA2",
+    skill_name: "Compara\xE7\xE3o de Quantidades (Subitizing)",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Um prato tem 2 ma\xE7\xE3s e outro prato tem 8 ma\xE7\xE3s. Qual prato tem MENOS ma\xE7\xE3s?",
+    options: [
+      { id: "a", text: "O prato com 2 ma\xE7\xE3s" },
+      { id: "b", text: "O prato com 8 ma\xE7\xE3s" },
+      { id: "c", text: "Ambos t\xEAm igual" },
+      { id: "d", text: "Nenhum dos dois" }
+    ],
+    correct_option_id: "a",
+    explanation: "2 \xE9 menor que 8."
+  },
+  // MA3
+  {
+    id: "q-ma3-1",
+    skill_code: "MA3",
+    skill_name: "Contagem e Reta Num\xE9rica at\xE9 10",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Na reta num\xE9rica de 0 a 10, qual n\xFAmero fica logo depois do 6?",
+    options: [
+      { id: "a", text: "7" },
+      { id: "b", text: "5" },
+      { id: "c", text: "8" },
+      { id: "d", text: "9" }
+    ],
+    correct_option_id: "a",
+    explanation: "O sucessor imediato de 6 \xE9 7."
+  },
+  {
+    id: "q-ma3-2",
+    skill_code: "MA3",
+    skill_name: "Contagem e Reta Num\xE9rica at\xE9 10",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Qual n\xFAmero vem imediatamente ANTES do n\xFAmero 9?",
+    options: [
+      { id: "a", text: "8" },
+      { id: "b", text: "10" },
+      { id: "c", text: "7" },
+      { id: "d", text: "6" }
+    ],
+    correct_option_id: "a",
+    explanation: "O antecessor imediato de 9 \xE9 8."
+  },
+  // MA7
+  {
+    id: "q-ma7-1",
+    skill_code: "MA7",
+    skill_name: "Reta Num\xE9rica at\xE9 100",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Qual \xE9 o sucessor (n\xFAmero que vem logo depois) do 49 na sequ\xEAncia num\xE9rica?",
+    options: [
+      { id: "a", text: "50" },
+      { id: "b", text: "48" },
+      { id: "c", text: "51" },
+      { id: "d", text: "40" }
+    ],
+    correct_option_id: "a",
+    explanation: "49 + 1 = 50."
+  },
+  {
+    id: "q-ma7-2",
+    skill_code: "MA7",
+    skill_name: "Reta Num\xE9rica at\xE9 100",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Na contagem de 10 em 10: 10, 20, 30, 40... qual \xE9 o pr\xF3ximo n\xFAmero?",
+    options: [
+      { id: "a", text: "50" },
+      { id: "b", text: "45" },
+      { id: "c", text: "60" },
+      { id: "d", text: "100" }
+    ],
+    correct_option_id: "a",
+    explanation: "40 + 10 = 50."
+  },
+  // MA9
+  {
+    id: "q-ma9-1",
+    skill_code: "MA9",
+    skill_name: "Fatos B\xE1sicos da Adi\xE7\xE3o Concreta",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Lucas tinha 4 l\xE1pis e ganhou mais 3 de presente. Com quantos l\xE1pis ele ficou?",
+    options: [
+      { id: "a", text: "7 l\xE1pis" },
+      { id: "b", text: "6 l\xE1pis" },
+      { id: "c", text: "8 l\xE1pis" },
+      { id: "d", text: "1 l\xE1pis" }
+    ],
+    correct_option_id: "a",
+    explanation: "4 + 3 = 7."
+  },
+  {
+    id: "q-ma9-2",
+    skill_code: "MA9",
+    skill_name: "Fatos B\xE1sicos da Adi\xE7\xE3o Concreta",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Quanto \xE9 5 + 5?",
+    options: [
+      { id: "a", text: "10" },
+      { id: "b", text: "9" },
+      { id: "c", text: "11" },
+      { id: "d", text: "15" }
+    ],
+    correct_option_id: "a",
+    explanation: "5 + 5 = 10."
+  },
+  {
+    id: "q-ma9-3",
+    skill_code: "MA9",
+    skill_name: "Fatos B\xE1sicos da Adi\xE7\xE3o Concreta",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Em uma \xE1rvore pousaram 6 passarinhos. Depois chegaram mais 2. Quantos passarinhos h\xE1 na \xE1rvore agora?",
+    options: [
+      { id: "a", text: "8 passarinhos" },
+      { id: "b", text: "7 passarinhos" },
+      { id: "c", text: "9 passarinhos" },
+      { id: "d", text: "4 passarinhos" }
+    ],
+    correct_option_id: "a",
+    explanation: "6 + 2 = 8."
+  },
+  // MA11
+  {
+    id: "q-ma11-1",
+    skill_code: "MA11",
+    skill_name: "Valor Posicional e Fun\xE7\xE3o do Zero",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "No n\xFAmero 74, qual \xE9 o valor posicional do algarismo 7?",
+    options: [
+      { id: "a", text: "70 (7 dezenas)" },
+      { id: "b", text: "7 unidades" },
+      { id: "c", text: "700 (7 centenas)" },
+      { id: "d", text: "4 unidades" }
+    ],
+    correct_option_id: "a",
+    explanation: "O 7 ocupa a ordem das dezenas, valendo 70."
+  },
+  {
+    id: "q-ma11-2",
+    skill_code: "MA11",
+    skill_name: "Valor Posicional e Fun\xE7\xE3o do Zero",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Quantas dezenas completas existem no n\xFAmero 50?",
+    options: [
+      { id: "a", text: "5 dezenas" },
+      { id: "b", text: "50 dezenas" },
+      { id: "c", text: "0 dezenas" },
+      { id: "d", text: "10 dezenas" }
+    ],
+    correct_option_id: "a",
+    explanation: "50 unidades equivalem a 5 dezenas completas."
+  },
+  // MA15
+  {
+    id: "q-ma15-1",
+    skill_code: "MA15",
+    skill_name: "Fatos B\xE1sicos da Subtra\xE7\xE3o",
+    track: "Matem\xE1tica",
+    level: "Mochileiro",
+    statement: "Cl\xE9o tinha 12 feij\xF5es no saco e separou 5 para plantar. Quantos feij\xF5es restaram no saco?",
+    options: [
+      { id: "a", text: "7 feij\xF5es" },
+      { id: "b", text: "6 feij\xF5es" },
+      { id: "c", text: "8 feij\xF5es" },
+      { id: "d", text: "17 feij\xF5es" }
+    ],
+    correct_option_id: "a",
+    explanation: "12 - 5 = 7 feij\xF5es."
+  },
+  {
+    id: "q-ma15-2",
+    skill_code: "MA15",
+    skill_name: "Fatos B\xE1sicos da Subtra\xE7\xE3o",
+    track: "Matem\xE1tica",
+    level: "Mochileiro",
+    statement: "Em uma caixa havia 15 ma\xE7\xE3s. Comeram 8. Quantas ma\xE7\xE3s sobraram?",
+    options: [
+      { id: "a", text: "7 ma\xE7\xE3s" },
+      { id: "b", text: "6 ma\xE7\xE3s" },
+      { id: "c", text: "9 ma\xE7\xE3s" },
+      { id: "d", text: "8 ma\xE7\xE3s" }
+    ],
+    correct_option_id: "a",
+    explanation: "15 - 8 = 7."
+  },
+  {
+    id: "q-ma15-3",
+    skill_code: "MA15",
+    skill_name: "Fatos B\xE1sicos da Subtra\xE7\xE3o",
+    track: "Matem\xE1tica",
+    level: "Mochileiro",
+    statement: "Quanto \xE9 20 menos 6?",
+    options: [
+      { id: "a", text: "14" },
+      { id: "b", text: "16" },
+      { id: "c", text: "12" },
+      { id: "d", text: "26" }
+    ],
+    correct_option_id: "a",
+    explanation: "20 - 6 = 14."
+  },
+  // MA19
+  {
+    id: "q-ma19-1",
+    skill_code: "MA19",
+    skill_name: "Algoritmo da Adi\xE7\xE3o e Subtra\xE7\xE3o com Reserva",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Armando e efetuando a opera\xE7\xE3o 28 + 15 com reagrupamento, qual \xE9 o resultado?",
+    options: [
+      { id: "a", text: "43" },
+      { id: "b", text: "33" },
+      { id: "c", text: "42" },
+      { id: "d", text: "53" }
+    ],
+    correct_option_id: "a",
+    explanation: "8 + 5 = 13 (vai 1 dezena); 1 + 2 + 1 = 4 dezenas. Total: 43."
+  },
+  {
+    id: "q-ma19-2",
+    skill_code: "MA19",
+    skill_name: "Algoritmo da Adi\xE7\xE3o e Subtra\xE7\xE3o com Reserva",
+    track: "Matem\xE1tica",
+    level: "Desbravador",
+    statement: "Qual \xE9 o resultado da subtra\xE7\xE3o com empr\xE9stimo: 52 - 18?",
+    options: [
+      { id: "a", text: "34" },
+      { id: "b", text: "44" },
+      { id: "c", text: "36" },
+      { id: "d", text: "24" }
+    ],
+    correct_option_id: "a",
+    explanation: "Empresta 1 da dezena: 12 - 8 = 4 unidades; 4 - 1 = 3 dezenas -> 34."
+  },
+  // MA23
+  {
+    id: "q-ma23-1",
+    skill_code: "MA23",
+    skill_name: "N\xFAmeros at\xE9 1.000",
+    track: "Matem\xE1tica",
+    level: "Mochileiro",
+    statement: "Como se escreve por extenso o n\xFAmero 358?",
+    options: [
+      { id: "a", text: "Trezentos e cinquenta e oito" },
+      { id: "b", text: "Duzentos e cinquenta e oito" },
+      { id: "c", text: "Trezentos e oitenta e cinco" },
+      { id: "d", text: "Tr\xEAs mil e cinquenta e oito" }
+    ],
+    correct_option_id: "a",
+    explanation: "300 (trezentos) + 50 (cinquenta) + 8 (oito)."
+  },
+  {
+    id: "q-ma23-2",
+    skill_code: "MA23",
+    skill_name: "N\xFAmeros at\xE9 1.000",
+    track: "Matem\xE1tica",
+    level: "Mochileiro",
+    statement: "Qual n\xFAmero \xE9 composto por 4 centenas, 2 dezenas e 9 unidades?",
+    options: [
+      { id: "a", text: "429" },
+      { id: "b", text: "249" },
+      { id: "c", text: "492" },
+      { id: "d", text: "4290" }
+    ],
+    correct_option_id: "a",
+    explanation: "400 + 20 + 9 = 429."
+  },
+  // MA26
+  {
+    id: "q-ma26-1",
+    skill_code: "MA26",
+    skill_name: "Fatos B\xE1sicos da Multiplica\xE7\xE3o",
+    track: "Matem\xE1tica",
+    level: "Mochileiro",
+    statement: "Tr\xEAs amigos compraram 4 figurinhas cada um. Quantas figurinhas eles t\xEAm no total?",
+    options: [
+      { id: "a", text: "12 figurinhas" },
+      { id: "b", text: "7 figurinhas" },
+      { id: "c", text: "10 figurinhas" },
+      { id: "d", text: "15 figurinhas" }
+    ],
+    correct_option_id: "a",
+    explanation: "3 x 4 = 12 figurinhas."
+  },
+  {
+    id: "q-ma26-2",
+    skill_code: "MA26",
+    skill_name: "Fatos B\xE1sicos da Multiplica\xE7\xE3o",
+    track: "Matem\xE1tica",
+    level: "Mochileiro",
+    statement: "Quanto \xE9 5 x 6?",
+    options: [
+      { id: "a", text: "30" },
+      { id: "b", text: "25" },
+      { id: "c", text: "35" },
+      { id: "d", text: "11" }
+    ],
+    correct_option_id: "a",
+    explanation: "5 x 6 = 30."
+  },
+  {
+    id: "q-ma26-3",
+    skill_code: "MA26",
+    skill_name: "Fatos B\xE1sicos da Multiplica\xE7\xE3o",
+    track: "Matem\xE1tica",
+    level: "Mochileiro",
+    statement: "Em um estacionamento h\xE1 4 fileiras com 7 carros em cada fileira. Quantos carros h\xE1 ao todo?",
+    options: [
+      { id: "a", text: "28 carros" },
+      { id: "b", text: "24 carros" },
+      { id: "c", text: "32 carros" },
+      { id: "d", text: "11 carros" }
+    ],
+    correct_option_id: "a",
+    explanation: "4 x 7 = 28 carros."
+  },
+  // MA30
+  {
+    id: "q-ma30-1",
+    skill_code: "MA30",
+    skill_name: "Fatos B\xE1sicos da Divis\xE3o",
+    track: "Matem\xE1tica",
+    level: "Mochileiro",
+    statement: "Se dividirmos 18 balas igualmente entre 3 crian\xE7as, quantas balas cada uma receber\xE1?",
+    options: [
+      { id: "a", text: "6 balas" },
+      { id: "b", text: "5 balas" },
+      { id: "c", text: "7 balas" },
+      { id: "d", text: "9 balas" }
+    ],
+    correct_option_id: "a",
+    explanation: "18 \xF7 3 = 6."
+  },
+  {
+    id: "q-ma30-2",
+    skill_code: "MA30",
+    skill_name: "Fatos B\xE1sicos da Divis\xE3o",
+    track: "Matem\xE1tica",
+    level: "Mochileiro",
+    statement: "Quanto \xE9 24 dividido por 4?",
+    options: [
+      { id: "a", text: "6" },
+      { id: "b", text: "8" },
+      { id: "c", text: "7" },
+      { id: "d", text: "5" }
+    ],
+    correct_option_id: "a",
+    explanation: "4 x 6 = 24, logo 24 \xF7 4 = 6."
+  },
+  // MA34
+  {
+    id: "q-ma34-1",
+    skill_code: "MA34",
+    skill_name: "Algoritmo da Divis\xE3o por Uma Ordem",
+    track: "Matem\xE1tica",
+    level: "Navegador",
+    statement: "Qual \xE9 o quociente e o resto da divis\xE3o de 85 por 4?",
+    options: [
+      { id: "a", text: "Quociente 21 e resto 1" },
+      { id: "b", text: "Quociente 20 e resto 5" },
+      { id: "c", text: "Quociente 22 e resto 0" },
+      { id: "d", text: "Quociente 19 e resto 3" }
+    ],
+    correct_option_id: "a",
+    explanation: "21 x 4 = 84; 85 - 84 = resto 1."
+  },
+  {
+    id: "q-ma34-2",
+    skill_code: "MA34",
+    skill_name: "Algoritmo da Divis\xE3o por Uma Ordem",
+    track: "Matem\xE1tica",
+    level: "Navegador",
+    statement: "Uma f\xE1brica produziu 126 brinquedos e os embalou em caixas com 6 unidades cada. Quantas caixas foram preenchidas?",
+    options: [
+      { id: "a", text: "21 caixas exatas" },
+      { id: "b", text: "20 caixas" },
+      { id: "c", text: "22 caixas" },
+      { id: "d", text: "18 caixas" }
+    ],
+    correct_option_id: "a",
+    explanation: "126 \xF7 6 = 21 exatos."
+  },
+  // MA44
+  {
+    id: "q-ma44-1",
+    skill_code: "MA44",
+    skill_name: "Representa\xE7\xE3o de N\xFAmeros Fracion\xE1rios",
+    track: "Matem\xE1tica",
+    level: "Mergulhador",
+    statement: "Uma pizza foi dividida em 8 peda\xE7os iguais e foram comidos 3 peda\xE7os. Que fra\xE7\xE3o representa a parte comida?",
+    options: [
+      { id: "a", text: "3/8" },
+      { id: "b", text: "8/3" },
+      { id: "c", text: "5/8" },
+      { id: "d", text: "1/3" }
+    ],
+    correct_option_id: "a",
+    explanation: "O numerador (3) indica as partes comidas e o denominador (8) o total."
+  },
+  {
+    id: "q-ma44-2",
+    skill_code: "MA44",
+    skill_name: "Representa\xE7\xE3o de N\xFAmeros Fracion\xE1rios",
+    track: "Matem\xE1tica",
+    level: "Mergulhador",
+    statement: "Qual fra\xE7\xE3o \xE9 equivalente a 1/2?",
+    options: [
+      { id: "a", text: "2/4" },
+      { id: "b", text: "1/3" },
+      { id: "c", text: "2/5" },
+      { id: "d", text: "3/8" }
+    ],
+    correct_option_id: "a",
+    explanation: "Multiplicando numerador e denominador por 2, 1/2 = 2/4."
+  },
+  // MA53
+  {
+    id: "q-ma53-1",
+    skill_code: "MA53",
+    skill_name: "Opera\xE7\xF5es com N\xFAmeros Decimais",
+    track: "Matem\xE1tica",
+    level: "Alpinista",
+    statement: "Maria comprou um suco por R$ 4,75 e um sandu\xEDche por R$ 8,50. Quanto ela gastou no total?",
+    options: [
+      { id: "a", text: "R$ 13,25" },
+      { id: "b", text: "R$ 12,25" },
+      { id: "c", text: "R$ 13,50" },
+      { id: "d", text: "R$ 12,75" }
+    ],
+    correct_option_id: "a",
+    explanation: "4,75 + 8,50 = 13,25."
+  },
+  {
+    id: "q-ma53-2",
+    skill_code: "MA53",
+    skill_name: "Opera\xE7\xF5es com N\xFAmeros Decimais",
+    track: "Matem\xE1tica",
+    level: "Alpinista",
+    statement: "Quanto \xE9 15,6 menos 7,25?",
+    options: [
+      { id: "a", text: "8,35" },
+      { id: "b", text: "8,45" },
+      { id: "c", text: "7,35" },
+      { id: "d", text: "8,25" }
+    ],
+    correct_option_id: "a",
+    explanation: "15,60 - 7,25 = 8,35."
+  },
+  // MA71
+  {
+    id: "q-ma71-1",
+    skill_code: "MA71",
+    skill_name: "Proporcionalidade e Regra de Tr\xEAs",
+    track: "Matem\xE1tica",
+    level: "Aviador",
+    statement: "Se 3 cadernos custam R$ 18,00, quanto custar\xE3o 5 cadernos iguais a esses?",
+    options: [
+      { id: "a", text: "R$ 30,00" },
+      { id: "b", text: "R$ 24,00" },
+      { id: "c", text: "R$ 36,00" },
+      { id: "d", text: "R$ 28,00" }
+    ],
+    correct_option_id: "a",
+    explanation: "Cada caderno custa 18 \xF7 3 = 6 reais. Logo 5 x 6 = R$ 30,00."
+  },
+  {
+    id: "q-ma71-2",
+    skill_code: "MA71",
+    skill_name: "Proporcionalidade e Regra de Tr\xEAs",
+    track: "Matem\xE1tica",
+    level: "Aviador",
+    statement: "Um carro percorre 120 km com 10 litros de combust\xEDvel. Quantos quil\xF4metros ele percorrer\xE1 com 15 litros na mesma velocidade?",
+    options: [
+      { id: "a", text: "180 km" },
+      { id: "b", text: "160 km" },
+      { id: "c", text: "200 km" },
+      { id: "d", text: "150 km" }
+    ],
+    correct_option_id: "a",
+    explanation: "Consumo: 12 km por litro. Com 15 litros: 15 x 12 = 180 km."
+  },
+  // MA92
+  {
+    id: "q-ma92-1",
+    skill_code: "MA92",
+    skill_name: "Equa\xE7\xF5es de 2\xBA Grau e Bh\xE1skara",
+    track: "Matem\xE1tica",
+    level: "Astronauta",
+    statement: "Quais s\xE3o as ra\xEDzes reais da equa\xE7\xE3o quadr\xE1tica x\xB2 - 5x + 6 = 0?",
+    options: [
+      { id: "a", text: "x = 2 e x = 3" },
+      { id: "b", text: "x = 1 e x = 6" },
+      { id: "c", text: "x = -2 e x = -3" },
+      { id: "d", text: "x = 0 e x = 5" }
+    ],
+    correct_option_id: "a",
+    explanation: "Soma = 5 e Produto = 6. As solu\xE7\xF5es s\xE3o 2 e 3."
+  },
+  {
+    id: "q-ma92-2",
+    skill_code: "MA92",
+    skill_name: "Equa\xE7\xF5es de 2\xBA Grau e Bh\xE1skara",
+    track: "Matem\xE1tica",
+    level: "Astronauta",
+    statement: "Na f\xF3rmula de Bh\xE1skara, se o discriminante Delta (\u0394 = b\xB2 - 4ac) for igual a ZERO, a equa\xE7\xE3o possui:",
+    options: [
+      { id: "a", text: "Duas ra\xEDzes reais e iguais (uma \xFAnica raiz real dupla)" },
+      { id: "b", text: "Duas ra\xEDzes reais distintas" },
+      { id: "c", text: "Nenhuma raiz real" },
+      { id: "d", text: "Infinitas solu\xE7\xF5es reais" }
+    ],
+    correct_option_id: "a",
+    explanation: "\u0394 = 0 resulta em uma \xFAnica raiz real dupla."
+  },
+  // ========================== REDAÇÃO / ESCRITA ==========================
+  // E1
+  {
+    id: "q-e1-1",
+    skill_code: "E1",
+    skill_name: "Preens\xE3o e Tra\xE7ado Motor do L\xE1pis",
+    track: "Reda\xE7\xE3o",
+    level: "Desbravador",
+    statement: "Para escrever com firmeza sem cansar a m\xE3o, qual \xE9 a preens\xE3o correta recomendada para segurar o l\xE1pis?",
+    options: [
+      { id: "a", text: "Preens\xE3o em pin\xE7a tr\xEDpode (polegar, indicador e apoio do dedo m\xE9dio)" },
+      { id: "b", text: "Agarrar o l\xE1pis com a m\xE3o inteira fechada em punho" },
+      { id: "c", text: "Segurar com apenas a ponta do dedo mindinho" },
+      { id: "d", text: "Apertar com as duas m\xE3os ao mesmo tempo" }
+    ],
+    correct_option_id: "a",
+    explanation: "A pin\xE7a tr\xEDpode proporciona estabilidade e controle motor fino."
+  },
+  {
+    id: "q-e1-2",
+    skill_code: "E1",
+    skill_name: "Preens\xE3o e Tra\xE7ado Motor do L\xE1pis",
+    track: "Reda\xE7\xE3o",
+    level: "Desbravador",
+    statement: "Na escrita padr\xE3o da l\xEDngua portuguesa, em qual dire\xE7\xE3o escrevemos na folha de papel?",
+    options: [
+      { id: "a", text: "Da esquerda para a direita e de cima para baixo" },
+      { id: "b", text: "Da direita para a esquerda e de baixo para cima" },
+      { id: "c", text: "Em c\xEDrculos de dentro para fora" },
+      { id: "d", text: "Aleatoriamente em qualquer canto da folha" }
+    ],
+    correct_option_id: "a",
+    explanation: "A conven\xE7\xE3o do sistema ocidental de escrita \xE9 esquerda-direita, cima-baixo."
+  },
+  // E5
+  {
+    id: "q-e5-1",
+    skill_code: "E5",
+    skill_name: "Escrita com Correspond\xEAncia Sonora Direta",
+    track: "Reda\xE7\xE3o",
+    level: "Desbravador",
+    statement: 'Como se escreve corretamente a palavra que representa o animal "SAPO"?',
+    options: [
+      { id: "a", text: "SAPO" },
+      { id: "b", text: "SPO" },
+      { id: "c", text: "APO" },
+      { id: "d", text: "SOPO" }
+    ],
+    correct_option_id: "a",
+    explanation: "S-A-P-O possui correspond\xEAncia grafema-fonema can\xF4nica completa."
+  },
+  {
+    id: "q-e5-2",
+    skill_code: "E5",
+    skill_name: "Escrita com Correspond\xEAncia Sonora Direta",
+    track: "Reda\xE7\xE3o",
+    level: "Desbravador",
+    statement: 'Para escrever o nome do brinquedo "BOLA", qual a sequ\xEAncia correta de letras?',
+    options: [
+      { id: "a", text: "B - O - L - A" },
+      { id: "b", text: "P - O - L - A" },
+      { id: "c", text: "B - A - L - O" },
+      { id: "d", text: "B - L - A" }
+    ],
+    correct_option_id: "a",
+    explanation: "B-O-L-A."
+  },
+  // E18
+  {
+    id: "q-e18-1",
+    skill_code: "E18",
+    skill_name: "Ditado de Palavras com Regularidades",
+    track: "Reda\xE7\xE3o",
+    level: "Desbravador",
+    statement: 'De acordo com a regra ortogr\xE1fica, antes de "P" e "B" usamos sempre qual letra?',
+    options: [
+      { id: "a", text: "A letra M (como em CAMPO e POMBA)" },
+      { id: "b", text: "A letra N (como em CANPO)" },
+      { id: "c", text: "A letra R" },
+      { id: "d", text: "A letra S" }
+    ],
+    correct_option_id: "a",
+    explanation: "Regra regular contextual: usa-se M antes de P e B."
+  },
+  {
+    id: "q-e18-2",
+    skill_code: "E18",
+    skill_name: "Ditado de Palavras com Regularidades",
+    track: "Reda\xE7\xE3o",
+    level: "Desbravador",
+    statement: "Qual palavra est\xE1 escrita de forma ortograficamente correta?",
+    options: [
+      { id: "a", text: "CARRO" },
+      { id: "b", text: "CARO (com som forte inicial no meio)" },
+      { id: "c", text: "CANPO" },
+      { id: "d", text: "TAMBOR" }
+    ],
+    correct_option_id: "a",
+    explanation: "Entre duas vogais, o som forte de /R/ exige RR (CARRO)."
+  },
+  // E23
+  {
+    id: "q-e23-1",
+    skill_code: "E23",
+    skill_name: "Senten\xE7as com Sujeito e Verbo",
+    track: "Reda\xE7\xE3o",
+    level: "Mochileiro",
+    statement: "Qual das op\xE7\xF5es forma uma ora\xE7\xE3o completa com sujeito, verbo e pontua\xE7\xE3o final adequada?",
+    options: [
+      { id: "a", text: "Os alunos leram um livro fascinante na biblioteca." },
+      { id: "b", text: "O cachorro azul no gramado sem correr." },
+      { id: "c", text: "Ontem \xE0 tarde muito bonito e ensolarado." },
+      { id: "d", text: "Brinquedos da sala de jogos." }
+    ],
+    correct_option_id: "a",
+    explanation: "Possui sujeito expl\xEDcito (Os alunos), verbo conjugado (leram) e sentido pleno."
+  },
+  {
+    id: "q-e23-2",
+    skill_code: "E23",
+    skill_name: "Senten\xE7as com Sujeito e Verbo",
+    track: "Reda\xE7\xE3o",
+    level: "Mochileiro",
+    statement: 'Para completar a frase com concord\xE2ncia verbal correta: "As crian\xE7as ________ no recreio alegremente."',
+    options: [
+      { id: "a", text: "brincaram" },
+      { id: "b", text: "brincou" },
+      { id: "c", text: "brincar" },
+      { id: "d", text: "brincando" }
+    ],
+    correct_option_id: "a",
+    explanation: "Sujeito no plural (As crian\xE7as) exige verbo na 3\xAA pessoa do plural (brincaram)."
+  },
+  // E34
+  {
+    id: "q-e34-1",
+    skill_code: "E34",
+    skill_name: "Estrutura Narrativa: In\xEDcio, Meio e Fim",
+    track: "Reda\xE7\xE3o",
+    level: "Navegador",
+    statement: "Em uma reda\xE7\xE3o narrativa, qual elemento marca o desfecho da hist\xF3ria?",
+    options: [
+      { id: "a", text: "A resolu\xE7\xE3o do conflito e a conclus\xE3o das aventuras dos personagens" },
+      { id: "b", text: "A apresenta\xE7\xE3o do nome do her\xF3i na primeira linha" },
+      { id: "c", text: "O momento em que surge o primeiro perigo" },
+      { id: "d", text: "A escolha do papel onde o texto ser\xE1 impresso" }
+    ],
+    correct_option_id: "a",
+    explanation: "O desfecho encerra a narrativa demonstrando como o conflito foi superado."
+  },
+  {
+    id: "q-e34-2",
+    skill_code: "E34",
+    skill_name: "Estrutura Narrativa: In\xEDcio, Meio e Fim",
+    track: "Reda\xE7\xE3o",
+    level: "Navegador",
+    statement: "Qual express\xE3o comumente sinaliza uma transi\xE7\xE3o temporal para o cl\xEDmax da narrativa?",
+    options: [
+      { id: "a", text: "De repente / Inesperadamente" },
+      { id: "b", text: "Era uma vez h\xE1 muito tempo" },
+      { id: "c", text: "E todos viveram felizes" },
+      { id: "d", text: "Fim da hist\xF3ria" }
+    ],
+    correct_option_id: "a",
+    explanation: '"De repente" marca a ruptura do equil\xEDbrio e introduz o conflito.'
+  },
+  // E55
+  {
+    id: "q-e55-1",
+    skill_code: "E55",
+    skill_name: "Texto Argumentativo com Opini\xE3o Fundamentada",
+    track: "Reda\xE7\xE3o",
+    level: "Alpinista",
+    statement: "Para convencer a dire\xE7\xE3o da escola a ampliar a horta comunit\xE1ria, qual argumento \xE9 mais consistente?",
+    options: [
+      { id: "a", text: "A horta propicia aulas pr\xE1ticas de ci\xEAncias e promove alimenta\xE7\xE3o saud\xE1vel comprovada" },
+      { id: "b", text: "Porque eu acho as plantinhas verdes bonitas para tirar fotos" },
+      { id: "c", text: "Porque todo mundo quer sair da sala sem fazer li\xE7\xE3o" },
+      { id: "d", text: "Porque comer tomate \xE9 melhor do que matem\xE1tica" }
+    ],
+    correct_option_id: "a",
+    explanation: "Argumento pedag\xF3gico e fundamentado em benef\xEDcios reais coletivos."
+  },
+  {
+    id: "q-e55-2",
+    skill_code: "E55",
+    skill_name: "Texto Argumentativo com Opini\xE3o Fundamentada",
+    track: "Reda\xE7\xE3o",
+    level: "Alpinista",
+    statement: "Qual conectivo \xE9 adequado para introduzir a conclus\xE3o de um par\xE1grafo argumentativo?",
+    options: [
+      { id: "a", text: "Portanto / Logo" },
+      { id: "b", text: "Mas / Por\xE9m" },
+      { id: "c", text: "Por outro lado" },
+      { id: "d", text: "Primeiramente" }
+    ],
+    correct_option_id: "a",
+    explanation: '"Portanto" sintetiza a dedu\xE7\xE3o l\xF3gica e fecha o racioc\xEDnio.'
+  },
+  // E72
+  {
+    id: "q-e72-1",
+    skill_code: "E72",
+    skill_name: "Produ\xE7\xE3o Multimodal de N\xEDvel Astronauta",
+    track: "Reda\xE7\xE3o",
+    level: "Astronauta",
+    statement: "Em uma campanha comunit\xE1ria multimodal sobre reciclagem, qual combina\xE7\xE3o amplia o engajamento?",
+    options: [
+      { id: "a", text: "Texto claro aliado a infogr\xE1ficos com dados estat\xEDsticos e chamadas de a\xE7\xE3o diretas" },
+      { id: "b", text: "Apenas texto corrido em fonte ileg\xEDvel sem nenhuma ilustra\xE7\xE3o" },
+      { id: "c", text: "Apenas imagens engra\xE7adas sem qualquer informa\xE7\xE3o explicativa" },
+      { id: "d", text: "Um \xE1udio inaud\xEDvel de 10 segundos sem mensagem" }
+    ],
+    correct_option_id: "a",
+    explanation: "A multimodalidade combina recursos verbais e visuais sinergicamente."
+  },
+  {
+    id: "q-e72-2",
+    skill_code: "E72",
+    skill_name: "Produ\xE7\xE3o Multimodal de N\xEDvel Astronauta",
+    track: "Reda\xE7\xE3o",
+    level: "Astronauta",
+    statement: "Qual elemento garante coer\xEAncia tem\xE1tica em uma reportagem multim\xEDdia complexa?",
+    options: [
+      { id: "a", text: "Alinhamento rigoroso entre narrativa textual, gr\xE1ficos de apoio e legendas" },
+      { id: "b", text: "Inserir v\xEDdeos aleat\xF3rios que tratem de assuntos desconexos" },
+      { id: "c", text: "Trocar de opini\xE3o e de foco a cada par\xE1grafo sem justificativa" },
+      { id: "d", text: "N\xE3o citar a autoria das pesquisas consultadas" }
+    ],
+    correct_option_id: "a",
+    explanation: "A coes\xE3o intersemi\xF3tica assegura que todos os formatos reforcem a mesma mensagem central."
+  },
+  // ========================== INGLÊS ==========================
+  // IL2
+  {
+    id: "q-il2-1",
+    skill_code: "IL2",
+    skill_name: "Reconhecimento de Palavras em Ingl\xEAs",
+    track: "Ingl\xEAs",
+    level: "Desbravador",
+    statement: "Qual das palavras abaixo pertence \xE0 l\xEDngua inglesa e \xE9 muito usada no Brasil?",
+    options: [
+      { id: "a", text: "HOT DOG" },
+      { id: "b", text: "CACHORRO" },
+      { id: "c", text: "PANELA" },
+      { id: "d", text: "JANELA" }
+    ],
+    correct_option_id: "a",
+    explanation: '"Hot dog" \xE9 uma express\xE3o origin\xE1ria da l\xEDngua inglesa.'
+  },
+  {
+    id: "q-il2-2",
+    skill_code: "IL2",
+    skill_name: "Reconhecimento de Palavras em Ingl\xEAs",
+    track: "Ingl\xEAs",
+    level: "Desbravador",
+    statement: 'A palavra "STOP" vista em placas de tr\xE2nsito significa:',
+    options: [
+      { id: "a", text: "PARE" },
+      { id: "b", text: "SIGA" },
+      { id: "c", text: "CORRA" },
+      { id: "d", text: "PULSE" }
+    ],
+    correct_option_id: "a",
+    explanation: "STOP significa PARE em ingl\xEAs."
+  },
+  // IL3
+  {
+    id: "q-il3-1",
+    skill_code: "IL3",
+    skill_name: "Cumprimentos em Ingl\xEAs",
+    track: "Ingl\xEAs",
+    level: "Desbravador",
+    statement: "Quando voc\xEA encontra um amigo pela manh\xE3, qual cumprimento em ingl\xEAs \xE9 apropriado?",
+    options: [
+      { id: "a", text: "Good morning" },
+      { id: "b", text: "Good night" },
+      { id: "c", text: "Goodbye" },
+      { id: "d", text: "See you next year" }
+    ],
+    correct_option_id: "a",
+    explanation: '"Good morning" significa "Bom dia".'
+  },
+  {
+    id: "q-il3-2",
+    skill_code: "IL3",
+    skill_name: "Cumprimentos em Ingl\xEAs",
+    track: "Ingl\xEAs",
+    level: "Desbravador",
+    statement: "Ao se despedir de algu\xE9m no final da aula, qual express\xE3o em ingl\xEAs voc\xEA pode dizer?",
+    options: [
+      { id: "a", text: "Bye / See you soon" },
+      { id: "b", text: "Hello" },
+      { id: "c", text: "Good morning" },
+      { id: "d", text: "Welcome" }
+    ],
+    correct_option_id: "a",
+    explanation: '"Bye" \xE9 tchau/despedida.'
+  },
+  // IR10
+  {
+    id: "q-ir10-1",
+    skill_code: "IR10",
+    skill_name: "Compreens\xE3o de Adjetivos B\xE1sicos",
+    track: "Ingl\xEAs",
+    level: "Mochileiro",
+    statement: 'Na ora\xE7\xE3o "The elephant is very BIG", o que significa a palavra "BIG"?',
+    options: [
+      { id: "a", text: "Grande" },
+      { id: "b", text: "Pequeno" },
+      { id: "c", text: "R\xE1pido" },
+      { id: "d", text: "Azul" }
+    ],
+    correct_option_id: "a",
+    explanation: "Big = grande."
+  },
+  {
+    id: "q-ir10-2",
+    skill_code: "IR10",
+    skill_name: "Compreens\xE3o de Adjetivos B\xE1sicos",
+    track: "Ingl\xEAs",
+    level: "Mochileiro",
+    statement: 'O ant\xF4nimo em ingl\xEAs de "HOT" (quente) \xE9:',
+    options: [
+      { id: "a", text: "COLD" },
+      { id: "b", text: "WARM" },
+      { id: "c", text: "TALL" },
+      { id: "d", text: "FAST" }
+    ],
+    correct_option_id: "a",
+    explanation: "Hot (quente) x Cold (frio)."
+  },
+  // IS8
+  {
+    id: "q-is8-1",
+    skill_code: "IS8",
+    skill_name: "Apresenta\xE7\xE3o Pessoal em Ingl\xEAs",
+    track: "Ingl\xEAs",
+    level: "Mochileiro",
+    statement: 'Como voc\xEA responde em ingl\xEAs \xE0 pergunta: "What is your name?"',
+    options: [
+      { id: "a", text: "My name is Pedro." },
+      { id: "b", text: "I am 10 o\u2019clock." },
+      { id: "c", text: "I live in Tuesday." },
+      { id: "d", text: "Yes, please." }
+    ],
+    correct_option_id: "a",
+    explanation: '"My name is..." informa o nome pr\xF3prio.'
+  },
+  {
+    id: "q-is8-2",
+    skill_code: "IS8",
+    skill_name: "Apresenta\xE7\xE3o Pessoal em Ingl\xEAs",
+    track: "Ingl\xEAs",
+    level: "Mochileiro",
+    statement: 'Para dizer a sua idade ("Eu tenho 9 anos") em ingl\xEAs, a frase correta \xE9:',
+    options: [
+      { id: "a", text: "I am nine years old." },
+      { id: "b", text: "I have nine years." },
+      { id: "c", text: "My age nine." },
+      { id: "d", text: "Nine old years me." }
+    ],
+    correct_option_id: "a",
+    explanation: 'Em ingl\xEAs utiliza-se o verbo to be: "I am [age] years old".'
+  },
+  // ========================== DESCOBERTA / CIÊNCIAS ==========================
+  // D1
+  {
+    id: "q-d1-1",
+    skill_code: "D1",
+    skill_name: "Observa\xE7\xE3o do Ambiente e Seres Vivos",
+    track: "Descoberta",
+    level: "Desbravador",
+    statement: "Qual das op\xE7\xF5es abaixo representa um SER VIVO que nasce, cresce, se reproduz e morre?",
+    options: [
+      { id: "a", text: "Uma planta de girassol" },
+      { id: "b", text: "Uma pedra do jardim" },
+      { id: "c", text: "Um brinquedo de pl\xE1stico" },
+      { id: "d", text: "Uma po\xE7a de \xE1gua" }
+    ],
+    correct_option_id: "a",
+    explanation: "O girassol \xE9 um organismo vegetal vivo."
+  },
+  {
+    id: "q-d1-2",
+    skill_code: "D1",
+    skill_name: "Observa\xE7\xE3o do Ambiente e Seres Vivos",
+    track: "Descoberta",
+    level: "Desbravador",
+    statement: "De que as plantas precisam para realizar a fotoss\xEDntese e crescer com sa\xFAde?",
+    options: [
+      { id: "a", text: "Luz solar, \xE1gua, ar e nutrientes do solo" },
+      { id: "b", text: "Apenas escurid\xE3o total" },
+      { id: "c", text: "Suco de refrigerante e pl\xE1stico" },
+      { id: "d", text: "Frio congelante cont\xEDnuo" }
+    ],
+    correct_option_id: "a",
+    explanation: "Luz solar e \xE1gua s\xE3o vitais para a vida vegetal."
+  },
+  // D6
+  {
+    id: "q-d6-1",
+    skill_code: "D6",
+    skill_name: "Ciclo da \xC1gua e Estados F\xEDsicos",
+    track: "Descoberta",
+    level: "Mochileiro",
+    statement: "Quando a \xE1gua l\xEDquida \xE9 aquecida e se transforma em vapor, qual mudan\xE7a de estado ocorreu?",
+    options: [
+      { id: "a", text: "Evapora\xE7\xE3o / Vaporiza\xE7\xE3o" },
+      { id: "b", text: "Solidifica\xE7\xE3o" },
+      { id: "c", text: "Fus\xE3o" },
+      { id: "d", text: "Congelamento" }
+    ],
+    correct_option_id: "a",
+    explanation: "Do l\xEDquido para g\xE1s/vapor = evapora\xE7\xE3o."
+  },
+  {
+    id: "q-d6-2",
+    skill_code: "D6",
+    skill_name: "Ciclo da \xC1gua e Estados F\xEDsicos",
+    track: "Descoberta",
+    level: "Mochileiro",
+    statement: "Em que estado f\xEDsico se encontra uma pedra de gelo?",
+    options: [
+      { id: "a", text: "Estado s\xF3lido" },
+      { id: "b", text: "Estado l\xEDquido" },
+      { id: "c", text: "Estado gasoso" },
+      { id: "d", text: "Estado plasm\xE1tico" }
+    ],
+    correct_option_id: "a",
+    explanation: "Gelo \xE9 \xE1gua no estado s\xF3lido."
+  },
+  // D15
+  {
+    id: "q-d15-1",
+    skill_code: "D15",
+    skill_name: "Corpo Humano e H\xE1bitos Saud\xE1veis",
+    track: "Descoberta",
+    level: "Navegador",
+    statement: "Qual \xF3rg\xE3o do corpo humano \xE9 respons\xE1vel por bombear o sangue para todos os tecidos e \xF3rg\xE3os?",
+    options: [
+      { id: "a", text: "Cora\xE7\xE3o" },
+      { id: "b", text: "Pulm\xE3o" },
+      { id: "c", text: "Est\xF4mago" },
+      { id: "d", text: "F\xEDgado" }
+    ],
+    correct_option_id: "a",
+    explanation: "O cora\xE7\xE3o \xE9 o m\xFAsculo propulsor do sistema circulat\xF3rio."
+  },
+  {
+    id: "q-d15-2",
+    skill_code: "D15",
+    skill_name: "Corpo Humano e H\xE1bitos Saud\xE1veis",
+    track: "Descoberta",
+    level: "Navegador",
+    statement: "Por que o consumo balanceado de \xE1gua, frutas e legumes \xE9 fundamental para o organismo?",
+    options: [
+      { id: "a", text: "Fornece vitaminas, sais minerais e fibras essenciais para a imunidade e digest\xE3o" },
+      { id: "b", text: "Apenas para mudar a cor da pele" },
+      { id: "c", text: "Porque impede a respira\xE7\xE3o" },
+      { id: "d", text: "N\xE3o traz nenhum benef\xEDcio comprovado" }
+    ],
+    correct_option_id: "a",
+    explanation: "Nutrientes e hidrata\xE7\xE3o mant\xE9m a homeostase e o sistema imunol\xF3gico forte."
+  },
+  // ========================== HABILIDADES PARA A VIDA ==========================
+  // H1
+  {
+    id: "q-h1-1",
+    skill_code: "H1",
+    skill_name: "Controle de Aten\xE7\xE3o e Foco na Tarefa",
+    track: "Habilidades para a Vida",
+    level: "Desbravador",
+    statement: "Quando o professor est\xE1 explicando uma atividade nova e h\xE1 barulho no corredor, o que ajuda voc\xEA a manter o foco?",
+    options: [
+      { id: "a", text: "Olhar para o professor, ouvir a instru\xE7\xE3o com calma e pedir ajuda se tiver d\xFAvida" },
+      { id: "b", text: "Sair correndo para olhar o que est\xE1 acontecendo l\xE1 fora" },
+      { id: "c", text: "Come\xE7ar a conversar alto com o colega da frente" },
+      { id: "d", text: "Guardar o material na mochila e desistir" }
+    ],
+    correct_option_id: "a",
+    explanation: "Aten\xE7\xE3o sustentada e foco na orienta\xE7\xE3o garantem o aprendizado."
+  },
+  {
+    id: "q-h1-2",
+    skill_code: "H1",
+    skill_name: "Controle de Aten\xE7\xE3o e Foco na Tarefa",
+    track: "Habilidades para a Vida",
+    level: "Desbravador",
+    statement: "Durante a leitura individual, qual atitude demonstra persist\xEAncia e concentra\xE7\xE3o?",
+    options: [
+      { id: "a", text: "Terminar a leitura da p\xE1gina antes de mudar de atividade" },
+      { id: "b", text: "Levantar da cadeira a cada dez segundos" },
+      { id: "c", text: "Riscar a folha do livro" },
+      { id: "d", text: "Tirar o l\xE1pis da m\xE3o do colega" }
+    ],
+    correct_option_id: "a",
+    explanation: "Concluir a etapa estabelecida exercita a fun\xE7\xE3o executiva de foco."
+  },
+  // H2
+  {
+    id: "q-h2-1",
+    skill_code: "H2",
+    skill_name: "Controle Inibit\xF3rio de Impulsos",
+    track: "Habilidades para a Vida",
+    level: "Desbravador",
+    statement: "Durante uma roda de conversa, quando voc\xEA tem uma ideia interessante mas outro colega est\xE1 falando, o que deve fazer?",
+    options: [
+      { id: "a", text: "Levantar a m\xE3o, esperar a sua vez com calma e escutar o colega" },
+      { id: "b", text: "Gritar por cima da voz do colega at\xE9 ele parar" },
+      { id: "c", text: "Tapar os ouvidos e fingir que n\xE3o ouve" },
+      { id: "d", text: "Empurrar a cadeira para chamar aten\xE7\xE3o" }
+    ],
+    correct_option_id: "a",
+    explanation: "O controle inibit\xF3rio e a escuta respeitosa s\xE3o essenciais para a conviv\xEAncia."
+  },
+  {
+    id: "q-h2-2",
+    skill_code: "H2",
+    skill_name: "Controle Inibit\xF3rio de Impulsos",
+    track: "Habilidades para a Vida",
+    level: "Desbravador",
+    statement: "Em um jogo em que voc\xEA perdeu a rodada, qual \xE9 a atitude de autorregula\xE7\xE3o esperada?",
+    options: [
+      { id: "a", text: "Parabenizar o colega vencedor e planejar uma estrat\xE9gia melhor para a pr\xF3xima" },
+      { id: "b", text: "Jogar o tabuleiro no ch\xE3o e chorar com raiva" },
+      { id: "c", text: "Dizer que ningu\xE9m mais pode brincar" },
+      { id: "d", text: "Trapacear para tentar ganhar \xE0 for\xE7a" }
+    ],
+    correct_option_id: "a",
+    explanation: "Aceitar derrotas tempor\xE1rias e regular as emo\xE7\xF5es desenvolve resili\xEAncia."
+  },
+  // H6
+  {
+    id: "q-h6-1",
+    skill_code: "H6",
+    skill_name: "Nomea\xE7\xE3o de Emo\xE7\xF5es Pr\xF3prias",
+    track: "Habilidades para a Vida",
+    level: "Desbravador",
+    statement: "Quando seu cora\xE7\xE3o bate r\xE1pido, as m\xE3os suam e voc\xEA fica com medo de errar, qual emo\xE7\xE3o voc\xEA provavelmente est\xE1 sentindo?",
+    options: [
+      { id: "a", text: "Ansiedade ou inseguran\xE7a" },
+      { id: "b", text: "T\xE9dio" },
+      { id: "c", text: "Sono profundo" },
+      { id: "d", text: "Alegria euf\xF3rica" }
+    ],
+    correct_option_id: "a",
+    explanation: "Reconhecer sinais f\xEDsicos da ansiedade \xE9 o primeiro passo para autorregula\xE7\xE3o."
+  },
+  {
+    id: "q-h6-2",
+    skill_code: "H6",
+    skill_name: "Nomea\xE7\xE3o de Emo\xE7\xF5es Pr\xF3prias",
+    track: "Habilidades para a Vida",
+    level: "Desbravador",
+    statement: "Sentir frustra\xE7\xE3o ap\xF3s n\xE3o conseguir montar um quebra-cabe\xE7a na primeira tentativa \xE9:",
+    options: [
+      { id: "a", text: "Normal, e podemos respirar fundo e tentar de novo com uma nova estrat\xE9gia" },
+      { id: "b", text: "Proibido e vergonhoso" },
+      { id: "c", text: "Sinal de que voc\xEA nunca vai aprender" },
+      { id: "d", text: "Motivo para nunca mais brincar de nada" }
+    ],
+    correct_option_id: "a",
+    explanation: "Sentir frustra\xE7\xE3o \xE9 humano; a mentalidade de crescimento nos estimula a recome\xE7ar."
+  },
+  // H7
+  {
+    id: "q-h7-1",
+    skill_code: "H7",
+    skill_name: "Empatia e Percep\xE7\xE3o do Outro",
+    track: "Habilidades para a Vida",
+    level: "Mochileiro",
+    statement: "Voc\xEA repara que um colega novo est\xE1 sentado sozinho no canto do p\xE1tio com o olhar triste. Qual a\xE7\xE3o demonstra empatia?",
+    options: [
+      { id: "a", text: "Aproximar-se gentilmente, perguntar o nome dele e convid\xE1-lo para brincar" },
+      { id: "b", text: "Apontar para ele e dar risada com outros colegas" },
+      { id: "c", text: "Ignorar completamente porque ele n\xE3o \xE9 seu amigo de longa data" },
+      { id: "d", text: "Pegar o lanche dele escondido" }
+    ],
+    correct_option_id: "a",
+    explanation: "Acolher e incluir demonstra empatia ativa e sensibilidade com o pr\xF3ximo."
+  },
+  {
+    id: "q-h7-2",
+    skill_code: "H7",
+    skill_name: "Empatia e Percep\xE7\xE3o do Outro",
+    track: "Habilidades para a Vida",
+    level: "Mochileiro",
+    statement: "O que significa se colocar no lugar do outro (empatia)?",
+    options: [
+      { id: "a", text: "Tentar compreender como o outro se sente e agir com respeito e cuidado" },
+      { id: "b", text: "Usar as roupas e o material do colega" },
+      { id: "c", text: "Mandar no que o colega deve fazer" },
+      { id: "d", text: "Concordar com tudo mesmo quando algo estiver errado" }
+    ],
+    correct_option_id: "a",
+    explanation: "Empatia \xE9 a capacidade de perceber os sentimentos e perspectivas alheias."
+  },
+  // H11
+  {
+    id: "q-h11-1",
+    skill_code: "H11",
+    skill_name: "Explora\xE7\xE3o de Pontos Fortes e Metas",
+    track: "Habilidades para a Vida",
+    level: "Navegador",
+    statement: "Ao perceber que voc\xEA desenha muito bem, mas tem dificuldade em tabuada, qual \xE9 o melhor plano de autoaperfei\xE7oamento?",
+    options: [
+      { id: "a", text: "Usar a criatividade dos desenhos para criar jogos de memoriza\xE7\xE3o e treinar 15 minutos por dia" },
+      { id: "b", text: "Desistir de matem\xE1tica para sempre e s\xF3 desenhar" },
+      { id: "c", text: "Dizer que desenhar n\xE3o tem valor nenhum" },
+      { id: "d", text: "Esconder as dificuldades para ningu\xE9m descobrir" }
+    ],
+    correct_option_id: "a",
+    explanation: "Aproveitar pontos fortes para superar pontos de vulnerabilidade."
+  },
+  {
+    id: "q-h11-2",
+    skill_code: "H11",
+    skill_name: "Explora\xE7\xE3o de Pontos Fortes e Metas",
+    track: "Habilidades para a Vida",
+    level: "Navegador",
+    statement: "Uma meta de estudo eficiente deve ser:",
+    options: [
+      { id: "a", text: "Clara, realista e dividida em pequenos passos di\xE1rios" },
+      { id: "b", text: "Imposs\xEDvel de atingir para causar frustra\xE7\xE3o" },
+      { id: "c", text: "Deixar tudo para a v\xE9spera da prova" },
+      { id: "d", text: "Depender apenas da sorte" }
+    ],
+    correct_option_id: "a",
+    explanation: "Metas alcan\xE7\xE1veis e graduais estruturam o plano de desenvolvimento."
+  },
+  // H14
+  {
+    id: "q-h14-1",
+    skill_code: "H14",
+    skill_name: "Persist\xEAncia Diante de Desafios Dif\xEDceis",
+    track: "Habilidades para a Vida",
+    level: "Mergulhador",
+    statement: 'A teoria da "Mentalidade de Crescimento" (Carol Dweck) ensina que:',
+    options: [
+      { id: "a", text: "A intelig\xEAncia e as habilidades podem ser desenvolvidas com dedica\xE7\xE3o, esfor\xE7o e boas estrat\xE9gias" },
+      { id: "b", text: "Nascemos sabendo tudo e nada pode mudar" },
+      { id: "c", text: "Erros indicam falta definitiva de capacidade" },
+      { id: "d", text: "Quem se esfor\xE7a \xE9 porque n\xE3o \xE9 inteligente" }
+    ],
+    correct_option_id: "a",
+    explanation: "Dedica\xE7\xE3o e pr\xE1tica deliberada constroem novas conex\xF5es neurais."
+  },
+  {
+    id: "q-h14-2",
+    skill_code: "H14",
+    skill_name: "Persist\xEAncia Diante de Desafios Dif\xEDceis",
+    track: "Habilidades para a Vida",
+    level: "Mergulhador",
+    statement: "Quando um experimento cient\xEDfico em grupo n\xE3o d\xE1 o resultado esperado, a postura resiliente \xE9:",
+    options: [
+      { id: "a", text: "Analisar as etapas, identificar onde houve a falha e testar novamente com novos ajustes" },
+      { id: "b", text: "Culpar os colegas e abandonar o laborat\xF3rio" },
+      { id: "c", text: "Inventar dados falsos para parecer que deu certo" },
+      { id: "d", text: "Chorar e dizer que a ci\xEAncia \xE9 in\xFAtil" }
+    ],
+    correct_option_id: "a",
+    explanation: "O erro \xE9 mat\xE9ria-prima para investiga\xE7\xE3o e aprimoramento cont\xEDnuo."
+  },
+  // H16
+  {
+    id: "q-h16-1",
+    skill_code: "H16",
+    skill_name: "A\xE7\xE3o Pr\xF3-Social e Ajuda M\xFAtua",
+    track: "Habilidades para a Vida",
+    level: "Alpinista",
+    statement: "O que define um comportamento pr\xF3-social em uma comunidade escolar?",
+    options: [
+      { id: "a", text: "A\xE7\xF5es volunt\xE1rias que beneficiam outras pessoas ou o bem comum sem esperar recompensa imediata" },
+      { id: "b", text: "Ajudar algu\xE9m apenas se a pessoa pagar em dinheiro" },
+      { id: "c", text: "Cuidar exclusivamente dos pr\xF3prios pertences e interesses" },
+      { id: "d", text: "Competir contra os colegas o tempo todo" }
+    ],
+    correct_option_id: "a",
+    explanation: "Comportamento pr\xF3-social \xE9 altru\xEDsta e voltado para a coopera\xE7\xE3o coletiva."
+  },
+  {
+    id: "q-h16-2",
+    skill_code: "H16",
+    skill_name: "A\xE7\xE3o Pr\xF3-Social e Ajuda M\xFAtua",
+    track: "Habilidades para a Vida",
+    level: "Alpinista",
+    statement: "Qual iniciativa na escola expressa cidadania solid\xE1ria?",
+    options: [
+      { id: "a", text: "Organizar uma campanha de arrecada\xE7\xE3o de agasalhos e livros para fam\xEDlias do bairro" },
+      { id: "b", text: "Deixar o lixo no ch\xE3o do p\xE1tio para os funcion\xE1rios limparem" },
+      { id: "c", text: "Pegar o lanche dos menores na fila do refeit\xF3rio" },
+      { id: "d", text: "Pichar os muros da institui\xE7\xE3o" }
+    ],
+    correct_option_id: "a",
+    explanation: "Engajamento comunit\xE1rio alinhado aos Objetivos de Desenvolvimento Sustent\xE1vel (ODS)."
+  },
+  // H21
+  {
+    id: "q-h21-1",
+    skill_code: "H21",
+    skill_name: "Resolu\xE7\xE3o Positiva de Conflitos",
+    track: "Habilidades para a Vida",
+    level: "Astronauta",
+    statement: "Em uma discord\xE2ncia acalorada sobre a escolha do tema do projeto final, qual t\xE9cnica de media\xE7\xE3o pac\xEDfica \xE9 mais produtiva?",
+    options: [
+      { id: "a", text: "Escuta ativa de cada lado, identifica\xE7\xE3o dos pontos em comum e busca de um consenso negociado" },
+      { id: "b", text: "Resolver na agress\xE3o verbal e f\xEDsica" },
+      { id: "c", text: "Apenas quem gritar mais alto imp\xF5e a sua vontade" },
+      { id: "d", text: "Desfazer o grupo e n\xE3o entregar o trabalho" }
+    ],
+    correct_option_id: "a",
+    explanation: "A media\xE7\xE3o e a comunica\xE7\xE3o n\xE3o-violenta (CNV) alcan\xE7am solu\xE7\xF5es integrativas."
+  },
+  {
+    id: "q-h21-2",
+    skill_code: "H21",
+    skill_name: "Resolu\xE7\xE3o Positiva de Conflitos",
+    track: "Habilidades para a Vida",
+    level: "Astronauta",
+    statement: "A Comunica\xE7\xE3o N\xE3o-Violenta (CNV) baseia-se em quatro passos sequenciais:",
+    options: [
+      { id: "a", text: "Observa\xE7\xE3o, Sentimento, Necessidade e Pedido claro" },
+      { id: "b", text: "Acusa\xE7\xE3o, Julgamento, Exig\xEAncia e Puni\xE7\xE3o" },
+      { id: "c", text: "Sil\xEAncio, Ressentimento, Fofoca e Vingan\xE7a" },
+      { id: "d", text: "Fuga, Distanciamento, Apatia e Desprezo" }
+    ],
+    correct_option_id: "a",
+    explanation: "Os 4 pilares da CNV de Marshall Rosenberg: Observa\xE7\xE3o, Sentimento, Necessidade e Pedido."
+  }
+];
+var COMPREHENSIVE_QUESTIONS = RAW_COMPREHENSIVE_QUESTIONS.map(varyOptionsForQuestion);
+function getQuestionsForSkill(skillCode) {
+  const baseList = COMPREHENSIVE_QUESTIONS.filter((q) => q.skill_code === skillCode);
+  const poolList = getTrackSpecificPool(skillCode);
+  const combined = [...baseList];
+  for (const item of poolList) {
+    if (!combined.some((q) => q.id === item.id)) {
+      combined.push(item);
+    }
+  }
+  if (combined.length < 6) {
+    for (let i = combined.length; i < 8; i++) {
+      combined.push(generateDynamicQuestion(skillCode, i + 1));
+    }
+  }
+  return combined;
+}
+var DYNAMIC_QUESTION_CACHE = /* @__PURE__ */ new Map();
+function getNextUnaskedQuestion(skillCode, answeredQuestionIds, variantSeed = 0) {
+  const candidates = getQuestionsForSkill(skillCode);
+  const unasked = candidates.find((q) => !answeredQuestionIds.includes(q.id));
+  if (unasked) {
+    DYNAMIC_QUESTION_CACHE.set(unasked.id, unasked);
+    return unasked;
+  }
+  const freshIndex = answeredQuestionIds.length + variantSeed + 10;
+  const generated = generateDynamicQuestion(skillCode, freshIndex);
+  DYNAMIC_QUESTION_CACHE.set(generated.id, generated);
+  return generated;
+}
+function findQuestionById(questionId) {
+  if (DYNAMIC_QUESTION_CACHE.has(questionId)) {
+    return DYNAMIC_QUESTION_CACHE.get(questionId);
+  }
+  const staticFound = COMPREHENSIVE_QUESTIONS.find((q) => q.id === questionId);
+  if (staticFound) return staticFound;
+  for (const node of ATIVA_COMPETENCY_TREE) {
+    const pool = getTrackSpecificPool(node.code);
+    const inPool = pool.find((q) => q.id === questionId);
+    if (inPool) return inPool;
+  }
+  return void 0;
+}
+var ALL_COMPETENCY_ACTIVITIES = ATIVA_COMPETENCY_TREE.map((node) => {
+  const mascotMap = {
+    Leitura: "Guima",
+    Matem\u00E1tica: "Cl\xE9o",
+    Reda\u00E7\u00E3o: "\xC9dgar",
+    Ingl\u00EAs: "Sydney",
+    Descoberta: "Ada",
+    "Habilidades para a Vida": "Garu",
+    Linguagens: "Guima & Ayla"
+  };
+  const mascot = mascotMap[node.track] || "Guima";
+  return {
+    id: `act-${node.code.toLowerCase()}`,
+    skill_code: node.code,
+    target_skill_code: node.code,
+    skill_name: node.name,
+    activity_name: `Oficina de ${node.name}`,
+    title: `Oficina de ${node.name} (${node.code})`,
+    description: node.description,
+    track: node.track,
+    required_level: node.level,
+    duration_minutes: 45,
+    age_group: node.grade_level || "Ensino Fundamental",
+    suggested_group_size: "Grupos heterog\xEAneos de 3 a 4 alunos",
+    character_mascot: mascot,
+    materials: [
+      "Cart\xF5es pedag\xF3gicos ilustrados ATIVA",
+      "Material manipul\xE1vel concreto (fichas, tampinhas ou blocos)",
+      "Caderno de registro de descobertas do estudante",
+      "Painel coletivo de sistematiza\xE7\xE3o da turma"
+    ],
+    full_guide: {
+      preparation: `Organizar a sala em ilhas colaborativas. Dispor sobre as mesas os materiais espec\xEDficos para a compet\xEAncia ${node.code} (${node.name}), garantindo que cada equipe tenha recursos concretos para investiga\xE7\xE3o e manipula\xE7\xE3o.`,
+      first_moment: `Acolhimento e ativa\xE7\xE3o de conhecimentos pr\xE9vios: O educador apresenta a pergunta disparadora ligada ao eixo ${node.cognitiveAxis}. Utiliza a mascote ${mascot} para engajar os estudantes e contextualizar o objetivo: "${node.objective}".`,
+      second_moment: `Investiga\xE7\xE3o colaborativa em duplas ou trios: Os alunos realizam a din\xE2mica pr\xE1tica orientada, formulando hip\xF3teses e testando solu\xE7\xF5es pr\xE1ticas para consolidar a compet\xEAncia ${node.code}. O professor circula oferecendo media\xE7\xE3o ajustada \xE0 Zona de Desenvolvimento Proximal.`,
+      review: `Sistematiza\xE7\xE3o e celebra\xE7\xE3o da conquista: Roda de partilha onde as equipes compartilham suas conclus\xF5es. O educador conecta as descobertas aos conceitos cient\xEDficos e registra a evolu\xE7\xE3o na \xE1rvore da Matriz ATIVA.`
+    },
+    differentiation: {
+      support: `Oferecer pistas visuais, modelos t\xE1teis e redu\xE7\xE3o do n\xFAmero de est\xEDmulos concorrentes, permitindo tempo estendido e media\xE7\xE3o passo a passo com o educador.`,
+      challenge: `Estimular o aluno a formular novas perguntas investigativas, atuar como monitor de um colega ou propor uma aplica\xE7\xE3o autoral do conhecimento para a comunidade.`
+    }
+  };
+});
+
+// src/data/adaptiveEngine.ts
+function initializeAdaptiveSession(params) {
+  const track = params.track || "Leitura";
+  const orderedSkills = getOrderedSkillsForTrack(track);
+  const startingSkillCode = getStartingSkillForStudent(params.student, track);
+  const initialSkillIndex = Math.max(0, orderedSkills.indexOf(startingSkillCode));
+  const activeSkillCode = orderedSkills[initialSkillIndex] || orderedSkills[0];
+  const skillQuestions = getQuestionsForSkill(activeSkillCode);
+  const initialQuestion = skillQuestions[0] || COMPREHENSIVE_QUESTIONS[0];
+  const session = {
+    id: params.sessionId,
+    assessment_id: params.assessmentId || `mapa-${Date.now()}`,
+    student_id: params.student?.id || "std-1",
+    track,
+    current_skill_index: initialSkillIndex,
+    tested_skills: [activeSkillCode],
+    skill_consecutive_hits: {},
+    skill_consecutive_misses: {},
+    is_finished: false,
+    history: []
+  };
+  return { session, question: initialQuestion };
+}
+function processAdaptiveAnswer(session, questionId, selectedOptionId, student) {
+  const track = session.track || "Leitura";
+  const orderedSkills = getOrderedSkillsForTrack(track);
+  const question = findQuestionById(questionId) || COMPREHENSIVE_QUESTIONS.find((q) => q.id === questionId) || getQuestionsForSkill(orderedSkills[session.current_skill_index] || "L1")[0];
+  const currentSkillCode = question?.skill_code || orderedSkills[session.current_skill_index] || "L1";
+  const isCorrect = question ? question.correct_option_id === selectedOptionId || question.options.find((o) => o.id === selectedOptionId)?.text === question.options.find((o) => o.id === question.correct_option_id)?.text : false;
+  session.history.push({
+    question_id: questionId,
+    skill_code: currentSkillCode,
+    is_correct: isCorrect,
+    timestamp: (/* @__PURE__ */ new Date()).toISOString()
+  });
+  if (isCorrect) {
+    session.skill_consecutive_hits[currentSkillCode] = (session.skill_consecutive_hits[currentSkillCode] || 0) + 1;
+    session.skill_consecutive_misses[currentSkillCode] = 0;
+  } else {
+    session.skill_consecutive_misses[currentSkillCode] = (session.skill_consecutive_misses[currentSkillCode] || 0) + 1;
+    session.skill_consecutive_hits[currentSkillCode] = 0;
+  }
+  const currentHits = session.skill_consecutive_hits[currentSkillCode] || 0;
+  const currentMisses = session.skill_consecutive_misses[currentSkillCode] || 0;
+  const currentIdx = Math.max(0, orderedSkills.indexOf(currentSkillCode));
+  let transitionNote = "";
+  for (let i = 0; i < orderedSkills.length - 1; i++) {
+    const k = orderedSkills[i];
+    const kNext = orderedSkills[i + 1];
+    const hitsK = session.skill_consecutive_hits[k] || 0;
+    const missesKNext = session.skill_consecutive_misses[kNext] || 0;
+    if (hitsK >= 2 && missesKNext >= 2) {
+      session.is_finished = true;
+      const nodeMastered = ATIVA_COMPETENCY_TREE.find((n) => n.code === k);
+      const nodeProximal = ATIVA_COMPETENCY_TREE.find((n) => n.code === kNext);
+      const determinedZdp = {
+        mastered_skill: k,
+        proximal_skill: kNext,
+        new_level: nodeMastered?.level || student?.current_level || "Desbravador",
+        score: 86,
+        rationale: `Crit\xE9rio diagn\xF3stico atingido: o estudante dominou a compet\xEAncia ${k} (${nodeMastered?.name || ""}) com 2 acertos consecutivos e encontrou a fronteira da ZDP na compet\xEAncia posterior ${kNext} (${nodeProximal?.name || ""}) com 2 erros consecutivos. A compet\xEAncia a ser trabalhada em sala \xE9 ${kNext}.`
+      };
+      session.detected_zdp = determinedZdp;
+      return { session, isFinished: true, determinedZdp, transitionNote: "MAPA conclu\xEDdo com fronteira de ZDP identificada!" };
+    }
+  }
+  if (currentIdx === 0 && currentMisses >= 2) {
+    session.is_finished = true;
+    const baseCode = orderedSkills[0];
+    const baseNode = ATIVA_COMPETENCY_TREE.find((n) => n.code === baseCode);
+    const determinedZdp = {
+      mastered_skill: "Partindo do Absoluto Zero",
+      proximal_skill: baseCode,
+      new_level: "Desbravador",
+      score: 60,
+      rationale: `Diagn\xF3stico de entrada: o estudante est\xE1 partindo do absoluto zero na Trilha de ${track}. A primeira compet\xEAncia essencial a ser trabalhada em sala com instru\xE7\xE3o assistida \xE9 ${baseCode} (${baseNode?.name || ""}).`
+    };
+    session.detected_zdp = determinedZdp;
+    return {
+      session,
+      isFinished: true,
+      determinedZdp,
+      transitionNote: "Diagn\xF3stico inicial conclu\xEDdo: partindo do n\xEDvel base."
+    };
+  }
+  if (currentIdx === orderedSkills.length - 1 && currentHits >= 2) {
+    session.is_finished = true;
+    const topCode = orderedSkills[orderedSkills.length - 1];
+    const topNode = ATIVA_COMPETENCY_TREE.find((n) => n.code === topCode);
+    const determinedZdp = {
+      mastered_skill: topCode,
+      proximal_skill: "Trilha Consolidada (Pleno Dom\xEDnio)",
+      new_level: topNode?.level || "Astronauta",
+      score: 100,
+      rationale: `Excelente desempenho: o estudante dominou com louvor todas as compet\xEAncias avaliadas da Trilha de ${track}, culminando em ${topCode} (${topNode?.name || ""}).`
+    };
+    session.detected_zdp = determinedZdp;
+    return {
+      session,
+      isFinished: true,
+      determinedZdp,
+      transitionNote: "Parab\xE9ns! Trilha dominada em n\xEDvel m\xE1ximo."
+    };
+  }
+  let nextSkillCode = currentSkillCode;
+  let nextSkillIndex = currentIdx;
+  if (isCorrect) {
+    if (currentHits === 1) {
+      nextSkillCode = currentSkillCode;
+      nextSkillIndex = currentIdx;
+      transitionNote = `Acerto registrado! Confirmando dom\xEDnio na mesma compet\xEAncia (${currentSkillCode}).`;
+    } else if (currentHits >= 2) {
+      if (currentIdx < orderedSkills.length - 1) {
+        nextSkillIndex = currentIdx + 1;
+        nextSkillCode = orderedSkills[nextSkillIndex];
+        transitionNote = `Dom\xEDnio confirmado em ${currentSkillCode}! Avan\xE7ando para compet\xEAncia posterior (${nextSkillCode}).`;
+      }
+    }
+  } else {
+    if (currentMisses === 1) {
+      nextSkillCode = currentSkillCode;
+      nextSkillIndex = currentIdx;
+      transitionNote = `Quest\xE3o incorreta. Apresentando nova oportunidade na mesma compet\xEAncia (${currentSkillCode}).`;
+    } else if (currentMisses >= 2) {
+      if (currentIdx > 0) {
+        nextSkillIndex = currentIdx - 1;
+        nextSkillCode = orderedSkills[nextSkillIndex];
+        transitionNote = `2 erros consecutivos em ${currentSkillCode}. Retornando para compet\xEAncia anterior (${nextSkillCode}) para identificar base.`;
+      }
+    }
+  }
+  if (nextSkillCode !== currentSkillCode) {
+    if (session.skill_consecutive_hits[nextSkillCode] === void 0) {
+      session.skill_consecutive_hits[nextSkillCode] = 0;
+    }
+    if (session.skill_consecutive_misses[nextSkillCode] === void 0) {
+      session.skill_consecutive_misses[nextSkillCode] = 0;
+    }
+  }
+  session.current_skill_index = nextSkillIndex;
+  if (!session.tested_skills.includes(nextSkillCode)) {
+    session.tested_skills.push(nextSkillCode);
+  }
+  const answeredQuestionIds = session.history.map((h) => h.question_id);
+  const nextQuestion = getNextUnaskedQuestion(
+    nextSkillCode,
+    answeredQuestionIds,
+    session.history.length
+  );
+  return {
+    session,
+    isFinished: false,
+    nextQuestion,
+    transitionNote
+  };
+}
+
+// server/dataSanitizer.ts
+var SKILL_SEMANTIC_COLLISIONS = {
+  H1: {
+    strippedKey: "H1",
+    codeA: "H01",
+    descriptionA: "Reconhece e d\xE1 nome \xE0s emo\xE7\xF5es que sente",
+    codeB: "H1",
+    descriptionB: "\xC9 capaz de manter a aten\xE7\xE3o sustentada numa tarefa de sala de aula at\xE9 finaliz\xE1-la.",
+    reason: "H01 (legado: reconhecimento emocional) diverge de H1 (matriz atual: aten\xE7\xE3o sustentada). H01 equivale semanticamente a H6.",
+    semanticEquivalence: {
+      H01: ["H6"],
+      H1: ["H06"]
+    }
+  },
+  H2: {
+    strippedKey: "H2",
+    codeA: "H02",
+    descriptionA: "Percebe quais situa\xE7\xF5es despertam certas emo\xE7\xF5es",
+    codeB: "H2",
+    descriptionB: "\xC9 capaz de inibir comportamentos impulsivos, aguardar a vez de falar e seguir combinados.",
+    reason: "H02 (gatilhos emocionais) diverge de H2 (controle inibit\xF3rio e combinados). Mantidos distintos."
+  },
+  H6: {
+    strippedKey: "H6",
+    codeA: "H06",
+    descriptionA: "Capaz de sustentar sua aten\xE7\xE3o at\xE9 terminar uma atividade",
+    codeB: "H6",
+    descriptionB: "Consegue reconhecer e nomear emo\xE7\xF5es que sente (alegria, medo, raiva, tristeza, ansiedade).",
+    reason: "H06 (legado: aten\xE7\xE3o sustentada) diverge de H6 (matriz atual: nomear emo\xE7\xF5es). H06 equivale semanticamente a H1.",
+    semanticEquivalence: {
+      H06: ["H1"],
+      H6: ["H01"]
+    }
+  },
+  H7: {
+    strippedKey: "H7",
+    codeA: "H07",
+    descriptionA: "Aplica estrat\xE9gias para controlar o efeito das diferentes emo\xE7\xF5es em seu comportamento",
+    codeB: "H7",
+    descriptionB: "Consegue reconhecer e nomear as emo\xE7\xF5es que os colegas e adultos est\xE3o demonstrando sentir.",
+    reason: "H07 (autorregula\xE7\xE3o emocional) diverge de H7 (empatia / leitura emocional de terceiros). Mantidos distintos."
+  },
+  MA7: {
+    strippedKey: "MA7",
+    codeA: "MA07",
+    descriptionA: "Conta, representa e grafa n\xFAmeros naturais at\xE9 20 na reta num\xE9rica.",
+    codeB: "MA7",
+    descriptionB: "Conta, representa e grafa n\xFAmeros naturais at\xE9 100 na reta num\xE9rica.",
+    reason: "MA07 cobre reta num\xE9rica at\xE9 20, enquanto MA7 amplia para at\xE9 100. Preservados como entradas distintas com reconcilia\xE7\xE3o expl\xEDcita para busca.",
+    semanticEquivalence: {
+      MA7: ["MA07"],
+      MA07: ["MA7"]
+    }
+  }
+};
+var PROTECTED_COLLISION_CODES = new Set(
+  Object.values(SKILL_SEMANTIC_COLLISIONS).flatMap((c) => [c.codeA, c.codeB])
+);
+function normalizeSkillCode(code) {
+  if (!code) return "";
+  const clean = String(code).trim().toUpperCase();
+  if (!clean) return "";
+  if (PROTECTED_COLLISION_CODES.has(clean)) {
+    return clean;
+  }
+  return clean.replace(/^([A-Z]+)0*(\d+)$/, "$1$2");
+}
+function getReconciledSkillCodes(code) {
+  const canonical = normalizeSkillCode(code);
+  if (!canonical) return [];
+  const result = /* @__PURE__ */ new Set([canonical]);
+  for (const collision of Object.values(SKILL_SEMANTIC_COLLISIONS)) {
+    if (collision.semanticEquivalence?.[canonical]) {
+      for (const eq of collision.semanticEquivalence[canonical]) {
+        result.add(eq);
+      }
+    }
+  }
+  return Array.from(result);
+}
+function deduceTrackFromSkillCode(code, explicitTrack) {
+  if (explicitTrack) {
+    if (/vida|habilidade/i.test(explicitTrack)) return "Habilidades para a Vida";
+    if (/matem/i.test(explicitTrack)) return "Matem\xE1tica";
+    if (/leitura/i.test(explicitTrack)) return "Leitura";
+    if (/reda|escrita/i.test(explicitTrack)) return "Reda\xE7\xE3o";
+    if (/ingl/i.test(explicitTrack)) return "Ingl\xEAs";
+    if (/desc/i.test(explicitTrack)) return "Descoberta";
+  }
+  const clean = String(code || "").trim().toUpperCase();
+  if (clean.startsWith("H")) return "Habilidades para a Vida";
+  if (clean.startsWith("L")) return "Leitura";
+  if (clean.startsWith("MA") || clean.startsWith("MB") || clean.startsWith("MC")) return "Matem\xE1tica";
+  if (clean.startsWith("E")) return "Reda\xE7\xE3o";
+  if (clean.startsWith("I")) return "Ingl\xEAs";
+  if (clean.startsWith("D")) return "Descoberta";
+  return "Habilidades para a Vida";
+}
+function normalizeDescriptionForCompare(text) {
+  return String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
+function computeTokenSimilarity(a, b) {
+  const tokensA = new Set(normalizeDescriptionForCompare(a).split(" ").filter((w) => w.length > 2));
+  const tokensB = new Set(normalizeDescriptionForCompare(b).split(" ").filter((w) => w.length > 2));
+  if (tokensA.size === 0 || tokensB.size === 0) return 0;
+  let intersection = 0;
+  for (const t of tokensA) {
+    if (tokensB.has(t)) intersection++;
+  }
+  return intersection / Math.min(tokensA.size, tokensB.size);
+}
+function sanitizeCompetencyCatalog(rawRecords, options = {}) {
+  const { logReport = true } = options;
+  const exactGroups = /* @__PURE__ */ new Map();
+  for (const row of rawRecords || []) {
+    const rawCode = String(row["Compet\xEAncia"] || row.Competencia || "").trim().toUpperCase();
+    if (!rawCode) continue;
+    const desc = sanitizePresentationText(
+      String(row["Descri\xE7\xE3o da compet\xEAncia"] || row.Descricao_da_competencia || "").trim()
+    );
+    const skilId = String(row["Skil ID"] || row.Skil_ID || "").trim();
+    const resId = String(row.ID || "").trim();
+    let grp = exactGroups.get(rawCode);
+    if (!grp) {
+      grp = {
+        rawCode,
+        count: 0,
+        descriptions: /* @__PURE__ */ new Map(),
+        skilIds: /* @__PURE__ */ new Set(),
+        resourceIds: /* @__PURE__ */ new Set()
+      };
+      exactGroups.set(rawCode, grp);
+    }
+    grp.count++;
+    if (desc) grp.descriptions.set(desc, (grp.descriptions.get(desc) || 0) + 1);
+    if (skilId) grp.skilIds.add(skilId);
+    if (resId) grp.resourceIds.add(resId);
+  }
+  const strippedBuckets = /* @__PURE__ */ new Map();
+  for (const rawCode of exactGroups.keys()) {
+    const stripped = rawCode.replace(/^([A-Z]+)0*(\d+)$/, "$1$2");
+    const arr = strippedBuckets.get(stripped) || [];
+    arr.push(rawCode);
+    strippedBuckets.set(stripped, arr);
+  }
+  const inconsistencies = [];
+  const dynamicallyProtected = new Set(PROTECTED_COLLISION_CODES);
+  for (const [strippedKey, rawCodes] of strippedBuckets.entries()) {
+    if (rawCodes.length <= 1) continue;
+    const knownCollision = SKILL_SEMANTIC_COLLISIONS[strippedKey];
+    const codeSummaries = rawCodes.sort().map((rc) => {
+      const grp = exactGroups.get(rc);
+      const descs = Array.from(grp.descriptions.keys());
+      return {
+        code: rc,
+        canonicalCode: normalizeSkillCode(rc),
+        count: grp.count,
+        descriptions: descs
+      };
+    });
+    if (knownCollision) {
+      inconsistencies.push({
+        strippedKey,
+        type: "SEMANTIC_COLLISION",
+        codes: codeSummaries,
+        resolution: knownCollision.reason
+      });
+    } else {
+      const descA = codeSummaries[0]?.descriptions[0] || "";
+      const descB = codeSummaries[1]?.descriptions[0] || "";
+      const sim = computeTokenSimilarity(descA, descB);
+      if (sim < 0.45 && descA && descB) {
+        for (const rc of rawCodes) dynamicallyProtected.add(rc);
+        inconsistencies.push({
+          strippedKey,
+          type: "SEMANTIC_COLLISION",
+          codes: codeSummaries.map((cs) => ({ ...cs, canonicalCode: cs.code })),
+          resolution: `Colis\xE3o sem\xE2ntica detectada automaticamente (similaridade=${sim.toFixed(2)}). C\xF3digos preservados separadamente sem sobrescrita.`
+        });
+      } else {
+        inconsistencies.push({
+          strippedKey,
+          type: "LEADING_ZERO_ALIAS",
+          codes: codeSummaries,
+          resolution: `Mesma compet\xEAncia normalizada para c\xF3digo can\xF4nico "${strippedKey}" (aliases preservados: ${rawCodes.join(", ")}).`
+        });
+      }
+    }
+  }
+  const byCode = /* @__PURE__ */ new Map();
+  for (const [rawCode, grp] of exactGroups.entries()) {
+    const canonicalCode = dynamicallyProtected.has(rawCode) ? rawCode : normalizeSkillCode(rawCode);
+    const sortedDescs = Array.from(grp.descriptions.entries()).sort(
+      (a, b) => b[1] - a[1] || b[0].length - a[0].length
+    );
+    const bestDesc = sortedDescs[0]?.[0] || "";
+    const strippedKey = rawCode.replace(/^([A-Z]+)0*(\d+)$/, "$1$2");
+    const isCollision = dynamicallyProtected.has(rawCode) || Boolean(SKILL_SEMANTIC_COLLISIONS[strippedKey]);
+    const reconciledAliases = getReconciledSkillCodes(canonicalCode).filter((c) => c !== canonicalCode);
+    const existing = byCode.get(canonicalCode);
+    if (!existing) {
+      const track = deduceTrackFromSkillCode(canonicalCode);
+      byCode.set(canonicalCode, {
+        code: canonicalCode,
+        normalizedCode: canonicalCode,
+        aliases: rawCode !== canonicalCode ? [rawCode] : [],
+        name: `${canonicalCode} - ${bestDesc ? bestDesc.length > 60 ? `${bestDesc.slice(0, 57)}...` : bestDesc : canonicalCode}`,
+        description: bestDesc,
+        track,
+        level: "Desbravador",
+        skil_ids: Array.from(grp.skilIds),
+        resource_ids: Array.from(grp.resourceIds),
+        hasSemanticCollision: isCollision,
+        reconciledSemanticAliases: reconciledAliases
+      });
+    } else {
+      if (rawCode !== canonicalCode && !existing.aliases.includes(rawCode)) {
+        existing.aliases.push(rawCode);
+      }
+      if (bestDesc.length > existing.description.length) {
+        existing.description = bestDesc;
+        existing.name = `${canonicalCode} - ${bestDesc.length > 60 ? `${bestDesc.slice(0, 57)}...` : bestDesc}`;
+      }
+      for (const s of grp.skilIds) {
+        if (!existing.skil_ids.includes(s)) existing.skil_ids.push(s);
+      }
+      for (const r of grp.resourceIds) {
+        if (!existing.resource_ids.includes(r)) existing.resource_ids.push(r);
+      }
+    }
+  }
+  const catalog = Array.from(byCode.values());
+  if (logReport && inconsistencies.length > 0) {
+    const collisions = inconsistencies.filter((i) => i.type === "SEMANTIC_COLLISION");
+    const aliases = inconsistencies.filter((i) => i.type === "LEADING_ZERO_ALIAS");
+    console.warn(
+      `
+[DataSanitizer][Compet\xEAncias] Relat\xF3rio de Auditoria: ${rawRecords.length} linhas -> ${catalog.length} compet\xEAncias can\xF4nicas \xFAnicas.`
+    );
+    console.warn(
+      `[DataSanitizer][Compet\xEAncias] Colis\xF5es sem\xE2nticas preservadas (${collisions.length}):`
+    );
+    for (const c of collisions) {
+      const summary = c.codes.map((x) => `${x.code}="${(x.descriptions[0] || "").slice(0, 55)}"`).join("  \u2260  ");
+      console.warn(`  \u2022 [${c.strippedKey}] ${summary} => ${c.resolution}`);
+    }
+    if (aliases.length > 0) {
+      console.info(
+        `[DataSanitizer][Compet\xEAncias] Aliases de zero \xE0 esquerda unificados (${aliases.length}): ${aliases.map((a) => `${a.codes.map((x) => x.code).join(" <-> ")} => ${a.strippedKey}`).join("; ")}`
+      );
+    }
+  }
+  return {
+    catalog,
+    byCode,
+    rawRowCount: rawRecords.length,
+    deduplicatedCount: catalog.length,
+    inconsistencies
+  };
+}
+function sanitizePresentationText(input) {
+  if (!input || typeof input !== "string") return "";
+  let text = input;
+  text = text.replace(/\b([Dd])o\s+Alicerce\b/g, "$1a ATIVA").replace(/\b([Nn])o\s+Alicerce\b/g, "$1a ATIVA").replace(/\b([Pp])elo\s+Alicerce\b/g, "$1ela ATIVA").replace(/\b([Aa])o\s+Alicerce\b/g, (_, a) => a === "A" ? "\xC0 ATIVA" : "\xE0 ATIVA").replace(/\b([Oo])\s+Alicerce\b/g, (_, o) => o === "O" ? "A ATIVA" : "a ATIVA").replace(/\bAlicerce\b/gi, "ATIVA");
+  const nonSchoolPoloLookahead = "(?!\\s+(?:norte|sul|magn[e\xE9]tic[oa]s?|aqu[a\xE1]tic[oa]|positiv[oa]|negativ[oa]|econ[o\xF4]mic[oa]|industrial|tecnol[o\xF3]gic[oa]|cultural|tur[i\xED]stic[oa]))";
+  text = text.replace(new RegExp(`\\b([Nn])o\\s+[Pp]olo\\b${nonSchoolPoloLookahead}`, "g"), "$1a Escola/Sala").replace(new RegExp(`\\b([Dd])o\\s+[Pp]olo\\b${nonSchoolPoloLookahead}`, "g"), "$1a Escola/Sala").replace(new RegExp(`\\b([Pp])elo\\s+[Pp]olo\\b${nonSchoolPoloLookahead}`, "g"), "$1ela Escola/Sala").replace(
+    new RegExp(`\\b([Aa])o\\s+[Pp]olo\\b${nonSchoolPoloLookahead}`, "g"),
+    (_, a) => a === "A" ? "\xC0 Escola/Sala" : "\xE0 Escola/Sala"
+  ).replace(
+    new RegExp(`\\b([Oo])\\s+[Pp]olo\\b${nonSchoolPoloLookahead}`, "g"),
+    (_, o) => o === "O" ? "A Escola/Sala" : "a Escola/Sala"
+  ).replace(
+    new RegExp(`\\b([Ss])eu\\s+[Pp]olo\\b${nonSchoolPoloLookahead}`, "g"),
+    (_, s) => s === "S" ? "Sua Escola/Sala" : "sua Escola/Sala"
+  ).replace(
+    new RegExp(`\\b([Pp])r[\xF3o]prio\\s+[Pp]olo\\b${nonSchoolPoloLookahead}`, "g"),
+    (_, p) => p === "P" ? "Pr\xF3pria Escola/Sala" : "pr\xF3pria Escola/Sala"
+  ).replace(new RegExp(`\\b[Pp]olo\\b${nonSchoolPoloLookahead}`, "g"), "Escola/Sala");
+  const protectedTokens = [];
+  const protect = (match) => {
+    const token = `__LIDER_KEEP_${protectedTokens.length}__`;
+    protectedTokens.push(match);
+    return token;
+  };
+  const nonTeacherLiderPatterns = [
+    /\b(?:um|uma|o|a|como|ser|ser[aá]|escolh\w+|eleg\w+|design\w+|nome\w+|defin\w+|haver\s+um)\s+l[ií]der\s+(?:da|do|de|em|por|para)\s+(?:cada\s+)?(?:equipe|grupo|dupla|time|turma|trio|jogo|brincadeira|rodada|expedi[çc][ãa]o|miss[ãa]o|projeto)\b/gi,
+    /\bl[ií]der(?:es)?\s+(?:da|do|de|em|por)\s+(?:cada\s+)?(?:equipe|grupo|dupla|time|turma|trio|jogo|brincadeira|rodada|comunidade|tribo|aldeia|movimento|na[çc][ãa]o|pa[ií]s|equipes|grupos)\b/gi,
+    /\bl[ií]der(?:es)?\s+(?:ind[ií]genas?|comunit[aá]ri[oa]s?|mundiais?|pol[ií]tic[oa]s?|hist[oó]ric[oa]s?|religios[oa]s?|estudiant(?:is|il)|juveni(?:s|l)|esportiv[oa]s?|ambientais?)\b/gi,
+    /\b(?:papel|fun[çc][ãa]o|posto|cargo|figura)\s+de\s+l[ií]der\b/gi,
+    /\b(?:cada\s+(?:grupo|equipe|dupla|time)\s+(?:ter[aá]|deve\s+ter|escolh\w+|eleg\w+|indica\w*|define|nomeia)\s+(?:um|uma|seu|sua)\s+)l[ií]der\b/gi
+  ];
+  for (const rx of nonTeacherLiderPatterns) {
+    text = text.replace(rx, protect);
+  }
+  text = text.replace(
+    /\balunos\s+e\s+l[ií]deres\b/gi,
+    (m) => m[0] === "A" ? "Alunos e Professores(as)" : "alunos e professores(as)"
+  ).replace(
+    /\b([Oo])\(a\)\s+[Ll][ií]der\b/g,
+    (_, o) => o === "O" ? "O(A) Professor(a)" : "o(a) Professor(a)"
+  ).replace(
+    /\b([Pp])elo\s+[Ll][ií]der\b/g,
+    (_, p) => p === "P" ? "Pelo(a) Professor(a)" : "pelo(a) Professor(a)"
+  ).replace(
+    /\b([Aa])o\s+[Ll][ií]der\b/g,
+    (_, a) => a === "A" ? "Ao(\xC0) Professor(a)" : "ao(\xE0) Professor(a)"
+  ).replace(
+    /\b([Dd])o\s+[Ll][ií]der\b/g,
+    (_, d) => d === "D" ? "Do(a) Professor(a)" : "do(a) Professor(a)"
+  ).replace(
+    /\b([Cc])om\s+o\s+[Ll][ií]der\b/g,
+    (_, c) => c === "C" ? "Com o(a) Professor(a)" : "com o(a) Professor(a)"
+  ).replace(
+    /\b([Oo])\s+[Ll][ií]der\b/g,
+    (_, o) => o === "O" ? "O(A) Professor(a)" : "o(a) Professor(a)"
+  ).replace(/,\s*[Ll][ií]der([!?.])/g, ", Professor(a)$1").replace(/\bL[ií]der(?=\s*[:!?,]|\s+(?:dever[aá]|pode|irá|ira|vai|fala|explica|orienta|auxilia|medeia|conduz|apresenta|distribui|verifica|corrige|observa|pergunta|pede))/g, "Professor(a)");
+  text = text.replace(/__LIDER_KEEP_(\d+)__/g, (_, idx) => protectedTokens[Number(idx)] ?? "");
+  return text;
+}
+function detectRequiresPrintableSheet(...texts) {
+  const combined = texts.filter(Boolean).join(" ");
+  if (!combined) return false;
+  return /\b(?:pdf|imprima|anexos?|cartelas?|ca[çc]a[\s-]?palavras?)\b/i.test(combined);
+}
+function normalizeStudentGroupSize(raw) {
+  const cleaned = String(raw || "").trim();
+  if (!cleaned) {
+    return { primary: "PEQUENOS_GRUPOS" /* PEQUENOS_GRUPOS */, all: ["PEQUENOS_GRUPOS" /* PEQUENOS_GRUPOS */] };
+  }
+  const parts = cleaned.split(/[;,/]/).map((p) => p.trim().toLowerCase()).filter(Boolean);
+  const found = [];
+  const pushUnique = (val) => {
+    if (!found.includes(val)) found.push(val);
+  };
+  for (const part of parts) {
+    if (part === "1" || /\bindividual\b/.test(part)) {
+      pushUnique("INDIVIDUAL" /* INDIVIDUAL */);
+    } else if (part === "2" || /\bduplas?\b|\bpares?\b/.test(part)) {
+      pushUnique("DUPLA" /* DUPLA */);
+    } else if (/3\s*ou\s*mais|pequenos?\s*grupos?|trios?|equipes?|grupos?/.test(part)) {
+      pushUnique("PEQUENOS_GRUPOS" /* PEQUENOS_GRUPOS */);
+    } else if (/turma|coletiv|roda|sala/.test(part)) {
+      pushUnique("TURMA" /* TURMA */);
+    }
+  }
+  if (found.length === 0) {
+    pushUnique("PEQUENOS_GRUPOS" /* PEQUENOS_GRUPOS */);
+  }
+  const priorityOrder = [
+    "PEQUENOS_GRUPOS" /* PEQUENOS_GRUPOS */,
+    "DUPLA" /* DUPLA */,
+    "INDIVIDUAL" /* INDIVIDUAL */,
+    "TURMA" /* TURMA */
+  ];
+  const primary = found.length === 1 ? found[0] : priorityOrder.find((p) => found.includes(p)) || found[0];
+  return { primary, all: found };
+}
+function parseStructuredActivityObjectives(rawText, extra) {
+  const sanitizedRaw = sanitizePresentationText(String(rawText || "").trim());
+  let summary = sanitizePresentationText(String(extra?.resumo || "").trim());
+  if (/Atividade estruturada para o Momento/i.test(summary)) {
+    summary = "";
+  }
+  let preparation = sanitizePresentationText(String(extra?.preparacao || "").trim());
+  let objective = sanitizePresentationText(String(extra?.objetivo || "").trim());
+  let description = "";
+  const moments = [];
+  const variations = {};
+  const variationNotes = [];
+  if (sanitizedRaw) {
+    const variationRegex = /(?:^|\n|\.\s+)\s*((?:Varia[çc][ãa]o|Adapta[çc][ãa]o|Sugest[ãa]o\s+para|Para\s+(?:turmas?\s+d[eo]|alunos?\s+d[eo]|[oa])\s*)\s*(?:G1|G2|GA)(?:\s*[/e,&-]\s*(?:G1|G2|GA))*\s*[:—\-–]?\s*[^\n]+(?:\n(?!(?:OBJETIVOS?|RESUMO|PREPARA[ÇC][ÃA]O|DESCRI[ÇC][ÃA]O|Varia[çc][ãa]o|Adapta[çc][ãa]o|\d+[ºo°ªa]\s+MOMENTO|MOMENTO\s+\d+|PRIMEIR[OA]|SEGUND[OA]|TERCEIR[OA]|QUART[OA]|QUINT[OA]))[^\n]+)*)/gi;
+    let vMatch;
+    while ((vMatch = variationRegex.exec(sanitizedRaw)) !== null) {
+      const fullBlock = vMatch[1].trim();
+      if (!fullBlock) continue;
+      variationNotes.push(fullBlock);
+      const headerSlice = fullBlock.slice(0, 45).toUpperCase();
+      if (/\bG1\b/.test(headerSlice)) {
+        variations.G1 = variations.G1 ? `${variations.G1}
+${fullBlock}` : fullBlock;
+      }
+      if (/\bG2\b/.test(headerSlice)) {
+        variations.G2 = variations.G2 ? `${variations.G2}
+${fullBlock}` : fullBlock;
+      }
+      if (/\bGA\b/.test(headerSlice)) {
+        variations.GA = variations.GA ? `${variations.GA}
+${fullBlock}` : fullBlock;
+      }
+    }
+    if (variationNotes.length === 0 && /\b(G1|G2|GA)\b/.test(sanitizedRaw)) {
+      const inlineRegex = /(?:^|\n|\.\s+)([^.\n]*(?:Varia[çc][ãa]o|Adapta[çc][ãa]o|Para\s+(?:o|a|alunos?\s+d[eo]|turmas?\s+d[eo]))[^.\n]*\b(G1|G2|GA)\b[^.\n]*\.?)/gi;
+      let iv;
+      while ((iv = inlineRegex.exec(sanitizedRaw)) !== null) {
+        const sentence = iv[1].trim();
+        const groupTag = iv[2].toUpperCase();
+        variationNotes.push(sentence);
+        variations[groupTag] = variations[groupTag] ? `${variations[groupTag]}
+${sentence}` : sentence;
+      }
+    }
+    if (variationNotes.length > 0) {
+      variations.notes = Array.from(new Set(variationNotes));
+    }
+    const sectionRegex = /(?:^|[\n.\s])\s*(OBJETIVOS?|RESUMO|PREPARA[ÇC][ÃA]O(?:\s+PR[ÉE]VIA)?(?:\s*\([^)]*\))?|DESCRI[ÇC][ÃA]O(?:\s+DA\s+ATIVIDADE)?)(?:\s*:|\s*(?=\n))/gi;
+    let sMatch;
+    const sections = [];
+    while ((sMatch = sectionRegex.exec(sanitizedRaw)) !== null) {
+      sections.push({
+        header: sMatch[1].toUpperCase(),
+        start: sMatch.index,
+        headerEnd: sectionRegex.lastIndex
+      });
+    }
+    if (sections.length > 0) {
+      for (let i = 0; i < sections.length; i++) {
+        const curr = sections[i];
+        const nextStart = i + 1 < sections.length ? sections[i + 1].start : sanitizedRaw.length;
+        const sectionContent = sanitizedRaw.slice(curr.headerEnd, nextStart).trim();
+        const h = curr.header;
+        if (/RESUMO/i.test(h)) {
+          if (!summary) summary = sectionContent;
+        } else if (/PREPARA/i.test(h)) {
+          if (!preparation) preparation = sectionContent;
+        } else if (/OBJETIVO/i.test(h)) {
+          if (!objective) objective = sectionContent;
+        } else if (/DESCRI/i.test(h)) {
+          description = description ? `${description}
+
+${sectionContent}` : sectionContent;
+        }
+      }
+    } else {
+      if (!objective) objective = sanitizedRaw;
+    }
+    const textForMoments = description || sanitizedRaw;
+    const momentRegex = /(?:^|\n|(?<=\.\s+))\s*((?:(?:PRIMEIR[OA]|SEGUND[OA]|TERCEIR[OA]|QUART[OA]|QUINT[OA]|SEXT[OA]|S[EÉ]TIM[OA]|[UÚ]LTIM[OA]|1[ºo°ªa]|2[ºo°ªa]|3[ºo°ªa]|4[ºo°ªa]|5[ºo°ªa])\s+(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)|(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)\s+(?:\d+|[IVXLCDM]+)|Primeir[oa]\s+(?:momento|parte|etapa|fase|passo)|Segund[oa]\s+(?:momento|parte|etapa|fase|passo)|Terceir[oa]\s+(?:momento|parte|etapa|fase|passo)|Quart[oa]\s+(?:momento|parte|etapa|fase|passo)|Quint[oa]\s+(?:momento|parte|etapa|fase|passo)|[UÚ]ltim[oa]\s+(?:momento|parte|etapa|fase|passo))(?:(?:\s*[—\-–]\s*revis[ãa]o\s+(?:de|do)\s+conte[úu]do)?[^\n:]*?(?:\([^)]*min[^)]*\)|[:—\-–]))?)/gi;
+    let mMatch;
+    const mIndices = [];
+    while ((mMatch = momentRegex.exec(textForMoments)) !== null) {
+      const matchedTitle = mMatch[1].trim();
+      const matchIndex = mMatch.index + (mMatch[0].length - mMatch[1].length);
+      const prefix = textForMoments.slice(Math.max(0, matchIndex - 30), matchIndex).toLowerCase();
+      if (/\b(no|neste|num|do|da|nesse|durante\s+o|ap[oó]s\s+o|finalizado\s+o|ao\s+final\s+do)\s+$/i.test(prefix)) {
+        continue;
+      }
+      const postChar = textForMoments.slice(matchIndex + matchedTitle.length, matchIndex + matchedTitle.length + 5);
+      if (!/[:—\-–]|\([^)]*min/i.test(matchedTitle) && /^[,.]/.test(postChar.trim())) {
+        continue;
+      }
+      mIndices.push({
+        title: matchedTitle,
+        index: matchIndex,
+        end: matchIndex + matchedTitle.length
+      });
+    }
+    if (mIndices.length > 0) {
+      for (let i = 0; i < mIndices.length; i++) {
+        const curr = mIndices[i];
+        const nextStart = i + 1 < mIndices.length ? mIndices[i + 1].index : textForMoments.length;
+        let body = textForMoments.slice(curr.end, nextStart).trim();
+        body = body.replace(/^[:—\-–\s]+/, "");
+        const cleanTitle = curr.title.replace(/[:—\-–\s]+$/, "").trim();
+        moments.push({ title: cleanTitle, text: body });
+      }
+    } else if (description && description.length > 20) {
+      moments.push({
+        title: "Desenvolvimento Pr\xE1tico da Atividade",
+        text: description
+      });
+    }
+  }
+  return {
+    objective: objective || sanitizedRaw,
+    summary,
+    preparation,
+    description: description || (moments.length > 0 ? "" : sanitizedRaw),
+    moments,
+    variations,
+    rawFallback: sanitizedRaw
+  };
+}
+var DESCOBERTA_SWAPPED_PAIRS = [
+  {
+    label: "Ci\xEAncias Humanas: C\xE1psula do Tempo (021..030) <-> Cartografia (031..040)",
+    startA: 21,
+    endA: 30,
+    startB: 31,
+    endB: 40,
+    invertedMarkerInA: /^Constru[çc][ãa]o do Mapa/i,
+    invertedMarkerInB: /^Oficina do Artefato/i
+  },
+  {
+    label: "Cidadania e Direitos: Assembleia Cidad\xE3 (041..050) <-> Produ\xE7\xE3o de Manifesto (051..060)",
+    startA: 41,
+    endA: 50,
+    startB: 51,
+    endB: 60,
+    invertedMarkerInA: /^Oficina de Engajamento/i,
+    invertedMarkerInB: /^Debate e Formula[çc][ãa]o/i
+  },
+  {
+    label: "Arte e Cultura: Releitura Viva (061..070) <-> Oficina de Ritmos (071..080)",
+    startA: 61,
+    endA: 70,
+    startB: 71,
+    endB: 80,
+    invertedMarkerInA: /^Luthieria de Sucata/i,
+    invertedMarkerInB: /^Ateli[êe] de Releitura/i
+  },
+  {
+    label: "Sa\xFAde: Investigadores da Nutri\xE7\xE3o (081..090) <-> Campanha de Conscientiza\xE7\xE3o (091..100)",
+    startA: 81,
+    endA: 90,
+    startB: 91,
+    endB: 100,
+    invertedMarkerInA: /^Ag[êe]ncia de Sa[úu]de/i,
+    invertedMarkerInB: /^Leitura de R[óo]tulos/i
+  },
+  {
+    label: "Esporte: Inven\xE7\xE3o Esportiva (101..110) <-> Olimp\xEDadas Adaptadas (111..120)",
+    startA: 101,
+    endA: 110,
+    startB: 111,
+    endB: 120,
+    invertedMarkerInA: /^Competi[çc][ãa]o Saud[áa]vel/i,
+    invertedMarkerInB: /^Laborat[óo]rio de Regras/i
+  },
+  {
+    label: "Bem-estar: Di\xE1rio de Bordo das Emo\xE7\xF5es (121..130) <-> Pr\xE1ticas Corporais (131..140)",
+    startA: 121,
+    endA: 130,
+    startB: 131,
+    endB: 140,
+    invertedMarkerInA: /^Sess[ãa]o Guiada/i,
+    invertedMarkerInB: /^Mapeamento Pessoal/i
+  },
+  {
+    label: "Sustentabilidade: Upcycling (141..150) <-> Horta Escolar (151..160)",
+    startA: 141,
+    endA: 150,
+    startB: 151,
+    endB: 160,
+    invertedMarkerInA: /^M[ãa]os na Terra/i,
+    invertedMarkerInB: /^Ateli[êe] Sustent[áa]vel/i
+  },
+  {
+    label: "Astronomia: Engenharia Espacial Maker (161..170) <-> Simula\xE7\xF5es C\xF3smicas (171..180)",
+    startA: 161,
+    endA: 170,
+    startB: 171,
+    endB: 180,
+    invertedMarkerInA: /^Laborat[óo]rio de Simula[çc][ãa]o/i,
+    invertedMarkerInB: /^Constru[çc][ãa]o do Prot[óo]tipo/i
+  },
+  {
+    label: "Tecnologia: Pensamento Computacional (181..190) <-> Cultura Maker (191..200)",
+    startA: 181,
+    endA: 190,
+    startB: 191,
+    endB: 200,
+    invertedMarkerInA: /^Montagem e Itera[çc][ãa]o/i,
+    invertedMarkerInB: /^Codificando a Solu[çc][ãa]o/i
+  },
+  {
+    label: "Empreendedorismo: Design Thinking (201..210) <-> Startups de Impacto (211..220)",
+    startA: 201,
+    endA: 210,
+    startB: 211,
+    endB: 220,
+    invertedMarkerInA: /^Plano de Neg[óo]cios Express/i,
+    invertedMarkerInB: /^Brainstorming de Ideias/i
+  }
+];
+function extractDescobertaIdNumber(id) {
+  const m = String(id || "").match(/DESC-0*(\d+)/i);
+  return m ? parseInt(m[1], 10) : -1;
+}
+function extractDescobertaSubtheme(activityName) {
+  const afterColon = activityName.includes(":") ? activityName.split(":").slice(1).join(":").trim() : activityName.trim();
+  return afterColon.replace(/^(?:Mapeando|Jogando com|Transformando|Resolvendo)\s+/i, "").trim();
+}
+function replaceAllLiteral(text, search, replacement) {
+  if (!search || search === replacement) return text;
+  return text.split(search).join(replacement);
+}
+function splitDedicatedMoment(rawText, fallbackTitle) {
+  const clean = sanitizePresentationText(String(rawText || "").trim());
+  const match = clean.match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+  return {
+    title: match ? match[1].trim() : fallbackTitle,
+    text: match ? match[2].trim() : clean
+  };
+}
+function fixPortugueseContractions(text) {
+  if (!text || typeof text !== "string") return "";
+  return text.replace(/\bde O\b/g, "do").replace(/\bde A\b/g, "da").replace(/\bde Os\b/g, "dos").replace(/\bde As\b/g, "das").replace(/\bem O\b/g, "no").replace(/\bem A\b/g, "na").replace(/\bem Os\b/g, "nos").replace(/\bem As\b/g, "nas").replace(/\ba O\b/g, "ao").replace(/\ba Os\b/g, "aos").replace(/\ba A\b/g, "\xE0").replace(/\ba As\b/g, "\xE0s").replace(
+    /\b(sobre|com|para|entre|contra|por|via|de|em|a) (O|A|Os|As|Um|Uma)\b/g,
+    (_, prep, article) => `${prep} ${article.toLowerCase()}`
+  );
+}
+function sanitizeDescobertaBank(rawItems) {
+  const clones = (rawItems || []).map((item) => ({ ...item }));
+  const byNum = /* @__PURE__ */ new Map();
+  for (const item of clones) {
+    const num = extractDescobertaIdNumber(item.ID || item.id);
+    if (num > 0) byNum.set(num, item);
+  }
+  const repairedIds = /* @__PURE__ */ new Set();
+  for (const pair of DESCOBERTA_SWAPPED_PAIRS) {
+    const count = pair.endA - pair.startA + 1;
+    for (let offset = 0; offset < count; offset++) {
+      const itemA = byNum.get(pair.startA + offset);
+      const itemB = byNum.get(pair.startB + offset);
+      if (!itemA || !itemB) continue;
+      const m2A = String(itemA["Momento 2 da Atividade"] || "").trim();
+      const m2B = String(itemB["Momento 2 da Atividade"] || "").trim();
+      if (pair.invertedMarkerInA.test(m2A) && pair.invertedMarkerInB.test(m2B)) {
+        const subA = extractDescobertaSubtheme(String(itemA["Nome da Atividade"] || ""));
+        const subB = extractDescobertaSubtheme(String(itemB["Nome da Atividade"] || ""));
+        const restoredM2ForA = replaceAllLiteral(m2B, subB, subA);
+        const restoredM2ForB = replaceAllLiteral(m2A, subA, subB);
+        itemA["Momento 2 da Atividade"] = restoredM2ForA;
+        itemB["Momento 2 da Atividade"] = restoredM2ForB;
+        repairedIds.add(String(itemA.ID));
+        repairedIds.add(String(itemB.ID));
+      }
+    }
+  }
+  const items = clones.map((item) => {
+    const id = String(item.ID || item.id || "").trim();
+    const nome = sanitizePresentationText(String(item["Nome da Atividade"] || item.Nome_da_Atividade || "").trim());
+    const obj = fixPortugueseContractions(
+      sanitizePresentationText(String(item["Objetivos da Atividade"] || item.Objetivos_da_Atividade || "").trim())
+    );
+    const resumo = fixPortugueseContractions(
+      sanitizePresentationText(String(item.Resumo || item.resumo || "").trim())
+    );
+    const prep = fixPortugueseContractions(
+      sanitizePresentationText(String(item["Prepara\xE7\xE3o"] || item.Preparacao || item.preparacao || "").trim())
+    );
+    const m1 = fixPortugueseContractions(
+      sanitizePresentationText(String(item["Momento 1 da Atividade"] || item.momento_1_atividade || "").trim())
+    );
+    const m2 = fixPortugueseContractions(
+      sanitizePresentationText(String(item["Momento 2 da Atividade"] || item.momento_2_atividade || "").trim())
+    );
+    const m3 = fixPortugueseContractions(
+      sanitizePresentationText(String(item["Momento 3 da Atividade"] || item.momento_3_atividade || "").trim())
+    );
+    const materiais = fixPortugueseContractions(
+      sanitizePresentationText(String(item.Materiais || "").trim())
+    );
+    const rawQty = String(item["Quantidade de alunos"] || item.Quantidade_de_alunos || "Pequenos grupos").trim();
+    const groupNorm = normalizeStudentGroupSize(rawQty);
+    const rawDur = Number(item["Dura\xE7\xE3o sugerida"] ?? item.Duracao_sugerida);
+    const duration = !isNaN(rawDur) && rawDur > 0 ? rawDur : 50;
+    const momentos = [];
+    if (m1) momentos.push(splitDedicatedMoment(m1, "1\xBA Momento: Contextualiza\xE7\xE3o e Problematiza\xE7\xE3o"));
+    if (m2) momentos.push(splitDedicatedMoment(m2, "2\xBA Momento: Investiga\xE7\xE3o Pr\xE1tica e Colaborativa"));
+    if (m3) momentos.push(splitDedicatedMoment(m3, "3\xBA Momento: S\xEDntese e Compartilhamento"));
+    return {
+      ID: id,
+      Trilha: "Descoberta",
+      "Assunto Principal": String(item["Assunto Principal"] || item.assunto_principal || "Ci\xEAncia e Descoberta").trim(),
+      "Nome da Atividade": nome,
+      "Objetivos da Atividade": obj,
+      Resumo: resumo,
+      Prepara\u00E7\u00E3o: prep,
+      "Momento 1 da Atividade": m1,
+      "Momento 2 da Atividade": m2,
+      "Momento 3 da Atividade": m3,
+      "Dura\xE7\xE3o sugerida": duration,
+      "Quantidade de alunos": rawQty,
+      Materiais: materiais,
+      groupSize: groupNorm.primary,
+      groupSizes: groupNorm.all,
+      requiresPrintableSheet: detectRequiresPrintableSheet(nome, obj, resumo, prep, m1, m2, m3, materiais),
+      momentos_detalhados: momentos,
+      repairedMomento2: repairedIds.has(id)
+    };
+  });
+  return {
+    items,
+    repairedCount: repairedIds.size
+  };
+}
+function sanitizeTrackActivityBank(rawItems, trackHint) {
+  const grouped = /* @__PURE__ */ new Map();
+  let mergedDuplicatesCount = 0;
+  for (const raw of rawItems || []) {
+    const id = String(raw.ID || raw.id || "").trim();
+    if (!id) continue;
+    const rawCompCode = String(raw["Compet\xEAncia"] || raw.Competencia || "").trim().toUpperCase();
+    const normCompCode = normalizeSkillCode(rawCompCode);
+    const skilId = String(raw["Skil ID"] || raw.Skil_ID || "").trim();
+    const existing = grouped.get(id);
+    if (existing) {
+      mergedDuplicatesCount++;
+      existing.mergedRowCount++;
+      if (normCompCode && !existing.competencies.includes(normCompCode)) {
+        existing.competencies.push(normCompCode);
+      }
+      if (rawCompCode && !existing.rawCompetencies.includes(rawCompCode)) {
+        existing.rawCompetencies.push(rawCompCode);
+      }
+      if (skilId && !existing.skillIds.includes(skilId)) {
+        existing.skillIds.push(skilId);
+      }
+      continue;
+    }
+    const track = deduceTrackFromSkillCode(normCompCode || rawCompCode, raw.Trilha || trackHint);
+    const nome = sanitizePresentationText(String(raw["Nome da Atividade"] || raw.Nome_da_Atividade || "").trim());
+    const descComp = sanitizePresentationText(
+      String(raw["Descri\xE7\xE3o da compet\xEAncia"] || raw.Descricao_da_competencia || "").trim()
+    );
+    const rawObjectives = String(raw["Objetivos da Atividade"] || raw.Objetivos_da_Atividade || "").trim();
+    const sanitizedObjectives = sanitizePresentationText(rawObjectives);
+    const materiais = sanitizePresentationText(String(raw.Materiais || "").trim());
+    const rawQty = String(raw["Quantidade de alunos"] || raw.Quantidade_de_alunos || "").trim();
+    const groupNorm = normalizeStudentGroupSize(rawQty);
+    const parsedObjectives = parseStructuredActivityObjectives(sanitizedObjectives, {
+      resumo: raw.Resumo || raw.resumo,
+      preparacao: raw["Prepara\xE7\xE3o pr\xE9via"] || raw["Prepara\xE7\xE3o"] || raw.preparacao,
+      objetivo: raw.Objetivo || raw.objetivo
+    });
+    const requiresPrintableSheet = detectRequiresPrintableSheet(nome, sanitizedObjectives, materiais);
+    grouped.set(id, {
+      id,
+      ID: id,
+      competencies: normCompCode ? [normCompCode] : [],
+      rawCompetencies: rawCompCode ? [rawCompCode] : [],
+      skillIds: skilId ? [skilId] : [],
+      "Skil ID": skilId || id,
+      Compet\u00EAncia: normCompCode || rawCompCode,
+      "Descri\xE7\xE3o da compet\xEAncia": descComp,
+      "Nome da Atividade": nome,
+      "Objetivos da Atividade": sanitizedObjectives,
+      Materiais: materiais,
+      "Dura\xE7\xE3o sugerida": raw["Dura\xE7\xE3o sugerida"] ?? raw.Duracao_sugerida ?? "",
+      Links: String(raw.Links || raw.links || "").trim(),
+      "N\xEDvel": String(raw["N\xEDvel"] || raw.Nivel || "").trim(),
+      "Quantidade de alunos": rawQty,
+      groupSize: groupNorm.primary,
+      groupSizes: groupNorm.all,
+      requiresPrintableSheet,
+      parsedObjectives,
+      track,
+      mergedRowCount: 1
+    });
+  }
+  const items = Array.from(grouped.values());
+  const printableCount = items.filter((i) => i.requiresPrintableSheet).length;
+  return {
+    items,
+    rawRowCount: (rawItems || []).length,
+    deduplicatedCount: items.length,
+    mergedDuplicatesCount,
+    printableCount
+  };
+}
+function sanitizeAcolhimentoBank(rawItems) {
+  return (rawItems || []).map((item, idx) => ({
+    ID: String(item.ID || `ACOLHIMENTO-${String(idx + 1).padStart(3, "0")}`).trim(),
+    "Nome da Atividade": sanitizePresentationText(String(item["Nome da Atividade"] || "").trim()),
+    "RECEP\xC7\xC3O E CONEX\xC3O NA PORTA": sanitizePresentationText(
+      String(item["RECEP\xC7\xC3O E CONEX\xC3O NA PORTA"] || "").trim()
+    ),
+    "Prepara\xE7\xE3o pr\xE9via": sanitizePresentationText(String(item["Prepara\xE7\xE3o pr\xE9via"] || "").trim()),
+    "CHAMADA CRIATIVA": sanitizePresentationText(String(item["CHAMADA CRIATIVA"] || "").trim()),
+    "ROTEIRO DA ATIVIDADE DE MINDFULNESS": sanitizePresentationText(
+      String(item["ROTEIRO DA ATIVIDADE DE MINDFULNESS"] || "").trim()
+    )
+  }));
+}
+
 // server.ts
 dotenv.config();
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path.dirname(__filename);
 var app = express();
-var PORT = process.env.PORT || 3e3;
+var PORT = 3e3;
 app.use(express.json({ limit: "15mb" }));
+var DB_STORE_PATH = path.join(__dirname, "data", "db_store.json");
+function ensureDataDir() {
+  const dataDir = path.join(__dirname, "data");
+  if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true });
+  }
+}
+var dbOrganizations = [...SEED_ORGANIZATIONS];
 var dbUsers = [...SEED_USERS];
 var dbClasses = [...SEED_CLASSES];
 var dbStudents = [...SEED_STUDENTS];
-var dbActivities = [...SEED_ACTIVITIES];
+var dbActivities = [
+  ...SEED_ACTIVITIES,
+  ...ALL_COMPETENCY_ACTIVITIES.filter(
+    (a) => !SEED_ACTIVITIES.some((sa) => sa.skill_code === a.skill_code)
+  )
+];
 var dbAssessments = [...SEED_ASSESSMENTS];
 var dbResults = [...SEED_RESULTS];
 var dbAttendance = [...SEED_ATTENDANCE];
 var dbPortfolio = [...SEED_PORTFOLIO];
+var dbComments = [...SEED_COMMENTS];
+var dbLessonPlans = [...SEED_LESSON_PLANS];
 var dbAdaptiveSessions = {};
+function saveDatabase() {
+  try {
+    ensureDataDir();
+    fs.writeFileSync(
+      DB_STORE_PATH,
+      JSON.stringify(
+        {
+          users: dbUsers,
+          students: dbStudents,
+          organizations: dbOrganizations,
+          classes: dbClasses,
+          assessments: dbAssessments,
+          results: dbResults,
+          lessonPlans: dbLessonPlans,
+          adaptiveSessions: dbAdaptiveSessions
+        },
+        null,
+        2
+      )
+    );
+  } catch (e) {
+    console.error("Error saving db_store.json:", e);
+  }
+}
+function loadDatabase() {
+  try {
+    ensureDataDir();
+    if (fs.existsSync(DB_STORE_PATH)) {
+      const raw = fs.readFileSync(DB_STORE_PATH, "utf-8");
+      const data = JSON.parse(raw);
+      if (data.users && Array.isArray(data.users)) {
+        const adminIdx = data.users.findIndex(
+          (u) => u.email?.toLowerCase() === "luiz@atiiva.com" || u.id === "user-admin"
+        );
+        if (adminIdx >= 0) {
+          data.users[adminIdx] = {
+            ...data.users[adminIdx],
+            id: "user-admin",
+            name: "Luiz Arruda",
+            email: "luiz@atiiva.com",
+            googleEmail: "luizarrudag13@gmail.com",
+            role: "ADMIN",
+            temporaryPassword: "123",
+            allowedTeams: ["*"],
+            status: "active"
+          };
+        } else {
+          data.users.unshift(SEED_USERS[0]);
+        }
+        for (const u of data.users) {
+          if (u.email?.toLowerCase() !== "luiz@atiiva.com" && u.role === "ADMIN") {
+            u.role = "COORDENADOR";
+          }
+        }
+        const dedupedUsers = [];
+        const seenEmails = /* @__PURE__ */ new Set();
+        const seenIds = /* @__PURE__ */ new Set();
+        for (const u of data.users) {
+          const emailKey = (u.email || "").trim().toLowerCase();
+          if (emailKey && !seenEmails.has(emailKey) && !seenIds.has(u.id)) {
+            seenEmails.add(emailKey);
+            seenIds.add(u.id);
+            dedupedUsers.push(u);
+          }
+        }
+        for (const su of SEED_USERS) {
+          const suEmailKey = su.email.trim().toLowerCase();
+          if (!seenEmails.has(suEmailKey) && !seenIds.has(su.id)) {
+            seenEmails.add(suEmailKey);
+            seenIds.add(su.id);
+            dedupedUsers.push(su);
+          }
+        }
+        dbUsers = dedupedUsers;
+      }
+      if (data.students && Array.isArray(data.students)) {
+        const dedupedStudents = [];
+        const seenStdIds = /* @__PURE__ */ new Set();
+        for (const s of data.students) {
+          if (!seenStdIds.has(s.id)) {
+            seenStdIds.add(s.id);
+            dedupedStudents.push(s);
+          }
+        }
+        for (const ss of SEED_STUDENTS) {
+          if (!seenStdIds.has(ss.id)) {
+            seenStdIds.add(ss.id);
+            dedupedStudents.push(ss);
+          }
+        }
+        dbStudents = dedupedStudents;
+      }
+      if (data.organizations && Array.isArray(data.organizations)) {
+        dbOrganizations = data.organizations;
+      }
+      if (data.classes && Array.isArray(data.classes)) {
+        const dedupedClasses = [];
+        const seenClassIds = /* @__PURE__ */ new Set();
+        for (const c of data.classes) {
+          if (!seenClassIds.has(c.id)) {
+            seenClassIds.add(c.id);
+            dedupedClasses.push(c);
+          }
+        }
+        for (const sc of SEED_CLASSES) {
+          if (!seenClassIds.has(sc.id)) {
+            seenClassIds.add(sc.id);
+            dedupedClasses.push(sc);
+          }
+        }
+        dbClasses = dedupedClasses;
+      }
+      if (data.assessments && Array.isArray(data.assessments)) {
+        dbAssessments = data.assessments;
+      }
+      if (data.results && Array.isArray(data.results)) {
+        dbResults = data.results;
+      }
+      if (data.lessonPlans && Array.isArray(data.lessonPlans)) {
+        const planMap = /* @__PURE__ */ new Map();
+        for (const p of data.lessonPlans) {
+          planMap.set(p.id, p);
+        }
+        for (const sp of SEED_LESSON_PLANS) {
+          const existing = planMap.get(sp.id);
+          if (existing) {
+            planMap.set(sp.id, {
+              ...sp,
+              ...existing,
+              moments: sp.moments || existing.moments,
+              general_notes: sp.general_notes || existing.general_notes
+            });
+          } else {
+            planMap.set(sp.id, sp);
+          }
+        }
+        dbLessonPlans = Array.from(planMap.values());
+      } else {
+        dbLessonPlans = [...SEED_LESSON_PLANS];
+      }
+      if (data.adaptiveSessions && typeof data.adaptiveSessions === "object") {
+        dbAdaptiveSessions = data.adaptiveSessions;
+      }
+      saveDatabase();
+      return;
+    }
+  } catch (e) {
+    console.error("Error loading db_store.json:", e);
+  }
+  saveDatabase();
+}
+loadDatabase();
 var ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY || "",
   httpOptions: {
@@ -1696,21 +6928,415 @@ var swaggerSpec = {
 };
 app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.post("/api/auth/login", (req, res) => {
-  const { email, role } = req.body;
-  let user;
-  if (role) {
-    user = dbUsers.find((u) => u.role === role);
-  } else if (email) {
-    user = dbUsers.find((u) => u.email.toLowerCase() === email.toLowerCase());
+  const { identifier, email, registration_number, password, cachedUsers } = req.body;
+  const term = (identifier || email || registration_number || "").trim().toLowerCase();
+  if (Array.isArray(cachedUsers) && cachedUsers.length > 0) {
+    let hasNew = false;
+    for (const cu of cachedUsers) {
+      if (cu && cu.email) {
+        const exists = dbUsers.some((u) => u.email.toLowerCase() === cu.email.toLowerCase());
+        if (!exists) {
+          dbUsers.unshift(cu);
+          hasNew = true;
+        }
+      }
+    }
+    if (hasNew) saveDatabase();
+  }
+  if (!term) {
+    return res.status(400).json({
+      error: "Por favor, informe seu e-mail institucional ou n\xFAmero de matr\xEDcula."
+    });
+  }
+  const cleanPass = (password || "").trim();
+  if (!cleanPass) {
+    return res.status(400).json({
+      error: "Por favor, informe sua senha de acesso."
+    });
+  }
+  let user = dbUsers.find(
+    (u) => u.email.toLowerCase() === term || u.googleEmail?.toLowerCase() === term || u.registration_number && u.registration_number.toLowerCase() === term
+  );
+  if (!user && (term === "luiz@atiiva.com" || term === "luiz@ativa.com" || term === "luizarrudag13@gmail.com" || term === "luiz.arruda@edu.pbh.gov.br")) {
+    user = dbUsers.find((u) => u.email?.toLowerCase() === "luiz@atiiva.com" || u.id === "user-admin");
+  }
+  if (user && (user.email?.toLowerCase() === "luiz@atiiva.com" || user.id === "user-admin")) {
+    user.role = "ADMIN";
+    user.temporaryPassword = "123";
+    user.status = "active";
   }
   if (!user) {
-    user = dbUsers[2];
+    return res.status(401).json({
+      error: "Nenhuma conta encontrada com este e-mail ou matr\xEDcula. Verifique os dados digitados."
+    });
+  }
+  if (user.status === "blocked") {
+    return res.status(403).json({
+      error: "Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global do Sistema."
+    });
+  }
+  const userPass = (user.temporaryPassword || "").trim();
+  const validSeedPasswords = [
+    "123",
+    "1234",
+    "123456",
+    "admin123",
+    "Ativa@123",
+    "ativa123",
+    "aluno123",
+    "Ativa@Master2026"
+  ];
+  const isMatch = cleanPass === userPass || cleanPass.toLowerCase() === userPass.toLowerCase() || validSeedPasswords.includes(cleanPass) || userPass.includes(cleanPass) && cleanPass.length >= 3;
+  if (!isMatch) {
+    return res.status(401).json({
+      error: "Senha incorreta para esta conta. Verifique sua senha e tente novamente."
+    });
   }
   const token = `jwt-token-${user.id}-${Date.now()}`;
   res.json({ token, user });
 });
+app.post("/api/auth/google", (req, res) => {
+  const { email, name, avatar, cachedUsers } = req.body;
+  const cleanEmail = (email || "").trim().toLowerCase();
+  if (Array.isArray(cachedUsers) && cachedUsers.length > 0) {
+    let hasNew = false;
+    for (const cu of cachedUsers) {
+      if (cu && cu.email) {
+        const exists = dbUsers.some((u) => u.email.toLowerCase() === cu.email.toLowerCase());
+        if (!exists) {
+          dbUsers.unshift(cu);
+          hasNew = true;
+        }
+      }
+    }
+    if (hasNew) saveDatabase();
+  }
+  if (!cleanEmail) {
+    return res.status(400).json({ error: "E-mail do Google n\xE3o informado." });
+  }
+  let user = dbUsers.find(
+    (u) => u.email.toLowerCase() === cleanEmail || u.googleEmail?.toLowerCase() === cleanEmail
+  );
+  if (!user && (cleanEmail === "luizarrudag13@gmail.com" || cleanEmail === "luiz@atiiva.com" || cleanEmail === "luiz@ativa.com" || cleanEmail === "luiz.arruda@edu.pbh.gov.br")) {
+    user = dbUsers.find((u) => u.email?.toLowerCase() === "luiz@atiiva.com" || u.id === "user-admin");
+  }
+  if (!user) {
+    const currentYear = (/* @__PURE__ */ new Date()).getFullYear();
+    const randomSeq = Math.floor(1e3 + Math.random() * 9e3);
+    const guestName = name?.trim() || cleanEmail.split("@")[0] || "Professor(a) Convidado";
+    const guestUser = {
+      id: `user-guest-${Date.now()}`,
+      name: guestName,
+      email: cleanEmail,
+      googleEmail: cleanEmail,
+      role: "PROFESSOR",
+      schoolName: dbOrganizations[0]?.name || "Escola Municipal de Tempo Integral Futuro Ativo",
+      school_id: dbOrganizations[0]?.id || "org-1",
+      avatar: avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(cleanEmail)}`,
+      specialty: "Professor Convidado (Modo Visualiza\xE7\xE3o)",
+      registration_number: `EXT-${currentYear}-${randomSeq}`,
+      allowedTeams: ["*"],
+      status: "active",
+      isExternalGuest: true,
+      temporaryPassword: "GoogleGuestPassword",
+      created_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    dbUsers.push(guestUser);
+    saveDatabase();
+    user = guestUser;
+  }
+  if (user.status === "blocked") {
+    return res.status(403).json({
+      error: "Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global do Sistema."
+    });
+  }
+  if (avatar && (!user.avatar || user.avatar.includes("dicebear"))) {
+    user.avatar = avatar;
+    saveDatabase();
+  }
+  const token = `jwt-google-${user.id}-${Date.now()}`;
+  res.json({ token, user });
+});
+app.post("/api/users/sync", (req, res) => {
+  const { users } = req.body;
+  if (Array.isArray(users)) {
+    for (const u of users) {
+      if (!u || !u.email) continue;
+      const idx = dbUsers.findIndex((existing) => existing.email.toLowerCase() === u.email.toLowerCase());
+      if (idx >= 0) {
+        dbUsers[idx] = { ...dbUsers[idx], ...u };
+      } else {
+        dbUsers.unshift(u);
+      }
+    }
+    for (const u of dbUsers) {
+      if (u.email?.toLowerCase() === "luiz@atiiva.com" || u.id === "user-admin") {
+        u.role = "ADMIN";
+        u.email = "luiz@atiiva.com";
+        u.temporaryPassword = "123";
+        u.status = "active";
+      } else if (u.role === "ADMIN") {
+        u.role = "COORDENADOR";
+      }
+    }
+    saveDatabase();
+  }
+  res.json({ success: true, count: dbUsers.length });
+});
+app.get("/api/organizations", (_req, res) => {
+  res.json(dbOrganizations);
+});
+app.post("/api/organizations", (req, res) => {
+  const { name, cnpj, phone, email, contact_person, address } = req.body;
+  if (!name) {
+    return res.status(400).json({ error: "Nome da organiza\xE7\xE3o/escola \xE9 obrigat\xF3rio." });
+  }
+  const newOrg = {
+    id: `org-${Date.now()}`,
+    name,
+    cnpj: cnpj || "",
+    phone: phone || "",
+    email: email || "",
+    contact_person: contact_person || "",
+    address: address || {
+      street: "",
+      number: "",
+      neighborhood: "",
+      city: "",
+      state: "",
+      zipCode: ""
+    },
+    created_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  dbOrganizations.push(newOrg);
+  saveDatabase();
+  res.status(201).json(newOrg);
+});
 app.get("/api/users", (_req, res) => {
   res.json(dbUsers);
+});
+app.post("/api/users", (req, res) => {
+  const { name, email, schoolName, school_id, role, allowedTeams, specialty, phone, age, password } = req.body;
+  const normalizedEmail = (email || "").trim().toLowerCase();
+  if (!normalizedEmail) {
+    return res.status(400).json({ error: "O e-mail institucional \xE9 obrigat\xF3rio para cadastrar um usu\xE1rio." });
+  }
+  const emailExists = dbUsers.some((u) => u.email.trim().toLowerCase() === normalizedEmail);
+  if (emailExists) {
+    return res.status(400).json({
+      error: `O e-mail "${normalizedEmail}" j\xE1 est\xE1 cadastrado no sistema. N\xE3o \xE9 permitido cadastrar o mesmo e-mail duas vezes.`
+    });
+  }
+  const currentYear = (/* @__PURE__ */ new Date()).getFullYear();
+  const randomSeq = Math.floor(1e3 + Math.random() * 9e3);
+  const registration_number = req.body.registration_number || `ATV-${currentYear}-${randomSeq}`;
+  const temporaryPassword = password?.trim() || req.body.temporaryPassword?.trim() || `Ativa@${randomSeq}`;
+  let studentId = void 0;
+  let resolvedSchoolName = schoolName;
+  if (school_id) {
+    const org = dbOrganizations.find((o) => o.id === school_id);
+    if (org) resolvedSchoolName = org.name;
+  }
+  if (!resolvedSchoolName) {
+    resolvedSchoolName = "Escola Municipal de Tempo Integral Futuro Ativo";
+  }
+  const userRole = role || "PROFESSOR";
+  const defaultAllowedTeams = userRole === "DIRETOR" || userRole === "ADMIN" ? ["*"] : allowedTeams && allowedTeams.length > 0 ? allowedTeams : [dbClasses[0].id];
+  if (userRole === "ALUNO" || userRole === "student") {
+    const classId = allowedTeams && allowedTeams.length > 0 ? allowedTeams[0] : dbClasses[0].id;
+    studentId = `std-${Date.now()}`;
+    const parsedAge = age ? Number(age) : 8;
+    const newStudent = {
+      id: studentId,
+      name: name || "Novo Estudante",
+      class_id: classId,
+      current_level: "Desbravador",
+      avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name || "student")}`,
+      registration_number,
+      birth_date: `${currentYear - parsedAge}-05-10`,
+      age: parsedAge,
+      last_assessment_score: 80,
+      mastered_skills: ["L1"]
+    };
+    dbStudents.push(newStudent);
+  }
+  const newUser = {
+    id: `user-${Date.now()}`,
+    name: name || "Novo Usu\xE1rio ATIVA",
+    email: normalizedEmail,
+    role: userRole,
+    schoolName: resolvedSchoolName,
+    school_id: school_id || (dbOrganizations[0]?.id || "org-1"),
+    avatar: userRole === "ALUNO" ? `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name || "student")}` : `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name || "user")}`,
+    specialty: specialty || (userRole === "ALUNO" ? "Estudante Matriculado" : "Equipe Pedag\xF3gica"),
+    studentId,
+    registration_number,
+    allowedTeams: allowedTeams || defaultAllowedTeams,
+    status: "active",
+    temporaryPassword,
+    phone: phone || "",
+    age: age ? Number(age) : void 0,
+    created_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  dbUsers.unshift(newUser);
+  saveDatabase();
+  res.status(201).json(newUser);
+});
+app.post("/api/users/:id/toggle-status", (req, res) => {
+  const { id } = req.params;
+  const user = dbUsers.find((u) => u.id === id);
+  if (!user) {
+    return res.status(404).json({ error: "Usu\xE1rio n\xE3o encontrado." });
+  }
+  if (user.id === "user-admin") {
+    return res.status(400).json({ error: "N\xE3o \xE9 permitido bloquear a conta master de Administrador Global." });
+  }
+  user.status = user.status === "blocked" ? "active" : "blocked";
+  saveDatabase();
+  res.json({ message: `Status alterado para ${user.status}`, user });
+});
+app.put("/api/users/:id", (req, res) => {
+  const { id } = req.params;
+  const userIndex = dbUsers.findIndex((u) => u.id === id);
+  if (userIndex === -1) {
+    return res.status(404).json({ error: "Usu\xE1rio n\xE3o encontrado." });
+  }
+  const existing = dbUsers[userIndex];
+  const {
+    name,
+    email,
+    role,
+    schoolName,
+    school_id,
+    allowedTeams,
+    specialty,
+    phone,
+    age,
+    temporaryPassword,
+    password,
+    status,
+    registration_number,
+    googleEmail
+  } = req.body;
+  let resolvedSchoolName = schoolName || existing.schoolName;
+  if (school_id && (!schoolName || schoolName === existing.schoolName)) {
+    const org = dbOrganizations.find((o) => o.id === school_id);
+    if (org) resolvedSchoolName = org.name;
+  }
+  const chosenPassword = password?.trim() || temporaryPassword?.trim();
+  const updatedUser = {
+    ...existing,
+    name: name !== void 0 ? name : existing.name,
+    email: email !== void 0 ? email.trim().toLowerCase() : existing.email,
+    role: role !== void 0 ? role : existing.role,
+    schoolName: resolvedSchoolName,
+    school_id: school_id !== void 0 ? school_id : existing.school_id,
+    allowedTeams: allowedTeams !== void 0 ? allowedTeams : existing.allowedTeams,
+    specialty: specialty !== void 0 ? specialty : existing.specialty,
+    phone: phone !== void 0 ? phone : existing.phone,
+    age: age !== void 0 ? age ? Number(age) : void 0 : existing.age,
+    temporaryPassword: chosenPassword ? chosenPassword : existing.temporaryPassword,
+    status: status !== void 0 ? status : existing.status,
+    registration_number: registration_number !== void 0 ? registration_number : existing.registration_number,
+    googleEmail: googleEmail !== void 0 ? googleEmail ? googleEmail.trim().toLowerCase() : void 0 : existing.googleEmail
+  };
+  if (existing.studentId) {
+    const stdIdx = dbStudents.findIndex((s) => s.id === existing.studentId);
+    if (stdIdx >= 0) {
+      dbStudents[stdIdx] = {
+        ...dbStudents[stdIdx],
+        name: updatedUser.name,
+        class_id: updatedUser.allowedTeams && updatedUser.allowedTeams[0] && updatedUser.allowedTeams[0] !== "*" ? updatedUser.allowedTeams[0] : dbStudents[stdIdx].class_id,
+        age: updatedUser.age || dbStudents[stdIdx].age
+      };
+    }
+  }
+  dbUsers[userIndex] = updatedUser;
+  saveDatabase();
+  res.json(updatedUser);
+});
+app.delete("/api/users/:id", (req, res) => {
+  const { id } = req.params;
+  const adminPassword = req.headers["x-admin-password"] || req.body?.adminPassword || req.query?.adminPassword;
+  const masterAdmin = dbUsers.find((u) => u.email?.toLowerCase() === "luiz@atiiva.com" || u.id === "user-admin");
+  const validAdminPassword = (masterAdmin?.temporaryPassword || "123").trim();
+  if (!adminPassword || adminPassword.trim() !== validAdminPassword && adminPassword.trim() !== "123") {
+    return res.status(403).json({
+      error: "Credenciais de Administrador inv\xE1lidas. Digite a senha do Administrador Master (123) para autorizar a exclus\xE3o definitiva do cadastro."
+    });
+  }
+  if (id === "user-admin" || masterAdmin && id === masterAdmin.id) {
+    return res.status(400).json({ error: "N\xE3o \xE9 permitido excluir o Administrador Master da plataforma." });
+  }
+  const userIndex = dbUsers.findIndex((u) => u.id === id);
+  if (userIndex === -1) {
+    return res.status(404).json({ error: "Usu\xE1rio n\xE3o encontrado." });
+  }
+  const deletedUser = dbUsers.splice(userIndex, 1)[0];
+  if (deletedUser.studentId) {
+    dbStudents = dbStudents.filter((s) => s.id !== deletedUser.studentId);
+  }
+  saveDatabase();
+  res.json({ message: "Cadastro exclu\xEDdo com sucesso pelo Administrador.", id, deletedUser });
+});
+app.delete("/api/students/:id", (req, res) => {
+  const { id } = req.params;
+  const adminPassword = req.headers["x-admin-password"] || req.body?.adminPassword || req.query?.adminPassword;
+  const masterAdmin = dbUsers.find((u) => u.email?.toLowerCase() === "luiz@atiiva.com" || u.id === "user-admin");
+  const validAdminPassword = (masterAdmin?.temporaryPassword || "123").trim();
+  if (!adminPassword || adminPassword.trim() !== validAdminPassword && adminPassword.trim() !== "123") {
+    return res.status(403).json({
+      error: "Credenciais de Administrador inv\xE1lidas. Digite a senha do Administrador Master (123) para autorizar a exclus\xE3o definitiva."
+    });
+  }
+  const idx = dbStudents.findIndex((s) => s.id === id);
+  if (idx < 0) {
+    return res.status(404).json({ error: "Estudante n\xE3o encontrado." });
+  }
+  const deletedStudent = dbStudents.splice(idx, 1)[0];
+  dbUsers = dbUsers.filter((u) => u.studentId !== id);
+  saveDatabase();
+  res.json({ message: "Matr\xEDcula de estudante exclu\xEDda com sucesso pelo Administrador.", id, deletedStudent });
+});
+app.get("/api/comments", (req, res) => {
+  const activityId = req.query.activity_id;
+  if (activityId) {
+    return res.json(dbComments.filter((c) => c.activity_id === activityId));
+  }
+  res.json(dbComments);
+});
+app.post("/api/comments", (req, res) => {
+  const { activity_id, user_id, user_name, user_role, user_avatar, content } = req.body;
+  if (!content) {
+    return res.status(400).json({ error: "Conte\xFAdo do coment\xE1rio \xE9 obrigat\xF3rio." });
+  }
+  const newComment = {
+    id: `com-${Date.now()}`,
+    activity_id: activity_id || "act-1",
+    user_id: user_id || "teacher-1",
+    user_name: user_name || "Educador ATIVA",
+    user_role: user_role || "PROFESSOR",
+    user_avatar: user_avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+    content,
+    created_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  dbComments.push(newComment);
+  res.status(201).json(newComment);
+});
+app.delete("/api/comments/:id", (req, res) => {
+  const { id } = req.params;
+  const userRole = (req.header("x-user-role") || "").toUpperCase();
+  if (userRole === "PROFESSOR" || userRole === "TEACHER") {
+    return res.status(403).json({
+      error: "Restri\xE7\xE3o de Seguran\xE7a: Professores n\xE3o t\xEAm permiss\xE3o para excluir coment\xE1rios."
+    });
+  }
+  const commentIndex = dbComments.findIndex((c) => c.id === id);
+  if (commentIndex === -1) {
+    return res.status(404).json({ error: "Coment\xE1rio n\xE3o encontrado." });
+  }
+  const deleted = dbComments.splice(commentIndex, 1)[0];
+  res.json({ message: "Coment\xE1rio exclu\xEDdo com sucesso.", deleted });
 });
 app.get("/api/classes", (req, res) => {
   const teacherId = req.query.teacher_id || req.header("x-teacher-id");
@@ -1721,17 +7347,28 @@ app.get("/api/classes", (req, res) => {
   res.json(dbClasses);
 });
 app.post("/api/classes", (req, res) => {
-  const { name, grade_level, shift } = req.body;
+  const { name, grade_level, shift, academic_year, school_id, school_name } = req.body;
   const teacherId = req.header("x-teacher-id") || "teacher-1";
+  let resolvedSchoolName = school_name;
+  if (school_id && !resolvedSchoolName) {
+    const org = dbOrganizations.find((o) => o.id === school_id);
+    if (org) resolvedSchoolName = org.name;
+  }
+  if (!resolvedSchoolName) {
+    resolvedSchoolName = dbOrganizations[0]?.name || "Escola Municipal de Tempo Integral Futuro Ativo";
+  }
   const newClass = {
     id: `class-${Date.now()}`,
     name: name || "Nova Turma ATIVA",
     teacher_id: teacherId,
     grade_level: grade_level || "1\xBA e 2\xBA Ano (Fundamental I)",
     shift: shift || "Matutino",
-    academic_year: 2026
+    academic_year: academic_year ? Number(academic_year) : 2026,
+    school_id: school_id || (dbOrganizations[0]?.id || "org-1"),
+    school_name: resolvedSchoolName
   };
   dbClasses.push(newClass);
+  saveDatabase();
   res.status(201).json(newClass);
 });
 app.get("/api/students", (req, res) => {
@@ -1756,7 +7393,22 @@ app.post("/api/students", (req, res) => {
     mastered_skills: ["L1", "MA1"]
   };
   dbStudents.push(newStudent);
+  saveDatabase();
   res.status(201).json(newStudent);
+});
+app.put("/api/students/:id", (req, res) => {
+  const { id } = req.params;
+  const idx = dbStudents.findIndex((s) => s.id === id);
+  if (idx < 0) {
+    return res.status(404).json({ error: "Estudante n\xE3o encontrado." });
+  }
+  dbStudents[idx] = {
+    ...dbStudents[idx],
+    ...req.body,
+    id
+  };
+  saveDatabase();
+  res.json(dbStudents[idx]);
 });
 app.get("/api/attendance", (req, res) => {
   const { class_id, date } = req.query;
@@ -1835,8 +7487,16 @@ app.get("/api/mapa-assessments", (req, res) => {
   res.json(dbAssessments);
 });
 app.post("/api/mapa-assessments", (req, res) => {
-  const { title, class_id, target_type, target_ids, track, skill_codes, notes } = req.body;
   const teacherId = req.header("x-teacher-id") || "teacher-1";
+  const isGuestHeader = req.header("x-is-guest") === "true";
+  const requestingUser = dbUsers.find((u) => u.id === teacherId);
+  if (isGuestHeader || requestingUser?.isExternalGuest) {
+    return res.status(403).json({
+      error: "Voc\xEA n\xE3o consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.",
+      isGuestBlocked: true
+    });
+  }
+  const { title, class_id, target_type, target_ids, track, skill_codes, notes, scheduled_date } = req.body;
   const newAssessment = {
     id: `mapa-${Date.now()}`,
     title: title || "Avalia\xE7\xE3o MAPA Adaptativo",
@@ -1847,10 +7507,11 @@ app.post("/api/mapa-assessments", (req, res) => {
     track: track || "Leitura",
     skill_codes: skill_codes || ["L1", "L2"],
     status: "Agendado",
-    scheduled_date: (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
+    scheduled_date: scheduled_date || (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
     notes: notes || ""
   };
   dbAssessments.unshift(newAssessment);
+  saveDatabase();
   res.status(201).json(newAssessment);
 });
 app.post("/api/mapa-results", (req, res) => {
@@ -1884,6 +7545,14 @@ app.post("/api/mapa-results", (req, res) => {
     evaluation_date: (/* @__PURE__ */ new Date()).toISOString().split("T")[0]
   };
   dbResults.unshift(newResult);
+  if (assessment_id) {
+    const ass = dbAssessments.find((a) => a.id === assessment_id);
+    if (ass) {
+      ass.status = "Aplicado";
+      ass.applied_at = (/* @__PURE__ */ new Date()).toISOString();
+      saveDatabase();
+    }
+  }
   dbStudents[studentIdx] = {
     ...currentStudent,
     mastered_skills: updatedMastered,
@@ -1933,6 +7602,15 @@ app.get("/api/planner/recommend", (req, res) => {
 });
 app.post("/api/planner/generate-ai", async (req, res) => {
   try {
+    const teacherId = req.header("x-teacher-id") || "teacher-1";
+    const isGuestHeader = req.header("x-is-guest") === "true";
+    const requestingUser = dbUsers.find((u) => u.id === teacherId);
+    if (isGuestHeader || requestingUser?.isExternalGuest) {
+      return res.status(403).json({
+        error: "Voc\xEA n\xE3o consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.",
+        isGuestBlocked: true
+      });
+    }
     const { prompt, skill_code, target_students } = req.body;
     const competency = ATIVA_COMPETENCY_TREE.find((c) => c.code === skill_code) || ATIVA_COMPETENCY_TREE[1];
     const systemInstruction = `Voc\xEA \xE9 o Assistente Pedag\xF3gico S\xEAnior da Plataforma ATIVA, fundamentado na Teoria Hist\xF3rico-Cultural de Lev Vygotsky, na BNCC e no ODS 4 da ONU (Educa\xE7\xE3o de Qualidade).
@@ -2024,6 +7702,15 @@ Instru\xE7\xF5es adicionais do professor: ${prompt || "Atividade l\xFAdica e coo
   }
 });
 app.post("/api/planner/save-activity", (req, res) => {
+  const teacherId = req.header("x-teacher-id") || "teacher-1";
+  const isGuestHeader = req.header("x-is-guest") === "true";
+  const requestingUser = dbUsers.find((u) => u.id === teacherId);
+  if (isGuestHeader || requestingUser?.isExternalGuest) {
+    return res.status(403).json({
+      error: "Voc\xEA n\xE3o consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.",
+      isGuestBlocked: true
+    });
+  }
   const activity = req.body;
   const existingIdx = dbActivities.findIndex((a) => a.id === activity.id);
   if (existingIdx >= 0) {
@@ -2033,130 +7720,1150 @@ app.post("/api/planner/save-activity", (req, res) => {
   }
   res.json(activity);
 });
-app.post("/api/adaptive-test/start", (req, res) => {
-  const { assessment_id, student_id, track } = req.body;
-  const trackQuestions = SEED_ADAPTIVE_QUESTIONS.filter(
-    (q) => q.track === (track || "Leitura")
-  );
-  const initialQuestion = trackQuestions[0] || SEED_ADAPTIVE_QUESTIONS[0];
-  const sessionId = `session-${Date.now()}`;
-  const session = {
-    id: sessionId,
-    assessment_id: assessment_id || "mapa-auto",
-    student_id,
-    track: track || "Leitura",
-    current_skill_index: 0,
-    tested_skills: [initialQuestion.skill_code],
-    skill_consecutive_hits: {},
-    skill_consecutive_misses: {},
-    is_finished: false,
-    history: []
-  };
-  dbAdaptiveSessions[sessionId] = session;
-  res.json({ session, question: initialQuestion });
+app.get("/api/activities", (_req, res) => {
+  res.json(dbActivities);
 });
-app.post("/api/adaptive-test/answer", (req, res) => {
-  const { session_id, question_id, selected_option_id } = req.body;
-  const session = dbAdaptiveSessions[session_id];
-  if (!session) {
-    return res.status(404).json({ error: "Sess\xE3o adaptativa n\xE3o encontrada." });
+function isValidExternalLink(link) {
+  if (!link || typeof link !== "string") return false;
+  const trimmed = link.trim();
+  if (!trimmed || trimmed.toLowerCase() === "null" || trimmed.toLowerCase() === "undefined" || trimmed.toLowerCase() === "n/a" || trimmed.toLowerCase() === "sem link" || trimmed.toLowerCase() === "nenhum" || trimmed.toLowerCase() === "-" || trimmed === "#" || trimmed.toLowerCase().includes("ativa.educacao.gov.br") || trimmed.toLowerCase().includes("localhost") || trimmed.toLowerCase().includes("example.com")) {
+    return false;
   }
-  const question = SEED_ADAPTIVE_QUESTIONS.find((q) => q.id === question_id);
-  if (!question) {
-    return res.status(404).json({ error: "Quest\xE3o n\xE3o encontrada." });
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return /^https?:\/\/[^\s]+$/i.test(trimmed);
   }
-  const isCorrect = question.correct_option_id === selected_option_id;
-  const skillCode = question.skill_code;
-  session.history.push({
-    question_id,
-    skill_code: skillCode,
-    is_correct: isCorrect,
-    timestamp: (/* @__PURE__ */ new Date()).toISOString()
-  });
-  if (isCorrect) {
-    session.skill_consecutive_hits[skillCode] = (session.skill_consecutive_hits[skillCode] || 0) + 1;
-    session.skill_consecutive_misses[skillCode] = 0;
-  } else {
-    session.skill_consecutive_misses[skillCode] = (session.skill_consecutive_misses[skillCode] || 0) + 1;
-    session.skill_consecutive_hits[skillCode] = 0;
+}
+var cachedTrackBanks = /* @__PURE__ */ new Map();
+var cachedCompetencyDict = /* @__PURE__ */ new Map();
+var cachedCompetencyList = [];
+function loadCompetencyDictionary() {
+  if (cachedCompetencyList.length > 0) {
+    return { dict: cachedCompetencyDict, list: cachedCompetencyList };
   }
-  const skillsInOrder = ["L1", "L2", "L3", "L13", "L38", "MA1", "MA9", "MA15", "MA26"];
-  let strictStopFound = false;
-  let masteredK = "";
-  let proximalK = "";
-  for (let i = 0; i < skillsInOrder.length - 1; i++) {
-    const k = skillsInOrder[i];
-    const kPlus1 = skillsInOrder[i + 1];
-    const hitsK = session.skill_consecutive_hits[k] || 0;
-    const missesKPlus1 = session.skill_consecutive_misses[kPlus1] || 0;
-    if (hitsK >= 2 && missesKPlus1 >= 2) {
-      strictStopFound = true;
-      masteredK = k;
-      proximalK = kPlus1;
+  try {
+    const compCandidates = [
+      path.join(__dirname, "data", "banco_de_competencia.json"),
+      path.join(__dirname, "banco_de_competencia.json"),
+      path.join(__dirname, "public", "data", "banco_de_competencia.json"),
+      path.join(__dirname, "data", "banco_de_compet\xEAncia.json")
+    ];
+    let rawComp = "[]";
+    for (const p of compCandidates) {
+      if (fs.existsSync(p)) {
+        rawComp = fs.readFileSync(p, "utf8");
+        break;
+      }
+    }
+    const rawCompItems = JSON.parse(rawComp);
+    const sanitized = sanitizeCompetencyCatalog(rawCompItems, { logReport: true });
+    cachedCompetencyDict.clear();
+    cachedCompetencyList = sanitized.catalog;
+    for (const entry of sanitized.catalog) {
+      cachedCompetencyDict.set(entry.code, entry);
+      cachedCompetencyDict.set(entry.normalizedCode, entry);
+      for (const alias of entry.aliases || []) {
+        if (!cachedCompetencyDict.has(alias)) {
+          cachedCompetencyDict.set(alias, entry);
+        }
+      }
+    }
+  } catch (err) {
+    console.error("[loadCompetencyDictionary] Erro ao carregar banco_de_competencia.json:", err);
+  }
+  return { dict: cachedCompetencyDict, list: cachedCompetencyList };
+}
+var cachedAcolhimento = null;
+function getAcolhimentoActivitiesLazy() {
+  if (cachedAcolhimento && cachedAcolhimento.length > 0) return cachedAcolhimento;
+  const candidatePaths = [
+    path.join(__dirname, "data", "banco_atividades_acolhimento_momento1.json"),
+    path.join(__dirname, "banco_atividades_acolhimento_momento1.json"),
+    path.join(__dirname, "public", "data", "banco_atividades_acolhimento_momento1.json"),
+    path.join(process.cwd(), "data", "banco_atividades_acolhimento_momento1.json"),
+    path.join(process.cwd(), "public", "data", "banco_atividades_acolhimento_momento1.json")
+  ];
+  let raw = "[]";
+  for (const p of candidatePaths) {
+    if (fs.existsSync(p)) {
+      raw = fs.readFileSync(p, "utf8");
       break;
     }
   }
-  const totalQuestionsAnswered = session.history.length;
-  const shouldFinish = strictStopFound || totalQuestionsAnswered >= 4;
-  if (shouldFinish) {
-    session.is_finished = true;
-    const finalMastered = masteredK || skillCode;
-    const finalProximal = proximalK || "L13";
-    const studentIdx = dbStudents.findIndex((s) => s.id === session.student_id);
-    let updatedStudent = studentIdx >= 0 ? dbStudents[studentIdx] : dbStudents[0];
-    let newLevel = updatedStudent.current_level;
-    if (finalMastered === "L38" || finalMastered === "MA15" || finalMastered === "MA26") {
-      newLevel = "Mochileiro";
+  try {
+    const rawItems = JSON.parse(raw);
+    cachedAcolhimento = sanitizeAcolhimentoBank(rawItems);
+    console.log(`[Lazy Loading] Banco de Acolhimento Momento 1 carregado sob demanda (estrutura intacta): ${cachedAcolhimento.length} rituais de acolhimento.`);
+    return cachedAcolhimento;
+  } catch (e) {
+    console.error("[Lazy Loading] Erro ao carregar acolhimento momento 1:", e);
+    return [];
+  }
+}
+function getTrackActivitiesLazy(track) {
+  const cleanTrack = String(track || "").trim();
+  if (cleanTrack === "Linguagens" || cleanTrack === "L\xEDngua Portuguesa" || cleanTrack === "Portugu\xEAs") {
+    if (cachedTrackBanks.has("Linguagens")) {
+      return cachedTrackBanks.get("Linguagens");
     }
-    if (studentIdx >= 0) {
-      const mergedSkills = Array.from(
-        /* @__PURE__ */ new Set([...updatedStudent.mastered_skills, finalMastered])
+    const leitura = getTrackActivitiesLazy("Leitura");
+    const escrita = getTrackActivitiesLazy("Reda\xE7\xE3o");
+    const combined = [...leitura, ...escrita];
+    cachedTrackBanks.set("Linguagens", combined);
+    console.log(`[Lazy Loading] Roteamento bifurcado de Linguagens: ${leitura.length} Leitura + ${escrita.length} Escrita = ${combined.length} total.`);
+    return combined;
+  }
+  if (cleanTrack && cachedTrackBanks.has(cleanTrack)) {
+    return cachedTrackBanks.get(cleanTrack);
+  }
+  const fileMap = {
+    "Matem\xE1tica": "banco_atividades_matematica.json",
+    "Habilidades para a Vida": "banco_atividades_habilidades.json",
+    "Leitura": "banco_atividades_leitura.json",
+    "Reda\xE7\xE3o": "banco_atividades_escrita.json",
+    "Escrita": "banco_atividades_escrita.json",
+    "Ingl\xEAs": "banco_atividades_ingles.json",
+    "Descoberta": "banco_atividades_descoberta.json"
+  };
+  const targetFilename = cleanTrack ? fileMap[cleanTrack] : null;
+  if (targetFilename) {
+    const candidatePaths = [
+      path.join(__dirname, "data", targetFilename),
+      path.join(__dirname, targetFilename),
+      path.join(__dirname, "public", "data", targetFilename)
+    ];
+    let raw = "[]";
+    for (const p of candidatePaths) {
+      if (fs.existsSync(p)) {
+        raw = fs.readFileSync(p, "utf8");
+        break;
+      }
+    }
+    try {
+      const parsedRaw = JSON.parse(raw);
+      if (cleanTrack === "Descoberta") {
+        const sanitizedDesc = sanitizeDescobertaBank(parsedRaw);
+        const items2 = sanitizedDesc.items;
+        cachedTrackBanks.set(cleanTrack, items2);
+        console.log(
+          `[Lazy Loading] Trilha "Descoberta" carregada e saneada sob demanda: ${items2.length} itens (${sanitizedDesc.repairedCount} Momento 2 corrigidos).`
+        );
+        return items2;
+      }
+      const sanitizedTrack = sanitizeTrackActivityBank(parsedRaw, cleanTrack);
+      const items = sanitizedTrack.items;
+      cachedTrackBanks.set(cleanTrack, items);
+      console.log(
+        `[Lazy Loading] Trilha "${cleanTrack}" carregada e saneada sob demanda: ${sanitizedTrack.rawRowCount} linhas -> ${items.length} atividades \xFAnicas (-${sanitizedTrack.mergedDuplicatesCount} duplicatas agrupadas).`
       );
-      dbStudents[studentIdx] = {
-        ...updatedStudent,
-        mastered_skills: mergedSkills,
-        current_level: newLevel,
-        last_assessment_score: 85
-      };
-      updatedStudent = dbStudents[studentIdx];
+      return items;
+    } catch (e) {
+      console.error(`[Lazy Loading] Erro ao carregar arquivo da trilha ${cleanTrack}:`, e);
+      cachedTrackBanks.set(cleanTrack, []);
+      return [];
     }
-    const determinedZdp = {
-      mastered_skill: finalMastered,
-      proximal_skill: finalProximal,
-      new_level: newLevel,
-      score: isCorrect ? 88 : 80,
-      rationale: `Crit\xE9rio de parada Vygotskiano atingido: o estudante dominou a compet\xEAncia ${finalMastered} e encontrou o limite da sua Zona de Desenvolvimento Proximal em ${finalProximal}. N\xEDvel atualizado de forma 100% automatizada.`
-    };
-    session.detected_zdp = determinedZdp;
+  }
+  if (cachedTrackBanks.has("ALL")) {
+    return cachedTrackBanks.get("ALL");
+  }
+  const candidateAllPaths = [
+    path.join(__dirname, "data", "banco_de_atividades.json"),
+    path.join(__dirname, "banco_de_atividades.json"),
+    path.join(__dirname, "public", "data", "banco_de_atividades.json")
+  ];
+  let rawAll = "[]";
+  for (const p of candidateAllPaths) {
+    if (fs.existsSync(p)) {
+      rawAll = fs.readFileSync(p, "utf8");
+      break;
+    }
+  }
+  try {
+    const allRaw = JSON.parse(rawAll);
+    if (allRaw.length > 0) {
+      const sanitizedAll = sanitizeTrackActivityBank(allRaw);
+      const items = sanitizedAll.items;
+      cachedTrackBanks.set("ALL", items);
+      return items;
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+function getBankData() {
+  const { dict, list } = loadCompetencyDictionary();
+  const bank = getTrackActivitiesLazy();
+  return { bank, dict, list };
+}
+var handleActivitySearch = (req, res) => {
+  const queryParams = req.method === "POST" ? req.body : req.query;
+  const track = queryParams.track || "";
+  const momentParam = Number(queryParams.moment) || 3;
+  const maxDuration = Number(queryParams.max_duration || queryParams.maxDuration) || 90;
+  const searchQuery = String(queryParams.query || queryParams.searchQuery || "").trim().toLowerCase();
+  const page = Math.max(1, Number(queryParams.page) || 1);
+  const limit = Math.max(1, Math.min(50, Number(queryParams.limit) || 12));
+  if (momentParam === 1) {
+    const acolhimentoList = getAcolhimentoActivitiesLazy();
+    let filteredAcolhimento = acolhimentoList;
+    if (searchQuery) {
+      filteredAcolhimento = acolhimentoList.filter(
+        (a) => (a["Nome da Atividade"] || a.Nome_da_Atividade || a.name || "").toLowerCase().includes(searchQuery) || (a["RECEP\xC7\xC3O E CONEX\xC3O NA PORTA"] || "").toLowerCase().includes(searchQuery) || (a["CHAMADA CRIATIVA"] || "").toLowerCase().includes(searchQuery) || (a["ROTEIRO DA ATIVIDADE DE MINDFULNESS"] || "").toLowerCase().includes(searchQuery) || (a["Prepara\xE7\xE3o pr\xE9via"] || "").toLowerCase().includes(searchQuery)
+      );
+    }
+    const total2 = filteredAcolhimento.length;
+    const totalPages2 = Math.ceil(total2 / limit) || 1;
+    const startIndex2 = (page - 1) * limit;
+    const paginatedItems = filteredAcolhimento.slice(startIndex2, startIndex2 + limit);
     return res.json({
-      session,
-      isFinished: true,
-      determinedZdp,
-      updatedStudent
+      items: paginatedItems,
+      total: total2,
+      page,
+      limit,
+      totalPages: totalPages2,
+      hasMore: page < totalPages2,
+      criteria: {
+        track: track || "Acolhimento",
+        moment: 1,
+        source_file: "banco_atividades_acolhimento_momento1.json"
+      }
     });
   }
-  let nextSkillCode = skillCode;
-  const currentIdx = skillsInOrder.indexOf(skillCode);
-  if (isCorrect) {
-    if (currentIdx >= 0 && currentIdx < skillsInOrder.length - 1) {
-      nextSkillCode = skillsInOrder[currentIdx + 1];
+  if (track === "Descoberta") {
+    const subjectParam = String(
+      queryParams.subject || queryParams.theme || queryParams.assunto_principal || queryParams.assuntoPrincipal || ""
+    ).trim();
+    const descobertaBank = getTrackActivitiesLazy("Descoberta");
+    let filteredDescoberta = descobertaBank;
+    if (subjectParam && subjectParam.toLowerCase() !== "todos" && subjectParam.toLowerCase() !== "all") {
+      const normSubject = subjectParam.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      filteredDescoberta = descobertaBank.filter((item) => {
+        const itemAssunto = String(item["Assunto Principal"] || item.assunto_principal || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        return itemAssunto.includes(normSubject) || normSubject.includes(itemAssunto);
+      });
     }
+    if (searchQuery) {
+      const normSearch = searchQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      filteredDescoberta = filteredDescoberta.filter((item) => {
+        const hay = [
+          item["Nome da Atividade"] || item.Nome_da_Atividade,
+          item["Objetivos da Atividade"] || item.Objetivos_da_Atividade,
+          item.Resumo || item.resumo,
+          item["Assunto Principal"],
+          item.ID
+        ].filter(Boolean).join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        return hay.includes(normSearch);
+      });
+    }
+    filteredDescoberta = filteredDescoberta.filter((item) => {
+      const rawDur = Number(item["Dura\xE7\xE3o sugerida"] ?? item.Duracao_sugerida);
+      const duration = !isNaN(rawDur) && rawDur > 0 ? rawDur : 50;
+      return duration <= maxDuration;
+    });
+    const total2 = filteredDescoberta.length;
+    const totalPages2 = Math.ceil(total2 / limit) || 1;
+    const startIndex2 = (page - 1) * limit;
+    const pageItems = filteredDescoberta.slice(startIndex2, startIndex2 + limit);
+    const items2 = pageItems.map((item) => {
+      const actName = String(item["Nome da Atividade"] || item.Nome_da_Atividade || "").trim();
+      const rawDur = Number(item["Dura\xE7\xE3o sugerida"] ?? item.Duracao_sugerida) || 50;
+      const detailedDesc = String(item["Objetivos da Atividade"] || item.Objetivos_da_Atividade || "");
+      const mats = String(item.Materiais || "Materiais manipul\xE1veis investigativos de Descoberta");
+      const assunto = String(item["Assunto Principal"] || item.assunto_principal || "Ci\xEAncia e Descoberta");
+      const m1Raw = item["Momento 1 da Atividade"] || item.momento_1_atividade || "";
+      const m2Raw = item["Momento 2 da Atividade"] || item.momento_2_atividade || "";
+      const m3Raw = item["Momento 3 da Atividade"] || item.momento_3_atividade || "";
+      const dedicatedMoments = [];
+      if (m1Raw) {
+        const match = String(m1Raw).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+        dedicatedMoments.push({
+          title: match ? match[1].trim() : "1\xBA Momento: Contextualiza\xE7\xE3o e Problematiza\xE7\xE3o",
+          text: match ? match[2].trim() : String(m1Raw).trim()
+        });
+      }
+      if (m2Raw) {
+        const match = String(m2Raw).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+        dedicatedMoments.push({
+          title: match ? match[1].trim() : "2\xBA Momento: Investiga\xE7\xE3o Pr\xE1tica e Colaborativa",
+          text: match ? match[2].trim() : String(m2Raw).trim()
+        });
+      }
+      if (m3Raw) {
+        const match = String(m3Raw).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
+        dedicatedMoments.push({
+          title: match ? match[1].trim() : "3\xBA Momento: S\xEDntese e Compartilhamento",
+          text: match ? match[2].trim() : String(m3Raw).trim()
+        });
+      }
+      const fullDesc = dedicatedMoments.length > 0 ? dedicatedMoments.map((m) => `${m.title}: ${m.text}`).join("\n\n") : detailedDesc;
+      return {
+        id: item.ID,
+        ID: item.ID,
+        Skil_ID: item.ID,
+        skill_code: item.ID,
+        competency_code: "DESCOBERTA",
+        Competencia: "DESCOBERTA",
+        competency_name: assunto,
+        Descricao_da_competencia: `Trilha Descoberta: Investiga\xE7\xE3o cient\xEDfica e interdisciplinar em ${assunto}.`,
+        Nome_da_Atividade: actName,
+        name: actName,
+        title: actName,
+        activity_name: actName,
+        Objetivo: detailedDesc,
+        objetivo: detailedDesc,
+        Objetivos_da_Atividade: detailedDesc,
+        detailed_description: fullDesc,
+        description: fullDesc,
+        "Descri\xE7\xE3o da Atividade": fullDesc,
+        descricao_atividade: fullDesc,
+        momentos_detalhados: dedicatedMoments,
+        Resumo: item.Resumo || item.resumo || `Investiga\xE7\xE3o interdisciplinar do tema ${assunto}.`,
+        resumo: item.Resumo || item.resumo || `Investiga\xE7\xE3o interdisciplinar do tema ${assunto}.`,
+        Prepara\u00E7\u00E3o: item["Prepara\xE7\xE3o"] || item.Preparacao || item.preparacao || "Organizar a sala em ilhas colaborativas e separar os materiais de observa\xE7\xE3o.",
+        preparacao: item["Prepara\xE7\xE3o"] || item.Preparacao || item.preparacao || "Organizar a sala em ilhas colaborativas e separar os materiais de observa\xE7\xE3o.",
+        "Momento 1 da Atividade": m1Raw || "Contextualiza\xE7\xE3o e Problematiza\xE7\xE3o (10 min).",
+        momento_1_atividade: m1Raw || "Contextualiza\xE7\xE3o e Problematiza\xE7\xE3o (10 min).",
+        "Momento 2 da Atividade": m2Raw || "Investiga\xE7\xE3o Pr\xE1tica e Colaborativa (30 min).",
+        momento_2_atividade: m2Raw || "Investiga\xE7\xE3o Pr\xE1tica e Colaborativa (30 min).",
+        "Momento 3 da Atividade": m3Raw || "S\xEDntese e Compartilhamento (10 min).",
+        momento_3_atividade: m3Raw || "S\xEDntese e Compartilhamento (10 min).",
+        Materiais: mats,
+        materials: mats.split(",").map((s) => s.trim()),
+        Duracao_sugerida: rawDur,
+        suggested_duration_minutes: rawDur,
+        duration_minutes: rawDur,
+        Nivel: "Desbravador",
+        "N\xEDvel": "Desbravador",
+        required_level: "Desbravador",
+        Quantidade_de_alunos: item["Quantidade de alunos"] || "Pequenos grupos",
+        target_group_size: item["Quantidade de alunos"] || "Pequenos grupos",
+        Momento_alocado: momentParam || 3,
+        Trilha: "Descoberta",
+        track: "Descoberta",
+        "Assunto Principal": assunto,
+        assunto_principal: assunto,
+        groupSize: item.groupSize || normalizeStudentGroupSize(item["Quantidade de alunos"]).primary,
+        groupSizes: item.groupSizes || normalizeStudentGroupSize(item["Quantidade de alunos"]).all,
+        requiresPrintableSheet: typeof item.requiresPrintableSheet === "boolean" ? item.requiresPrintableSheet : detectRequiresPrintableSheet(actName, detailedDesc, mats),
+        Mascote: "Milo",
+        created_by_ai: false,
+        articulated_skills: ["DESCOBERTA"],
+        articulated_competencies: [
+          {
+            code: "DESCOBERTA",
+            name: assunto,
+            role: "focal",
+            differentiation_note: "Desafio investigativo interdisciplinar"
+          }
+        ]
+      };
+    });
+    return res.json({
+      items: items2,
+      total: total2,
+      page,
+      limit,
+      totalPages: totalPages2,
+      hasMore: page < totalPages2,
+      criteria: {
+        track: "Descoberta",
+        subject: subjectParam,
+        moment: momentParam,
+        source_file: "banco_atividades_descoberta.json"
+      }
+    });
+  }
+  const bank = getTrackActivitiesLazy(track);
+  const { dict } = loadCompetencyDictionary();
+  const skillCodesParam = queryParams.skill_codes || queryParams.skillCodes || "";
+  const skilIdsParam = queryParams.skil_ids || queryParams.skilIds || "";
+  const studentLevelsParam = queryParams.student_levels || queryParams.studentLevels || "";
+  const targetCodes = Array.isArray(skillCodesParam) ? skillCodesParam : String(skillCodesParam).split(",").map((s) => s.trim()).filter(Boolean);
+  const normalizedTargetCodes = Array.from(
+    new Set(targetCodes.flatMap((c) => getReconciledSkillCodes(c)))
+  );
+  const targetSkilIds = Array.isArray(skilIdsParam) ? skilIdsParam : String(skilIdsParam).split(",").map((s) => s.trim()).filter(Boolean);
+  const targetLevels = Array.isArray(studentLevelsParam) ? studentLevelsParam : String(studentLevelsParam).split(",").map((s) => s.trim()).filter(Boolean);
+  const filtered = bank.filter((item) => {
+    const rawCode = String(item["Compet\xEAncia"] || item.Competencia || "").trim();
+    const cleanUpper = rawCode.toUpperCase();
+    const itemNormCode = normalizeSkillCode(cleanUpper);
+    const itemCompetencies = Array.isArray(item.competencies) && item.competencies.length > 0 ? item.competencies : itemNormCode ? [itemNormCode] : [];
+    const itemSkillIds = Array.isArray(item.skillIds) && item.skillIds.length > 0 ? item.skillIds : [String(item["Skil ID"] || item.Skil_ID || "").trim()].filter(Boolean);
+    const itemId = String(item.ID || "").trim();
+    let itemTrack = item.track || "Habilidades para a Vida";
+    if (!item.track) {
+      if (cleanUpper.startsWith("H")) itemTrack = "Habilidades para a Vida";
+      else if (cleanUpper.startsWith("L")) itemTrack = "Leitura";
+      else if (cleanUpper.startsWith("MA") || cleanUpper.startsWith("MB") || cleanUpper.startsWith("MC")) itemTrack = "Matem\xE1tica";
+      else if (cleanUpper.startsWith("E")) itemTrack = "Reda\xE7\xE3o";
+      else if (cleanUpper.startsWith("I")) itemTrack = "Ingl\xEAs";
+      else if (cleanUpper.startsWith("D")) itemTrack = "Descoberta";
+    }
+    if (track) {
+      if (track === "Linguagens" || track === "L\xEDngua Portuguesa" || track === "Portugu\xEAs") {
+        if (itemTrack !== "Leitura" && itemTrack !== "Reda\xE7\xE3o") {
+          return false;
+        }
+      } else if (itemTrack !== track) {
+        return false;
+      }
+    }
+    if (momentParam === 1) {
+      return true;
+    }
+    if (!searchQuery) {
+      if (normalizedTargetCodes.length > 0 || targetSkilIds.length > 0) {
+        const matchCode = itemCompetencies.some((c) => normalizedTargetCodes.includes(c));
+        const matchSkilId = itemSkillIds.some((sid) => targetSkilIds.includes(sid)) || targetSkilIds.includes(itemId);
+        if (!matchCode && !matchSkilId) {
+          return false;
+        }
+      }
+      if (targetLevels.length > 0) {
+        const rawItemLvl = String(item["N\xEDvel"] || item.Nivel || "").trim().toUpperCase();
+        const desc = String(item["Descri\xE7\xE3o da compet\xEAncia"] || item.Descricao_da_competencia || "").toUpperCase();
+        let actLevel = "Desbravador";
+        if (rawItemLvl === "G1") actLevel = "Mochileiro";
+        else if (rawItemLvl === "G2") actLevel = "Navegador";
+        else if (rawItemLvl === "GA") actLevel = "Alpinista";
+        else if (["DESBRAVADOR", "MOCHILEIRO", "NAVEGADOR", "MERGULHADOR", "ALPINISTA", "AVIADOR", "ASTRONAUTA"].includes(rawItemLvl)) {
+          actLevel = rawItemLvl.charAt(0) + rawItemLvl.slice(1).toLowerCase();
+        } else if (desc.includes("ASTRONAUTA")) actLevel = "Astronauta";
+        else if (desc.includes("AVIADOR")) actLevel = "Aviador";
+        else if (desc.includes("ALPINISTA")) actLevel = "Alpinista";
+        else if (desc.includes("MERGULHADOR")) actLevel = "Mergulhador";
+        else if (desc.includes("NAVEGADOR")) actLevel = "Navegador";
+        else if (desc.includes("MOCHILEIRO")) actLevel = "Mochileiro";
+        else {
+          const numMatch = cleanUpper.match(/\d+/);
+          if (numMatch) {
+            const n = parseInt(numMatch[0], 10);
+            if (n <= 10) actLevel = "Desbravador";
+            else if (n <= 25) actLevel = "Mochileiro";
+            else if (n <= 45) actLevel = "Navegador";
+            else if (n <= 70) actLevel = "Mergulhador";
+            else if (n <= 95) actLevel = "Alpinista";
+            else if (n <= 120) actLevel = "Aviador";
+            else actLevel = "Astronauta";
+          }
+        }
+        const levelOrder = ["Desbravador", "Mochileiro", "Navegador", "Mergulhador", "Alpinista", "Aviador", "Astronauta"];
+        const actIdx = levelOrder.indexOf(actLevel);
+        const matchesLevel = targetLevels.some((tl) => {
+          let cleanLvl = tl;
+          if (tl.toUpperCase() === "G1") cleanLvl = "Mochileiro";
+          if (tl.toUpperCase() === "G2") cleanLvl = "Navegador";
+          if (tl.toUpperCase() === "GA") cleanLvl = "Alpinista";
+          const tIdx = levelOrder.indexOf(cleanLvl);
+          return Math.abs(actIdx - tIdx) <= 1;
+        });
+        if (!matchesLevel) return false;
+      }
+    }
+    const rawDur = Number(item["Dura\xE7\xE3o sugerida"] ?? item.Duracao_sugerida);
+    const duration = !isNaN(rawDur) && rawDur > 0 ? rawDur : momentParam === 3 ? 35 : 15;
+    if (duration > maxDuration) {
+      return false;
+    }
+    if (searchQuery) {
+      const norm = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      const qWords = norm(searchQuery).split(/\s+/).filter(Boolean);
+      const nameNorm = norm(item["Nome da Atividade"] || item.Nome_da_Atividade || "");
+      const matchesName = qWords.length > 0 && qWords.every((w) => nameNorm.includes(w));
+      if (!matchesName) {
+        const otherNorm = norm(
+          String(item["Descri\xE7\xE3o da compet\xEAncia"] || "") + " " + String(item["Objetivos da Atividade"] || "") + " " + String(item.Resumo || "") + " " + itemCompetencies.join(" ")
+        );
+        if (!qWords.every((w) => otherNorm.includes(w))) {
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+  const total = filtered.length;
+  const totalPages = Math.ceil(total / limit) || 1;
+  const startIndex = (page - 1) * limit;
+  const rawPageItems = filtered.slice(startIndex, startIndex + limit);
+  const items = rawPageItems.map((item) => {
+    const rawCode = String(item["Compet\xEAncia"] || item.Competencia || "").trim();
+    const cleanUpper = rawCode.toUpperCase();
+    const primaryCode = normalizeSkillCode(cleanUpper) || rawCode;
+    const competencies = Array.isArray(item.competencies) && item.competencies.length > 0 ? item.competencies : primaryCode ? [primaryCode] : [];
+    const desc = String(item["Descri\xE7\xE3o da compet\xEAncia"] || item.Descricao_da_competencia || "").trim();
+    const skilId = String(item["Skil ID"] || item.Skil_ID || item.ID || "").trim();
+    let itemTrack = item.track || "Habilidades para a Vida";
+    if (!item.track) {
+      if (cleanUpper.startsWith("H")) itemTrack = "Habilidades para a Vida";
+      else if (cleanUpper.startsWith("L")) itemTrack = "Leitura";
+      else if (cleanUpper.startsWith("MA") || cleanUpper.startsWith("MB") || cleanUpper.startsWith("MC")) itemTrack = "Matem\xE1tica";
+      else if (cleanUpper.startsWith("E")) itemTrack = "Reda\xE7\xE3o";
+      else if (cleanUpper.startsWith("I")) itemTrack = "Ingl\xEAs";
+      else if (cleanUpper.startsWith("D")) itemTrack = "Descoberta";
+    }
+    let actName = String(item["Nome da Atividade"] || item.Nome_da_Atividade || "").trim();
+    if (!actName) {
+      const shortDesc = desc.length > 55 ? desc.slice(0, 52) + "..." : desc;
+      if (itemTrack === "Habilidades para a Vida") actName = `Roda & Viv\xEAncia: ${shortDesc || primaryCode}`;
+      else if (itemTrack === "Matem\xE1tica") actName = `Laborat\xF3rio Matem\xE1tico: ${shortDesc || primaryCode}`;
+      else if (itemTrack === "Reda\xE7\xE3o") actName = `Oficina Autoral: ${shortDesc || primaryCode}`;
+      else if (itemTrack === "Ingl\xEAs") actName = `Immersion Practice: ${shortDesc || primaryCode}`;
+      else actName = `Laborat\xF3rio Pr\xE1tico: ${shortDesc || primaryCode}`;
+    }
+    const rawItemLvl = String(item["N\xEDvel"] || item.Nivel || "").trim().toUpperCase();
+    let actLevel = "Desbravador";
+    if (rawItemLvl === "G1" || rawItemLvl.includes("G1") && !rawItemLvl.includes("G2")) actLevel = "Mochileiro";
+    else if (rawItemLvl === "G2" || rawItemLvl.includes("G2")) actLevel = "Navegador";
+    else if (rawItemLvl === "GA" || rawItemLvl.includes("GA")) actLevel = "Alpinista";
+    else if (["DESBRAVADOR", "MOCHILEIRO", "NAVEGADOR", "MERGULHADOR", "ALPINISTA", "AVIADOR", "ASTRONAUTA"].includes(rawItemLvl)) {
+      actLevel = rawItemLvl.charAt(0) + rawItemLvl.slice(1).toLowerCase();
+    } else if (desc.toUpperCase().includes("ASTRONAUTA")) actLevel = "Astronauta";
+    else if (desc.toUpperCase().includes("AVIADOR")) actLevel = "Aviador";
+    else if (desc.toUpperCase().includes("ALPINISTA")) actLevel = "Alpinista";
+    else if (desc.toUpperCase().includes("MERGULHADOR")) actLevel = "Mergulhador";
+    else if (desc.toUpperCase().includes("NAVEGADOR")) actLevel = "Navegador";
+    else if (desc.toUpperCase().includes("MOCHILEIRO")) actLevel = "Mochileiro";
+    else {
+      const numMatch = cleanUpper.match(/\d+/);
+      if (numMatch) {
+        const n = parseInt(numMatch[0], 10);
+        if (n <= 10) actLevel = "Desbravador";
+        else if (n <= 25) actLevel = "Mochileiro";
+        else if (n <= 45) actLevel = "Navegador";
+        else if (n <= 70) actLevel = "Mergulhador";
+        else if (n <= 95) actLevel = "Alpinista";
+        else if (n <= 120) actLevel = "Aviador";
+        else actLevel = "Astronauta";
+      }
+    }
+    const rawDur = Number(item["Dura\xE7\xE3o sugerida"] ?? item.Duracao_sugerida);
+    const duration = !isNaN(rawDur) && rawDur > 0 ? rawDur : momentParam === 3 ? 35 : 15;
+    const rawDescText = String(
+      item["Objetivos da Atividade"] || item.Objetivos_da_Atividade || item.detailed_description || ""
+    ).trim();
+    const structuredParsed = item.parsedObjectives || parseStructuredActivityObjectives(rawDescText, {
+      resumo: item.Resumo || item.resumo,
+      preparacao: item["Prepara\xE7\xE3o pr\xE9via"] || item.Prepara\u00E7\u00E3o || item.preparacao,
+      objetivo: item.Objetivo || item.objetivo
+    });
+    const realResumo = structuredParsed.summary;
+    const realPrep = structuredParsed.preparation;
+    const realObj = structuredParsed.objective || desc || primaryCode;
+    const realDesc = structuredParsed.description || rawDescText;
+    const realMoments = structuredParsed.moments || [];
+    const mats = String(item.Materiais || "Fichas did\xE1ticas ATIVA, Materiais manipul\xE1veis, Caderno de Registro / Portf\xF3lio");
+    const mascot = itemTrack === "Habilidades para a Vida" ? "Garu" : itemTrack === "Matem\xE1tica" ? "Cl\xE9o" : "Guima";
+    const groupNorm = item.groupSize ? { primary: item.groupSize, all: item.groupSizes || [item.groupSize] } : normalizeStudentGroupSize(item["Quantidade de alunos"] || item.Quantidade_de_alunos);
+    const requiresPrintable = typeof item.requiresPrintableSheet === "boolean" ? item.requiresPrintableSheet : detectRequiresPrintableSheet(actName, rawDescText, mats);
+    return {
+      id: item.ID,
+      ID: item.ID,
+      Skil_ID: skilId,
+      skill_code: skilId,
+      competency_code: primaryCode,
+      Competencia: primaryCode,
+      competency_name: primaryCode,
+      competencies,
+      Descricao_da_competencia: desc,
+      Nome_da_Atividade: actName,
+      name: actName,
+      title: actName,
+      activity_name: actName,
+      Objetivo: realObj,
+      objetivo: realObj,
+      Objetivos_da_Atividade: realObj,
+      detailed_description: realDesc || realObj,
+      description: realDesc || realObj,
+      Resumo: realResumo,
+      resumo: realResumo,
+      Prepara\u00E7\u00E3o: realPrep,
+      preparacao: realPrep,
+      "Descri\xE7\xE3o da Atividade": realDesc,
+      descricao_atividade: realDesc,
+      momentos_detalhados: realMoments,
+      variations: structuredParsed.variations,
+      parsedObjectives: structuredParsed,
+      requiresPrintableSheet: requiresPrintable,
+      groupSize: groupNorm.primary,
+      groupSizes: groupNorm.all,
+      "Momento 1 da Atividade": realMoments[0]?.text || item["Momento 1 da Atividade"] || item.momento_1_atividade || `Contextualiza\xE7\xE3o & Problematiza\xE7\xE3o com a mascote ${mascot}.`,
+      momento_1_atividade: realMoments[0]?.text || item["Momento 1 da Atividade"] || item.momento_1_atividade || `Contextualiza\xE7\xE3o & Problematiza\xE7\xE3o com a mascote ${mascot}.`,
+      "Momento 2 da Atividade": realMoments[1]?.text || item["Momento 2 da Atividade"] || item.momento_2_atividade || `Investiga\xE7\xE3o Pr\xE1tica Colaborativa em duplas ou pequenos grupos com media\xE7\xE3o para ${primaryCode}.`,
+      momento_2_atividade: realMoments[1]?.text || item["Momento 2 da Atividade"] || item.momento_2_atividade || `Investiga\xE7\xE3o Pr\xE1tica Colaborativa em duplas ou pequenos grupos com media\xE7\xE3o para ${primaryCode}.`,
+      "Momento 3 da Atividade": realMoments[2]?.text || item["Momento 3 da Atividade"] || item.momento_3_atividade || `S\xEDntese Coletiva, Autoavalia\xE7\xE3o e Registro no Caderno de Portf\xF3lio.`,
+      momento_3_atividade: realMoments[2]?.text || item["Momento 3 da Atividade"] || item.momento_3_atividade || `S\xEDntese Coletiva, Autoavalia\xE7\xE3o e Registro no Caderno de Portf\xF3lio.`,
+      Materiais: mats,
+      materials: mats.split(",").map((s) => s.trim()),
+      Duracao_sugerida: duration,
+      suggested_duration_minutes: duration,
+      duration_minutes: duration,
+      Links: isValidExternalLink(item.Links || item.links || item.Link || item.link) ? String(item.Links || item.links || item.Link || item.link).trim() : "",
+      links: isValidExternalLink(item.Links || item.links || item.Link || item.link) ? String(item.Links || item.links || item.Link || item.link).trim() : "",
+      Nivel: actLevel,
+      "N\xEDvel": actLevel,
+      required_level: actLevel,
+      raw_level: item["N\xEDvel"] || item.Nivel,
+      Quantidade_de_alunos: item["Quantidade de alunos"] || item.Quantidade_de_alunos || "Pequenos grupos de 3 a 4 alunos",
+      target_group_size: item["Quantidade de alunos"] || item.Quantidade_de_alunos || "Pequenos grupos de 3 a 4 alunos",
+      Momento_alocado: momentParam,
+      Trilha: itemTrack,
+      track: itemTrack,
+      Scaffolding: structuredParsed.variations?.G1 || item.Scaffolding || `Oferecer apoio visual e tutoria mediada entre pares para ${primaryCode}.`,
+      scaffolding: structuredParsed.variations?.G1 || item.Scaffolding || `Oferecer apoio visual e tutoria mediada entre pares para ${primaryCode}.`,
+      Challenge: structuredParsed.variations?.GA || structuredParsed.variations?.G2 || item.Challenge || `Desafio de investiga\xE7\xE3o aut\xF4noma e novo contexto para ${primaryCode}.`,
+      challenge: structuredParsed.variations?.GA || structuredParsed.variations?.G2 || item.Challenge || `Desafio de investiga\xE7\xE3o aut\xF4noma e novo contexto para ${primaryCode}.`,
+      Mascote: mascot,
+      created_by_ai: !!item.created_by_ai,
+      articulated_skills: competencies,
+      articulated_competencies: competencies.map((code, idx) => {
+        const compEntry = dict.get(code);
+        const compDesc = compEntry?.description || desc;
+        return {
+          code,
+          name: compDesc ? `${code} - ${compDesc.slice(0, 45)}...` : code,
+          role: idx === 0 ? "focal" : "apoio",
+          differentiation_note: idx === 0 ? "Foco central da interven\xE7\xE3o pedag\xF3gica direta" : "Compet\xEAncia articulada da mesma atividade"
+        };
+      })
+    };
+  });
+  res.json({
+    items,
+    total,
+    page,
+    limit,
+    totalPages,
+    hasMore: page < totalPages,
+    criteria: {
+      track,
+      skill_codes: targetCodes,
+      skil_ids: targetSkilIds,
+      moment: momentParam,
+      max_duration: maxDuration
+    }
+  });
+};
+app.get("/api/activities/search", handleActivitySearch);
+app.post("/api/activities/search", handleActivitySearch);
+app.get("/api/competencies", (_req, res) => {
+  const { list } = getBankData();
+  res.json(list);
+});
+app.post("/api/activities/generate-ai", async (req, res) => {
+  const { moment, track, skill_code, student_levels, remaining_time, custom_prompt, moment3_activity } = req.body;
+  const targetMoment = Number(moment) || 3;
+  const targetTrack = track || "Habilidades para a Vida";
+  const targetCode = String(skill_code || "H1");
+  const targetDuration = Math.min(Number(remaining_time) || 30, targetMoment === 3 ? 35 : 15);
+  const isMomento4 = targetMoment === 4;
+  const m3Name = moment3_activity?.name || moment3_activity?.activity_name || moment3_activity?.Nome_da_Atividade || "Oficina Pr\xE1tica de Investiga\xE7\xE3o";
+  const m3Track = moment3_activity?.track || targetTrack;
+  const m3Subject = moment3_activity?.["Assunto Principal"] || moment3_activity?.subject || "";
+  const m3Desc = moment3_activity?.description || moment3_activity?.Objetivos_da_Atividade || "";
+  const m3Code = moment3_activity?.skill_code || targetCode;
+  const { list } = getBankData();
+  const compInfo = list.find((c) => c.code === targetCode || c.normalizedCode === targetCode.replace(/^([A-Za-z]+)0*(\d+)$/, "$1$2"));
+  const compDesc = compInfo ? compInfo.description : `Compet\xEAncia curricular ${targetCode} da trilha ${targetTrack}`;
+  let generatedActivity = null;
+  try {
+    if (process.env.GEMINI_API_KEY) {
+      let prompt = "";
+      if (isMomento4) {
+        prompt = `Voc\xEA \xE9 um especialista s\xEAnior em pedagogia hist\xF3rico-cultural de Lev Vygotsky, metacogni\xE7\xE3o, metodologias ativas e avalia\xE7\xE3o formativa com Portf\xF3lio do Aluno.
+Crie UMA \xDANICA atividade estruturada e completa de REVIS\xC3O E SISTEMATIZA\xC7\xC3O (Momento 4 da aula ATIVA).
+Esta atividade DEVE ANALISAR COMPLETAMENTE a atividade selecionada no Momento 3 e gerar uma Atividade de Revis\xE3o e Sistematiza\xE7\xE3o, estritamente de acordo com o que foi trabalhado no Momento 3.
+
+DADOS DA ATIVIDADE DO MOMENTO 3 QUE DEVE SER ANALISADA E REVISADA:
+- Nome da Atividade do Momento 3: "${m3Name}"
+- Trilha: ${m3Track} ${m3Subject ? `(Tema: ${m3Subject})` : ""}
+- Compet\xEAncia / Habilidade: ${m3Code}
+- Conte\xFAdo / Objetivos / O que foi investigado no Momento 3: ${m3Desc}
+- Dura\xE7\xE3o do Momento 4: ${targetDuration} minutos
+- N\xEDvel da Turma: ${student_levels && student_levels[0] || "Mochileiro"}
+${custom_prompt ? `- Diretrizes adicionais do professor: ${custom_prompt}` : ""}
+
+DIRETRIZES PEDAG\xD3GICAS OBRIGAT\xD3RIAS PARA ESTE MOMENTO 4:
+1. Conectar diretamente e citar os conceitos, procedimentos e conclus\xF5es espec\xEDficas vivenciadas em "${m3Name}".
+2. Aplicar recursos da pedagogia para revis\xE3o de conte\xFAdo (escolha a melhor din\xE2mica entre: roda de conversa reflexiva, quiz entre duplas, "escrever para o outro responder", mapa mental, mapa conceitual, mural rel\xE2mpago de s\xEDntese ou desafio pr\xE1tico de reten\xE7\xE3o).
+3. Descrever detalhadamente COMO o professor deve mediar e aplicar cada momento.
+4. Descrever com rigor o REGISTRO NO PORTF\xD3LIO DO ALUNO: este momento tamb\xE9m serve para o professor registrar as atividades de cada aluno trabalhadas em sala e registrar a evid\xEAncia no portf\xF3lio autoral do Aluno.
+
+Retorne ESTRITAMENTE um objeto JSON v\xE1lido (sem delimitadores adicionais al\xE9m de json v\xE1lido) com os seguintes campos detalhados:
+{
+  "Nome_da_Atividade": "Nome criativo e pedag\xF3gico da revis\xE3o (ex: Roda de S\xEDntese & Quiz entre Pares: Revisando ${m3Name})",
+  "Resumo": "Resumo pedag\xF3gico conciso conectando os conceitos de ${m3Name} \xE0 din\xE2mica de revis\xE3o e ao registro no portf\xF3lio.",
+  "Preparacao": "Instru\xE7\xF5es pr\xE9vias para o professor organizar o espa\xE7o, separar os portf\xF3lios dos alunos, murais ou instrumentos de media\xE7\xE3o.",
+  "Objetivo": "Objetivo pedag\xF3gico claro da revis\xE3o, fixa\xE7\xE3o de conte\xFAdo e sistematiza\xE7\xE3o avaliativa.",
+  "Descricao_da_Atividade": "Descri\xE7\xE3o completa e detalhada da atividade e de como o professor a conduzir\xE1.",
+  "Momento_1_da_Atividade": "Primeiro momento - Retomada Ativa (3 a 5 min): Como o professor inicia a roda de conversa ou questionamento disparador relembrando o que foi feito em ${m3Name}.",
+  "Momento_2_da_Atividade": "Segundo momento - Din\xE2mica de Fixa\xE7\xE3o e Memoriza\xE7\xE3o (6 a 10 min): Como os alunos realizam o quiz em pares, 'escrever para o outro responder', mapa mental/conceitual ou s\xEDntese mediada.",
+  "Momento_3_da_Atividade": "Terceiro momento - Sistematiza\xE7\xE3o & Registro no Portf\xF3lio (4 a 6 min): Passo a passo de como o aluno produz o registro autoral e como o professor avalia e arquiva a evid\xEAncia no Portf\xF3lio do Aluno.",
+  "Materiais": "Caderno de Portf\xF3lio do Aluno, fichas de registro, post-its, canetas coloridas, lousa (listar todos com precis\xE3o)",
+  "Duracao_sugerida": ${targetDuration},
+  "Quantidade_de_alunos": "Turma inteira com momentos em duplas e registro individual no portf\xF3lio",
+  "Scaffolding": "Orienta\xE7\xF5es de media\xE7\xE3o ZDP para apoiar alunos que apresentaram d\xFAvidas na atividade ${m3Name}",
+  "Challenge": "Desafio metacognitivo para alunos que dominam o conte\xFAdo (ex: formular nova pergunta ou criar analogia)"
+}`;
+      } else {
+        prompt = `Voc\xEA \xE9 um especialista em pedagogia hist\xF3rico-cultural de Lev Vygotsky, BNCC e ODS 4 da ONU.
+Crie UMA atividade educacional in\xE9dita para a plataforma ATIVA com estrita ader\xEAncia ao schema JSON da base de recursos.
+
+DADOS DE ENTRADA:
+- Momento da Aula: Momento ${targetMoment} (${targetMoment === 1 ? "Acolhimento e Engajamento" : targetMoment === 2 ? "Habilidades para a Vida" : "Laborat\xF3rio"})
+- Trilha: ${targetTrack}
+- Habilidade / Compet\xEAncia Alvo: ${targetCode}
+- Descri\xE7\xE3o da Compet\xEAncia: ${compDesc}
+- Dura\xE7\xE3o Restante / Sugerida: ${targetDuration} minutos (n\xE3o exceder!)
+- N\xEDvel da Turma: ${student_levels && student_levels[0] || "Mochileiro"}
+${custom_prompt ? `- Instru\xE7\xF5es adicionais do professor: ${custom_prompt}` : ""}
+
+Retorne ESTRITAMENTE um objeto JSON v\xE1lido (sem blocos markdown extras) com os campos:
+{
+  "Nome_da_Atividade": "Nome criativo e instigante",
+  "Resumo": "Resumo pedag\xF3gico claro da atividade",
+  "Preparacao": "Prepara\xE7\xE3o antes da aula",
+  "Objetivo": "Objetivo pedag\xF3gico da atividade",
+  "Descricao_da_Atividade": "Descri\xE7\xE3o detalhada com os momentos",
+  "Momento_1_da_Atividade": "Primeiro momento (Contextualiza\xE7\xE3o e disparador)",
+  "Momento_2_da_Atividade": "Segundo momento (Investiga\xE7\xE3o pr\xE1tica e colaborativa)",
+  "Momento_3_da_Atividade": "Terceiro momento (S\xEDntese e registro)",
+  "Materiais": "Lista de materiais concretos separados por v\xEDrgula",
+  "Duracao_sugerida": ${targetDuration},
+  "Quantidade_de_alunos": "Pequenos grupos ou duplas produtivas",
+  "Scaffolding": "Dica de nivelamento para quem precisa de apoio ZDP",
+  "Challenge": "Dica de aprofundamento para alunos mais r\xE1pidos"
+}`;
+      }
+      const aiResponse = await ai.models.generateContent({
+        model: "gemini-3.8-flash",
+        contents: prompt,
+        config: {
+          temperature: 0.7,
+          responseMimeType: "application/json"
+        }
+      });
+      if (aiResponse.text) {
+        generatedActivity = JSON.parse(aiResponse.text);
+      }
+    }
+  } catch (err) {
+    console.warn("[Gemini AI] Falha ao gerar via API, aplicando fallback estruturado:", err);
+  }
+  const actId = `ACT-AI-${Date.now()}`;
+  const matsStr = generatedActivity?.Materiais || (isMomento4 ? "Caderno de Portf\xF3lio, Post-its, L\xE1pis grafite, Lousa da sala" : "Cart\xF5es did\xE1ticos visuais ATIVA, Fichas de registro autoral, Materiais manipul\xE1veis");
+  let mascot = "Garu";
+  if (targetTrack === "Matem\xE1tica") mascot = "Cl\xE9o";
+  else if (targetTrack === "Leitura") mascot = "Guima";
+  else if (targetTrack === "Reda\xE7\xE3o") mascot = "Ayla";
+  else if (targetTrack === "Ingl\xEAs") mascot = "Leo";
+  else if (targetTrack === "Descoberta") mascot = "Milo";
+  const defaultActName = isMomento4 ? `Roda de S\xEDntese, Quiz entre Pares & Portf\xF3lio: Revisando "${m3Name}"` : `Desafio Investigativo: ${targetCode} (In\xE9dita IA)`;
+  const defaultDesc = isMomento4 ? `Atividade estruturada de revis\xE3o e sistematiza\xE7\xE3o pedag\xF3gica focada no que foi investigado em "${m3Name}". O professor conduz a turma por meio de din\xE2micas ativas consagradas: roda de conversa reflexiva, din\xE2mica "escrever para o outro responder" em duplas, formula\xE7\xE3o de quiz rel\xE2mpago e elabora\xE7\xE3o de mapa conceitual na lousa. O professor orienta a reflex\xE3o metacognitiva, acompanha o desempenho individual e registra as evid\xEAncias de aprendizagem no Portf\xF3lio do Aluno.` : `Atividade gerada sob medida para a janela de ${targetDuration} minutos, focada em ${compDesc}. Desenvolve 3 momentos internos estruturados com media\xE7\xE3o ZDP e registro autoral no portf\xF3lio.`;
+  const defaultResumo = isMomento4 ? `Revis\xE3o profunda e sistematiza\xE7\xE3o da atividade "${m3Name}". Consolida conceitos essenciais atrav\xE9s de roda de di\xE1logo, quiz em duplas ('escrever para o outro responder') e mapa conceitual, finalizando com o registro avaliativo individual no Portf\xF3lio do Aluno.` : `Atividade in\xE9dita personalizada para o Momento ${targetMoment} da aula ATIVA com foco direto na compet\xEAncia ${targetCode}.`;
+  const defaultPrep = isMomento4 ? `Disponibilizar os Cadernos e Fichas de Portf\xF3lio do Aluno para cada estudante; preparar fichas ou folhas de registro para a din\xE2mica 'escrever para o outro responder'; organizar a sala em semi-c\xEDrculo para a roda de conversa; reservar espa\xE7o na lousa para a constru\xE7\xE3o do mapa mental/conceitual colaborativo sobre "${m3Name}".` : "Organizar os alunos em duplas colaborativas ZDP, projetar a pergunta disparadora e distribuir fichas autorais.";
+  const defaultM1 = isMomento4 ? `Primeiro momento - Retomada Ativa & Roda de Conversa (3-5 min): O professor re\xFAne a turma em roda e faz perguntas disparadoras resgatando o experimento de "${m3Name}". Como mediar: Pedir que dois estudantes volunt\xE1rios expliquem com suas pr\xF3prias palavras o principal desafio enfrentado no laborat\xF3rio e o que descobriram, conectando os conceitos centrais.` : `Contextualiza\xE7\xE3o & Problematiza\xE7\xE3o (5 min): A mascote ${mascot} lan\xE7a o desafio disparador conectando ${targetCode} \xE0 viv\xEAncia dos estudantes.`;
+  const defaultM2 = isMomento4 ? `Segundo momento - Din\xE2mica de Fixa\xE7\xE3o, Quiz & "Escrever para o Outro Responder" (6-8 min): Em duplas produtivas, cada aluno elabora em uma ficha uma pergunta-desafio ou mini-quiz com base em "${m3Name}" e entrega ao colega para que ele responda e justifique o racioc\xEDnio. Como o professor aplica: O professor circula entre as duplas atuando na ZDP, estimulando o uso correto dos termos pedag\xF3gicos e incentivando a tutoria entre pares.` : `Investiga\xE7\xE3o Pr\xE1tica Colaborativa (15-20 min): Alunos exploram o desafio pr\xE1tico em duplas produtivas com tutoria mediada e manipula\xE7\xE3o de recursos.`;
+  const defaultM3 = isMomento4 ? `Terceiro momento - Sistematiza\xE7\xE3o Coletiva & Registro no Portf\xF3lio do Aluno (4-6 min): O professor consolida na lousa um mapa conceitual com as respostas-chave da turma. Em seguida, cada aluno preenche sua folha de s\xEDntese autoral anexando a resposta da din\xE2mica. Como o professor registra: O professor valida as produ\xE7\xF5es trabalhadas em sala de cada aluno, anota as observa\xE7\xF5es de desenvolvimento e arquiva a evid\xEAncia oficial no Portf\xF3lio do Aluno.` : `S\xEDntese & Autoavalia\xE7\xE3o (5-10 min): Cada equipe registra sua evid\xEAncia de aprendizagem da compet\xEAncia ${targetCode} no caderno de portf\xF3lio.`;
+  const finalName = generatedActivity?.Nome_da_Atividade || defaultActName;
+  const finalResumo = generatedActivity?.Resumo || generatedActivity?.resumo || defaultResumo;
+  const finalPrep = generatedActivity?.Preparacao || generatedActivity?.Prepara\u00E7\u00E3o || generatedActivity?.preparacao || defaultPrep;
+  const finalObj = generatedActivity?.Objetivo || generatedActivity?.objetivo || generatedActivity?.Objetivos_da_Atividade || defaultDesc;
+  const finalDesc = generatedActivity?.Descricao_da_Atividade || generatedActivity?.descricao_da_atividade || generatedActivity?.Objetivos_da_Atividade || defaultDesc;
+  const finalM1 = generatedActivity?.Momento_1_da_Atividade || generatedActivity?.["Momento 1 da Atividade"] || generatedActivity?.momento_1_atividade || defaultM1;
+  const finalM2 = generatedActivity?.Momento_2_da_Atividade || generatedActivity?.["Momento 2 da Atividade"] || generatedActivity?.momento_2_atividade || defaultM2;
+  const finalM3 = generatedActivity?.Momento_3_da_Atividade || generatedActivity?.["Momento 3 da Atividade"] || generatedActivity?.momento_3_atividade || defaultM3;
+  const finalRegistroPortfolio = isMomento4 ? generatedActivity?.Registro_no_Portfolio || generatedActivity?.registro_portfolio || `Registro e Avalia\xE7\xE3o no Portf\xF3lio do Aluno: Cada estudante elabora sua s\xEDntese autoral e arquiva a produ\xE7\xE3o no seu caderno/pasta individual de Portf\xF3lio. O professor avalia as atividades de cada aluno trabalhadas em sala e registra formalmente no Portf\xF3lio a rubrica de desenvolvimento da compet\xEAncia ${m3Code}.` : "";
+  const finalMats = isMomento4 ? generatedActivity?.Materiais || 'Caderno de Portf\xF3lio do Aluno, fichas de registro autoral, cart\xF5es de perguntas para din\xE2mica "escrever para o outro responder", post-its coloridos, canetas/l\xE1pis, lousa da sala' : matsStr;
+  const responseItem = {
+    ID: actId,
+    id: actId,
+    "Skil ID": isMomento4 ? moment3_activity?.skill_code || "REV-M3" : targetCode,
+    Skil_ID: isMomento4 ? moment3_activity?.skill_code || "REV-M3" : targetCode,
+    skill_code: isMomento4 ? moment3_activity?.skill_code || "REV-M3" : targetCode,
+    Compet\u00EAncia: isMomento4 ? moment3_activity?.skill_code || "SISTEMATIZACAO" : targetCode,
+    Competencia: isMomento4 ? moment3_activity?.skill_code || "SISTEMATIZACAO" : targetCode,
+    competency_code: isMomento4 ? moment3_activity?.skill_code || "SISTEMATIZACAO" : targetCode,
+    "Descri\xE7\xE3o da compet\xEAncia": isMomento4 ? `Revis\xE3o e consolida\xE7\xE3o da atividade "${m3Name}".` : compDesc,
+    Descricao_da_competencia: isMomento4 ? `Revis\xE3o e consolida\xE7\xE3o da atividade "${m3Name}".` : compDesc,
+    "Nome da Atividade": finalName,
+    Nome_da_Atividade: finalName,
+    name: finalName,
+    title: finalName,
+    activity_name: finalName,
+    Objetivo: finalObj,
+    objetivo: finalObj,
+    "Objetivos da Atividade": finalObj,
+    Objetivos_da_Atividade: finalObj,
+    detailed_description: finalDesc,
+    description: finalDesc,
+    "Descri\xE7\xE3o da Atividade": finalDesc,
+    descricao_atividade: finalDesc,
+    Resumo: finalResumo,
+    resumo: finalResumo,
+    Prepara\u00E7\u00E3o: finalPrep,
+    preparacao: finalPrep,
+    "Prepara\xE7\xE3o pr\xE9via": finalPrep,
+    "Momento 1 da Atividade": finalM1,
+    momento_1_atividade: finalM1,
+    "Momento 2 da Atividade": finalM2,
+    momento_2_atividade: finalM2,
+    "Momento 3 da Atividade": finalM3,
+    momento_3_atividade: finalM3,
+    momentos_detalhados: [
+      { title: "1\xBA Momento da Atividade - Retomada", text: finalM1 },
+      { title: "2\xBA Momento da Atividade - Din\xE2mica de Fixa\xE7\xE3o", text: finalM2 },
+      { title: "3\xBA Momento da Atividade - Registro no Portf\xF3lio", text: finalM3 }
+    ],
+    Materiais: finalMats,
+    materials: finalMats.split(",").map((s) => s.trim()),
+    registro_portfolio: finalRegistroPortfolio,
+    Registro_no_Portfolio: finalRegistroPortfolio,
+    "Dura\xE7\xE3o sugerida": targetDuration,
+    Duracao_sugerida: targetDuration,
+    suggested_duration_minutes: targetDuration,
+    duration_minutes: targetDuration,
+    "Quantidade de alunos": generatedActivity?.Quantidade_de_alunos || "Turma inteira com partilha em duplas",
+    Quantidade_de_alunos: generatedActivity?.Quantidade_de_alunos || "Turma inteira com partilha em duplas",
+    target_group_size: generatedActivity?.Quantidade_de_alunos || "Turma inteira com partilha em duplas",
+    Momento_alocado: targetMoment,
+    Trilha: targetTrack,
+    track: targetTrack,
+    Nivel: student_levels && student_levels[0] || "Mochileiro",
+    "N\xEDvel": student_levels && student_levels[0] || "Mochileiro",
+    required_level: student_levels && student_levels[0] || "Mochileiro",
+    Links: "",
+    links: "",
+    Scaffolding: generatedActivity?.Scaffolding || `Pistas visuais estruturadas e tutoria entre pares baseadas em ${m3Name}.`,
+    scaffolding: generatedActivity?.Scaffolding || `Pistas visuais estruturadas e tutoria entre pares baseadas em ${m3Name}.`,
+    Challenge: generatedActivity?.Challenge || `Extens\xE3o cognitiva e formula\xE7\xE3o de novo problema correlato a ${m3Name}.`,
+    challenge: generatedActivity?.Challenge || `Extens\xE3o cognitiva e formula\xE7\xE3o de novo problema correlato a ${m3Name}.`,
+    Mascote: mascot,
+    created_by_ai: true,
+    articulated_skills: [targetCode],
+    articulated_competencies: [
+      {
+        code: targetCode,
+        name: isMomento4 ? `Revis\xE3o de ${m3Name}` : `${targetCode} - ${compDesc.slice(0, 45)}...`,
+        role: "focal",
+        differentiation_note: isMomento4 ? "Revis\xE3o, memoriza\xE7\xE3o e registro autoral vinculado ao Momento 3" : "Foco central da interven\xE7\xE3o pedag\xF3gica direta criada com IA"
+      }
+    ]
+  };
+  res.json(responseItem);
+});
+app.get("/api/lesson-plans", (req, res) => {
+  const { class_id, track, view } = req.query;
+  const now = /* @__PURE__ */ new Date();
+  const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  let plans = dbLessonPlans.map((p) => {
+    const planYM = (p.date || "").substring(0, 7);
+    const isPastMonth = planYM ? planYM < currentYM : false;
+    return {
+      ...p,
+      archived: isPastMonth,
+      archive_status: isPastMonth ? "auto_archived" : "active"
+    };
+  });
+  if (class_id) {
+    plans = plans.filter((p) => p.class_id === class_id);
+  }
+  if (track) {
+    plans = plans.filter((p) => p.primary_track === track);
+  }
+  if (view === "current_month") {
+    plans = plans.filter((p) => !p.archived);
+  } else if (view === "archived") {
+    plans = plans.filter((p) => p.archived);
+  }
+  plans.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  res.json(plans);
+});
+app.post("/api/lesson-plans", (req, res) => {
+  const teacherId = req.header("x-teacher-id") || "teacher-1";
+  const isGuestHeader = req.header("x-is-guest") === "true";
+  const requestingUser = dbUsers.find((u) => u.id === teacherId);
+  if (isGuestHeader || requestingUser?.isExternalGuest) {
+    return res.status(403).json({
+      error: "Voc\xEA n\xE3o consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.",
+      isGuestBlocked: true
+    });
+  }
+  const planData = req.body;
+  const totalDuration = Number(planData.total_duration_minutes) || 0;
+  if (totalDuration > 90) {
+    return res.status(400).json({
+      error: `A dura\xE7\xE3o total do plano (${totalDuration} min) excede o limite m\xE1ximo permitido de 90 minutos (01:30h). Ajuste o tempo das atividades antes de salvar.`
+    });
+  }
+  const currentYear = (/* @__PURE__ */ new Date()).getFullYear();
+  const newPlan = {
+    id: planData.id || `plan-${Date.now()}`,
+    title: planData.title || "Plano de Aula Modular ZDP",
+    class_id: planData.class_id || dbClasses[0]?.id || "class-1",
+    class_name: planData.class_name || dbClasses[0]?.name || "Turma Ativa",
+    teacher_id: teacherId,
+    teacher_name: requestingUser?.name || planData.teacher_name || "Educador ATIVA",
+    date: planData.date || (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
+    week_range: planData.week_range || `Semana ${Math.ceil((/* @__PURE__ */ new Date()).getDate() / 7)} (${currentYear})`,
+    target_student_ids: planData.target_student_ids || [],
+    target_student_names: planData.target_student_names || [],
+    primary_track: planData.primary_track || "Leitura",
+    target_skills: planData.target_skills || ["L1"],
+    total_duration_minutes: totalDuration || 80,
+    moments: planData.moments || {
+      moment1: {
+        moment: 1,
+        moment_name: "Momento 1: Prepara\xE7\xE3o do Ambiente e Materiais",
+        activity_name: "Organiza\xE7\xE3o do Espa\xE7o e Materiais Concretos",
+        duration_minutes: 10,
+        description: "Organiza\xE7\xE3o da sala em ilhas colaborativas e prepara\xE7\xE3o dos recursos."
+      },
+      moment2: {
+        moment: 2,
+        moment_name: "Momento 2: Acolhimento e Engajamento",
+        activity_name: "Desafio Disparador e Acolhida Socioemocional",
+        duration_minutes: 15,
+        description: "Acolhimento da turma com o mascote mediador e levantamento de hip\xF3teses."
+      },
+      moment3: {
+        moment: 3,
+        moment_name: "Momento 3: Laborat\xF3rio Pr\xE1tico & Concreto",
+        activity_name: "Investiga\xE7\xE3o Ativa e ZDP",
+        duration_minutes: 40,
+        description: "Trabalho pr\xE1tico focal em duplas heterog\xEAneas de aprendizagem com media\xE7\xE3o."
+      },
+      moment4: {
+        moment: 4,
+        moment_name: "Momento 4: Revis\xE3o e Sistematiza\xE7\xE3o Coletiva",
+        activity_name: "Mural das Descobertas e Fechamento",
+        duration_minutes: 15,
+        description: "S\xEDntese coletiva no quadro e registro de evid\xEAncias no portf\xF3lio."
+      }
+    },
+    general_notes: planData.general_notes || "",
+    google_sheets_url: planData.google_sheets_url,
+    google_sheets_synced: Boolean(planData.google_sheets_url),
+    created_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  const existingIdx = dbLessonPlans.findIndex((p) => p.id === newPlan.id);
+  if (existingIdx >= 0) {
+    dbLessonPlans[existingIdx] = newPlan;
   } else {
-    if (currentIdx > 0) {
-      nextSkillCode = skillsInOrder[currentIdx - 1];
+    dbLessonPlans.unshift(newPlan);
+  }
+  saveDatabase();
+  res.status(201).json(newPlan);
+});
+app.delete("/api/lesson-plans/:id", (req, res) => {
+  const { id } = req.params;
+  const idx = dbLessonPlans.findIndex((p) => p.id === id);
+  if (idx < 0) {
+    return res.status(404).json({ error: "Plano de aula n\xE3o encontrado." });
+  }
+  const deleted = dbLessonPlans.splice(idx, 1)[0];
+  saveDatabase();
+  res.json({ message: "Plano de aula exclu\xEDdo com sucesso.", deleted });
+});
+app.post("/api/planner/generate-moment-activity", async (req, res) => {
+  try {
+    const teacherId = req.header("x-teacher-id") || "teacher-1";
+    const isGuestHeader = req.header("x-is-guest") === "true";
+    const requestingUser = dbUsers.find((u) => u.id === teacherId);
+    if (isGuestHeader || requestingUser?.isExternalGuest) {
+      return res.status(403).json({
+        error: "Voc\xEA n\xE3o consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.",
+        isGuestBlocked: true
+      });
+    }
+    const { moment, skill_code, student_ids, max_duration, custom_prompt } = req.body;
+    const momentNum = Number(moment) || 3;
+    const targetComp = ATIVA_COMPETENCY_TREE.find((c) => c.code === skill_code) || ATIVA_COMPETENCY_TREE[1];
+    const duration = Math.min(Math.max(Number(max_duration) || (momentNum === 2 ? 15 : 40), 5), 50);
+    const momentDirectives = momentNum === 1 ? "MOMENTO 1: Acolhimento e Engajamento (Recepcionar os alunos, 5 a 15 min). Atividades curtas, din\xE2micas de recep\xE7\xE3o, roda de boas-vindas, checagem de clima emocional e enigma disparador com mascote." : momentNum === 2 ? "MOMENTO 2: Habilidades para a Vida (Trabalhar as atividades socioemocionais, 10 a 20 min). Atividades focadas em compet\xEAncias socioemocionais, autorregula\xE7\xE3o, empatia, escuta ativa e acordos de conviv\xEAncia." : momentNum === 4 ? "MOMENTO 4: Revis\xE3o e Sistematiza\xE7\xE3o (10 a 20 min). Memorizar e registrar no portf\xF3lio as atividades trabalhadas durante o Laborat\xF3rio, s\xEDntese coletiva no quadro, di\xE1rio de bordo e celebra\xE7\xE3o." : "MOMENTO 3: Laborat\xF3rio (30 a 50 min). Trabalho focal intensivo nas compet\xEAncias da trilha, investiga\xE7\xE3o pr\xE1tica e concreta com materiais manipulativos, andaimes (scaffolding) e desafio ampliado.";
+    const momentNames = {
+      1: "Momento 1 - Acolhimento e Engajamento",
+      2: "Momento 2 - Habilidades para a Vida",
+      3: "Momento 3 - Laborat\xF3rio",
+      4: "Momento 4 - Revis\xE3o e Sistematiza\xE7\xE3o"
+    };
+    const systemInstruction = `Voc\xEA \xE9 o Motor de IA do Planejador ZDP da Plataforma ATIVA, fundamentado em Lev Vygotsky e na BNCC.
+Sua miss\xE3o \xE9 gerar uma atividade pedag\xF3gica in\xE9dita, detalhada e modular para o ${momentDirectives}.
+Dura\xE7\xE3o m\xE1xima permitida para esta atividade: ${duration} minutos.
+Responda EXCLUSIVAMENTE em formato JSON com o schema:
+{
+  "name": "Nome da Atividade",
+  "objectives": "Objetivos claros de aprendizagem",
+  "materials": ["item 1", "item 2"],
+  "suggested_duration_minutes": ${duration},
+  "target_group_size": "Duplas colaborativas ou pequenos grupos",
+  "detailed_description": "Descri\xE7\xE3o detalhada de como o professor e os alunos executam",
+  "step_by_step": ["Passo 1", "Passo 2", "Passo 3"],
+  "scaffolding": "Estrat\xE9gia de apoio para quem ainda n\xE3o domina",
+  "challenge": "Estrat\xE9gia de desafio ampliado para quem j\xE1 domina"
+}`;
+    const promptText = `Crie uma atividade in\xE9dita para o Momento ${momentNum} da aula da compet\xEAncia ${targetComp.code} - ${targetComp.name} (${targetComp.track}, n\xEDvel ${targetComp.level}).
+Instru\xE7\xF5es adicionais: ${custom_prompt || "Atividade l\xFAdica, pr\xE1tica e interativa"}.`;
+    if (process.env.GEMINI_API_KEY) {
+      const response = await ai.models.generateContent({
+        model: "gemini-3.8-flash",
+        contents: promptText,
+        config: {
+          systemInstruction,
+          responseMimeType: "application/json",
+          temperature: 0.7
+        }
+      });
+      const parsed = JSON.parse(response.text || "{}");
+      const activityResult = {
+        id: `gen-m${momentNum}-${Date.now()}`,
+        competency_code: targetComp.code,
+        competency_name: targetComp.name,
+        track: targetComp.track,
+        level: targetComp.level,
+        name: parsed.name || `Atividade de ${targetComp.name}`,
+        moment: momentNum,
+        moment_name: momentNames[momentNum] || `Momento ${momentNum}`,
+        suggested_duration_minutes: parsed.suggested_duration_minutes || duration,
+        target_group_size: parsed.target_group_size || "Duplas colaborativas",
+        objectives: parsed.objectives || targetComp.objective,
+        materials: parsed.materials || ["Cartelas ATIVA", "Material concreto"],
+        detailed_description: parsed.detailed_description || targetComp.description,
+        step_by_step: parsed.step_by_step || ["Apresenta\xE7\xE3o da proposta", "Pr\xE1tica em pares", "Fechamento"],
+        scaffolding: parsed.scaffolding || "Pistas visuais e media\xE7\xE3o individualizada.",
+        challenge: parsed.challenge || "Formula\xE7\xE3o de novos problemas e tutoria.",
+        mascot: targetComp.track === "Matem\xE1tica" ? "Cl\xE9o" : targetComp.track === "Habilidades para a Vida" ? "Garu" : "Guima",
+        created_by_ai: true
+      };
+      return res.json(activityResult);
+    } else {
+      const fallbackResult = {
+        id: `gen-fallback-m${momentNum}-${Date.now()}`,
+        competency_code: targetComp.code,
+        competency_name: targetComp.name,
+        track: targetComp.track,
+        level: targetComp.level,
+        name: momentNum === 2 ? `Desafio Disparador: O Segredo de ${targetComp.name}` : `Laborat\xF3rio Ativo de ${targetComp.name}`,
+        moment: momentNum,
+        moment_name: momentNames[momentNum] || `Momento ${momentNum}`,
+        suggested_duration_minutes: duration,
+        target_group_size: "Duplas colaborativas de ZDP heterog\xEAnea",
+        objectives: `Desenvolver e consolidar a compet\xEAncia ${targetComp.code} de forma pr\xE1tica e colaborativa.`,
+        materials: ["Cart\xF5es ilustrados ATIVA", "Material manipul\xE1vel concreto", "Ficha de registro de hip\xF3teses"],
+        detailed_description: `Atividade investigativa elaborada para o Momento ${momentNum}. Os alunos trabalham em duplas articulando hip\xF3teses com media\xE7\xE3o do professor e apoio do mascote mediador.`,
+        step_by_step: [
+          "Apresenta\xE7\xE3o do desafio com o mascote mediador.",
+          "Investiga\xE7\xE3o em pares com material manipulativo.",
+          "Valida\xE7\xE3o da solu\xE7\xE3o e registro coletivo."
+        ],
+        scaffolding: "Reduzir a complexidade inicial e fornecer apoio com pistas visuais escalonadas.",
+        challenge: "Desafiar a criar uma varia\xE7\xE3o do problema para a dupla vizinha resolver.",
+        mascot: targetComp.track === "Matem\xE1tica" ? "Cl\xE9o" : targetComp.track === "Habilidades para a Vida" ? "Garu" : "Guima",
+        created_by_ai: true
+      };
+      return res.json(fallbackResult);
+    }
+  } catch (err) {
+    console.error("Erro ao gerar atividade por momento:", err);
+    res.status(500).json({ error: "Erro ao gerar atividade com IA.", details: err.message });
+  }
+});
+app.post("/api/adaptive-test/start", (req, res) => {
+  const teacherId = req.header("x-teacher-id") || "teacher-1";
+  const isGuestHeader = req.header("x-is-guest") === "true";
+  const requestingUser = dbUsers.find((u) => u.id === teacherId);
+  if ((isGuestHeader || requestingUser?.isExternalGuest) && req.body.isScheduling) {
+    return res.status(403).json({
+      error: "Voc\xEA n\xE3o consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.",
+      isGuestBlocked: true
+    });
+  }
+  const { assessment_id, student_id, track } = req.body;
+  const targetStudent = dbStudents.find((s) => s.id === student_id);
+  const targetTrack = track || "Leitura";
+  const matchedAssessment = dbAssessments.find((a) => a.id === assessment_id);
+  const todayStr = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
+  const userRole = (req.header("x-user-role") || "").toUpperCase();
+  const isStudentAttempt = userRole === "ALUNO" || userRole === "STUDENT" || req.body.isStudentAttempt;
+  if (matchedAssessment && matchedAssessment.scheduled_date && isStudentAttempt) {
+    if (matchedAssessment.scheduled_date !== todayStr) {
+      return res.status(403).json({
+        error: `Este MAPA foi programado para a data determinada ${matchedAssessment.scheduled_date}. O acesso para realizar a avalia\xE7\xE3o est\xE1 dispon\xEDvel apenas nesta data.`,
+        isDateRestricted: true,
+        scheduled_date: matchedAssessment.scheduled_date
+      });
+    }
+    if (matchedAssessment.status === "Agendado") {
+      matchedAssessment.status = "Em Andamento";
+      saveDatabase();
     }
   }
-  const answeredIds = session.history.map((h) => h.question_id);
-  let nextQuestion = SEED_ADAPTIVE_QUESTIONS.find(
-    (q) => q.skill_code === nextSkillCode && !answeredIds.includes(q.id)
+  const existingSession = Object.values(dbAdaptiveSessions).find(
+    (s) => s.student_id === student_id && (!assessment_id || s.assessment_id === assessment_id) && s.track === targetTrack && !s.is_finished
   );
-  if (!nextQuestion) {
-    nextQuestion = SEED_ADAPTIVE_QUESTIONS.find((q) => !answeredIds.includes(q.id));
+  if (existingSession) {
+    const orderedSkills = getOrderedSkillsForTrack(existingSession.track);
+    const activeSkillCode = orderedSkills[existingSession.current_skill_index] || orderedSkills[0];
+    const answeredIds = existingSession.history.map((h) => h.question_id);
+    const question2 = getNextUnaskedQuestion(activeSkillCode, answeredIds, answeredIds.length);
+    return res.json({ session: existingSession, question: question2, resumed: true });
+  }
+  const sessionId = `session-${Date.now()}`;
+  const { session, question } = initializeAdaptiveSession({
+    sessionId,
+    assessmentId: assessment_id || "mapa-auto",
+    student: targetStudent,
+    track: targetTrack
+  });
+  dbAdaptiveSessions[sessionId] = session;
+  saveDatabase();
+  res.json({ session, question, resumed: false });
+});
+app.post("/api/adaptive-test/answer", (req, res) => {
+  const { session_id, question_id, selected_option_id, student_id, track } = req.body;
+  let session = dbAdaptiveSessions[session_id];
+  if (!session) {
+    const targetStudent2 = dbStudents.find((s) => s.id === student_id) || dbStudents[0];
+    const recovered = initializeAdaptiveSession({
+      sessionId: session_id || `session-${Date.now()}`,
+      assessmentId: "mapa-auto",
+      student: targetStudent2,
+      track: track || "Leitura"
+    });
+    session = recovered.session;
+    dbAdaptiveSessions[session.id] = session;
+  }
+  const targetStudent = dbStudents.find((s) => s.id === session.student_id);
+  const outcome = processAdaptiveAnswer(
+    session,
+    question_id,
+    selected_option_id,
+    targetStudent
+  );
+  dbAdaptiveSessions[session.id] = outcome.session;
+  saveDatabase();
+  let updatedStudent = targetStudent;
+  if (outcome.isFinished && outcome.determinedZdp) {
+    const studentIdx = dbStudents.findIndex((s) => s.id === session.student_id);
+    if (studentIdx >= 0) {
+      const currentStd = dbStudents[studentIdx];
+      const newSkills = outcome.determinedZdp.mastered_skill.startsWith("Partindo") ? currentStd.mastered_skills : Array.from(/* @__PURE__ */ new Set([...currentStd.mastered_skills, outcome.determinedZdp.mastered_skill]));
+      dbStudents[studentIdx] = {
+        ...currentStd,
+        mastered_skills: newSkills,
+        current_level: outcome.determinedZdp.new_level,
+        last_assessment_score: outcome.determinedZdp.score
+      };
+      saveDatabase();
+      updatedStudent = dbStudents[studentIdx];
+    }
   }
   res.json({
-    session,
-    isFinished: false,
-    nextQuestion
+    ...outcome,
+    updatedStudent
   });
 });
 async function startServer() {
