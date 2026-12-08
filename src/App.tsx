@@ -14,6 +14,7 @@ import { LoginView } from './components/LoginView.tsx';
 import { AdaptiveQuizModal } from './components/AdaptiveQuizModal.tsx';
 import { Lock, ShieldAlert, Mail } from 'lucide-react';
 import { api } from './services/api.ts';
+import { clearSessionToken, getSessionToken } from './services/dataService.ts';
 import { firebaseSignOut } from './services/firebaseAuth.ts';
 import type {
   Activity,
@@ -70,86 +71,64 @@ export default function App() {
   const isAdmin = hasAdminAccess(currentUser);
   const isStudent = currentRole === 'ALUNO' || currentRole === 'STUDENT';
 
-  // Initialize data on load
+  const hydrateWorkspaceData = async () => {
+    const [users, classList, studentList, assessList, orgList] = await Promise.all([
+      api.getUsers(),
+      api.getClasses(),
+      api.getStudents(),
+      api.getMapaAssessments(),
+      api.getOrganizations(),
+    ]);
+
+    setUsersList(users);
+    setClasses(classList);
+    setStudents(studentList);
+    setAssessments(assessList);
+    if (orgList && orgList.length > 0) {
+      setOrganizations(orgList);
+    }
+
+    if (classList.length > 0) {
+      setSelectedClassId(classList[0].id);
+    }
+    if (studentList.length > 0) {
+      setSelectedStudentId(studentList[0].id);
+    }
+  };
+
+  // Initialize data on load verifying Bearer session token against server
   useEffect(() => {
     async function loadData() {
       try {
-        // Sync any locally stored users with backend on start
-        const localStoredUsersRaw = localStorage.getItem('users');
-        if (localStoredUsersRaw) {
-          try {
-            const parsedLocalUsers = JSON.parse(localStoredUsersRaw);
-            if (Array.isArray(parsedLocalUsers) && parsedLocalUsers.length > 0) {
-              api.syncUsers(parsedLocalUsers);
-            }
-          } catch {
-            // Ignore parse errors
-          }
-        }
-
-        const [users, classList, studentList, assessList, orgList] = await Promise.all([
-          api.getUsers(),
-          api.getClasses(),
-          api.getStudents(),
-          api.getMapaAssessments(),
-          api.getOrganizations(),
-        ]);
-
-        setUsersList(users);
-        setClasses(classList);
-        setStudents(studentList);
-        setAssessments(assessList);
-        if (orgList && orgList.length > 0) {
-          setOrganizations(orgList);
-        }
-
-        if (classList.length > 0) {
-          setSelectedClassId(classList[0].id);
-        }
-        if (studentList.length > 0) {
-          setSelectedStudentId(studentList[0].id);
-        }
-
-        // Check if there is already an authenticated session
-        const storedUser = localStorage.getItem('ativa_user');
-        if (storedUser) {
-          try {
-            const parsed: User = JSON.parse(storedUser);
-            // Reconcile with latest users list
-            const matchedUser = users.find(
-              (u) =>
-                u.id === parsed.id ||
-                u.email.toLowerCase() === (parsed.email || '').toLowerCase() ||
-                (u.registration_number && u.registration_number === parsed.registration_number)
-            );
-
-            if (matchedUser && matchedUser.status !== 'blocked') {
-              setCurrentUser(matchedUser);
-              localStorage.setItem('ativa_user', JSON.stringify(matchedUser));
-              if (hasAdminAccess(matchedUser)) {
-                setActiveTab('admin');
-              } else {
-                setActiveTab('overview');
-                if (matchedUser.studentId) {
-                  setSelectedStudentId(matchedUser.studentId);
-                }
-              }
-            } else {
-              // Session expired, blocked or invalid
-              localStorage.removeItem('ativa_user');
-              localStorage.removeItem('ativa_token');
-              localStorage.removeItem('ativa_user_id');
-              setCurrentUser(null);
-            }
-          } catch {
-            setCurrentUser(null);
-          }
-        } else {
-          // No user session: Require authentication via LoginView
+        const token = getSessionToken();
+        if (!token) {
+          clearSessionToken();
           setCurrentUser(null);
+          return;
         }
+
+        const verifiedUser = await api.getMe();
+        if (!verifiedUser || verifiedUser.status === 'blocked') {
+          clearSessionToken();
+          setCurrentUser(null);
+          return;
+        }
+
+        setCurrentUser(verifiedUser);
+        if (hasAdminAccess(verifiedUser)) {
+          setActiveTab('admin');
+        } else {
+          setActiveTab('overview');
+          if (verifiedUser.studentId) {
+            setSelectedStudentId(verifiedUser.studentId);
+          }
+        }
+
+        await hydrateWorkspaceData();
       } catch (err) {
         console.error('Erro ao carregar dados iniciais:', err);
+        clearSessionToken();
+        setCurrentUser(null);
       } finally {
         setIsLoadingInitial(false);
       }
@@ -183,12 +162,21 @@ export default function App() {
     });
   };
 
-  const handleSwitchUser = (user: User) => {
-    setCurrentUser(user);
-    localStorage.setItem('ativa_user', JSON.stringify(user));
-    localStorage.setItem('ativa_user_id', user.id);
+  const handleSwitchUser = async (user: User) => {
+    let activeProfile = user;
+    try {
+      const switched = await api.switchProfile(user);
+      activeProfile = switched.user;
+    } catch {
+      // Fallback local state only if server unavailable
+      localStorage.setItem('ativa_user', JSON.stringify(user));
+      localStorage.setItem('ativa_user_id', user.id);
+    }
 
-    const isUserAdmin = hasAdminAccess(user);
+    setCurrentUser(activeProfile);
+    hydrateWorkspaceData().catch(() => {});
+
+    const isUserAdmin = hasAdminAccess(activeProfile);
 
     // If switched to admin, open admin dashboard
     if (isUserAdmin) {
@@ -201,30 +189,28 @@ export default function App() {
       setActiveTab('overview');
     }
 
-    const targetRole = (user.role || '').toUpperCase();
+    const targetRole = (activeProfile.role || '').toUpperCase();
     // If current tab is prohibited, redirect immediately
     if (targetRole === 'ALUNO' || targetRole === 'STUDENT') {
       if (activeTab === 'create_mapa' || activeTab === 'planner') {
         setActiveTab('overview');
       }
-      if (user.studentId) {
-        setSelectedStudentId(user.studentId);
+      if (activeProfile.studentId) {
+        setSelectedStudentId(activeProfile.studentId);
       }
     }
   };
 
   const handleLogout = () => {
     firebaseSignOut().catch(() => {});
-    localStorage.removeItem('ativa_user');
-    localStorage.removeItem('ativa_token');
-    localStorage.removeItem('ativa_user_id');
+    api.logout().catch(() => {});
+    clearSessionToken();
     setCurrentUser(null);
   };
 
   const handleLoginSuccess = (user: User) => {
     setCurrentUser(user);
-    localStorage.setItem('ativa_user', JSON.stringify(user));
-    localStorage.setItem('ativa_user_id', user.id);
+    hydrateWorkspaceData().catch(() => {});
 
     if (hasAdminAccess(user)) {
       setActiveTab('admin');

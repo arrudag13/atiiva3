@@ -6,6 +6,83 @@ import type {
 } from '../types/index.ts';
 
 // =========================================================================
+// GERENCIAMENTO CENTRALIZADO DE SESSÃO (BEARER TOKEN)
+// =========================================================================
+
+export const SESSION_TOKEN_KEY = 'ativa_token';
+export const SESSION_USER_KEY = 'ativa_user';
+export const SESSION_USER_ID_KEY = 'ativa_user_id';
+
+export function getSessionToken(): string | null {
+  try {
+    return localStorage.getItem(SESSION_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setSessionToken(
+  token: string,
+  user?: { id?: string; [key: string]: any }
+): void {
+  try {
+    if (token) {
+      localStorage.setItem(SESSION_TOKEN_KEY, token);
+    }
+    if (user) {
+      localStorage.setItem(SESSION_USER_KEY, JSON.stringify(user));
+      if (user.id) {
+        localStorage.setItem(SESSION_USER_ID_KEY, user.id);
+      }
+    }
+  } catch {}
+}
+
+export function clearSessionToken(): void {
+  try {
+    localStorage.removeItem(SESSION_TOKEN_KEY);
+    localStorage.removeItem(SESSION_USER_KEY);
+    localStorage.removeItem(SESSION_USER_ID_KEY);
+  } catch {}
+}
+
+export function getAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  const token = getSessionToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+export async function authFetch(
+  input: RequestInfo | URL,
+  init: RequestInit = {}
+): Promise<Response> {
+  const token = getSessionToken();
+  const headers = new Headers(init.headers || {});
+  if (!headers.has('Content-Type') && !(init.body instanceof FormData)) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const response = await fetch(input, {
+    ...init,
+    headers,
+  });
+
+  if (response.status === 401) {
+    clearSessionToken();
+  }
+
+  return response;
+}
+
+// =========================================================================
 // INTERFACES DOS ARQUIVOS JSON COMPLETOS (/data/)
 // =========================================================================
 
@@ -1308,9 +1385,8 @@ class DataService {
     moment3_activity?: any;
   }): Promise<BancoDeRecursosAtividadeItem> {
     try {
-      const res = await fetch('/api/activities/generate-ai', {
+      const res = await authFetch('/api/activities/generate-ai', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params),
       });
       if (res.ok) {

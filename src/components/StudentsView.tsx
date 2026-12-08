@@ -107,12 +107,6 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       return;
     }
 
-    const adminPass = (currentUser?.temporaryPassword || '123').trim();
-    if (deleteAdminPassword.trim() !== adminPass && deleteAdminPassword.trim() !== '123') {
-      setDeleteError('Senha de Administrador incorreta. A exclusão definitiva foi recusada.');
-      return;
-    }
-
     setIsDeleting(true);
     setDeleteError(null);
 

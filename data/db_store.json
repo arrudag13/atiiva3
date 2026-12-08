@@ -14,8 +14,14 @@
         "*"
       ],
       "status": "active",
-      "temporaryPassword": "123",
-      "created_at": "2026-01-10"
+      "created_at": "2026-01-10",
+      "school_id": "org-1",
+      "passwordHash": "scrypt$e5eef512cb5f85466ee02e9eb2ccedb5$48b4fdc4b70b1af577da4a2642e26238a066bb70115ae01009327cec7c1be81b7718782689c3b955177d90dc461f8e9e26542006dfe9116a2a2749cb1573c64d",
+      "demoFallbackHashes": [
+        "scrypt$2aa9bd7354bbae7478240aa07c3f6a34$a4ae368acbe9970c752d53d5b507950cc9d7c2e14fd18554302748d77fc21c72715783cbe02c05a7eaa207fb5fc03b66385f197e796b7b32fe2d4f9bb9d9477b",
+        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
+        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+      ]
     },
     {
       "id": "user-mariana",
@@ -30,8 +36,14 @@
         "*"
       ],
       "status": "active",
-      "temporaryPassword": "123",
-      "created_at": "2026-01-10"
+      "created_at": "2026-01-10",
+      "school_id": "org-1",
+      "passwordHash": "scrypt$df6d7ed3a177560b6f9a2131330c85a4$4c39985493155e45fad773202c8740896cf93c4655b85c2f4edda7b7e409cd71c8ccc56d4f442678a3cd255b9ed264534770d289508b716c3b1485b3a87f65d1",
+      "demoFallbackHashes": [
+        "scrypt$dc95d8ad400d187463e004567aa471f7$f774f07e25e1feeaae753c8623bcec80f81fc53f0e577b58bdec5c1c88530fd4ea43cfa6dece8d5daa6fe3585ec31dfcc400a0cfe5ed0299ba12380080fc0a1e",
+        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
+        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+      ]
     },
     {
       "id": "user-diretor",
@@ -46,8 +58,14 @@
         "*"
       ],
       "status": "active",
-      "temporaryPassword": "Ativa@123",
-      "created_at": "2026-01-15"
+      "created_at": "2026-01-15",
+      "school_id": "org-1",
+      "passwordHash": "scrypt$fb55dffd9b2cbfff961a4d78a79da671$824c086cd96079ef874c3d1bc8d50c84d33f78e18dddffb822cb263e800cb8719a799ba1306cded8389a92bc26a6d2f4e6ae50617ec6b83ac4bdf92e8215de74",
+      "demoFallbackHashes": [
+        "scrypt$d31a49920a030c699051083e6e52dc65$a3422d1db67b4e4e6d247fedb357bb9edf58fa5b4f9df7a2c45669d01c7b53c149b971a382034bda5f8481da75ef242cd027f8a63a5731e2233a4f11c971ca97",
+        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
+        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+      ]
     },
     {
       "id": "user-coord",
@@ -64,8 +82,14 @@
         "class-3"
       ],
       "status": "active",
-      "temporaryPassword": "Ativa@123",
-      "created_at": "2026-01-20"
+      "created_at": "2026-01-20",
+      "school_id": "org-1",
+      "passwordHash": "scrypt$f7df407b92d629a5722635f85846cc0a$5609472312476c5bc81efaa4b066e4b89993739bd7dcf8daca7169da778b89a1a37fff2c69357af3e494f18cdccacc202891a68932ed9431620db375d76e48e1",
+      "demoFallbackHashes": [
+        "scrypt$122baad025e7d4b5a910e9366c431658$746631c2fa3e6118052eaf19d6cfd9465f17ec50ecf80e61bfc2db287c22247ee66785250bc35fd0c706c4c9bb17e1056e947acc24b5c16273fe70ee5a0b30a6",
+        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
+        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+      ]
     },
     {
       "id": "teacher-1",
@@ -81,8 +105,14 @@
         "class-2"
       ],
       "status": "active",
-      "temporaryPassword": "Ativa@123",
-      "created_at": "2026-02-01"
+      "created_at": "2026-02-01",
+      "school_id": "org-1",
+      "passwordHash": "scrypt$0e2126d1b1c09c6a10d289644e8b7cc0$e05fab403c12c8d92f64c3acce4425e3062b340865924ab4163a6a9e8e08847a466f939bf4b80ce6bb5ad71e3be99a7d0b1bf5785794b6b6f1f064590dc60008",
+      "demoFallbackHashes": [
+        "scrypt$44feecd019482ff8f68e7d2d04240bea$5ce3e33f4bc3a131a11a55f557eaa4acd5e1991c6620d805b49d2185f5418d5f9cbbe635f85ca608d6e572eb45bae11c86667d8de7a0e1302b071cef26850a05",
+        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
+        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+      ]
     },
     {
       "id": "teacher-2",
@@ -98,8 +128,14 @@
         "class-4"
       ],
       "status": "active",
-      "temporaryPassword": "Ativa@123",
-      "created_at": "2026-02-01"
+      "created_at": "2026-02-01",
+      "school_id": "org-1",
+      "passwordHash": "scrypt$224738d5e4df477384a88c6940d73042$1b64dd75b5f3b1506313bbddce998cc1ecb6a8ed489e16dcc5c84e9a661b05e30b883d95590c081907b042bc01416433cf66250dd2a438ef7d9a2176d3e299c7",
+      "demoFallbackHashes": [
+        "scrypt$318df544d863dbbcf62c9d1fd690f8ce$5f290eeae7d0798bf3796c5e3fa410dbab8c3c09c879f694791191d05fa33256e5165bf16107efa867083548170ebfe11394fb67252477c2a46989b1401fe7dd",
+        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
+        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+      ]
     },
     {
       "id": "user-aluno-1",
@@ -115,8 +151,14 @@
         "class-1"
       ],
       "status": "active",
-      "temporaryPassword": "Ativa@123",
-      "created_at": "2026-02-05"
+      "created_at": "2026-02-05",
+      "school_id": "org-1",
+      "passwordHash": "scrypt$4f9ac3849497380b31b093e0b8cdeb78$ee3816ee041e32fe73c2c4739cd1df6fca84555ac6ecf82a9ef7c4397d56616b81604d220387318599a1268ed40646106852d7a175bd922d904cf422e9f2e17f",
+      "demoFallbackHashes": [
+        "scrypt$27eea03c049431225921d2fd7fd190e0$2429baf0539d51686bd6412eeb911394549ab41779f2841f772dae9398f8c09c26b4eece598d23a58a574476d0cf02e19ec36c2242bca9143fbaafc2eb596fe3",
+        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
+        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+      ]
     },
     {
       "id": "user-aluno-2",
@@ -132,8 +174,14 @@
         "class-1"
       ],
       "status": "active",
-      "temporaryPassword": "Ativa@123",
-      "created_at": "2026-02-05"
+      "created_at": "2026-02-05",
+      "school_id": "org-1",
+      "passwordHash": "scrypt$6f1d044f4f02d66f8691663067d6a570$d224f184dd1e6cbb2bfd7cb7057cfc53b4a7963bdea1c003e24a87d4a51412451bb352ddd4be5b806c9ab51a8e06b0e9c5eae588477e4efb76ef419be144a7ed",
+      "demoFallbackHashes": [
+        "scrypt$9f57b731772fada9fe1c14c3fc30a1bf$58a0566f9a99a7728b9e67c4c4829589f377e0a2844042c5ee97eab6bddbccb9b54c140b21878794fd9022cba1592aed418083cb0b0ed45ca893e18133a8f9db",
+        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
+        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+      ]
     },
     {
       "id": "user-aluno-luiz",
@@ -149,9 +197,15 @@
         "class-1"
       ],
       "status": "active",
-      "temporaryPassword": "123",
       "age": 9,
-      "created_at": "2026-02-10"
+      "created_at": "2026-02-10",
+      "school_id": "org-1",
+      "passwordHash": "scrypt$0104c3d021175d7230450525764bf648$6687d259653991c81f3889a7edcccb843f643e11031f1c871327b810303488cdaf86c9185c15e3b1e21e172b2228148008f45695eeb30e7e925eea6cbe818d1b",
+      "demoFallbackHashes": [
+        "scrypt$6e5e47c88ea2a631e8794025b2cf812e$9b503690bdec3b8aad3303d6e4d68f23fa9138d27448bbb71a90723faa8cf4be04a03666e5744f3a66867e6d89faaba08ade1883ea0e4266e0e5e4b95f6f8644",
+        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
+        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+      ]
     },
     {
       "id": "user-guest-1790264261897",
@@ -169,8 +223,29 @@
       ],
       "status": "active",
       "isExternalGuest": true,
-      "temporaryPassword": "GoogleGuestPassword",
-      "created_at": "2026-09-24T15:37:41.897Z"
+      "created_at": "2026-09-24T15:37:41.897Z",
+      "passwordHash": "scrypt$9159a6bd552b7a2309e3459ca31987fa$1826f65b7c21d4ce90bea70653294602310d020ff15665019041605f82b228dca72e14be5732b5c18d169cb2f33486ceb4fd1e9f08094353aedcb09f5d7724ea",
+      "demoFallbackHashes": []
+    },
+    {
+      "id": "user-guest-1796743972414",
+      "name": "Visitante Teste",
+      "email": "visitante.teste@gmail.com",
+      "googleEmail": "visitante.teste@gmail.com",
+      "role": "PROFESSOR",
+      "schoolName": "Escola Municipal de Tempo Integral Futuro Ativo",
+      "school_id": "org-1",
+      "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=visitante.teste%40gmail.com",
+      "specialty": "Professor Convidado (Modo Visualização)",
+      "registration_number": "EXT-2026-1407",
+      "allowedTeams": [
+        "*"
+      ],
+      "status": "active",
+      "isExternalGuest": true,
+      "created_at": "2026-12-08T15:32:52.414Z",
+      "passwordHash": "scrypt$469bf63285eb22f8066f78475b9f1d74$df45763554e61083cda0544cd7510a9de6afde1a3b647b29b889b7c3c789de78953e0f6805324809812d9e9293ea6841da6afe75471ed8850c18b76221bf95ab",
+      "demoFallbackHashes": []
     }
   ],
   "students": [
@@ -1791,6 +1866,26 @@
   ],
   "assessments": [
     {
+      "id": "mapa-1796742741292",
+      "title": "MAPA Colisões",
+      "class_id": "class-1",
+      "teacher_id": "teacher-1",
+      "target_type": "class",
+      "target_ids": [],
+      "track": "Habilidades para a Vida",
+      "skill_codes": [
+        "H01",
+        "H1",
+        "D01",
+        "D1",
+        "MA07",
+        "MA7"
+      ],
+      "status": "Agendado",
+      "scheduled_date": "2026-12-08",
+      "notes": ""
+    },
+    {
       "id": "mapa-101",
       "title": "MAPA Diagnóstico Ciclo 1 • Consciência Fonológica e Números",
       "class_id": "class-1",
@@ -2020,9 +2115,9 @@
       "id": "plan-1",
       "title": "Oficina de Fluência e Rimas Coletivas com Guima",
       "class_id": "class-1",
-      "class_name": "Turma 2º Ano A - Alfabetização",
+      "class_name": "Turma 101 - Desbravadores do Saber",
       "teacher_id": "teacher-1",
-      "teacher_name": "Profª. Beatriz Lima",
+      "teacher_name": "Prof. Carlos Drummond",
       "date": "2026-09-29",
       "week_range": "Semana 39 (28/09 a 02/10/2026)",
       "target_student_ids": [
@@ -2031,9 +2126,9 @@
         "std-3"
       ],
       "target_student_names": [
+        "Sofia Mendes",
         "Lucas Silva",
-        "Ana Souza",
-        "Pedro Santos"
+        "Beatriz Ramos"
       ],
       "primary_track": "Leitura",
       "target_skills": [
@@ -2126,9 +2221,9 @@
       "id": "plan-2",
       "title": "Laboratório de Problemas: Adição e Subtração no Mercadinho Ativo",
       "class_id": "class-1",
-      "class_name": "Turma 2º Ano A - Alfabetização",
+      "class_name": "Turma 101 - Desbravadores do Saber",
       "teacher_id": "teacher-1",
-      "teacher_name": "Profª. Beatriz Lima",
+      "teacher_name": "Prof. Carlos Drummond",
       "date": "2026-10-01",
       "week_range": "Semana 39 (28/09 a 02/10/2026)",
       "target_student_ids": [
@@ -2137,9 +2232,9 @@
         "std-5"
       ],
       "target_student_names": [
-        "Lucas Silva",
-        "Mariana Oliveira",
-        "Gabriel Costa"
+        "Sofia Mendes",
+        "Gabriel Souza",
+        "Helena Carvalho"
       ],
       "primary_track": "Matemática",
       "target_skills": [
@@ -2237,9 +2332,9 @@
       "id": "plan-3",
       "title": "Oficina de Criação Autoral: Contos e Aventuras com Guima",
       "class_id": "class-1",
-      "class_name": "Turma 2º Ano A - Alfabetização",
+      "class_name": "Turma 101 - Desbravadores do Saber",
       "teacher_id": "teacher-1",
-      "teacher_name": "Profª. Beatriz Lima",
+      "teacher_name": "Prof. Carlos Drummond",
       "date": "2026-10-14",
       "week_range": "Semana 42 (12/10 a 16/10/2026)",
       "target_student_ids": [
@@ -2249,10 +2344,10 @@
         "std-5"
       ],
       "target_student_names": [
+        "Sofia Mendes",
         "Lucas Silva",
-        "Ana Souza",
-        "Pedro Santos",
-        "Gabriel Costa"
+        "Beatriz Ramos",
+        "Helena Carvalho"
       ],
       "primary_track": "Redação",
       "target_skills": [

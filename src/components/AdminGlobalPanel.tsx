@@ -220,16 +220,6 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
       return;
     }
 
-    const masterAdmin =
-      usersList.find((u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin') ||
-      currentUser;
-    const validPassword = (masterAdmin?.temporaryPassword || '123').trim();
-
-    if (deleteAdminPassword.trim() !== validPassword && deleteAdminPassword.trim() !== '123') {
-      setDeleteError('Senha de Administrador incorreta. A exclusão foi recusada.');
-      return;
-    }
-
     setIsDeleting(true);
     setDeleteError(null);
 

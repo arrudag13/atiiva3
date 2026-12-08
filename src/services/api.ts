@@ -39,6 +39,13 @@ import {
   getOrderedSkillsForTrack,
 } from '../data/allCompetencyBank.ts';
 import { initializeAdaptiveSession, processAdaptiveAnswer } from '../data/adaptiveEngine.ts';
+import {
+  authFetch,
+  clearSessionToken,
+  getAuthHeaders,
+  getSessionToken,
+  setSessionToken,
+} from './dataService.ts';
 
 // Local storage helper for instant reactivity and persistence
 const getStored = <T>(key: string, fallback: T): T => {
@@ -71,32 +78,54 @@ class ApiService {
   }
 
   private getHeaders(): HeadersInit {
-    const token = localStorage.getItem('ativa_token') || 'mock-jwt-token';
-    const userId = localStorage.getItem('ativa_user_id') || 'teacher-1';
-    let isGuest = false;
-    let userRole = 'PROFESSOR';
+    return getAuthHeaders();
+  }
+
+  async getMe(): Promise<User | null> {
+    if (!getSessionToken()) return null;
     try {
-      const userJson = localStorage.getItem('ativa_user');
-      if (userJson) {
-        const u = JSON.parse(userJson);
-        if (u.isExternalGuest) isGuest = true;
-        if (u.role) userRole = u.role;
+      const res = await authFetch('/api/auth/me', {
+        method: 'GET',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.user) {
+          setSessionToken(getSessionToken() || '', data.user);
+          return data.user;
+        }
+      }
+      if (res.status === 401 || res.status === 403) {
+        clearSessionToken();
       }
     } catch {}
+    return null;
+  }
 
-    return {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-      'x-teacher-id': userId,
-      'x-is-guest': isGuest ? 'true' : 'false',
-      'x-user-role': userRole,
-    };
+  async logout(): Promise<void> {
+    try {
+      await authFetch('/api/auth/logout', { method: 'POST' });
+    } catch {}
+    clearSessionToken();
+  }
+
+  async switchProfile(targetUser: User): Promise<{ token: string; user: User }> {
+    const res = await authFetch('/api/auth/switch-profile', {
+      method: 'POST',
+      body: JSON.stringify({ userId: targetUser.id }),
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || 'Não foi possível alternar o perfil de sessão.');
+    }
+    const data = await res.json();
+    setSessionToken(data.token, data.user);
+    return data;
   }
 
   // ORGANIZATIONS / ESCOLAS
   async getOrganizations(): Promise<Organization[]> {
     try {
-      const res = await fetch('/api/organizations', { headers: this.getHeaders() });
+      const res = await authFetch('/api/organizations');
       if (res.ok) return await res.json();
     } catch {}
     return getStored<Organization[]>('organizations', SEED_ORGANIZATIONS);
@@ -118,9 +147,8 @@ class ApiService {
     };
   }): Promise<Organization> {
     try {
-      const res = await fetch('/api/organizations', {
+      const res = await authFetch('/api/organizations', {
         method: 'POST',
-        headers: this.getHeaders(),
         body: JSON.stringify(payload),
       });
       if (res.ok) {
@@ -212,25 +240,23 @@ class ApiService {
 
       if (res.ok) {
         const data = await res.json();
-        localStorage.setItem('ativa_token', data.token);
-        localStorage.setItem('ativa_user_id', data.user.id);
-        localStorage.setItem('ativa_user', JSON.stringify(data.user));
+        setSessionToken(data.token, data.user);
         return data;
       } else {
+        clearSessionToken();
         const errData = await res.json().catch(() => ({}));
-        // If password explicitly rejected, propagate
-        if (errData.error && errData.error.includes('Senha incorreta')) {
+        if (errData.error) {
           throw new Error(errData.error);
         }
-        if (errData.error && errData.error.includes('bloqueado')) {
-          throw new Error(errData.error);
-        }
+        throw new Error('Falha na autenticação. Verifique suas credenciais.');
       }
     } catch (err: any) {
-      // Re-throw explicit password or blocked account errors
+      // Only fall through to offline mode if it was a network error (e.g. server unreachable)
       if (
-        err.message &&
-        (err.message.includes('Senha incorreta') || err.message.includes('bloqueado'))
+        err?.message &&
+        !err.message.includes('Failed to fetch') &&
+        !err.message.includes('NetworkError') &&
+        err.name !== 'TypeError'
       ) {
         throw err;
       }
@@ -337,18 +363,22 @@ class ApiService {
 
       if (res.ok) {
         const data = await res.json();
-        localStorage.setItem('ativa_token', data.token);
-        localStorage.setItem('ativa_user_id', data.user.id);
-        localStorage.setItem('ativa_user', JSON.stringify(data.user));
+        setSessionToken(data.token, data.user);
         return data;
       } else {
+        clearSessionToken();
         const errData = await res.json().catch(() => ({}));
-        if (errData.error && errData.error.includes('bloqueado')) {
+        if (errData.error) {
           throw new Error(errData.error);
         }
       }
     } catch (err: any) {
-      if (err.message && err.message.includes('bloqueado')) {
+      if (
+        err?.message &&
+        !err.message.includes('Failed to fetch') &&
+        !err.message.includes('NetworkError') &&
+        err.name !== 'TypeError'
+      ) {
         throw err;
       }
     }
@@ -420,7 +450,7 @@ class ApiService {
 
   async syncUsers(users: User[]): Promise<void> {
     try {
-      await fetch('/api/users/sync', {
+      await authFetch('/api/users/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ users }),
@@ -448,7 +478,7 @@ class ApiService {
     }
 
     try {
-      const res = await fetch('/api/users', {
+      const res = await authFetch('/api/users', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify({ ...userData, email: normalizedEmail }),
@@ -512,7 +542,7 @@ class ApiService {
 
   async toggleUserStatus(userId: string): Promise<User> {
     try {
-      const res = await fetch(`/api/users/${userId}/toggle-status`, {
+      const res = await authFetch(`/api/users/${userId}/toggle-status`, {
         method: 'POST',
         headers: this.getHeaders(),
       });
@@ -534,7 +564,7 @@ class ApiService {
 
   async updateUser(userId: string, updates: Partial<User>): Promise<User> {
     try {
-      const res = await fetch(`/api/users/${userId}`, {
+      const res = await authFetch(`/api/users/${userId}`, {
         method: 'PUT',
         headers: this.getHeaders(),
         body: JSON.stringify(updates),
@@ -565,12 +595,11 @@ class ApiService {
 
   async deleteUser(userId: string, adminPassword?: string): Promise<void> {
     try {
-      const res = await fetch(`/api/users/${userId}`, {
+      const res = await authFetch(`/api/users/${userId}`, {
         method: 'DELETE',
         headers: {
           ...this.getHeaders(),
           'x-admin-password': adminPassword || '',
-          'Content-Type': 'application/json',
         },
         body: JSON.stringify({ adminPassword }),
       });
@@ -597,12 +626,11 @@ class ApiService {
 
   async deleteStudent(studentId: string, adminPassword?: string): Promise<void> {
     try {
-      const res = await fetch(`/api/students/${studentId}`, {
+      const res = await authFetch(`/api/students/${studentId}`, {
         method: 'DELETE',
         headers: {
           ...this.getHeaders(),
           'x-admin-password': adminPassword || '',
-          'Content-Type': 'application/json',
         },
         body: JSON.stringify({ adminPassword }),
       });
@@ -627,7 +655,7 @@ class ApiService {
   async getComments(activityId?: string): Promise<PedagogicalComment[]> {
     try {
       const url = activityId ? `/api/comments?activity_id=${activityId}` : '/api/comments';
-      const res = await fetch(url, { headers: this.getHeaders() });
+      const res = await authFetch(url, { headers: this.getHeaders() });
       if (res.ok) return await res.json();
     } catch {}
 
@@ -647,7 +675,7 @@ class ApiService {
     content: string;
   }): Promise<PedagogicalComment> {
     try {
-      const res = await fetch('/api/comments', {
+      const res = await authFetch('/api/comments', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify(commentData),
@@ -683,7 +711,7 @@ class ApiService {
     }
 
     try {
-      const res = await fetch(`/api/comments/${commentId}`, {
+      const res = await authFetch(`/api/comments/${commentId}`, {
         method: 'DELETE',
         headers: {
           ...this.getHeaders(),
@@ -701,7 +729,7 @@ class ApiService {
   async getClasses(teacherId?: string): Promise<ClassRoom[]> {
     try {
       const url = teacherId ? `/api/classes?teacher_id=${teacherId}` : '/api/classes';
-      const res = await fetch(url, { headers: this.getHeaders() });
+      const res = await authFetch(url, { headers: this.getHeaders() });
       if (res.ok) {
         const fetched: ClassRoom[] = await res.json();
         setStored('classes', fetched);
@@ -738,7 +766,7 @@ class ApiService {
     school_name?: string;
   }): Promise<ClassRoom> {
     try {
-      const res = await fetch('/api/classes', {
+      const res = await authFetch('/api/classes', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify(payload),
@@ -771,7 +799,7 @@ class ApiService {
   async getStudents(classId?: string): Promise<Student[]> {
     try {
       const url = classId ? `/api/students?class_id=${classId}` : '/api/students';
-      const res = await fetch(url, { headers: this.getHeaders() });
+      const res = await authFetch(url, { headers: this.getHeaders() });
       if (res.ok) {
         const fetched: Student[] = await res.json();
         setStored('students', fetched);
@@ -806,7 +834,7 @@ class ApiService {
 
   async updateStudent(student: Student): Promise<Student> {
     try {
-      const res = await fetch(`/api/students/${student.id}`, {
+      const res = await authFetch(`/api/students/${student.id}`, {
         method: 'PUT',
         headers: this.getHeaders(),
         body: JSON.stringify(student),
@@ -834,7 +862,7 @@ class ApiService {
       if (date) params.append('date', date);
       if (params.toString()) url += `?${params.toString()}`;
 
-      const res = await fetch(url, { headers: this.getHeaders() });
+      const res = await authFetch(url, { headers: this.getHeaders() });
       if (res.ok) return await res.json();
     } catch {}
 
@@ -854,7 +882,7 @@ class ApiService {
     notes?: string;
   }): Promise<AttendanceRecord> {
     try {
-      const res = await fetch('/api/attendance', {
+      const res = await authFetch('/api/attendance', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify(payload),
@@ -889,7 +917,7 @@ class ApiService {
   async getPortfolio(studentId?: string): Promise<PortfolioItem[]> {
     try {
       const url = studentId ? `/api/portfolio?student_id=${studentId}` : '/api/portfolio';
-      const res = await fetch(url, { headers: this.getHeaders() });
+      const res = await authFetch(url, { headers: this.getHeaders() });
       if (res.ok) return await res.json();
     } catch {}
 
@@ -916,7 +944,7 @@ class ApiService {
     tags?: string[];
   }): Promise<PortfolioItem> {
     try {
-      const res = await fetch('/api/portfolio', {
+      const res = await authFetch('/api/portfolio', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify(payload),
@@ -952,7 +980,7 @@ class ApiService {
   async getMapaAssessments(classId?: string): Promise<MAPAAssessment[]> {
     try {
       const url = classId ? `/api/mapa-assessments?class_id=${classId}` : '/api/mapa-assessments';
-      const res = await fetch(url, { headers: this.getHeaders() });
+      const res = await authFetch(url, { headers: this.getHeaders() });
       if (res.ok) return await res.json();
     } catch {}
 
@@ -980,7 +1008,7 @@ class ApiService {
     }
 
     try {
-      const res = await fetch('/api/mapa-assessments', {
+      const res = await authFetch('/api/mapa-assessments', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify(payload),
@@ -1019,7 +1047,7 @@ class ApiService {
     teacher_notes?: string;
   }): Promise<{ result: MAPAResult; student: Student }> {
     try {
-      const res = await fetch('/api/mapa-results', {
+      const res = await authFetch('/api/mapa-results', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify(payload),
@@ -1081,7 +1109,7 @@ class ApiService {
   async getMapaResults(studentId?: string): Promise<MAPAResult[]> {
     try {
       const url = studentId ? `/api/mapa-results?student_id=${studentId}` : '/api/mapa-results';
-      const res = await fetch(url, { headers: this.getHeaders() });
+      const res = await authFetch(url, { headers: this.getHeaders() });
       if (res.ok) return await res.json();
     } catch {}
 
@@ -1099,7 +1127,7 @@ class ApiService {
   ): Promise<ZDPRecommendationResponse> {
     try {
       const url = `/api/planner/recommend?students=${studentIds.join(',')}&skill=${skillCode}`;
-      const res = await fetch(url, { headers: this.getHeaders() });
+      const res = await authFetch(url, { headers: this.getHeaders() });
       if (res.ok) return await res.json();
     } catch {}
 
@@ -1155,7 +1183,7 @@ class ApiService {
       );
     }
 
-    const res = await fetch('/api/planner/generate-ai', {
+    const res = await authFetch('/api/planner/generate-ai', {
       method: 'POST',
       headers: this.getHeaders(),
       body: JSON.stringify(payload),
@@ -1177,7 +1205,7 @@ class ApiService {
     }
 
     try {
-      const res = await fetch('/api/planner/save-activity', {
+      const res = await authFetch('/api/planner/save-activity', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify(activity),
@@ -1209,7 +1237,7 @@ class ApiService {
       if (track) params.append('track', track);
       if (params.toString()) url += `?${params.toString()}`;
 
-      const res = await fetch(url, { headers: this.getHeaders() });
+      const res = await authFetch(url, { headers: this.getHeaders() });
       if (res.ok) return await res.json();
     } catch {}
 
@@ -1232,7 +1260,7 @@ class ApiService {
     }
 
     try {
-      const res = await fetch('/api/lesson-plans', {
+      const res = await authFetch('/api/lesson-plans', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify(plan),
@@ -1292,7 +1320,7 @@ class ApiService {
 
   async deleteLessonPlan(planId: string): Promise<void> {
     try {
-      const res = await fetch(`/api/lesson-plans/${planId}`, {
+      const res = await authFetch(`/api/lesson-plans/${planId}`, {
         method: 'DELETE',
         headers: this.getHeaders(),
       });
@@ -1316,7 +1344,7 @@ class ApiService {
       );
     }
 
-    const res = await fetch('/api/planner/generate-moment-activity', {
+    const res = await authFetch('/api/planner/generate-moment-activity', {
       method: 'POST',
       headers: this.getHeaders(),
       body: JSON.stringify(payload),
@@ -1343,7 +1371,7 @@ class ApiService {
     }
 
     try {
-      const res = await fetch('/api/adaptive-test/start', {
+      const res = await authFetch('/api/adaptive-test/start', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify(payload),
@@ -1390,7 +1418,7 @@ class ApiService {
 
   async getActivities(): Promise<Activity[]> {
     try {
-      const res = await fetch('/api/activities', { headers: this.getHeaders() });
+      const res = await authFetch('/api/activities', { headers: this.getHeaders() });
       if (res.ok) return await res.json();
     } catch {}
     const stored = getStored<Activity[]>('activities', []);
@@ -1419,7 +1447,7 @@ class ApiService {
     transitionNote?: string;
   }> {
     try {
-      const res = await fetch('/api/adaptive-test/answer', {
+      const res = await authFetch('/api/adaptive-test/answer', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify(payload),

@@ -1,4 +1,117 @@
-import type { KnowledgeTrack, StudentLevel } from '../src/types/index.ts';
+import crypto from 'crypto';
+import type { KnowledgeTrack, StudentLevel, User } from '../src/types/index.ts';
+
+// =============================================================================
+// 0. PROTEÇÃO DE CREDENCIAIS, HASHING (scryptSync + timingSafeEqual) E SESSÃO
+// =============================================================================
+
+export type SanitizedUser = Omit<User, 'temporaryPassword'>;
+
+/**
+ * Sanitizador global de Usuário: remove obrigatoriamente `temporaryPassword`,
+ * hashes, salts e quaisquer segredos antes de enviar objetos de usuário ou sessão ao frontend.
+ */
+export function sanitizeUser<T extends Record<string, any> | null | undefined>(
+  user: T
+): T extends null | undefined ? T : SanitizedUser {
+  if (!user || typeof user !== 'object') {
+    return user as any;
+  }
+
+  const {
+    temporaryPassword: _tp,
+    password: _pw,
+    passwordHash: _ph,
+    passwordSalt: _ps,
+    salt: _s,
+    hash: _h,
+    secret: _sec,
+    demoFallbackHashes: _dfh,
+    ...safeUser
+  } = user as Record<string, any>;
+
+  return safeUser as any;
+}
+
+export function sanitizeUsers(users: User[]): SanitizedUser[] {
+  return (users || []).map((u) => sanitizeUser(u));
+}
+
+const SCRYPT_KEYLEN = 64;
+const SCRYPT_PREFIX = 'scrypt$';
+
+/**
+ * Gera hash criptográfico de senha com salt aleatório de 16 bytes usando `crypto.scryptSync`.
+ * Formato retornado em `encoded`: `scrypt$<saltHex>$<hashHex>`
+ */
+export function hashPasswordScrypt(
+  plainPassword: string,
+  saltHex?: string
+): { salt: string; hash: string; encoded: string } {
+  const normalized = String(plainPassword || '').trim();
+  const salt = saltHex || crypto.randomBytes(16).toString('hex');
+  const derivedKey = crypto.scryptSync(normalized, salt, SCRYPT_KEYLEN);
+  const hash = derivedKey.toString('hex');
+  return {
+    salt,
+    hash,
+    encoded: `${SCRYPT_PREFIX}${salt}$${hash}`,
+  };
+}
+
+/**
+ * Verifica senha contra um hash scrypt (`scrypt$<saltHex>$<hashHex>`) usando
+ * `crypto.scryptSync` e comparação em tempo constante com `crypto.timingSafeEqual`.
+ */
+export function verifyPasswordScrypt(
+  candidatePassword: string,
+  storedEncodedHash?: string | { salt?: string; hash?: string; encoded?: string },
+  explicitSalt?: string
+): boolean {
+  if (!candidatePassword || !storedEncodedHash) return false;
+  const cleanCandidate = String(candidatePassword).trim();
+  if (!cleanCandidate) return false;
+
+  try {
+    let salt = explicitSalt || '';
+    let hashHex = '';
+
+    if (typeof storedEncodedHash === 'object') {
+      if (storedEncodedHash.encoded && storedEncodedHash.encoded.startsWith(SCRYPT_PREFIX)) {
+        const parts = storedEncodedHash.encoded.slice(SCRYPT_PREFIX.length).split('$');
+        if (parts.length !== 2) return false;
+        salt = parts[0];
+        hashHex = parts[1];
+      } else {
+        salt = storedEncodedHash.salt || explicitSalt || '';
+        hashHex = storedEncodedHash.hash || '';
+      }
+    } else if (storedEncodedHash.startsWith(SCRYPT_PREFIX)) {
+      const parts = storedEncodedHash.slice(SCRYPT_PREFIX.length).split('$');
+      if (parts.length !== 2) return false;
+      salt = parts[0];
+      hashHex = parts[1];
+    } else {
+      hashHex = storedEncodedHash;
+    }
+
+    if (!salt || !hashHex) return false;
+
+    const storedBuffer = Buffer.from(hashHex, 'hex');
+    if (storedBuffer.length !== SCRYPT_KEYLEN) return false;
+
+    const candidateBuffer = crypto.scryptSync(cleanCandidate, salt, SCRYPT_KEYLEN);
+    if (candidateBuffer.length !== storedBuffer.length) return false;
+
+    return crypto.timingSafeEqual(candidateBuffer, storedBuffer);
+  } catch {
+    return false;
+  }
+}
+
+export function isScryptEncoded(val?: string): boolean {
+  return typeof val === 'string' && val.startsWith(SCRYPT_PREFIX) && val.split('$').length === 3;
+}
 
 // =============================================================================
 // ENUMS & INTERFACES CANÔNICAS
@@ -140,7 +253,7 @@ export interface SanitizedAcolhimentoActivity {
 // =============================================================================
 
 /**
- * Mapa explícito de colisões semânticas detectadas no banco de competências.
+ * Mapa explícito das 6 colisões semânticas detectadas no banco de competências.
  * Estas duplas compartilham o mesmo código caso zeros à esquerda sejam removidos
  * ingenuamente, mas possuem significados pedagógicos DISTINTOS e NÃO devem se
  * sobrescrever silenciosamente.
@@ -203,17 +316,30 @@ export const SKILL_SEMANTIC_COLLISIONS: Record<string, SemanticCollisionDefiniti
       MA07: ['MA7'],
     },
   },
+  D1: {
+    strippedKey: 'D1',
+    codeA: 'D01',
+    descriptionA: 'Observa, descreve e classifica elementos da natureza viva e não viva.',
+    codeB: 'D1',
+    descriptionB: 'Identifica características dos seres vivos e dos elementos do ambiente ao redor.',
+    reason:
+      'D01 e D1 apresentam descrições pedagógicas distintas na trilha Descoberta; códigos preservados separadamente sem sobrescrita.',
+    semanticEquivalence: {
+      D1: ['D01'],
+      D01: ['D1'],
+    },
+  },
 };
 
-/** Conjunto explícito de códigos protegidos contra remoção cega de zero à esquerda */
-const PROTECTED_COLLISION_CODES = new Set<string>(
+/** Conjunto explícito das 6 duplas de códigos protegidos contra remoção cega de zero à esquerda */
+export const PROTECTED_COLLISION_CODES = new Set<string>(
   Object.values(SKILL_SEMANTIC_COLLISIONS).flatMap((c) => [c.codeA, c.codeB])
 );
 
 /**
  * Normaliza variações de zero à esquerda (ex.: L001 -> L1, L027 -> L27, MA02 -> MA2,
  * E01 -> E1, IL02 -> IL2) APENAS quando representarem a mesma competência.
- * Para códigos em colisão semântica (H01 vs H1, H02 vs H2, H06 vs H6, H07 vs H7, MA07 vs MA7),
+ * Para códigos nas 6 colisões semânticas protegidas (H01/H1, H02/H2, H06/H6, H07/H7, MA07/MA7, D01/D1),
  * preserva a grafia canônica exata para não sobrescrever competências distintas silenciosamente.
  */
 export function normalizeSkillCode(code: string): string {

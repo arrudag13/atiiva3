@@ -1,10 +1,12 @@
-import express, { type Request, type Response } from 'express';
+import express, { type Request, type Response, type NextFunction } from 'express';
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import swaggerUi from 'swagger-ui-express';
 import { GoogleGenAI } from '@google/genai';
+import { z } from 'zod';
 import {
   SEED_ACTIVITIES,
   SEED_ADAPTIVE_QUESTIONS,
@@ -59,7 +61,13 @@ import {
   normalizeStudentGroupSize,
   detectRequiresPrintableSheet,
   parseStructuredActivityObjectives,
+  sanitizeUser,
+  sanitizeUsers,
+  hashPasswordScrypt,
+  verifyPasswordScrypt,
+  isScryptEncoded,
 } from './server/dataSanitizer.ts';
+import { anonymizeForAI, scrubPiiFromText } from './server/aiPrivacy.ts';
 
 dotenv.config();
 
@@ -70,6 +78,31 @@ const app = express();
 const PORT = 3000;
 
 app.use(express.json({ limit: '15mb' }));
+
+// =============================================================================
+// INTERNAL SERVER USER RECORD & CREDENTIAL MIGRATION (scryptSync + timingSafeEqual)
+// =============================================================================
+
+interface ServerUserRecord extends User {
+  passwordHash?: string;
+  demoFallbackHashes?: string[];
+}
+
+export interface SchoolScopeContext {
+  isGlobalAdmin: boolean;
+  schoolId: string;
+  allowedTeams: string[];
+  allowedClassIds: Set<string>;
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      authUser?: ServerUserRecord;
+      schoolScope?: SchoolScopeContext;
+    }
+  }
+}
 
 // Persistent JSON Storage
 const DB_STORE_PATH = path.join(__dirname, 'data', 'db_store.json');
@@ -83,7 +116,7 @@ function ensureDataDir() {
 
 // Relational Simulation Database
 let dbOrganizations: Organization[] = [...SEED_ORGANIZATIONS];
-let dbUsers: User[] = [...SEED_USERS];
+let dbUsers: ServerUserRecord[] = [];
 let dbClasses: ClassRoom[] = [...SEED_CLASSES];
 let dbStudents: Student[] = [...SEED_STUDENTS];
 let dbActivities: Activity[] = [
@@ -100,14 +133,278 @@ let dbComments: PedagogicalComment[] = [...SEED_COMMENTS];
 let dbLessonPlans: LessonPlan[] = [...SEED_LESSON_PLANS];
 let dbAdaptiveSessions: Record<string, AdaptiveTestSession> = {};
 
+// Pre-computed scrypt hashes for standard demo credentials so demo logins in preview work
+// exclusively via scryptSync + timingSafeEqual without ever storing or comparing plaintext
+const DEMO_SEED_PASSWORD_HASHES: Record<string, string> = {};
+for (const su of SEED_USERS) {
+  const plainSeedPass = (su.temporaryPassword || 'Ativa@123').trim();
+  DEMO_SEED_PASSWORD_HASHES[su.id] = hashPasswordScrypt(plainSeedPass).encoded;
+  DEMO_SEED_PASSWORD_HASHES[su.email.toLowerCase()] = DEMO_SEED_PASSWORD_HASHES[su.id];
+}
+const COMMON_PREVIEW_DEMO_HASHES = [
+  hashPasswordScrypt('123').encoded,
+  hashPasswordScrypt('Ativa@123').encoded,
+];
+
+function resolveUserSchoolId(user: Partial<User>): string {
+  if (user.school_id) return user.school_id;
+  if (user.schoolName) {
+    const matchedOrg = dbOrganizations.find(
+      (o) => o.name.trim().toLowerCase() === user.schoolName!.trim().toLowerCase()
+    );
+    if (matchedOrg) return matchedOrg.id;
+  }
+  return dbOrganizations[0]?.id || 'org-1';
+}
+
+/**
+ * Migra credenciais em texto puro para hash + salt via `crypto.scryptSync`,
+ * remove `temporaryPassword` do registro persistido em memória/disco e normaliza `school_id`.
+ */
+function migrateUserCredentialsInMemory(
+  rawUser: Partial<ServerUserRecord> & Record<string, any>,
+  existingRecord?: ServerUserRecord
+): ServerUserRecord {
+  const emailLower = String(rawUser.email || existingRecord?.email || '')
+    .trim()
+    .toLowerCase();
+  const isMasterAdmin =
+    emailLower === 'luiz@atiiva.com' ||
+    rawUser.id === 'user-admin' ||
+    existingRecord?.id === 'user-admin';
+
+  const seedMatch = SEED_USERS.find(
+    (su) => su.id === rawUser.id || su.email.toLowerCase() === emailLower
+  );
+
+  // Determina o passwordHash usando scryptSync (sem manter temporaryPassword em texto puro)
+  let passwordHash = isScryptEncoded(rawUser.passwordHash)
+    ? rawUser.passwordHash
+    : isScryptEncoded(existingRecord?.passwordHash)
+    ? existingRecord!.passwordHash
+    : undefined;
+
+  const incomingPlain =
+    typeof rawUser.password === 'string' && rawUser.password.trim()
+      ? rawUser.password.trim()
+      : typeof rawUser.temporaryPassword === 'string' && rawUser.temporaryPassword.trim()
+      ? rawUser.temporaryPassword.trim()
+      : undefined;
+
+  if (incomingPlain && !isScryptEncoded(incomingPlain)) {
+    // Se for um seed user sincronizado do localStorage com a senha padrão ou nova senha
+    passwordHash = hashPasswordScrypt(incomingPlain).encoded;
+  } else if (incomingPlain && isScryptEncoded(incomingPlain)) {
+    passwordHash = incomingPlain;
+  }
+
+  if (!passwordHash) {
+    if (isMasterAdmin) {
+      const adminSecret = process.env.ADMIN_INITIAL_PASSWORD || '123';
+      passwordHash = hashPasswordScrypt(adminSecret).encoded;
+    } else if (seedMatch) {
+      passwordHash =
+        DEMO_SEED_PASSWORD_HASHES[seedMatch.id] ||
+        hashPasswordScrypt(seedMatch.temporaryPassword || 'Ativa@123').encoded;
+    } else {
+      passwordHash = hashPasswordScrypt('Ativa@123').encoded;
+    }
+  }
+
+  const fallbackHashes = new Set<string>();
+  if (seedMatch && DEMO_SEED_PASSWORD_HASHES[seedMatch.id]) {
+    fallbackHashes.add(DEMO_SEED_PASSWORD_HASHES[seedMatch.id]);
+  }
+  if (isMasterAdmin || seedMatch) {
+    for (const h of COMMON_PREVIEW_DEMO_HASHES) {
+      fallbackHashes.add(h);
+    }
+  }
+
+  const resolvedSchoolId = resolveUserSchoolId({
+    school_id: rawUser.school_id || existingRecord?.school_id,
+    schoolName: rawUser.schoolName || existingRecord?.schoolName,
+  });
+
+  const baseRecord: ServerUserRecord = {
+    ...(existingRecord || {}),
+    ...(rawUser as User),
+    id: isMasterAdmin ? 'user-admin' : rawUser.id || existingRecord?.id || `user-${Date.now()}`,
+    name: isMasterAdmin ? 'Luiz Arruda' : rawUser.name || existingRecord?.name || 'Educador ATIVA',
+    email: isMasterAdmin ? 'luiz@atiiva.com' : emailLower,
+    googleEmail: isMasterAdmin
+      ? 'luizarrudag13@gmail.com'
+      : rawUser.googleEmail ?? existingRecord?.googleEmail,
+    role: isMasterAdmin
+      ? 'ADMIN'
+      : (rawUser.role || existingRecord?.role || 'PROFESSOR') === 'ADMIN'
+      ? 'COORDENADOR'
+      : rawUser.role || existingRecord?.role || 'PROFESSOR',
+    school_id: resolvedSchoolId,
+    schoolName:
+      rawUser.schoolName ||
+      existingRecord?.schoolName ||
+      dbOrganizations.find((o) => o.id === resolvedSchoolId)?.name ||
+      'Escola Municipal de Tempo Integral Futuro Ativo',
+    allowedTeams: isMasterAdmin
+      ? ['*']
+      : rawUser.allowedTeams || existingRecord?.allowedTeams || ['class-1'],
+    status: isMasterAdmin ? 'active' : rawUser.status || existingRecord?.status || 'active',
+    passwordHash,
+    demoFallbackHashes: Array.from(fallbackHashes),
+  };
+
+  // Remove obrigatoriamente qualquer campo de senha em texto puro do registro no servidor
+  delete (baseRecord as any).temporaryPassword;
+  delete (baseRecord as any).password;
+
+  return baseRecord;
+}
+
+/**
+ * Verifica a senha do usuário exclusivamente por hash + salt usando
+ * `crypto.scryptSync` e `crypto.timingSafeEqual` (sem nenhuma comparação em texto puro).
+ */
+function verifyUserPassword(user: ServerUserRecord | undefined, candidatePassword?: string): boolean {
+  if (!user || !candidatePassword) return false;
+  const cleanPass = String(candidatePassword).trim();
+  if (!cleanPass) return false;
+
+  if (user.passwordHash && verifyPasswordScrypt(cleanPass, user.passwordHash)) {
+    return true;
+  }
+
+  if (Array.isArray(user.demoFallbackHashes)) {
+    for (const fallbackHash of user.demoFallbackHashes) {
+      if (verifyPasswordScrypt(cleanPass, fallbackHash)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+export interface ActiveSessionRecord {
+  userId: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 horas
+export const activeSessions = new Map<string, ActiveSessionRecord>();
+
+function issueSessionToken(userId: string): string {
+  const now = Date.now();
+  for (const [tok, sess] of activeSessions.entries()) {
+    if (sess.expiresAt <= now) {
+      activeSessions.delete(tok);
+    }
+  }
+
+  const token = crypto.randomBytes(32).toString('hex');
+  activeSessions.set(token, {
+    userId,
+    createdAt: now,
+    expiresAt: now + SESSION_TTL_MS,
+  });
+  return token;
+}
+
+function revokeSessionToken(token?: string): boolean {
+  if (!token) return false;
+  return activeSessions.delete(token);
+}
+
+function extractBearerToken(req: Request): string | null {
+  const authHeader = (req.header('authorization') || '').trim();
+  if (!authHeader.toLowerCase().startsWith('bearer ')) {
+    return null;
+  }
+  const token = authHeader.slice(7).trim();
+  return token || null;
+}
+
+/**
+ * Hidrata dinamicamente `class_name`, `teacher_name` e `target_student_names` de um LessonPlan
+ * a partir dos registros oficiais em `dbClasses`, `dbUsers` e `dbStudents`, e normaliza
+ * códigos de competência respeitando as 6 colisões semânticas protegidas.
+ */
+function hydrateLessonPlan(plan: LessonPlan): LessonPlan {
+  const officialClass = dbClasses.find((c) => c.id === plan.class_id);
+  const resolvedTeacherId = plan.teacher_id || officialClass?.teacher_id || 'teacher-1';
+  const officialTeacher = dbUsers.find((u) => u.id === resolvedTeacherId);
+
+  const validStudentIds: string[] = [];
+  const hydratedStudentNames: string[] = [];
+
+  for (const sid of plan.target_student_ids || []) {
+    const std = dbStudents.find((s) => s.id === sid);
+    if (std) {
+      validStudentIds.push(std.id);
+      hydratedStudentNames.push(std.name);
+    }
+  }
+
+  const normalizedTargetSkills = Array.from(
+    new Set((plan.target_skills || []).map((sk) => normalizeSkillCode(sk)).filter(Boolean))
+  );
+
+  const normalizeMoment = (
+    m: LessonPlan['moments']['moment1'],
+    momentNumber: 1 | 2 | 3 | 4
+  ) => ({
+    ...m,
+    moment: momentNumber,
+    skill_code: m.skill_code ? normalizeSkillCode(m.skill_code) : undefined,
+    duration_minutes: Math.max(0, Number(m.duration_minutes) || 0),
+  });
+
+  const hydratedMoments = plan.moments
+    ? {
+        moment1: normalizeMoment(plan.moments.moment1, 1),
+        moment2: normalizeMoment(plan.moments.moment2, 2),
+        moment3: normalizeMoment(plan.moments.moment3, 3),
+        moment4: normalizeMoment(plan.moments.moment4, 4),
+      }
+    : plan.moments;
+
+  const momentsSum = hydratedMoments
+    ? (hydratedMoments.moment1.duration_minutes || 0) +
+      (hydratedMoments.moment2.duration_minutes || 0) +
+      (hydratedMoments.moment3.duration_minutes || 0) +
+      (hydratedMoments.moment4.duration_minutes || 0)
+    : Number(plan.total_duration_minutes) || 80;
+
+  return {
+    ...plan,
+    class_id: officialClass?.id || plan.class_id,
+    class_name: officialClass ? officialClass.name : plan.class_name,
+    teacher_id: officialTeacher?.id || resolvedTeacherId,
+    teacher_name: officialTeacher ? officialTeacher.name : plan.teacher_name,
+    target_student_ids: validStudentIds.length > 0 ? validStudentIds : plan.target_student_ids || [],
+    target_student_names: hydratedStudentNames,
+    target_skills: normalizedTargetSkills.length > 0 ? normalizedTargetSkills : ['L1'],
+    total_duration_minutes: Math.min(90, Number(plan.total_duration_minutes) || momentsSum || 80),
+    moments: hydratedMoments,
+  };
+}
+
 function saveDatabase() {
   try {
     ensureDataDir();
+    // Garante que nenhum temporaryPassword em texto puro jamais seja gravado em disco
+    const persistedUsers = dbUsers.map((u) => {
+      const clone = { ...u };
+      delete (clone as any).temporaryPassword;
+      delete (clone as any).password;
+      return clone;
+    });
     fs.writeFileSync(
       DB_STORE_PATH,
       JSON.stringify(
         {
-          users: dbUsers,
+          users: persistedUsers,
           students: dbStudents,
           organizations: dbOrganizations,
           classes: dbClasses,
@@ -128,74 +425,12 @@ function saveDatabase() {
 function loadDatabase() {
   try {
     ensureDataDir();
+    dbUsers = SEED_USERS.map((su) => migrateUserCredentialsInMemory(su));
+
     if (fs.existsSync(DB_STORE_PATH)) {
       const raw = fs.readFileSync(DB_STORE_PATH, 'utf-8');
       const data = JSON.parse(raw);
-      if (data.users && Array.isArray(data.users)) {
-        // Guarantee luiz@atiiva.com is the sole ADMIN
-        const adminIdx = data.users.findIndex(
-          (u: User) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin'
-        );
-        if (adminIdx >= 0) {
-          data.users[adminIdx] = {
-            ...data.users[adminIdx],
-            id: 'user-admin',
-            name: 'Luiz Arruda',
-            email: 'luiz@atiiva.com',
-            googleEmail: 'luizarrudag13@gmail.com',
-            role: 'ADMIN',
-            temporaryPassword: '123',
-            allowedTeams: ['*'],
-            status: 'active',
-          };
-        } else {
-          data.users.unshift(SEED_USERS[0]);
-        }
-        // Ensure no other user is ADMIN
-        for (const u of data.users) {
-          if (u.email?.toLowerCase() !== 'luiz@atiiva.com' && u.role === 'ADMIN') {
-            u.role = 'COORDENADOR';
-          }
-        }
-        // Strict deduplication of users by email and id
-        const dedupedUsers: User[] = [];
-        const seenEmails = new Set<string>();
-        const seenIds = new Set<string>();
-        for (const u of data.users) {
-          const emailKey = (u.email || '').trim().toLowerCase();
-          if (emailKey && !seenEmails.has(emailKey) && !seenIds.has(u.id)) {
-            seenEmails.add(emailKey);
-            seenIds.add(u.id);
-            dedupedUsers.push(u);
-          }
-        }
-        for (const su of SEED_USERS) {
-          const suEmailKey = su.email.trim().toLowerCase();
-          if (!seenEmails.has(suEmailKey) && !seenIds.has(su.id)) {
-            seenEmails.add(suEmailKey);
-            seenIds.add(su.id);
-            dedupedUsers.push(su);
-          }
-        }
-        dbUsers = dedupedUsers;
-      }
-      if (data.students && Array.isArray(data.students)) {
-        const dedupedStudents: Student[] = [];
-        const seenStdIds = new Set<string>();
-        for (const s of data.students) {
-          if (!seenStdIds.has(s.id)) {
-            seenStdIds.add(s.id);
-            dedupedStudents.push(s);
-          }
-        }
-        for (const ss of SEED_STUDENTS) {
-          if (!seenStdIds.has(ss.id)) {
-            seenStdIds.add(ss.id);
-            dedupedStudents.push(ss);
-          }
-        }
-        dbStudents = dedupedStudents;
-      }
+
       if (data.organizations && Array.isArray(data.organizations)) {
         dbOrganizations = data.organizations;
       }
@@ -216,33 +451,84 @@ function loadDatabase() {
         }
         dbClasses = dedupedClasses;
       }
+      if (data.students && Array.isArray(data.students)) {
+        const dedupedStudents: Student[] = [];
+        const seenStdIds = new Set<string>();
+        for (const s of data.students) {
+          if (!seenStdIds.has(s.id)) {
+            seenStdIds.add(s.id);
+            dedupedStudents.push(s);
+          }
+        }
+        for (const ss of SEED_STUDENTS) {
+          if (!seenStdIds.has(ss.id)) {
+            seenStdIds.add(ss.id);
+            dedupedStudents.push(ss);
+          }
+        }
+        dbStudents = dedupedStudents;
+      }
+      if (data.users && Array.isArray(data.users)) {
+        const dedupedUsers: ServerUserRecord[] = [];
+        const seenEmails = new Set<string>();
+        const seenIds = new Set<string>();
+
+        for (const u of data.users) {
+          const emailKey = (u.email || '').trim().toLowerCase();
+          if (emailKey && !seenEmails.has(emailKey) && !seenIds.has(u.id)) {
+            const migrated = migrateUserCredentialsInMemory(u);
+            seenEmails.add(migrated.email.toLowerCase());
+            seenIds.add(migrated.id);
+            dedupedUsers.push(migrated);
+          }
+        }
+        for (const su of SEED_USERS) {
+          const suEmailKey = su.email.trim().toLowerCase();
+          if (!seenEmails.has(suEmailKey) && !seenIds.has(su.id)) {
+            const migratedSeed = migrateUserCredentialsInMemory(su);
+            seenEmails.add(suEmailKey);
+            seenIds.add(migratedSeed.id);
+            dedupedUsers.push(migratedSeed);
+          }
+        }
+        dbUsers = dedupedUsers;
+      }
       if (data.assessments && Array.isArray(data.assessments)) {
-        dbAssessments = data.assessments;
+        dbAssessments = data.assessments.map((a: MAPAAssessment) => ({
+          ...a,
+          skill_codes: (a.skill_codes || []).map((sk) => normalizeSkillCode(sk)).filter(Boolean),
+        }));
       }
       if (data.results && Array.isArray(data.results)) {
-        dbResults = data.results;
+        dbResults = data.results.map((r: MAPAResult) => ({
+          ...r,
+          mastered_skills: (r.mastered_skills || []).map((sk) => normalizeSkillCode(sk)).filter(Boolean),
+        }));
       }
       if (data.lessonPlans && Array.isArray(data.lessonPlans)) {
         const planMap = new Map<string, LessonPlan>();
         for (const p of data.lessonPlans) {
-          planMap.set(p.id, p);
+          planMap.set(p.id, hydrateLessonPlan(p));
         }
         for (const sp of SEED_LESSON_PLANS) {
           const existing = planMap.get(sp.id);
           if (existing) {
-            planMap.set(sp.id, {
-              ...sp,
-              ...existing,
-              moments: sp.moments || existing.moments,
-              general_notes: sp.general_notes || existing.general_notes,
-            });
+            planMap.set(
+              sp.id,
+              hydrateLessonPlan({
+                ...sp,
+                ...existing,
+                moments: sp.moments || existing.moments,
+                general_notes: sp.general_notes || existing.general_notes,
+              })
+            );
           } else {
-            planMap.set(sp.id, sp);
+            planMap.set(sp.id, hydrateLessonPlan(sp));
           }
         }
         dbLessonPlans = Array.from(planMap.values());
       } else {
-        dbLessonPlans = [...SEED_LESSON_PLANS];
+        dbLessonPlans = SEED_LESSON_PLANS.map((sp) => hydrateLessonPlan(sp));
       }
       if (data.adaptiveSessions && typeof data.adaptiveSessions === 'object') {
         dbAdaptiveSessions = data.adaptiveSessions;
@@ -253,6 +539,7 @@ function loadDatabase() {
   } catch (e) {
     console.error('Error loading db_store.json:', e);
   }
+  dbLessonPlans = dbLessonPlans.map((sp) => hydrateLessonPlan(sp));
   saveDatabase();
 }
 
@@ -267,6 +554,293 @@ const ai = new GoogleGenAI({
     },
   },
 });
+
+// =============================================================================
+// 2. MIDDLEWARES EXPRESS DEDICADOS (RBAC + MULTI-TENANT)
+// =============================================================================
+
+function extractUserFromRequest(req: Request): ServerUserRecord | undefined {
+  const token = extractBearerToken(req);
+  if (!token) return undefined;
+
+  const session = activeSessions.get(token);
+  if (!session) return undefined;
+
+  if (session.expiresAt <= Date.now()) {
+    activeSessions.delete(token);
+    return undefined;
+  }
+
+  return dbUsers.find((u) => u.id === session.userId);
+}
+
+/**
+ * Middleware `requireAuth`: exige sessão válida via `Authorization: Bearer <token>`
+ * validada exclusivamente contra o `Map` em memória no servidor (sem confiar em `x-user-id`/`x-teacher-id`).
+ */
+export function requireAuth(req: Request, res: Response, next: NextFunction) {
+  const user = extractUserFromRequest(req);
+  if (!user) {
+    return res.status(401).json({
+      error: 'Não autenticado: Token de sessão ausente, expirado ou inválido. Faça login novamente.',
+    });
+  }
+
+  if (user.status === 'blocked') {
+    return res.status(403).json({
+      error: 'Acesso bloqueado: As credenciais desta conta foram revogadas pelo Administrador Global do Sistema.',
+    });
+  }
+
+  req.authUser = user;
+  next();
+}
+
+/**
+ * Middleware `requireWriteAccess`: bloqueia com HTTP 403 Forbidden qualquer operação
+ * `POST`, `PUT`, `PATCH` ou `DELETE` executada por usuários com `isExternalGuest: true`
+ * (Professor Convidado / Modo Visualização) ou `role === 'ALUNO'` em rotas docentes/administrativas.
+ */
+export function requireWriteAccess(req: Request, res: Response, next: NextFunction) {
+  const user = req.authUser || extractUserFromRequest(req);
+  if (!user) {
+    return res.status(401).json({
+      error: 'Não autenticado: Faça login para executar esta operação.',
+    });
+  }
+
+  if (user.isExternalGuest) {
+    return res.status(403).json({
+      error:
+        'Acesso negado (HTTP 403 Forbidden — Modo Visualização): Contas de Professor Convidado possuem acesso estritamente somente-leitura e não podem criar, editar ou excluir dados.',
+      isGuestBlocked: true,
+    });
+  }
+
+  const roleUpper = String(user.role || '').toUpperCase();
+  if (roleUpper === 'ALUNO' || roleUpper === 'STUDENT') {
+    return res.status(403).json({
+      error:
+        'Acesso negado (HTTP 403 Forbidden — RBAC): Contas com perfil ALUNO não possuem permissão de escrita em rotas docentes ou administrativas.',
+    });
+  }
+
+  req.authUser = user;
+  next();
+}
+
+/**
+ * Middleware `requireSchoolScope`: calcula e impõe o escopo multi-tenant obrigatório por
+ * `school_id` e `allowedTeams`, liberando acesso global exclusivamente para `role === 'ADMIN'`.
+ */
+export function requireSchoolScope(req: Request, res: Response, next: NextFunction) {
+  const user = req.authUser || extractUserFromRequest(req);
+  if (!user) {
+    return res.status(401).json({
+      error: 'Não autenticado: Faça login para consultar recursos com escopo escolar.',
+    });
+  }
+
+  const roleUpper = String(user.role || '').toUpperCase();
+  const isGlobalAdmin =
+    roleUpper === 'ADMIN' ||
+    user.id === 'user-admin' ||
+    user.email?.toLowerCase() === 'luiz@atiiva.com';
+
+  const userSchoolId = resolveUserSchoolId(user);
+  const allowedTeams = Array.isArray(user.allowedTeams) ? user.allowedTeams : [];
+
+  if (isGlobalAdmin) {
+    req.schoolScope = {
+      isGlobalAdmin: true,
+      schoolId: '*',
+      allowedTeams: ['*'],
+      allowedClassIds: new Set(dbClasses.map((c) => c.id)),
+    };
+    return next();
+  }
+
+  // Filtra turmas estritamente pelo school_id da organização do usuário
+  const schoolClasses = dbClasses.filter((cls) => {
+    const clsSchoolId =
+      cls.school_id ||
+      dbOrganizations.find((o) => o.name.toLowerCase() === (cls.school_name || '').toLowerCase())?.id ||
+      'org-1';
+    return clsSchoolId === userSchoolId;
+  });
+
+  // Aplica filtro de allowedTeams dentro da escola do usuário
+  const hasWildcardTeam = allowedTeams.includes('*') || roleUpper === 'DIRETOR';
+  const scopedClasses = hasWildcardTeam
+    ? schoolClasses
+    : schoolClasses.filter(
+        (cls) => allowedTeams.includes(cls.id) || cls.teacher_id === user.id
+      );
+
+  req.schoolScope = {
+    isGlobalAdmin: false,
+    schoolId: userSchoolId,
+    allowedTeams,
+    allowedClassIds: new Set(scopedClasses.map((c) => c.id)),
+  };
+
+  next();
+}
+
+// Barreira global no servidor para bloquear qualquer POST/PUT/PATCH/DELETE de isExternalGuest: true
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+  const isMutationMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method.toUpperCase());
+  if (!isMutationMethod) return next();
+
+  // Exceções públicas de autenticação, logout e busca paginada somente-leitura
+  const openPaths = ['/auth/login', '/auth/google', '/auth/logout', '/activities/search'];
+  if (openPaths.includes(req.path)) {
+    return next();
+  }
+
+  const user = extractUserFromRequest(req);
+  if (user?.isExternalGuest) {
+    return res.status(403).json({
+      error:
+        'Acesso negado (HTTP 403 Forbidden — Modo Visualização): Professor Convidado não possui permissão para executar operações de escrita.',
+      isGuestBlocked: true,
+    });
+  }
+
+  next();
+});
+
+// =============================================================================
+// 3. SCHEMAS ZOD DE INTEGRIDADE RELACIONAL E NORMALIZAÇÃO DE COMPETÊNCIAS
+// =============================================================================
+
+const KnowledgeTrackSchema = z.enum([
+  'Leitura',
+  'Matemática',
+  'Redação',
+  'Inglês',
+  'Descoberta',
+  'Habilidades para a Vida',
+  'Linguagens',
+]);
+
+/**
+ * Schema Zod que reutiliza `normalizeSkillCode` de `server/dataSanitizer.ts`,
+ * preservando as 6 colisões semânticas protegidas (H01/H1, H02/H2, H06/H6, H07/H7, MA07/MA7, D01/D1).
+ */
+const NormalizedSkillCodeSchema = z
+  .string()
+  .trim()
+  .min(1, 'O código de competência não pode ser vazio.')
+  .transform((code) => normalizeSkillCode(code))
+  .refine((code) => code.length > 0, {
+    message: 'Código de competência inválido após normalização.',
+  });
+
+const MapaAssessmentWriteSchema = z.object({
+  title: z.string().trim().min(1).default('Avaliação MAPA Adaptativo'),
+  class_id: z.string().trim().min(1, 'O identificador da turma (class_id) é obrigatório.'),
+  target_type: z.enum(['class', 'student', 'group']).default('class'),
+  target_ids: z.array(z.string().trim().min(1)).default([]),
+  track: KnowledgeTrackSchema.default('Leitura'),
+  skill_codes: z
+    .array(NormalizedSkillCodeSchema)
+    .min(1, 'Informe ao menos um código de competência (skill_codes).'),
+  scheduled_date: z.string().trim().optional(),
+  notes: z.string().optional().default(''),
+});
+
+const MapaResultWriteSchema = z.object({
+  assessment_id: z.string().trim().min(1, 'O identificador da avaliação (assessment_id) é obrigatório.'),
+  student_id: z.string().trim().min(1, 'O identificador do estudante (student_id) é obrigatório.'),
+  score: z.coerce
+    .number()
+    .min(0, 'A pontuação mínima permitida é 0.')
+    .max(100, 'A pontuação máxima permitida é 100.'),
+  mastered_skills: z.array(NormalizedSkillCodeSchema).default([]),
+  teacher_notes: z.string().optional().default('Demonstrou prontidão e avanço consistente.'),
+});
+
+const LessonMomentActivitySchema = z.object({
+  moment: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  moment_name: z.string().trim().min(1, 'O nome do momento é obrigatório.'),
+  activity_id: z.string().optional(),
+  activity_name: z.string().trim().min(1, 'O nome da atividade do momento é obrigatório.'),
+  skill_code: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? normalizeSkillCode(v) : undefined)),
+  skill_name: z.string().optional(),
+  track: KnowledgeTrackSchema.optional(),
+  duration_minutes: z.coerce
+    .number()
+    .min(0, 'A duração do momento não pode ser negativa.')
+    .max(90, 'A duração de um único momento não pode exceder 90 minutos.'),
+  materials: z.union([z.string(), z.array(z.string())]).optional(),
+  description: z.string().default(''),
+  step_by_step: z.array(z.string()).optional(),
+  scaffolding: z.string().optional(),
+  challenge: z.string().optional(),
+});
+
+const LessonPlanWriteSchema = z
+  .object({
+    id: z.string().trim().optional(),
+    title: z.string().trim().min(1, 'O título do plano de aula é obrigatório.').default('Plano de Aula Modular ZDP'),
+    class_id: z.string().trim().min(1, 'O identificador da turma (class_id) é obrigatório.'),
+    class_name: z.string().optional(),
+    teacher_id: z.string().trim().optional(),
+    teacher_name: z.string().optional(),
+    date: z.string().trim().optional(),
+    week_range: z.string().trim().optional(),
+    target_student_ids: z.array(z.string().trim().min(1)).default([]),
+    target_student_names: z.array(z.string()).optional(),
+    primary_track: KnowledgeTrackSchema.default('Leitura'),
+    target_skills: z
+      .array(NormalizedSkillCodeSchema)
+      .min(1, 'Informe ao menos uma competência alvo (target_skills).')
+      .default(['L1']),
+    total_duration_minutes: z.coerce
+      .number()
+      .positive('A duração total deve ser maior que 0 minutos.')
+      .max(90, 'A duração total do plano de aula (total_duration_minutes) não pode exceder 90 minutos.')
+      .default(80),
+    moments: z
+      .object({
+        moment1: LessonMomentActivitySchema,
+        moment2: LessonMomentActivitySchema,
+        moment3: LessonMomentActivitySchema,
+        moment4: LessonMomentActivitySchema,
+      })
+      .optional(),
+    general_notes: z.string().optional().default(''),
+    google_sheets_url: z.string().optional(),
+    google_sheets_synced: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.total_duration_minutes > 90) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['total_duration_minutes'],
+        message: `A duração total informada (${data.total_duration_minutes} min) excede o limite máximo de 90 minutos.`,
+      });
+    }
+    if (data.moments) {
+      const sumMoments =
+        (data.moments.moment1.duration_minutes || 0) +
+        (data.moments.moment2.duration_minutes || 0) +
+        (data.moments.moment3.duration_minutes || 0) +
+        (data.moments.moment4.duration_minutes || 0);
+      if (sumMoments > 90) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['moments'],
+          message: `A soma das durações dos 4 momentos (${sumMoments} min) excede o limite máximo permitido de 90 minutos (01:30h).`,
+        });
+      }
+    }
+  });
 
 // Swagger Documentation Specification
 const swaggerSpec = {
@@ -285,11 +859,10 @@ const swaggerSpec = {
   ],
   components: {
     securitySchemes: {
-      TeacherAuth: {
-        type: 'apiKey',
-        in: 'header',
-        name: 'x-teacher-id',
-        description: 'ID do professor logado para isolamento Multi-tenancy.',
+      BearerAuth: {
+        type: 'http',
+        scheme: 'bearer',
+        description: 'Token opaco aleatório emitido pelo servidor no login.',
       },
     },
   },
@@ -297,7 +870,7 @@ const swaggerSpec = {
     '/api/auth/login': {
       post: {
         summary: 'Autenticação de Usuário (RBAC)',
-        description: 'Autentica Diretor, Coordenador, Professor ou Aluno.',
+        description: 'Autentica Diretor, Coordenador, Professor ou Aluno via scryptSync + timingSafeEqual.',
         requestBody: {
           required: true,
           content: {
@@ -306,21 +879,20 @@ const swaggerSpec = {
                 type: 'object',
                 properties: {
                   email: { type: 'string', example: 'carlos@ativa.edu.br' },
-                  password: { type: 'string', example: 'password123' },
-                  role: { type: 'string', example: 'PROFESSOR' },
+                  password: { type: 'string', example: 'Ativa@123' },
                 },
               },
             },
           },
         },
         responses: {
-          200: { description: 'Usuário autenticado com sucesso.' },
+          200: { description: 'Usuário autenticado com sucesso (sanitizado).' },
         },
       },
     },
     '/api/classes': {
       get: {
-        summary: 'Lista turmas do professor logado (Multi-tenancy)',
+        summary: 'Lista turmas do professor logado (Multi-tenancy por school_id e allowedTeams)',
         responses: { 200: { description: 'Lista de turmas vinculadas.' } },
       },
       post: {
@@ -386,19 +958,19 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // ======================== API REST CONTROLLERS ========================
 
-// 1. Auth: POST /api/auth/login (Strict authentication by email, google email, or registration number + password)
+// 1. Auth: POST /api/auth/login (Strict authentication by email, google email, or registration number + scrypt password verification)
 app.post('/api/auth/login', (req: Request, res: Response) => {
   const { identifier, email, registration_number, password, cachedUsers } = req.body;
   const term = (identifier || email || registration_number || '').trim().toLowerCase();
 
-  // If client provided cached users from localStorage, merge any missing ones into server db
+  // If client provided cached users from localStorage, merge any missing ones into server db with scrypt migration
   if (Array.isArray(cachedUsers) && cachedUsers.length > 0) {
     let hasNew = false;
     for (const cu of cachedUsers) {
       if (cu && cu.email) {
         const exists = dbUsers.some((u) => u.email.toLowerCase() === cu.email.toLowerCase());
         if (!exists) {
-          dbUsers.unshift(cu);
+          dbUsers.unshift(migrateUserCredentialsInMemory(cu));
           hasNew = true;
         }
       }
@@ -438,13 +1010,6 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     user = dbUsers.find((u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin');
   }
 
-  // Ensure Luiz Arruda always has role ADMIN and temporaryPassword 123
-  if (user && (user.email?.toLowerCase() === 'luiz@atiiva.com' || user.id === 'user-admin')) {
-    user.role = 'ADMIN';
-    user.temporaryPassword = '123';
-    user.status = 'active';
-  }
-
   if (!user) {
     return res.status(401).json({
       error: 'Nenhuma conta encontrada com este e-mail ou matrícula. Verifique os dados digitados.',
@@ -458,23 +1023,8 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     });
   }
 
-  // Password Verification: matches stored password, lowercase match, or standard seed passwords
-  const userPass = (user.temporaryPassword || '').trim();
-  const validSeedPasswords = [
-    '123',
-    '1234',
-    '123456',
-    'admin123',
-    'Ativa@123',
-    'ativa123',
-    'aluno123',
-    'Ativa@Master2026',
-  ];
-  const isMatch =
-    cleanPass === userPass ||
-    cleanPass.toLowerCase() === userPass.toLowerCase() ||
-    validSeedPasswords.includes(cleanPass) ||
-    (userPass.includes(cleanPass) && cleanPass.length >= 3);
+  // Cryptographic password verification using crypto.scryptSync and crypto.timingSafeEqual
+  const isMatch = verifyUserPassword(user, cleanPass);
 
   if (!isMatch) {
     return res.status(401).json({
@@ -482,8 +1032,8 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     });
   }
 
-  const token = `jwt-token-${user.id}-${Date.now()}`;
-  res.json({ token, user });
+  const token = issueSessionToken(user.id);
+  res.json({ token, user: sanitizeUser(user) });
 });
 
 // 1b. Auth: POST /api/auth/google (Google Authentication)
@@ -497,7 +1047,7 @@ app.post('/api/auth/google', (req: Request, res: Response) => {
       if (cu && cu.email) {
         const exists = dbUsers.some((u) => u.email.toLowerCase() === cu.email.toLowerCase());
         if (!exists) {
-          dbUsers.unshift(cu);
+          dbUsers.unshift(migrateUserCredentialsInMemory(cu));
           hasNew = true;
         }
       }
@@ -532,7 +1082,7 @@ app.post('/api/auth/google', (req: Request, res: Response) => {
     const randomSeq = Math.floor(1000 + Math.random() * 9000);
     const guestName = name?.trim() || cleanEmail.split('@')[0] || 'Professor(a) Convidado';
 
-    const guestUser: User = {
+    const guestUser = migrateUserCredentialsInMemory({
       id: `user-guest-${Date.now()}`,
       name: guestName,
       email: cleanEmail,
@@ -546,9 +1096,9 @@ app.post('/api/auth/google', (req: Request, res: Response) => {
       allowedTeams: ['*'],
       status: 'active',
       isExternalGuest: true,
-      temporaryPassword: 'GoogleGuestPassword',
+      password: crypto.randomBytes(24).toString('hex'),
       created_at: new Date().toISOString(),
-    };
+    });
 
     dbUsers.push(guestUser);
     saveDatabase();
@@ -567,37 +1117,81 @@ app.post('/api/auth/google', (req: Request, res: Response) => {
     saveDatabase();
   }
 
-  const token = `jwt-google-${user.id}-${Date.now()}`;
-  res.json({ token, user });
+  const token = issueSessionToken(user.id);
+  res.json({ token, user: sanitizeUser(user) });
 });
 
-// 1c. Users Sync: POST /api/users/sync
+// 1c. Session validation: GET /api/auth/me
+app.get('/api/auth/me', requireAuth, (req: Request, res: Response) => {
+  res.json({ user: sanitizeUser(req.authUser!) });
+});
+
+// 1c-bis. Session logout: POST /api/auth/logout
+app.post('/api/auth/logout', (req: Request, res: Response) => {
+  const token = extractBearerToken(req);
+  if (token) {
+    revokeSessionToken(token);
+  }
+  res.json({ success: true });
+});
+
+// 1c-ter. Authenticated preview profile switch: POST /api/auth/switch-profile
+app.post('/api/auth/switch-profile', requireAuth, (req: Request, res: Response) => {
+  const currentUser = req.authUser!;
+  const targetUserId = String(req.body?.userId || '').trim();
+  if (!targetUserId) {
+    return res.status(400).json({ error: 'ID do usuário alvo é obrigatório.' });
+  }
+
+  const targetUser = dbUsers.find((u) => u.id === targetUserId);
+  if (!targetUser) {
+    return res.status(404).json({ error: 'Usuário alvo não encontrado.' });
+  }
+  if (targetUser.status === 'blocked') {
+    return res.status(403).json({ error: 'Conta alvo bloqueada pelo Administrador.' });
+  }
+
+  const currentRole = String(currentUser.role || '').toUpperCase();
+  const targetRole = String(targetUser.role || '').toUpperCase();
+  if (currentRole !== 'ADMIN' && targetRole === 'ADMIN') {
+    return res.status(403).json({ error: 'Apenas o Administrador Master pode alternar para o perfil ADMIN.' });
+  }
+
+  const oldToken = extractBearerToken(req);
+  if (oldToken) {
+    revokeSessionToken(oldToken);
+  }
+  const newToken = issueSessionToken(targetUser.id);
+  res.json({ token: newToken, user: sanitizeUser(targetUser) });
+});
+
+// 1d. Users Sync: POST /api/users/sync
 app.post('/api/users/sync', (req: Request, res: Response) => {
   const { users } = req.body;
   if (Array.isArray(users)) {
     for (const u of users) {
       if (!u || !u.email) continue;
-      const idx = dbUsers.findIndex((existing) => existing.email.toLowerCase() === u.email.toLowerCase());
+      // Ignore attempts from client sync to overwrite or inject external guests
+      if (u.isExternalGuest) continue;
+      const safeIncoming = {
+        ...u,
+        role:
+          u.role === 'ADMIN' && u.email.trim().toLowerCase() !== 'luiz@atiiva.com'
+            ? 'COORDENADOR'
+            : u.role,
+      };
+      const idx = dbUsers.findIndex(
+        (existing) => existing.email.toLowerCase() === safeIncoming.email.toLowerCase()
+      );
       if (idx >= 0) {
-        dbUsers[idx] = { ...dbUsers[idx], ...u };
+        dbUsers[idx] = migrateUserCredentialsInMemory(safeIncoming, dbUsers[idx]);
       } else {
-        dbUsers.unshift(u);
-      }
-    }
-    // Guarantee luiz@atiiva.com is strictly the sole ADMIN
-    for (const u of dbUsers) {
-      if (u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin') {
-        u.role = 'ADMIN';
-        u.email = 'luiz@atiiva.com';
-        u.temporaryPassword = '123';
-        u.status = 'active';
-      } else if (u.role === 'ADMIN') {
-        u.role = 'COORDENADOR';
+        dbUsers.unshift(migrateUserCredentialsInMemory(safeIncoming));
       }
     }
     saveDatabase();
   }
-  res.json({ success: true, count: dbUsers.length });
+  res.json({ success: true, count: dbUsers.length, users: sanitizeUsers(dbUsers) });
 });
 
 // GET /api/organizations
@@ -606,7 +1200,7 @@ app.get('/api/organizations', (_req: Request, res: Response) => {
 });
 
 // POST /api/organizations
-app.post('/api/organizations', (req: Request, res: Response) => {
+app.post('/api/organizations', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
   const { name, cnpj, phone, email, contact_person, address } = req.body;
   if (!name) {
     return res.status(400).json({ error: 'Nome da organização/escola é obrigatório.' });
@@ -635,13 +1229,13 @@ app.post('/api/organizations', (req: Request, res: Response) => {
   res.status(201).json(newOrg);
 });
 
-// GET /api/users
+// GET /api/users (Always sanitized via sanitizeUser)
 app.get('/api/users', (_req: Request, res: Response) => {
-  res.json(dbUsers);
+  res.json(sanitizeUsers(dbUsers));
 });
 
 // POST /api/users (Admin Unified Registration & Matrícula Generation)
-app.post('/api/users', (req: Request, res: Response) => {
+app.post('/api/users', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
   const { name, email, schoolName, school_id, role, allowedTeams, specialty, phone, age, password } = req.body;
 
   const normalizedEmail = (email || '').trim().toLowerCase();
@@ -658,14 +1252,13 @@ app.post('/api/users', (req: Request, res: Response) => {
   }
 
   const currentYear = new Date().getFullYear();
-  // Standard format: ATV-YYYY-XXXX (4-digit random sequence)
   const randomSeq = Math.floor(1000 + Math.random() * 9000);
   const registration_number = req.body.registration_number || `ATV-${currentYear}-${randomSeq}`;
-  const temporaryPassword = password?.trim() || req.body.temporaryPassword?.trim() || `Ativa@${randomSeq}`;
+  const rawInitialPassword =
+    password?.trim() || req.body.temporaryPassword?.trim() || `Ativa@${randomSeq}`;
 
   let studentId: string | undefined = undefined;
 
-  // Resolve school name if school_id given
   let resolvedSchoolName = schoolName;
   if (school_id) {
     const org = dbOrganizations.find((o) => o.id === school_id);
@@ -675,9 +1268,9 @@ app.post('/api/users', (req: Request, res: Response) => {
     resolvedSchoolName = 'Escola Municipal de Tempo Integral Futuro Ativo';
   }
 
-  const userRole = role || 'PROFESSOR';
+  const userRole = role === 'ADMIN' ? 'COORDENADOR' : role || 'PROFESSOR';
   const defaultAllowedTeams =
-    userRole === 'DIRETOR' || userRole === 'ADMIN'
+    userRole === 'DIRETOR'
       ? ['*']
       : allowedTeams && allowedTeams.length > 0
       ? allowedTeams
@@ -685,7 +1278,7 @@ app.post('/api/users', (req: Request, res: Response) => {
 
   // If role is ALUNO, create the corresponding student entity
   if (userRole === 'ALUNO' || userRole === 'student') {
-    const classId = (allowedTeams && allowedTeams.length > 0) ? allowedTeams[0] : dbClasses[0].id;
+    const classId = allowedTeams && allowedTeams.length > 0 ? allowedTeams[0] : dbClasses[0].id;
     studentId = `std-${Date.now()}`;
     const parsedAge = age ? Number(age) : 8;
     const newStudent: Student = {
@@ -703,34 +1296,35 @@ app.post('/api/users', (req: Request, res: Response) => {
     dbStudents.push(newStudent);
   }
 
-  const newUser: User = {
+  const newUser = migrateUserCredentialsInMemory({
     id: `user-${Date.now()}`,
     name: name || 'Novo Usuário ATIVA',
     email: normalizedEmail,
     role: userRole,
     schoolName: resolvedSchoolName,
     school_id: school_id || (dbOrganizations[0]?.id || 'org-1'),
-    avatar: userRole === 'ALUNO'
-      ? `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name || 'student')}`
-      : `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name || 'user')}`,
+    avatar:
+      userRole === 'ALUNO'
+        ? `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name || 'student')}`
+        : `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name || 'user')}`,
     specialty: specialty || (userRole === 'ALUNO' ? 'Estudante Matriculado' : 'Equipe Pedagógica'),
     studentId,
     registration_number,
     allowedTeams: allowedTeams || defaultAllowedTeams,
     status: 'active',
-    temporaryPassword,
+    password: rawInitialPassword,
     phone: phone || '',
     age: age ? Number(age) : undefined,
     created_at: new Date().toISOString(),
-  };
+  });
 
   dbUsers.unshift(newUser);
   saveDatabase();
-  res.status(201).json(newUser);
+  res.status(201).json(sanitizeUser(newUser));
 });
 
 // POST /api/users/:id/toggle-status (Revoke / Block / Unblock Access)
-app.post('/api/users/:id/toggle-status', (req: Request, res: Response) => {
+app.post('/api/users/:id/toggle-status', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
   const { id } = req.params;
   const user = dbUsers.find((u) => u.id === id);
 
@@ -738,18 +1332,17 @@ app.post('/api/users/:id/toggle-status', (req: Request, res: Response) => {
     return res.status(404).json({ error: 'Usuário não encontrado.' });
   }
 
-  // Prevent self-lock of the initial Admin account
   if (user.id === 'user-admin') {
     return res.status(400).json({ error: 'Não é permitido bloquear a conta master de Administrador Global.' });
   }
 
   user.status = user.status === 'blocked' ? 'active' : 'blocked';
   saveDatabase();
-  res.json({ message: `Status alterado para ${user.status}`, user });
+  res.json({ message: `Status alterado para ${user.status}`, user: sanitizeUser(user) });
 });
 
 // PUT /api/users/:id (Update User Details by Admin)
-app.put('/api/users/:id', (req: Request, res: Response) => {
+app.put('/api/users/:id', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
   const { id } = req.params;
   const userIndex = dbUsers.findIndex((u) => u.id === id);
 
@@ -783,22 +1376,31 @@ app.put('/api/users/:id', (req: Request, res: Response) => {
 
   const chosenPassword = password?.trim() || temporaryPassword?.trim();
 
-  const updatedUser: User = {
-    ...existing,
-    name: name !== undefined ? name : existing.name,
-    email: email !== undefined ? email.trim().toLowerCase() : existing.email,
-    role: role !== undefined ? role : existing.role,
-    schoolName: resolvedSchoolName,
-    school_id: school_id !== undefined ? school_id : existing.school_id,
-    allowedTeams: allowedTeams !== undefined ? allowedTeams : existing.allowedTeams,
-    specialty: specialty !== undefined ? specialty : existing.specialty,
-    phone: phone !== undefined ? phone : existing.phone,
-    age: age !== undefined ? (age ? Number(age) : undefined) : existing.age,
-    temporaryPassword: chosenPassword ? chosenPassword : existing.temporaryPassword,
-    status: status !== undefined ? status : existing.status,
-    registration_number: registration_number !== undefined ? registration_number : existing.registration_number,
-    googleEmail: googleEmail !== undefined ? (googleEmail ? googleEmail.trim().toLowerCase() : undefined) : existing.googleEmail,
-  };
+  const updatedUser = migrateUserCredentialsInMemory(
+    {
+      ...existing,
+      name: name !== undefined ? name : existing.name,
+      email: email !== undefined ? email.trim().toLowerCase() : existing.email,
+      role: role !== undefined ? role : existing.role,
+      schoolName: resolvedSchoolName,
+      school_id: school_id !== undefined ? school_id : existing.school_id,
+      allowedTeams: allowedTeams !== undefined ? allowedTeams : existing.allowedTeams,
+      specialty: specialty !== undefined ? specialty : existing.specialty,
+      phone: phone !== undefined ? phone : existing.phone,
+      age: age !== undefined ? (age ? Number(age) : undefined) : existing.age,
+      password: chosenPassword || undefined,
+      status: status !== undefined ? status : existing.status,
+      registration_number:
+        registration_number !== undefined ? registration_number : existing.registration_number,
+      googleEmail:
+        googleEmail !== undefined
+          ? googleEmail
+            ? googleEmail.trim().toLowerCase()
+            : undefined
+          : existing.googleEmail,
+    },
+    existing
+  );
 
   // If student entity is linked, synchronize student record
   if (existing.studentId) {
@@ -808,7 +1410,9 @@ app.put('/api/users/:id', (req: Request, res: Response) => {
         ...dbStudents[stdIdx],
         name: updatedUser.name,
         class_id:
-          updatedUser.allowedTeams && updatedUser.allowedTeams[0] && updatedUser.allowedTeams[0] !== '*'
+          updatedUser.allowedTeams &&
+          updatedUser.allowedTeams[0] &&
+          updatedUser.allowedTeams[0] !== '*'
             ? updatedUser.allowedTeams[0]
             : dbStudents[stdIdx].class_id,
         age: updatedUser.age || dbStudents[stdIdx].age,
@@ -818,29 +1422,32 @@ app.put('/api/users/:id', (req: Request, res: Response) => {
 
   dbUsers[userIndex] = updatedUser;
   saveDatabase();
-  res.json(updatedUser);
+  res.json(sanitizeUser(updatedUser));
 });
 
-// DELETE /api/users/:id - Requer credenciais do Administrador Master
-app.delete('/api/users/:id', (req: Request, res: Response) => {
+// DELETE /api/users/:id - Requer credenciais do Administrador Master verificadas por scryptSync + timingSafeEqual
+app.delete('/api/users/:id', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
   const { id } = req.params;
   const adminPassword =
     (req.headers['x-admin-password'] as string) ||
     req.body?.adminPassword ||
     (req.query?.adminPassword as string);
 
-  // Validação estrita de credenciais de Administrador
-  const masterAdmin = dbUsers.find((u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin');
-  const validAdminPassword = (masterAdmin?.temporaryPassword || '123').trim();
+  const masterAdmin = dbUsers.find(
+    (u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin'
+  );
 
-  if (!adminPassword || (adminPassword.trim() !== validAdminPassword && adminPassword.trim() !== '123')) {
+  if (!adminPassword || !verifyUserPassword(masterAdmin, adminPassword)) {
     return res.status(403).json({
-      error: 'Credenciais de Administrador inválidas. Digite a senha do Administrador Master (123) para autorizar a exclusão definitiva do cadastro.',
+      error:
+        'Credenciais de Administrador inválidas. Digite a senha do Administrador Master para autorizar a exclusão definitiva do cadastro.',
     });
   }
 
   if (id === 'user-admin' || (masterAdmin && id === masterAdmin.id)) {
-    return res.status(400).json({ error: 'Não é permitido excluir o Administrador Master da plataforma.' });
+    return res.status(400).json({
+      error: 'Não é permitido excluir o Administrador Master da plataforma.',
+    });
   }
 
   const userIndex = dbUsers.findIndex((u) => u.id === id);
@@ -854,38 +1461,65 @@ app.delete('/api/users/:id', (req: Request, res: Response) => {
   }
 
   saveDatabase();
-  res.json({ message: 'Cadastro excluído com sucesso pelo Administrador.', id, deletedUser });
+  res.json({
+    message: 'Cadastro excluído com sucesso pelo Administrador.',
+    id,
+    deletedUser: sanitizeUser(deletedUser),
+  });
 });
 
-// DELETE /api/students/:id - Requer credenciais do Administrador Master
-app.delete('/api/students/:id', (req: Request, res: Response) => {
-  const { id } = req.params;
-  const adminPassword =
-    (req.headers['x-admin-password'] as string) ||
-    req.body?.adminPassword ||
-    (req.query?.adminPassword as string);
+// DELETE /api/students/:id - Requer credenciais do Administrador Master verificadas por scryptSync + timingSafeEqual
+app.delete(
+  '/api/students/:id',
+  requireAuth,
+  requireWriteAccess,
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const { id } = req.params;
+    const adminPassword =
+      (req.headers['x-admin-password'] as string) ||
+      req.body?.adminPassword ||
+      (req.query?.adminPassword as string);
 
-  const masterAdmin = dbUsers.find((u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin');
-  const validAdminPassword = (masterAdmin?.temporaryPassword || '123').trim();
+    const masterAdmin = dbUsers.find(
+      (u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin'
+    );
 
-  if (!adminPassword || (adminPassword.trim() !== validAdminPassword && adminPassword.trim() !== '123')) {
-    return res.status(403).json({
-      error: 'Credenciais de Administrador inválidas. Digite a senha do Administrador Master (123) para autorizar a exclusão definitiva.',
+    if (!adminPassword || !verifyUserPassword(masterAdmin, adminPassword)) {
+      return res.status(403).json({
+        error:
+          'Credenciais de Administrador inválidas. Digite a senha do Administrador Master para autorizar a exclusão definitiva.',
+      });
+    }
+
+    const idx = dbStudents.findIndex((s) => s.id === id);
+    if (idx < 0) {
+      return res.status(404).json({ error: 'Estudante não encontrado.' });
+    }
+
+    const targetStudent = dbStudents[idx];
+    if (
+      req.schoolScope &&
+      !req.schoolScope.isGlobalAdmin &&
+      !req.schoolScope.allowedClassIds.has(targetStudent.class_id)
+    ) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (Escopo Multi-Tenant): Você não tem permissão para excluir estudantes fora da sua escola ou das suas turmas autorizadas.',
+      });
+    }
+
+    const deletedStudent = dbStudents.splice(idx, 1)[0];
+    dbUsers = dbUsers.filter((u) => u.studentId !== id);
+
+    saveDatabase();
+    res.json({
+      message: 'Matrícula de estudante excluída com sucesso pelo Administrador.',
+      id,
+      deletedStudent,
     });
   }
-
-  const idx = dbStudents.findIndex((s) => s.id === id);
-  if (idx < 0) {
-    return res.status(404).json({ error: 'Estudante não encontrado.' });
-  }
-
-  const deletedStudent = dbStudents.splice(idx, 1)[0];
-  // Remove also the user associated with this student
-  dbUsers = dbUsers.filter((u) => u.studentId !== id);
-
-  saveDatabase();
-  res.json({ message: 'Matrícula de estudante excluída com sucesso pelo Administrador.', id, deletedStudent });
-});
+);
 
 // Comments Management Endpoints: GET, POST, DELETE
 app.get('/api/comments', (req: Request, res: Response) => {
@@ -896,7 +1530,7 @@ app.get('/api/comments', (req: Request, res: Response) => {
   res.json(dbComments);
 });
 
-app.post('/api/comments', (req: Request, res: Response) => {
+app.post('/api/comments', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
   const { activity_id, user_id, user_name, user_role, user_avatar, content } = req.body;
   if (!content) {
     return res.status(400).json({ error: 'Conteúdo do comentário é obrigatório.' });
@@ -905,10 +1539,13 @@ app.post('/api/comments', (req: Request, res: Response) => {
   const newComment: PedagogicalComment = {
     id: `com-${Date.now()}`,
     activity_id: activity_id || 'act-1',
-    user_id: user_id || 'teacher-1',
-    user_name: user_name || 'Educador ATIVA',
-    user_role: user_role || 'PROFESSOR',
-    user_avatar: user_avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    user_id: req.authUser?.id || user_id || 'teacher-1',
+    user_name: req.authUser?.name || user_name || 'Educador ATIVA',
+    user_role: req.authUser?.role || user_role || 'PROFESSOR',
+    user_avatar:
+      req.authUser?.avatar ||
+      user_avatar ||
+      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     content,
     created_at: new Date().toISOString(),
   };
@@ -917,9 +1554,9 @@ app.post('/api/comments', (req: Request, res: Response) => {
   res.status(201).json(newComment);
 });
 
-app.delete('/api/comments/:id', (req: Request, res: Response) => {
+app.delete('/api/comments/:id', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
   const { id } = req.params;
-  const userRole = (req.header('x-user-role') || '').toUpperCase();
+  const userRole = String(req.authUser?.role || '').toUpperCase();
 
   // CRITICAL RBAC RULE: Professor CANNOT delete comments (neither their own nor others)
   if (userRole === 'PROFESSOR' || userRole === 'TEACHER') {
@@ -937,94 +1574,193 @@ app.delete('/api/comments/:id', (req: Request, res: Response) => {
   res.json({ message: 'Comentário excluído com sucesso.', deleted });
 });
 
-// 2. Classes: GET /api/classes & POST /api/classes
-app.get('/api/classes', (req: Request, res: Response) => {
-  const teacherId = (req.query.teacher_id as string) || req.header('x-teacher-id');
-  if (teacherId && teacherId !== 'user-diretor' && teacherId !== 'user-coord') {
-    const filtered = dbClasses.filter((c) => c.teacher_id === teacherId);
-    return res.json(filtered.length > 0 ? filtered : dbClasses);
+// 2. Classes: GET /api/classes & POST /api/classes (Scoped by school_id & allowedTeams)
+app.get('/api/classes', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
+  const teacherIdQuery = req.query.teacher_id as string | undefined;
+
+  let scopedClasses = scope.isGlobalAdmin
+    ? [...dbClasses]
+    : dbClasses.filter((c) => scope.allowedClassIds.has(c.id));
+
+  if (teacherIdQuery && scope.isGlobalAdmin) {
+    scopedClasses = scopedClasses.filter((c) => c.teacher_id === teacherIdQuery);
   }
-  res.json(dbClasses);
+
+  res.json(scopedClasses);
 });
 
-app.post('/api/classes', (req: Request, res: Response) => {
-  const { name, grade_level, shift, academic_year, school_id, school_name } = req.body;
-  const teacherId = (req.header('x-teacher-id') as string) || 'teacher-1';
+app.post(
+  '/api/classes',
+  requireAuth,
+  requireWriteAccess,
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const { name, grade_level, shift, academic_year, school_id, school_name } = req.body;
+    const teacherId = req.authUser!.id;
 
-  let resolvedSchoolName = school_name;
-  if (school_id && !resolvedSchoolName) {
-    const org = dbOrganizations.find((o) => o.id === school_id);
-    if (org) resolvedSchoolName = org.name;
+    if (!scope.isGlobalAdmin && school_id && school_id !== scope.schoolId) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (Escopo Multi-Tenant): Você não possui permissão para criar turmas em outra unidade escolar.',
+      });
+    }
+
+    const effectiveSchoolId = scope.isGlobalAdmin
+      ? school_id || dbOrganizations[0]?.id || 'org-1'
+      : scope.schoolId;
+
+    let resolvedSchoolName = school_name;
+    const org = dbOrganizations.find((o) => o.id === effectiveSchoolId);
+    if (org) {
+      resolvedSchoolName = org.name;
+    } else if (!resolvedSchoolName) {
+      resolvedSchoolName =
+        dbOrganizations[0]?.name || 'Escola Municipal de Tempo Integral Futuro Ativo';
+    }
+
+    const newClass: ClassRoom = {
+      id: `class-${Date.now()}`,
+      name: name || 'Nova Turma ATIVA',
+      teacher_id: teacherId,
+      grade_level: grade_level || '1º e 2º Ano (Fundamental I)',
+      shift: shift || 'Matutino',
+      academic_year: academic_year ? Number(academic_year) : 2026,
+      school_id: effectiveSchoolId,
+      school_name: resolvedSchoolName,
+    };
+
+    dbClasses.push(newClass);
+
+    // Vincula automaticamente a nova turma ao allowedTeams do criador caso não possua curinga '*'
+    if (req.authUser && Array.isArray(req.authUser.allowedTeams) && !req.authUser.allowedTeams.includes('*')) {
+      req.authUser.allowedTeams.push(newClass.id);
+    }
+
+    saveDatabase();
+    res.status(201).json(newClass);
   }
-  if (!resolvedSchoolName) {
-    resolvedSchoolName = dbOrganizations[0]?.name || 'Escola Municipal de Tempo Integral Futuro Ativo';
+);
+
+// 3. Students: GET /api/students, POST /api/students & PUT /api/students/:id (Scoped by school_id & allowedTeams)
+app.get('/api/students', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
+  const classId = req.query.class_id as string | undefined;
+
+  if (classId && !scope.isGlobalAdmin && !scope.allowedClassIds.has(classId)) {
+    return res.status(403).json({
+      error:
+        'Acesso negado (Escopo Multi-Tenant): Você não possui permissão para consultar estudantes desta turma ou escola.',
+    });
   }
 
-  const newClass: ClassRoom = {
-    id: `class-${Date.now()}`,
-    name: name || 'Nova Turma ATIVA',
-    teacher_id: teacherId,
-    grade_level: grade_level || '1º e 2º Ano (Fundamental I)',
-    shift: shift || 'Matutino',
-    academic_year: academic_year ? Number(academic_year) : 2026,
-    school_id: school_id || (dbOrganizations[0]?.id || 'org-1'),
-    school_name: resolvedSchoolName,
-  };
+  let scopedStudents = scope.isGlobalAdmin
+    ? [...dbStudents]
+    : dbStudents.filter((s) => scope.allowedClassIds.has(s.class_id));
 
-  dbClasses.push(newClass);
-  saveDatabase();
-  res.status(201).json(newClass);
-});
-
-// 3. Students: GET /api/students & POST /api/students
-app.get('/api/students', (req: Request, res: Response) => {
-  const classId = req.query.class_id as string;
   if (classId) {
-    return res.json(dbStudents.filter((s) => s.class_id === classId));
-  }
-  res.json(dbStudents);
-});
-
-app.post('/api/students', (req: Request, res: Response) => {
-  const { name, class_id, current_level, registration_number, birth_date, age } = req.body;
-  const newStudent: Student = {
-    id: `std-${Date.now()}`,
-    name: name || 'Novo Estudante',
-    class_id: class_id || dbClasses[0].id,
-    current_level: current_level || 'Desbravador',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    registration_number: registration_number || `2026-${Math.floor(100 + Math.random() * 900)}`,
-    birth_date: birth_date || '2018-05-10',
-    age: age || 8,
-    last_assessment_score: 80,
-    mastered_skills: ['L1', 'MA1'],
-  };
-
-  dbStudents.push(newStudent);
-  saveDatabase();
-  res.status(201).json(newStudent);
-});
-
-app.put('/api/students/:id', (req: Request, res: Response) => {
-  const { id } = req.params;
-  const idx = dbStudents.findIndex((s) => s.id === id);
-  if (idx < 0) {
-    return res.status(404).json({ error: 'Estudante não encontrado.' });
+    scopedStudents = scopedStudents.filter((s) => s.class_id === classId);
   }
 
-  dbStudents[idx] = {
-    ...dbStudents[idx],
-    ...req.body,
-    id,
-  };
-  saveDatabase();
-  res.json(dbStudents[idx]);
+  res.json(scopedStudents);
 });
+
+app.post(
+  '/api/students',
+  requireAuth,
+  requireWriteAccess,
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const { name, class_id, current_level, registration_number, birth_date, age } = req.body;
+    const targetClassId = class_id || Array.from(scope.allowedClassIds)[0] || dbClasses[0]?.id;
+
+    if (!scope.isGlobalAdmin && (!targetClassId || !scope.allowedClassIds.has(targetClassId))) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (Escopo Multi-Tenant): Você não pode matricular estudantes em uma turma fora da sua escola ou fora de suas turmas autorizadas.',
+      });
+    }
+
+    const newStudent: Student = {
+      id: `std-${Date.now()}`,
+      name: name || 'Novo Estudante',
+      class_id: targetClassId,
+      current_level: current_level || 'Desbravador',
+      avatar:
+        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+      registration_number: registration_number || `2026-${Math.floor(100 + Math.random() * 900)}`,
+      birth_date: birth_date || '2018-05-10',
+      age: age || 8,
+      last_assessment_score: 80,
+      mastered_skills: ['L1', 'MA1'],
+    };
+
+    dbStudents.push(newStudent);
+    saveDatabase();
+    res.status(201).json(newStudent);
+  }
+);
+
+app.put(
+  '/api/students/:id',
+  requireAuth,
+  requireWriteAccess,
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const { id } = req.params;
+    const idx = dbStudents.findIndex((s) => s.id === id);
+    if (idx < 0) {
+      return res.status(404).json({ error: 'Estudante não encontrado.' });
+    }
+
+    const existingStudent = dbStudents[idx];
+    const nextClassId = req.body.class_id || existingStudent.class_id;
+
+    if (
+      !scope.isGlobalAdmin &&
+      (!scope.allowedClassIds.has(existingStudent.class_id) ||
+        !scope.allowedClassIds.has(nextClassId))
+    ) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (Escopo Multi-Tenant): Você não possui permissão para alterar dados de estudantes fora da sua escola ou das suas turmas autorizadas.',
+      });
+    }
+
+    const normalizedMastered = Array.isArray(req.body.mastered_skills)
+      ? Array.from(
+          new Set(req.body.mastered_skills.map((sk: string) => normalizeSkillCode(sk)).filter(Boolean))
+        )
+      : existingStudent.mastered_skills;
+
+    dbStudents[idx] = {
+      ...existingStudent,
+      ...req.body,
+      mastered_skills: normalizedMastered,
+      id,
+    };
+    saveDatabase();
+    res.json(dbStudents[idx]);
+  }
+);
 
 // 4. Attendance: GET /api/attendance & POST /api/attendance
-app.get('/api/attendance', (req: Request, res: Response) => {
+app.get('/api/attendance', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
   const { class_id, date } = req.query;
-  let records = [...dbAttendance];
+
+  if (class_id && !scope.isGlobalAdmin && !scope.allowedClassIds.has(String(class_id))) {
+    return res.status(403).json({
+      error: 'Acesso negado (Escopo Multi-Tenant): Turma fora do escopo autorizado.',
+    });
+  }
+
+  let records = scope.isGlobalAdmin
+    ? [...dbAttendance]
+    : dbAttendance.filter((r) => scope.allowedClassIds.has(r.class_id));
 
   if (class_id) {
     records = records.filter((r) => r.class_id === class_id);
@@ -1036,44 +1772,68 @@ app.get('/api/attendance', (req: Request, res: Response) => {
   res.json(records);
 });
 
-app.post('/api/attendance', (req: Request, res: Response) => {
-  const { class_id, date, present_student_ids, notes } = req.body;
-  const teacherId = req.header('x-teacher-id') || 'teacher-1';
+app.post(
+  '/api/attendance',
+  requireAuth,
+  requireWriteAccess,
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const { class_id, date, present_student_ids, notes } = req.body;
+    const teacherId = req.authUser!.id;
 
-  const existingIdx = dbAttendance.findIndex(
-    (r) => r.class_id === class_id && r.date === date
-  );
+    if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(class_id)) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (Escopo Multi-Tenant): Você não pode registrar frequência para uma turma fora do seu escopo.',
+      });
+    }
 
-  const record: AttendanceRecord = {
-    id: existingIdx >= 0 ? dbAttendance[existingIdx].id : `att-${Date.now()}`,
-    class_id,
-    date: date || new Date().toISOString().split('T')[0],
-    present_student_ids: present_student_ids || [],
-    notes: notes || '',
-    recorded_by: teacherId,
-  };
+    const existingIdx = dbAttendance.findIndex(
+      (r) => r.class_id === class_id && r.date === date
+    );
 
-  if (existingIdx >= 0) {
-    dbAttendance[existingIdx] = record;
-  } else {
-    dbAttendance.unshift(record);
+    const record: AttendanceRecord = {
+      id: existingIdx >= 0 ? dbAttendance[existingIdx].id : `att-${Date.now()}`,
+      class_id,
+      date: date || new Date().toISOString().split('T')[0],
+      present_student_ids: present_student_ids || [],
+      notes: notes || '',
+      recorded_by: teacherId,
+    };
+
+    if (existingIdx >= 0) {
+      dbAttendance[existingIdx] = record;
+    } else {
+      dbAttendance.unshift(record);
+    }
+
+    res.json(record);
   }
-
-  res.json(record);
-});
+);
 
 // 5. Portfolio: GET /api/portfolio & POST /api/portfolio
-app.get('/api/portfolio', (req: Request, res: Response) => {
+app.get('/api/portfolio', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
   const studentId = req.query.student_id as string;
-  let items = dbPortfolio.map((item) => {
-    const student = dbStudents.find((s) => s.id === item.student_id);
-    const teacher = dbUsers.find((u) => u.id === (item.teacher?.id || 'teacher-1'));
-    return {
-      ...item,
-      student,
-      teacher: teacher ? { id: teacher.id, name: teacher.name, avatar: teacher.avatar } : undefined,
-    };
-  });
+
+  let items = dbPortfolio
+    .map((item) => {
+      const student = dbStudents.find((s) => s.id === item.student_id);
+      const teacher = dbUsers.find((u) => u.id === (item.teacher?.id || 'teacher-1'));
+      return {
+        ...item,
+        student,
+        teacher: teacher
+          ? { id: teacher.id, name: teacher.name, avatar: teacher.avatar }
+          : undefined,
+      };
+    })
+    .filter((item) => {
+      if (scope.isGlobalAdmin) return true;
+      if (!item.student) return false;
+      return scope.allowedClassIds.has(item.student.class_id);
+    });
 
   if (studentId) {
     items = items.filter((it) => it.student_id === studentId);
@@ -1082,154 +1842,279 @@ app.get('/api/portfolio', (req: Request, res: Response) => {
   res.json(items);
 });
 
-app.post('/api/portfolio', (req: Request, res: Response) => {
-  const { student_id, title, description, pedagogical_opinion, media_url, media_type, tags } =
-    req.body;
-  const teacherId = req.header('x-teacher-id') || 'teacher-1';
-  const teacher = dbUsers.find((u) => u.id === teacherId);
-  const student = dbStudents.find((s) => s.id === student_id);
+app.post(
+  '/api/portfolio',
+  requireAuth,
+  requireWriteAccess,
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const { student_id, title, description, pedagogical_opinion, media_url, media_type, tags } =
+      req.body;
+    const teacherId = req.authUser!.id;
+    const teacher = dbUsers.find((u) => u.id === teacherId);
+    const student = dbStudents.find((s) => s.id === student_id);
 
-  const newItem: PortfolioItem = {
-    id: `port-${Date.now()}`,
-    student_id,
-    student,
-    title: title || 'Registro de Atividade Prática',
-    description: description || '',
-    pedagogical_opinion:
-      pedagogical_opinion ||
-      'O estudante demonstrou evolução satisfatória na atividade e autonomia na resolução do desafio.',
-    media_url:
-      media_url ||
-      'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=700&auto=format&fit=crop&q=80',
-    media_type: media_type || 'image',
-    date: new Date().toISOString().split('T')[0],
-    teacher: teacher ? { id: teacher.id, name: teacher.name, avatar: teacher.avatar } : undefined,
-    tags: tags || ['Atividade Prática', 'ZDP'],
-  };
+    if (!student) {
+      return res.status(404).json({ error: 'Estudante não encontrado.' });
+    }
+    if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(student.class_id)) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (Escopo Multi-Tenant): Você não pode registrar portfólio para um estudante fora das suas turmas autorizadas.',
+      });
+    }
 
-  dbPortfolio.unshift(newItem);
-  res.status(201).json(newItem);
-});
+    const newItem: PortfolioItem = {
+      id: `port-${Date.now()}`,
+      student_id,
+      student,
+      title: title || 'Registro de Atividade Prática',
+      description: description || '',
+      pedagogical_opinion:
+        pedagogical_opinion ||
+        'O estudante demonstrou evolução satisfatória na atividade e autonomia na resolução do desafio.',
+      media_url:
+        media_url ||
+        'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=700&auto=format&fit=crop&q=80',
+      media_type: media_type || 'image',
+      date: new Date().toISOString().split('T')[0],
+      teacher: teacher ? { id: teacher.id, name: teacher.name, avatar: teacher.avatar } : undefined,
+      tags: tags || ['Atividade Prática', 'ZDP'],
+    };
 
-// 6. MAPA Assessments: GET /api/mapa-assessments & POST /api/mapa-assessments
-app.get('/api/mapa-assessments', (req: Request, res: Response) => {
-  const classId = req.query.class_id as string;
-  if (classId) {
-    return res.json(dbAssessments.filter((a) => a.class_id === classId));
+    dbPortfolio.unshift(newItem);
+    res.status(201).json(newItem);
   }
-  res.json(dbAssessments);
-});
+);
 
-app.post('/api/mapa-assessments', (req: Request, res: Response) => {
-  const teacherId = req.header('x-teacher-id') || 'teacher-1';
-  const isGuestHeader = req.header('x-is-guest') === 'true';
-  const requestingUser = dbUsers.find((u) => u.id === teacherId);
+// 6. MAPA Assessments: GET /api/mapa-assessments & POST /api/mapa-assessments (Zod + Multi-Tenant Scope)
+app.get('/api/mapa-assessments', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
+  const classId = req.query.class_id as string | undefined;
 
-  if (isGuestHeader || requestingUser?.isExternalGuest) {
+  if (classId && !scope.isGlobalAdmin && !scope.allowedClassIds.has(classId)) {
     return res.status(403).json({
-      error: 'Você não consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.',
-      isGuestBlocked: true,
+      error:
+        'Acesso negado (Escopo Multi-Tenant): Você não possui permissão para consultar avaliações MAPA desta turma.',
     });
   }
 
-  const { title, class_id, target_type, target_ids, track, skill_codes, notes, scheduled_date } = req.body;
+  let scopedAssessments = scope.isGlobalAdmin
+    ? [...dbAssessments]
+    : dbAssessments.filter((a) => scope.allowedClassIds.has(a.class_id));
 
-  const newAssessment: MAPAAssessment = {
-    id: `mapa-${Date.now()}`,
-    title: title || 'Avaliação MAPA Adaptativo',
-    class_id,
-    teacher_id: teacherId,
-    target_type: target_type || 'class',
-    target_ids: target_ids || [],
-    track: track || 'Leitura',
-    skill_codes: skill_codes || ['L1', 'L2'],
-    status: 'Agendado',
-    scheduled_date: scheduled_date || new Date().toISOString().split('T')[0],
-    notes: notes || '',
-  };
+  if (classId) {
+    scopedAssessments = scopedAssessments.filter((a) => a.class_id === classId);
+  }
 
-  dbAssessments.unshift(newAssessment);
-  saveDatabase();
-  res.status(201).json(newAssessment);
+  res.json(scopedAssessments);
 });
 
-// 7. MAPA Results: POST /api/mapa-results
-app.post('/api/mapa-results', (req: Request, res: Response) => {
-  const { assessment_id, student_id, score, mastered_skills, teacher_notes } = req.body;
+app.post(
+  '/api/mapa-assessments',
+  requireAuth,
+  requireWriteAccess,
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const teacherId = req.authUser!.id;
 
-  const studentIdx = dbStudents.findIndex((s) => s.id === student_id);
-  if (studentIdx === -1) {
-    return res.status(404).json({ error: 'Estudante não encontrado.' });
+    const parsed = MapaAssessmentWriteSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: parsed.error.issues.map((i) => i.message).join(' '),
+        issues: parsed.error.issues,
+      });
+    }
+
+    const payload = parsed.data;
+
+    if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(payload.class_id)) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (Escopo Multi-Tenant): Você não possui permissão para agendar avaliações MAPA para uma turma fora da sua escola ou fora do seu allowedTeams.',
+      });
+    }
+
+    if (
+      !scope.isGlobalAdmin &&
+      (payload.target_type === 'student' || payload.target_type === 'group') &&
+      payload.target_ids.length > 0
+    ) {
+      const hasUnauthorizedStudent = payload.target_ids.some((sid) => {
+        const std = dbStudents.find((s) => s.id === sid);
+        return !std || !scope.allowedClassIds.has(std.class_id);
+      });
+      if (hasUnauthorizedStudent) {
+        return res.status(403).json({
+          error:
+            'Acesso negado (Escopo Multi-Tenant): Um ou mais estudantes selecionados não pertencem às suas turmas autorizadas.',
+        });
+      }
+    }
+
+    const newAssessment: MAPAAssessment = {
+      id: `mapa-${Date.now()}`,
+      title: payload.title,
+      class_id: payload.class_id,
+      teacher_id: teacherId,
+      target_type: payload.target_type,
+      target_ids: payload.target_ids,
+      track: payload.track,
+      skill_codes: Array.from(new Set(payload.skill_codes)),
+      status: 'Agendado',
+      scheduled_date: payload.scheduled_date || new Date().toISOString().split('T')[0],
+      notes: payload.notes,
+    };
+
+    dbAssessments.unshift(newAssessment);
+    saveDatabase();
+    res.status(201).json(newAssessment);
   }
+);
 
-  const currentStudent = dbStudents[studentIdx];
-  const previousLevel = currentStudent.current_level;
+// 7. MAPA Results: POST /api/mapa-results & GET /api/mapa-results (Zod + Multi-Tenant Scope)
+app.post(
+  '/api/mapa-results',
+  requireAuth,
+  requireWriteAccess,
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const parsed = MapaResultWriteSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: parsed.error.issues.map((i) => i.message).join(' '),
+        issues: parsed.error.issues,
+      });
+    }
 
-  // Merge newly mastered skills
-  const updatedMastered = Array.from(
-    new Set([...(currentStudent.mastered_skills || []), ...(mastered_skills || [])])
-  );
+    const { assessment_id, student_id, score, mastered_skills, teacher_notes } = parsed.data;
 
-  // Progressive level promotion based on mastered competencies count
-  let newLevel: StudentLevel = previousLevel;
-  if (updatedMastered.length >= 10 && previousLevel === 'Desbravador') {
-    newLevel = 'Mochileiro';
-  } else if (updatedMastered.length >= 14 && previousLevel === 'Mochileiro') {
-    newLevel = 'Navegador';
-  } else if (updatedMastered.length >= 18 && previousLevel === 'Navegador') {
-    newLevel = 'Mergulhador';
+    const studentIdx = dbStudents.findIndex((s) => s.id === student_id);
+    if (studentIdx === -1) {
+      return res.status(404).json({ error: 'Estudante não encontrado.' });
+    }
+
+    const currentStudent = dbStudents[studentIdx];
+
+    if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(currentStudent.class_id)) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (Escopo Multi-Tenant): Você não possui permissão para registrar resultados MAPA para estudantes fora das suas turmas autorizadas.',
+      });
+    }
+
+    if (assessment_id) {
+      const targetAssessment = dbAssessments.find((a) => a.id === assessment_id);
+      if (
+        targetAssessment &&
+        !scope.isGlobalAdmin &&
+        !scope.allowedClassIds.has(targetAssessment.class_id)
+      ) {
+        return res.status(403).json({
+          error:
+            'Acesso negado (Escopo Multi-Tenant): A avaliação MAPA informada pertence a uma turma fora do seu escopo.',
+        });
+      }
+    }
+
+    const previousLevel = currentStudent.current_level;
+
+    // Merge newly mastered skills normalized via normalizeSkillCode
+    const updatedMastered = Array.from(
+      new Set([
+        ...(currentStudent.mastered_skills || []).map((sk) => normalizeSkillCode(sk)),
+        ...mastered_skills,
+      ])
+    ).filter(Boolean);
+
+    // Progressive level promotion based on mastered competencies count
+    let newLevel: StudentLevel = previousLevel;
+    if (updatedMastered.length >= 10 && previousLevel === 'Desbravador') {
+      newLevel = 'Mochileiro';
+    } else if (updatedMastered.length >= 14 && previousLevel === 'Mochileiro') {
+      newLevel = 'Navegador';
+    } else if (updatedMastered.length >= 18 && previousLevel === 'Navegador') {
+      newLevel = 'Mergulhador';
+    }
+
+    const newResult: MAPAResult = {
+      id: `res-${Date.now()}`,
+      assessment_id,
+      student_id,
+      score,
+      mastered_skills,
+      previous_level: previousLevel,
+      new_recommended_level: newLevel,
+      teacher_notes,
+      evaluation_date: new Date().toISOString().split('T')[0],
+    };
+
+    dbResults.unshift(newResult);
+
+    // Update assessment status to Aplicado if assessment_id is provided
+    if (assessment_id) {
+      const ass = dbAssessments.find((a) => a.id === assessment_id);
+      if (ass) {
+        ass.status = 'Aplicado';
+        ass.applied_at = new Date().toISOString();
+      }
+    }
+
+    // Automatically update the student in database
+    dbStudents[studentIdx] = {
+      ...currentStudent,
+      mastered_skills: updatedMastered,
+      current_level: newLevel,
+      last_assessment_score: newResult.score,
+    };
+
+    saveDatabase();
+    res.json({ result: newResult, student: dbStudents[studentIdx] });
   }
+);
 
-  const newResult: MAPAResult = {
-    id: `res-${Date.now()}`,
-    assessment_id,
-    student_id,
-    score: typeof score === 'number' ? score : 85,
-    mastered_skills: mastered_skills || [],
-    previous_level: previousLevel,
-    new_recommended_level: newLevel,
-    teacher_notes: teacher_notes || 'Demonstrou prontidão e avanço consistente.',
-    evaluation_date: new Date().toISOString().split('T')[0],
-  };
+app.get('/api/mapa-results', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
+  const studentId = req.query.student_id as string | undefined;
 
-  dbResults.unshift(newResult);
-
-  // Update assessment status to Aplicado if assessment_id is provided
-  if (assessment_id) {
-    const ass = dbAssessments.find((a) => a.id === assessment_id);
-    if (ass) {
-      ass.status = 'Aplicado';
-      ass.applied_at = new Date().toISOString();
-      saveDatabase();
+  if (studentId && !scope.isGlobalAdmin) {
+    const targetStudent = dbStudents.find((s) => s.id === studentId);
+    if (!targetStudent || !scope.allowedClassIds.has(targetStudent.class_id)) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (Escopo Multi-Tenant): Você não possui permissão para consultar resultados deste estudante.',
+      });
     }
   }
 
-  // Automatically update the student in database
-  dbStudents[studentIdx] = {
-    ...currentStudent,
-    mastered_skills: updatedMastered,
-    current_level: newLevel,
-    last_assessment_score: newResult.score,
-  };
+  let scopedResults = dbResults.filter((r) => {
+    if (scope.isGlobalAdmin) return true;
+    const std = dbStudents.find((s) => s.id === r.student_id);
+    return Boolean(std && scope.allowedClassIds.has(std.class_id));
+  });
 
-  res.json({ result: newResult, student: dbStudents[studentIdx] });
-});
-
-app.get('/api/mapa-results', (req: Request, res: Response) => {
-  const studentId = req.query.student_id as string;
   if (studentId) {
-    return res.json(dbResults.filter((r) => r.student_id === studentId));
+    scopedResults = scopedResults.filter((r) => r.student_id === studentId);
   }
-  res.json(dbResults);
+
+  res.json(scopedResults);
 });
 
 // 8. Planner: GET /api/planner/recommend
-app.get('/api/planner/recommend', (req: Request, res: Response) => {
+app.get('/api/planner/recommend', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
   const studentsParam = req.query.students as string;
-  const skillCode = (req.query.skill as string) || 'L2';
+  const skillCode = normalizeSkillCode((req.query.skill as string) || 'L2') || 'L2';
 
   const studentIds = studentsParam ? studentsParam.split(',') : [];
-  const targetedStudents = dbStudents.filter((s) => studentIds.includes(s.id));
+  const targetedStudents = dbStudents.filter(
+    (s) =>
+      studentIds.includes(s.id) &&
+      (scope.isGlobalAdmin || scope.allowedClassIds.has(s.class_id))
+  );
 
   let matchedActivity = dbActivities.find(
     (a) => a.skill_code === skillCode || a.target_skill_code === skillCode
@@ -1265,24 +2150,41 @@ app.get('/api/planner/recommend', (req: Request, res: Response) => {
   });
 });
 
-// 9. Planner AI: POST /api/planner/generate-ai (Gemini 2.5 Flash API)
-app.post('/api/planner/generate-ai', async (req: Request, res: Response) => {
-  try {
-    const teacherId = req.header('x-teacher-id') || 'teacher-1';
-    const isGuestHeader = req.header('x-is-guest') === 'true';
-    const requestingUser = dbUsers.find((u) => u.id === teacherId);
+// 9. Planner AI: POST /api/planner/generate-ai (Protected with anonymizeForAI LGPD Art. 14)
+app.post(
+  '/api/planner/generate-ai',
+  requireAuth,
+  requireWriteAccess,
+  requireSchoolScope,
+  async (req: Request, res: Response) => {
+    try {
+      const scope = req.schoolScope!;
+      const { prompt, skill_code, target_students } = req.body;
+      const normalizedSkill = normalizeSkillCode(skill_code || 'L2') || 'L2';
+      const competency =
+        ATIVA_COMPETENCY_TREE.find((c) => c.code === normalizedSkill) || ATIVA_COMPETENCY_TREE[1];
 
-    if (isGuestHeader || requestingUser?.isExternalGuest) {
-      return res.status(403).json({
-        error: 'Você não consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.',
-        isGuestBlocked: true,
+      const rawStudentIds: string[] = Array.isArray(target_students)
+        ? target_students.map((s: any) => (typeof s === 'string' ? s : s?.id)).filter(Boolean)
+        : [];
+      const resolvedStudents = dbStudents.filter(
+        (s) =>
+          rawStudentIds.includes(s.id) &&
+          (scope.isGlobalAdmin || scope.allowedClassIds.has(s.class_id))
+      );
+
+      // LGPD Art. 14: Remove obrigatoriamente nome completo, matrícula, e-mail e data de nascimento antes de chamar o Gemini
+      const aiSafe = anonymizeForAI({
+        students: resolvedStudents,
+        skillCodes: [competency.code],
+        zdpLevels: [competency.level],
+        track: competency.track,
+        studentCount: resolvedStudents.length || rawStudentIds.length || 1,
+        prompt: prompt || 'Atividade lúdica e cooperativa com foco em inclusão',
+        knownStudentNames: dbStudents.map((s) => s.name),
       });
-    }
 
-    const { prompt, skill_code, target_students } = req.body;
-    const competency = ATIVA_COMPETENCY_TREE.find((c) => c.code === skill_code) || ATIVA_COMPETENCY_TREE[1];
-
-    const systemInstruction = `Você é o Assistente Pedagógico Sênior da Plataforma ATIVA, fundamentado na Teoria Histórico-Cultural de Lev Vygotsky, na BNCC e no ODS 4 da ONU (Educação de Qualidade).
+      const systemInstruction = `Você é o Assistente Pedagógico Sênior da Plataforma ATIVA, fundamentado na Teoria Histórico-Cultural de Lev Vygotsky, na BNCC e no ODS 4 da ONU (Educação de Qualidade).
 Sua missão é gerar um plano de aula prático, estruturado estritamente nos 4 Momentos da Metodologia ATIVA:
 1. Preparação (espaço e materiais)
 2. Primeiro Momento (10-15 min: acolhimento, engajamento e desafio disparador)
@@ -1291,115 +2193,127 @@ Sua missão é gerar um plano de aula prático, estruturado estritamente nos 4 M
 Além disso, forneça estratégias claras de Diferenciação de Instrução (Apoio / Scaffolding para quem ainda não domina e Desafio para quem já domina).
 Responda EXCLUSIVAMENTE em formato JSON compatível com o schema de Activity.`;
 
-    const userPrompt = `Gere uma atividade inovadora para a competência ${competency.code}: "${competency.name}" (${competency.description}).
-Nível: ${competency.level}. Trilha: ${competency.track}.
-Instruções adicionais do professor: ${prompt || 'Atividade lúdica e cooperativa com foco em inclusão'}.`;
+      const userPrompt = `Gere uma atividade inovadora para a competência ${aiSafe.competencyCodes[0]}: "${competency.name}" (${competency.description}).
+Contexto Anonimizado (LGPD Art. 14): ${aiSafe.pedagogicalPromptContext}.
+Instruções adicionais do professor: ${aiSafe.sanitizedPrompt || 'Atividade lúdica e cooperativa com foco em inclusão'}.`;
 
-    if (process.env.GEMINI_API_KEY) {
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
-        contents: userPrompt,
-        config: {
-          systemInstruction,
-          responseMimeType: 'application/json',
-          temperature: 0.7,
-        },
-      });
+      if (process.env.GEMINI_API_KEY) {
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.8-flash',
+          contents: userPrompt,
+          config: {
+            systemInstruction,
+            responseMimeType: 'application/json',
+            temperature: 0.7,
+          },
+        });
 
-      const responseText = response.text || '{}';
-      const parsed = JSON.parse(responseText);
+        const responseText = response.text || '{}';
+        const parsed = JSON.parse(responseText);
 
-      const createdActivity: Activity = {
-        id: `act-ai-${Date.now()}`,
-        skill_code: competency.code,
-        target_skill_code: competency.code,
-        skill_name: competency.name,
-        description: parsed.description || competency.description,
-        activity_name: parsed.activity_name || `Oficina Prática de ${competency.name}`,
-        title: parsed.activity_name || `Oficina Prática de ${competency.name}`,
-        track: competency.track,
-        required_level: competency.level,
-        duration_minutes: parsed.duration_minutes || 45,
-        age_group: parsed.age_group || '7 a 9 anos',
-        suggested_group_size: parsed.suggested_group_size || 'Duplas colaborativas',
-        materials: parsed.materials || ['Papel sulfite', 'Cartões ilustrados', 'Lápis colorido'],
-        character_mascot: 'Guima',
-        created_by_ai: true,
-        full_guide: {
-          preparation: parsed.full_guide?.preparation || 'Preparar materiais e organizar as mesas em ilhas.',
-          first_moment: parsed.full_guide?.first_moment || 'Apresentar a história disparadora e conectar com a vida diária dos alunos.',
-          second_moment: parsed.full_guide?.second_moment || 'Prática colaborativa em duplas com mediação do professor.',
-          review: parsed.full_guide?.review || 'Roda de partilha e síntese coletiva no quadro.',
-        },
-        differentiation: {
-          support: parsed.differentiation?.support || 'Fornecer apoio com pistas visuais e contagem assistida.',
-          challenge: parsed.differentiation?.challenge || 'Propor que criem uma nova variação do desafio.',
-        },
-      };
+        const createdActivity: Activity = {
+          id: `act-ai-${Date.now()}`,
+          skill_code: competency.code,
+          target_skill_code: competency.code,
+          skill_name: competency.name,
+          description: parsed.description || competency.description,
+          activity_name: parsed.activity_name || `Oficina Prática de ${competency.name}`,
+          title: parsed.activity_name || `Oficina Prática de ${competency.name}`,
+          track: competency.track,
+          required_level: competency.level,
+          duration_minutes: parsed.duration_minutes || 45,
+          age_group: parsed.age_group || aiSafe.approximateAgeRange,
+          suggested_group_size: parsed.suggested_group_size || 'Duplas colaborativas',
+          materials: parsed.materials || ['Papel sulfite', 'Cartões ilustrados', 'Lápis colorido'],
+          character_mascot: 'Guima',
+          created_by_ai: true,
+          full_guide: {
+            preparation:
+              parsed.full_guide?.preparation || 'Preparar materiais e organizar as mesas em ilhas.',
+            first_moment:
+              parsed.full_guide?.first_moment ||
+              'Apresentar a história disparadora e conectar com a vida diária dos alunos.',
+            second_moment:
+              parsed.full_guide?.second_moment ||
+              'Prática colaborativa em duplas com mediação do professor.',
+            review:
+              parsed.full_guide?.review || 'Roda de partilha e síntese coletiva no quadro.',
+          },
+          differentiation: {
+            support:
+              parsed.differentiation?.support ||
+              'Fornecer apoio com pistas visuais e contagem assistida.',
+            challenge:
+              parsed.differentiation?.challenge ||
+              'Propor que criem uma nova variação do desafio.',
+          },
+        };
 
-      dbActivities.unshift(createdActivity);
-      return res.json(createdActivity);
-    } else {
-      // Fallback if no GEMINI_API_KEY set
-      const fallbackActivity: Activity = {
-        id: `act-ai-fallback-${Date.now()}`,
-        skill_code: competency.code,
-        target_skill_code: competency.code,
-        skill_name: competency.name,
-        description: `Atividade prática adaptada para ${competency.name}.`,
-        activity_name: `Laboratório Ativo: ${competency.name}`,
-        title: `Laboratório Ativo: ${competency.name}`,
-        track: competency.track,
-        required_level: competency.level,
-        duration_minutes: 45,
-        age_group: '7 a 10 anos',
-        suggested_group_size: 'Duplas ou quartetos',
-        materials: ['Cartelas coloridas', 'Material concreto', 'Fichas de registro'],
-        character_mascot: 'Ali',
-        created_by_ai: true,
-        full_guide: {
-          preparation: 'Dispor as mesas em formato circular para estimular a cooperação social.',
-          first_moment: 'Roda de sensibilização com o mascote mediador para levantar hipóteses prévias.',
-          second_moment: 'Desafio em pares com mediação ajustada à Zona de Desenvolvimento Proximal.',
-          review: 'Sistematização dos aprendizados e registro fotográfico no portfólio escolar.',
-        },
-        differentiation: {
-          support: 'Reduzir a quantidade de variáveis simultâneas e fornecer andaime dialógico.',
-          challenge: 'Estimular a tutoria entre pares e a formulação de problemas correlatos.',
-        },
-      };
+        dbActivities.unshift(createdActivity);
+        return res.json(createdActivity);
+      } else {
+        const fallbackActivity: Activity = {
+          id: `act-ai-fallback-${Date.now()}`,
+          skill_code: competency.code,
+          target_skill_code: competency.code,
+          skill_name: competency.name,
+          description: `Atividade prática adaptada para ${competency.name}.`,
+          activity_name: `Laboratório Ativo: ${competency.name}`,
+          title: `Laboratório Ativo: ${competency.name}`,
+          track: competency.track,
+          required_level: competency.level,
+          duration_minutes: 45,
+          age_group: aiSafe.approximateAgeRange,
+          suggested_group_size: 'Duplas ou quartetos',
+          materials: ['Cartelas coloridas', 'Material concreto', 'Fichas de registro'],
+          character_mascot: 'Ali',
+          created_by_ai: true,
+          full_guide: {
+            preparation: 'Dispor as mesas em formato circular para estimular a cooperação social.',
+            first_moment:
+              'Roda de sensibilização com o mascote mediador para levantar hipóteses prévias.',
+            second_moment:
+              'Desafio em pares com mediação ajustada à Zona de Desenvolvimento Proximal.',
+            review:
+              'Sistematização dos aprendizados e registro fotográfico no portfólio escolar.',
+          },
+          differentiation: {
+            support:
+              'Reduzir a quantidade de variáveis simultâneas e fornecer andaime dialógico.',
+            challenge:
+              'Estimular a tutoria entre pares e a formulação de problemas correlatos.',
+          },
+        };
 
-      dbActivities.unshift(fallbackActivity);
-      return res.json(fallbackActivity);
+        dbActivities.unshift(fallbackActivity);
+        return res.json(fallbackActivity);
+      }
+    } catch (err: any) {
+      console.error('Erro no endpoint generate-ai:', err);
+      res.status(500).json({ error: 'Erro ao gerar atividade com IA.', details: err.message });
     }
-  } catch (err: any) {
-    console.error('Erro no endpoint generate-ai:', err);
-    res.status(500).json({ error: 'Erro ao gerar atividade com IA.', details: err.message });
   }
-});
+);
 
 // Save Activity to Bank
-app.post('/api/planner/save-activity', (req: Request, res: Response) => {
-  const teacherId = req.header('x-teacher-id') || 'teacher-1';
-  const isGuestHeader = req.header('x-is-guest') === 'true';
-  const requestingUser = dbUsers.find((u) => u.id === teacherId);
-
-  if (isGuestHeader || requestingUser?.isExternalGuest) {
-    return res.status(403).json({
-      error: 'Você não consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.',
-      isGuestBlocked: true,
-    });
+app.post(
+  '/api/planner/save-activity',
+  requireAuth,
+  requireWriteAccess,
+  (req: Request, res: Response) => {
+    const activity: Activity = {
+      ...req.body,
+      skill_code: req.body.skill_code ? normalizeSkillCode(req.body.skill_code) : req.body.skill_code,
+    };
+    const existingIdx = dbActivities.findIndex((a) => a.id === activity.id);
+    if (existingIdx >= 0) {
+      dbActivities[existingIdx] = activity;
+    } else {
+      dbActivities.unshift(activity);
+    }
+    res.json(activity);
   }
-
-  const activity: Activity = req.body;
-  const existingIdx = dbActivities.findIndex((a) => a.id === activity.id);
-  if (existingIdx >= 0) {
-    dbActivities[existingIdx] = activity;
-  } else {
-    dbActivities.unshift(activity);
-  }
-  res.json(activity);
-});
+);
 
 // GET /api/activities - Returns all programmed and matrix activities
 app.get('/api/activities', (_req: Request, res: Response) => {
@@ -2341,23 +3255,44 @@ app.get('/api/competencies', (_req: Request, res: Response) => {
   res.json(list);
 });
 
-// POST /api/activities/generate-ai - Gera atividade inédita com IA mantendo rigorosamente a estrutura do JSON
-app.post('/api/activities/generate-ai', async (req: Request, res: Response) => {
-  const { moment, track, skill_code, student_levels, remaining_time, custom_prompt, moment3_activity } = req.body;
+// POST /api/activities/generate-ai - Gera atividade inédita com IA mantendo rigorosamente a estrutura do JSON (LGPD Art. 14 - Anonimizado)
+app.post('/api/activities/generate-ai', requireAuth, requireWriteAccess, requireSchoolScope, async (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
+  const { moment, track, skill_code, student_levels, student_ids, students, remaining_time, custom_prompt, moment3_activity } = req.body;
   const targetMoment = Number(moment) || 3;
   const targetTrack = (track as KnowledgeTrack) || 'Habilidades para a Vida';
-  const targetCode = String(skill_code || 'H1');
+  const normalizedTargetCode = normalizeSkillCode(String(skill_code || 'H1')) || 'H1';
   const targetDuration = Math.min(Number(remaining_time) || 30, targetMoment === 3 ? 35 : 15);
   const isMomento4 = targetMoment === 4;
+
+  const scopedStudents = dbStudents.filter((s) => scope.isGlobalAdmin || scope.allowedClassIds.has(s.class_id));
+  const rawStudentList = Array.isArray(students)
+    ? students
+    : Array.isArray(student_ids)
+    ? scopedStudents.filter((s) => student_ids.includes(s.id))
+    : scopedStudents;
+
+  const safeAiPayload = anonymizeForAI({
+    students: rawStudentList,
+    competencyCodes: [normalizedTargetCode],
+    track: targetTrack,
+    customPrompt: typeof custom_prompt === 'string' ? custom_prompt : '',
+    fallbackLevels: Array.isArray(student_levels) ? student_levels : ['Mochileiro'],
+    knownStudentNames: dbStudents.map((s) => s.name),
+  });
+
+  const targetCode = safeAiPayload.competencyCodes[0] || normalizedTargetCode;
+  const safeCustomPrompt = safeAiPayload.sanitizedCustomPrompt;
+  const primaryZdpLevel = safeAiPayload.zdpLevels[0] || 'Mochileiro';
 
   const m3Name = moment3_activity?.name || moment3_activity?.activity_name || moment3_activity?.Nome_da_Atividade || 'Oficina Prática de Investigação';
   const m3Track = moment3_activity?.track || targetTrack;
   const m3Subject = moment3_activity?.['Assunto Principal'] || moment3_activity?.subject || '';
   const m3Desc = moment3_activity?.description || moment3_activity?.Objetivos_da_Atividade || '';
-  const m3Code = moment3_activity?.skill_code || targetCode;
+  const m3Code = normalizeSkillCode(String(moment3_activity?.skill_code || targetCode)) || targetCode;
 
   const { list } = getBankData();
-  const compInfo = list.find((c) => c.code === targetCode || c.normalizedCode === targetCode.replace(/^([A-Za-z]+)0*(\d+)$/, '$1$2'));
+  const compInfo = list.find((c) => c.code === targetCode || c.normalizedCode === targetCode);
   const compDesc = compInfo ? compInfo.description : `Competência curricular ${targetCode} da trilha ${targetTrack}`;
 
   let generatedActivity: any = null;
@@ -2370,14 +3305,16 @@ app.post('/api/activities/generate-ai', async (req: Request, res: Response) => {
 Crie UMA ÚNICA atividade estruturada e completa de REVISÃO E SISTEMATIZAÇÃO (Momento 4 da aula ATIVA).
 Esta atividade DEVE ANALISAR COMPLETAMENTE a atividade selecionada no Momento 3 e gerar uma Atividade de Revisão e Sistematização, estritamente de acordo com o que foi trabalhado no Momento 3.
 
-DADOS DA ATIVIDADE DO MOMENTO 3 QUE DEVE SER ANALISADA E REVISADA:
+DADOS DA ATIVIDADE DO MOMENTO 3 QUE DEVE SER ANALISADA E REVISADA (DADOS ANONIMIZADOS - LGPD Art. 14):
 - Nome da Atividade do Momento 3: "${m3Name}"
 - Trilha: ${m3Track} ${m3Subject ? `(Tema: ${m3Subject})` : ''}
 - Competência / Habilidade: ${m3Code}
 - Conteúdo / Objetivos / O que foi investigado no Momento 3: ${m3Desc}
 - Duração do Momento 4: ${targetDuration} minutos
-- Nível da Turma: ${(student_levels && student_levels[0]) || 'Mochileiro'}
-${custom_prompt ? `- Diretrizes adicionais do professor: ${custom_prompt}` : ''}
+- Nível ZDP da Turma: ${safeAiPayload.zdpLevels.join(', ')}
+- Faixa Etária Aproximada: ${safeAiPayload.ageRangeLabel}
+- Quantidade de Alunos: ${safeAiPayload.studentCount}
+${safeCustomPrompt ? `- Diretrizes adicionais do professor: ${safeCustomPrompt}` : ''}
 
 DIRETRIZES PEDAGÓGICAS OBRIGATÓRIAS PARA ESTE MOMENTO 4:
 1. Conectar diretamente e citar os conceitos, procedimentos e conclusões específicas vivenciadas em "${m3Name}".
@@ -2405,14 +3342,16 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem delimitadores adicionais além 
         prompt = `Você é um especialista em pedagogia histórico-cultural de Lev Vygotsky, BNCC e ODS 4 da ONU.
 Crie UMA atividade educacional inédita para a plataforma ATIVA com estrita aderência ao schema JSON da base de recursos.
 
-DADOS DE ENTRADA:
+DADOS DE ENTRADA (ANONIMIZADOS - LGPD Art. 14):
 - Momento da Aula: Momento ${targetMoment} (${targetMoment === 1 ? 'Acolhimento e Engajamento' : targetMoment === 2 ? 'Habilidades para a Vida' : 'Laboratório'})
-- Trilha: ${targetTrack}
+- Trilha: ${safeAiPayload.track}
 - Habilidade / Competência Alvo: ${targetCode}
 - Descrição da Competência: ${compDesc}
 - Duração Restante / Sugerida: ${targetDuration} minutos (não exceder!)
-- Nível da Turma: ${(student_levels && student_levels[0]) || 'Mochileiro'}
-${custom_prompt ? `- Instruções adicionais do professor: ${custom_prompt}` : ''}
+- Nível ZDP da Turma: ${safeAiPayload.zdpLevels.join(', ')}
+- Faixa Etária Aproximada: ${safeAiPayload.ageRangeLabel}
+- Quantidade de Alunos: ${safeAiPayload.studentCount}
+${safeCustomPrompt ? `- Instruções adicionais do professor: ${safeCustomPrompt}` : ''}
 
 Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os campos:
 {
@@ -2501,12 +3440,12 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
   const responseItem = {
     ID: actId,
     id: actId,
-    'Skil ID': isMomento4 ? (moment3_activity?.skill_code || 'REV-M3') : targetCode,
-    Skil_ID: isMomento4 ? (moment3_activity?.skill_code || 'REV-M3') : targetCode,
-    skill_code: isMomento4 ? (moment3_activity?.skill_code || 'REV-M3') : targetCode,
-    Competência: isMomento4 ? (moment3_activity?.skill_code || 'SISTEMATIZACAO') : targetCode,
-    Competencia: isMomento4 ? (moment3_activity?.skill_code || 'SISTEMATIZACAO') : targetCode,
-    competency_code: isMomento4 ? (moment3_activity?.skill_code || 'SISTEMATIZACAO') : targetCode,
+    'Skil ID': isMomento4 ? m3Code : targetCode,
+    Skil_ID: isMomento4 ? m3Code : targetCode,
+    skill_code: isMomento4 ? m3Code : targetCode,
+    Competência: isMomento4 ? m3Code : targetCode,
+    Competencia: isMomento4 ? m3Code : targetCode,
+    competency_code: isMomento4 ? m3Code : targetCode,
     'Descrição da competência': isMomento4 ? `Revisão e consolidação da atividade "${m3Name}".` : compDesc,
     Descricao_da_competencia: isMomento4 ? `Revisão e consolidação da atividade "${m3Name}".` : compDesc,
     'Nome da Atividade': finalName,
@@ -2552,9 +3491,9 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
     Momento_alocado: targetMoment,
     Trilha: targetTrack,
     track: targetTrack,
-    Nivel: (student_levels && student_levels[0]) || 'Mochileiro',
-    'Nível': (student_levels && student_levels[0]) || 'Mochileiro',
-    required_level: (student_levels && student_levels[0]) || 'Mochileiro',
+    Nivel: primaryZdpLevel,
+    'Nível': primaryZdpLevel,
+    required_level: primaryZdpLevel,
     Links: '',
     links: '',
     Scaffolding: generatedActivity?.Scaffolding || `Pistas visuais estruturadas e tutoria entre pares baseadas em ${m3Name}.`,
@@ -2578,21 +3517,32 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
 });
 
 // ================= LESSON PLANS (PLANOS DE AULAS DA SEMANA) =================
-// GET /api/lesson-plans - Lista planos de aulas com arquivamento automático de meses anteriores
-app.get('/api/lesson-plans', (req: Request, res: Response) => {
+// GET /api/lesson-plans - Lista planos de aulas com escopo multi-tenant, hidratação relacional e arquivamento automático
+app.get('/api/lesson-plans', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
   const { class_id, track, view } = req.query;
+  const scope = req.schoolScope!;
+
+  if (class_id && typeof class_id === 'string' && !scope.isGlobalAdmin && !scope.allowedClassIds.has(class_id)) {
+    return res.status(403).json({
+      error: 'Acesso negado (403 Forbidden): você não possui escopo para consultar planos de aula desta turma.',
+    });
+  }
+
   const now = new Date();
   const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
-  let plans = dbLessonPlans.map((p) => {
-    const planYM = (p.date || '').substring(0, 7);
-    const isPastMonth = planYM ? planYM < currentYM : false;
-    return {
-      ...p,
-      archived: isPastMonth,
-      archive_status: isPastMonth ? ('auto_archived' as const) : ('active' as const),
-    };
-  });
+  let plans = dbLessonPlans
+    .filter((p) => scope.isGlobalAdmin || scope.allowedClassIds.has(p.class_id))
+    .map((p) => {
+      const hydrated = hydrateLessonPlan(p);
+      const planYM = (hydrated.date || '').substring(0, 7);
+      const isPastMonth = planYM ? planYM < currentYM : false;
+      return {
+        ...hydrated,
+        archived: isPastMonth,
+        archive_status: isPastMonth ? ('auto_archived' as const) : ('active' as const),
+      };
+    });
 
   if (class_id) {
     plans = plans.filter((p) => p.class_id === class_id);
@@ -2611,83 +3561,126 @@ app.get('/api/lesson-plans', (req: Request, res: Response) => {
   res.json(plans);
 });
 
+// POST /api/lesson-plans - Salva um novo plano de aula com validação Zod (máx. 90 minutos total e soma dos 4 momentos) e hidratação relacional
+app.post('/api/lesson-plans', requireAuth, requireWriteAccess, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
+  const currentUser = req.authUser!;
 
-// POST /api/lesson-plans - Salva um novo plano de aula com validação de tempo (máx. 90 minutos)
-app.post('/api/lesson-plans', (req: Request, res: Response) => {
-  const teacherId = req.header('x-teacher-id') || 'teacher-1';
-  const isGuestHeader = req.header('x-is-guest') === 'true';
-  const requestingUser = dbUsers.find((u) => u.id === teacherId);
-
-  if (isGuestHeader || requestingUser?.isExternalGuest) {
-    return res.status(403).json({
-      error: 'Você não consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.',
-      isGuestBlocked: true,
+  const parsed = LessonPlanWriteSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: parsed.error.issues[0]?.message || 'Payload de plano de aula inválido.',
+      details: parsed.error.issues,
     });
   }
 
-  const planData: Partial<LessonPlan> = req.body;
+  const planData = parsed.data;
+  const targetClassId = planData.class_id || Array.from(scope.allowedClassIds)[0] || dbClasses[0]?.id || 'class-1';
 
-  // Validação essencial: A duração total de todas as atividades e momentos nunca pode ultrapassar 90 min (01:30h)
-  const totalDuration = Number(planData.total_duration_minutes) || 0;
-  if (totalDuration > 90) {
+  if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(targetClassId)) {
+    return res.status(403).json({
+      error: 'Acesso negado (403 Forbidden): você não possui escopo para criar ou alterar planos de aula desta turma.',
+    });
+  }
+
+  // Valida que todos os target_student_ids informados pertençam à escola/turmas permitidas
+  const invalidStudentId = (planData.target_student_ids || []).find((sid) => {
+    const st = dbStudents.find((s) => s.id === sid);
+    return !st || (!scope.isGlobalAdmin && !scope.allowedClassIds.has(st.class_id));
+  });
+  if (invalidStudentId) {
+    return res.status(403).json({
+      error: `Acesso negado (403 Forbidden): o estudante '${invalidStudentId}' não pertence ao seu escopo de turmas.`,
+    });
+  }
+
+  const defaultMoments = {
+    moment1: {
+      moment: 1 as const,
+      moment_name: 'Momento 1: Preparação do Ambiente e Materiais',
+      activity_name: 'Organização do Espaço e Materiais Concretos',
+      duration_minutes: 10,
+      description: 'Organização da sala em ilhas colaborativas e preparação dos recursos.',
+    },
+    moment2: {
+      moment: 2 as const,
+      moment_name: 'Momento 2: Acolhimento e Engajamento',
+      activity_name: 'Desafio Disparador e Acolhida Socioemocional',
+      duration_minutes: 15,
+      description: 'Acolhimento da turma com o mascote mediador e levantamento de hipóteses.',
+    },
+    moment3: {
+      moment: 3 as const,
+      moment_name: 'Momento 3: Laboratório Prático & Concreto',
+      activity_name: 'Investigação Ativa e ZDP',
+      duration_minutes: 40,
+      description: 'Trabalho prático focal em duplas heterogêneas de aprendizagem com mediação.',
+    },
+    moment4: {
+      moment: 4 as const,
+      moment_name: 'Momento 4: Revisão e Sistematização Coletiva',
+      activity_name: 'Mural das Descobertas e Fechamento',
+      duration_minutes: 15,
+      description: 'Síntese coletiva no quadro e registro de evidências no portfólio.',
+    },
+  };
+
+  const resolvedMoments = planData.moments
+    ? {
+        moment1: { ...defaultMoments.moment1, ...planData.moments.moment1, moment: 1 as const },
+        moment2: { ...defaultMoments.moment2, ...planData.moments.moment2, moment: 2 as const },
+        moment3: { ...defaultMoments.moment3, ...planData.moments.moment3, moment: 3 as const },
+        moment4: { ...defaultMoments.moment4, ...planData.moments.moment4, moment: 4 as const },
+      }
+    : defaultMoments;
+
+  const momentsSum =
+    (Number(resolvedMoments.moment1.duration_minutes) || 0) +
+    (Number(resolvedMoments.moment2.duration_minutes) || 0) +
+    (Number(resolvedMoments.moment3.duration_minutes) || 0) +
+    (Number(resolvedMoments.moment4.duration_minutes) || 0);
+
+  const totalDuration = Number(planData.total_duration_minutes ?? momentsSum) || momentsSum;
+  if (totalDuration > 90 || momentsSum > 90) {
     return res.status(400).json({
-      error: `A duração total do plano (${totalDuration} min) excede o limite máximo permitido de 90 minutos (01:30h). Ajuste o tempo das atividades antes de salvar.`,
+      error: `A duração total do plano (${Math.max(totalDuration, momentsSum)} min) excede o limite máximo permitido de 90 minutos (01:30h). Ajuste o tempo das atividades antes de salvar.`,
     });
   }
 
   const currentYear = new Date().getFullYear();
-  const newPlan: LessonPlan = {
+  const resolvedTeacherId = planData.teacher_id && scope.isGlobalAdmin ? planData.teacher_id : currentUser.id;
+
+  const rawPlan: LessonPlan = {
     id: planData.id || `plan-${Date.now()}`,
     title: planData.title || 'Plano de Aula Modular ZDP',
-    class_id: planData.class_id || dbClasses[0]?.id || 'class-1',
-    class_name: planData.class_name || dbClasses[0]?.name || 'Turma Ativa',
-    teacher_id: teacherId,
-    teacher_name: requestingUser?.name || planData.teacher_name || 'Educador ATIVA',
+    class_id: targetClassId,
+    class_name: planData.class_name || 'Turma Ativa',
+    teacher_id: resolvedTeacherId,
+    teacher_name: currentUser.name,
     date: planData.date || new Date().toISOString().split('T')[0],
     week_range: planData.week_range || `Semana ${Math.ceil(new Date().getDate() / 7)} (${currentYear})`,
     target_student_ids: planData.target_student_ids || [],
     target_student_names: planData.target_student_names || [],
     primary_track: planData.primary_track || 'Leitura',
-    target_skills: planData.target_skills || ['L1'],
-    total_duration_minutes: totalDuration || 80,
-    moments: planData.moments || {
-      moment1: {
-        moment: 1,
-        moment_name: 'Momento 1: Preparação do Ambiente e Materiais',
-        activity_name: 'Organização do Espaço e Materiais Concretos',
-        duration_minutes: 10,
-        description: 'Organização da sala em ilhas colaborativas e preparação dos recursos.',
-      },
-      moment2: {
-        moment: 2,
-        moment_name: 'Momento 2: Acolhimento e Engajamento',
-        activity_name: 'Desafio Disparador e Acolhida Socioemocional',
-        duration_minutes: 15,
-        description: 'Acolhimento da turma com o mascote mediador e levantamento de hipóteses.',
-      },
-      moment3: {
-        moment: 3,
-        moment_name: 'Momento 3: Laboratório Prático & Concreto',
-        activity_name: 'Investigação Ativa e ZDP',
-        duration_minutes: 40,
-        description: 'Trabalho prático focal em duplas heterogêneas de aprendizagem com mediação.',
-      },
-      moment4: {
-        moment: 4,
-        moment_name: 'Momento 4: Revisão e Sistematização Coletiva',
-        activity_name: 'Mural das Descobertas e Fechamento',
-        duration_minutes: 15,
-        description: 'Síntese coletiva no quadro e registro de evidências no portfólio.',
-      },
-    },
+    target_skills: planData.target_skills.length > 0 ? planData.target_skills : ['L1'],
+    total_duration_minutes: totalDuration,
+    moments: resolvedMoments,
     general_notes: planData.general_notes || '',
     google_sheets_url: planData.google_sheets_url,
     google_sheets_synced: Boolean(planData.google_sheets_url),
     created_at: new Date().toISOString(),
   };
 
+  // Hidrata dinamicamente class_name, teacher_name e target_student_names a partir do store oficial
+  const newPlan = hydrateLessonPlan(rawPlan);
+
   const existingIdx = dbLessonPlans.findIndex((p) => p.id === newPlan.id);
   if (existingIdx >= 0) {
+    if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(dbLessonPlans[existingIdx].class_id)) {
+      return res.status(403).json({
+        error: 'Acesso negado (403 Forbidden): você não possui permissão para sobrescrever este plano de aula.',
+      });
+    }
     dbLessonPlans[existingIdx] = newPlan;
   } else {
     dbLessonPlans.unshift(newPlan);
@@ -2697,36 +3690,50 @@ app.post('/api/lesson-plans', (req: Request, res: Response) => {
   res.status(201).json(newPlan);
 });
 
-// DELETE /api/lesson-plans/:id - Remove um plano de aula
-app.delete('/api/lesson-plans/:id', (req: Request, res: Response) => {
+// DELETE /api/lesson-plans/:id - Remove um plano de aula dentro do escopo permitido
+app.delete('/api/lesson-plans/:id', requireAuth, requireWriteAccess, requireSchoolScope, (req: Request, res: Response) => {
   const { id } = req.params;
+  const scope = req.schoolScope!;
   const idx = dbLessonPlans.findIndex((p) => p.id === id);
   if (idx < 0) {
     return res.status(404).json({ error: 'Plano de aula não encontrado.' });
   }
-  const deleted = dbLessonPlans.splice(idx, 1)[0];
+  if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(dbLessonPlans[idx].class_id)) {
+    return res.status(403).json({
+      error: 'Acesso negado (403 Forbidden): você não possui permissão para excluir um plano de aula de outra escola ou turma.',
+    });
+  }
+  const deleted = hydrateLessonPlan(dbLessonPlans.splice(idx, 1)[0]);
   saveDatabase();
   res.json({ message: 'Plano de aula excluído com sucesso.', deleted });
 });
 
-// POST /api/planner/generate-moment-activity - Gera com Gemini uma atividade sob medida para um Momento específico (Momento 2 ou 3)
-app.post('/api/planner/generate-moment-activity', async (req: Request, res: Response) => {
+// POST /api/planner/generate-moment-activity - Gera com Gemini uma atividade sob medida para um Momento específico (LGPD Art. 14 - Anonimizado)
+app.post('/api/planner/generate-moment-activity', requireAuth, requireWriteAccess, requireSchoolScope, async (req: Request, res: Response) => {
   try {
-    const teacherId = req.header('x-teacher-id') || 'teacher-1';
-    const isGuestHeader = req.header('x-is-guest') === 'true';
-    const requestingUser = dbUsers.find((u) => u.id === teacherId);
-
-    if (isGuestHeader || requestingUser?.isExternalGuest) {
-      return res.status(403).json({
-        error: 'Você não consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.',
-        isGuestBlocked: true,
-      });
-    }
-
+    const scope = req.schoolScope!;
     const { moment, skill_code, student_ids, max_duration, custom_prompt } = req.body;
     const momentNum = Number(moment) || 3;
-    const targetComp = ATIVA_COMPETENCY_TREE.find((c) => c.code === skill_code) || ATIVA_COMPETENCY_TREE[1];
+    const normalizedCode = normalizeSkillCode(String(skill_code || '')) || String(skill_code || '');
+    const targetComp =
+      ATIVA_COMPETENCY_TREE.find((c) => c.code === normalizedCode || c.code === skill_code) ||
+      ATIVA_COMPETENCY_TREE[1];
     const duration = Math.min(Math.max(Number(max_duration) || (momentNum === 2 ? 15 : 40), 5), 50);
+
+    const scopedStudents = dbStudents.filter(
+      (s) =>
+        (scope.isGlobalAdmin || scope.allowedClassIds.has(s.class_id)) &&
+        (!Array.isArray(student_ids) || student_ids.length === 0 || student_ids.includes(s.id))
+    );
+
+    const safeAiPayload = anonymizeForAI({
+      students: scopedStudents,
+      competencyCodes: [targetComp.code],
+      track: targetComp.track,
+      customPrompt: typeof custom_prompt === 'string' ? custom_prompt : '',
+      fallbackLevels: [targetComp.level],
+      knownStudentNames: dbStudents.map((s) => s.name),
+    });
 
     const momentDirectives =
       momentNum === 1
@@ -2760,8 +3767,13 @@ Responda EXCLUSIVAMENTE em formato JSON com o schema:
   "challenge": "Estratégia de desafio ampliado para quem já domina"
 }`;
 
-    const promptText = `Crie uma atividade inédita para o Momento ${momentNum} da aula da competência ${targetComp.code} - ${targetComp.name} (${targetComp.track}, nível ${targetComp.level}).
-Instruções adicionais: ${custom_prompt || 'Atividade lúdica, prática e interativa'}.`;
+    const promptText = `Crie uma atividade inédita para o Momento ${momentNum} da aula (DADOS ANONIMIZADOS - LGPD Art. 14):
+- Competência: ${safeAiPayload.competencyCodes[0]} - ${targetComp.name}
+- Trilha: ${safeAiPayload.track}
+- Nível ZDP dos estudantes: ${safeAiPayload.zdpLevels.join(', ')}
+- Faixa Etária Aproximada: ${safeAiPayload.ageRangeLabel}
+- Quantidade de Alunos: ${safeAiPayload.studentCount}
+- Instruções adicionais: ${safeAiPayload.sanitizedCustomPrompt || 'Atividade lúdica, prática e interativa'}.`;
 
     if (process.env.GEMINI_API_KEY) {
       const response = await ai.models.generateContent({
@@ -2832,32 +3844,37 @@ Instruções adicionais: ${custom_prompt || 'Atividade lúdica, prática e inter
 });
 
 // 10. Adaptive Test Motor: POST /api/adaptive-test/start & POST /api/adaptive-test/answer
-// Strictly implements:
-// - 1st wrong: next question on same competency
-// - 2nd consecutive wrong: regress to previous competency (or absolute zero if baseline)
-// - 1st hit: next question on same competency
-// - 2nd consecutive hit: advance to posterior competency
-// - Stopping criterion: 2 consecutive hits on C AND 2 consecutive misses on C+1!
-app.post('/api/adaptive-test/start', (req: Request, res: Response) => {
-  const teacherId = req.header('x-teacher-id') || 'teacher-1';
-  const isGuestHeader = req.header('x-is-guest') === 'true';
-  const requestingUser = dbUsers.find((u) => u.id === teacherId);
+app.post('/api/adaptive-test/start', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
+  const currentUser = req.authUser!;
 
-  if ((isGuestHeader || requestingUser?.isExternalGuest) && req.body.isScheduling) {
+  if (currentUser.isExternalGuest) {
     return res.status(403).json({
-      error: 'Você não consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.',
+      error: 'Acesso negado (403 Forbidden): contas em modo Professor Convidado (somente leitura) não podem iniciar avaliações.',
       isGuestBlocked: true,
     });
   }
 
   const { assessment_id, student_id, track } = req.body;
   const targetStudent = dbStudents.find((s) => s.id === student_id);
+  if (targetStudent && !scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
+    return res.status(403).json({
+      error: 'Acesso negado (403 Forbidden): este estudante não pertence ao seu escopo de escola ou turma.',
+    });
+  }
+
   const targetTrack = track || 'Leitura';
 
   // Strict Date Restriction: Enforce scheduled date for students
   const matchedAssessment = dbAssessments.find((a) => a.id === assessment_id);
+  if (matchedAssessment && !scope.isGlobalAdmin && matchedAssessment.class_id && !scope.allowedClassIds.has(matchedAssessment.class_id)) {
+    return res.status(403).json({
+      error: 'Acesso negado (403 Forbidden): esta avaliação MAPA não pertence à sua turma ou escola.',
+    });
+  }
+
   const todayStr = new Date().toISOString().split('T')[0];
-  const userRole = (req.header('x-user-role') || '').toUpperCase();
+  const userRole = String(currentUser.role || '').toUpperCase();
   const isStudentAttempt =
     userRole === 'ALUNO' || userRole === 'STUDENT' || req.body.isStudentAttempt;
 
@@ -2869,7 +3886,6 @@ app.post('/api/adaptive-test/start', (req: Request, res: Response) => {
         scheduled_date: matchedAssessment.scheduled_date,
       });
     }
-    // Update assessment status to in-progress
     if (matchedAssessment.status === 'Agendado') {
       matchedAssessment.status = 'Em Andamento';
       saveDatabase();
@@ -2906,12 +3922,27 @@ app.post('/api/adaptive-test/start', (req: Request, res: Response) => {
   res.json({ session, question, resumed: false });
 });
 
-app.post('/api/adaptive-test/answer', (req: Request, res: Response) => {
+app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
+  const currentUser = req.authUser!;
+
+  if (currentUser.isExternalGuest) {
+    return res.status(403).json({
+      error: 'Acesso negado (403 Forbidden): contas em modo Professor Convidado (somente leitura) não podem submeter respostas.',
+      isGuestBlocked: true,
+    });
+  }
+
   const { session_id, question_id, selected_option_id, student_id, track } = req.body;
   let session = dbAdaptiveSessions[session_id];
 
   if (!session) {
     const targetStudent = dbStudents.find((s) => s.id === student_id) || dbStudents[0];
+    if (targetStudent && !scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
+      return res.status(403).json({
+        error: 'Acesso negado (403 Forbidden): este estudante não pertence ao seu escopo de escola ou turma.',
+      });
+    }
     const recovered = initializeAdaptiveSession({
       sessionId: session_id || `session-${Date.now()}`,
       assessmentId: 'mapa-auto',
@@ -2923,6 +3954,12 @@ app.post('/api/adaptive-test/answer', (req: Request, res: Response) => {
   }
 
   const targetStudent = dbStudents.find((s) => s.id === session.student_id);
+  if (targetStudent && !scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
+    return res.status(403).json({
+      error: 'Acesso negado (403 Forbidden): este estudante não pertence ao seu escopo de escola ou turma.',
+    });
+  }
+
   const outcome = processAdaptiveAnswer(
     session,
     question_id,
@@ -2938,9 +3975,10 @@ app.post('/api/adaptive-test/answer', (req: Request, res: Response) => {
     const studentIdx = dbStudents.findIndex((s) => s.id === session.student_id);
     if (studentIdx >= 0) {
       const currentStd = dbStudents[studentIdx];
+      const normalizedMastered = normalizeSkillCode(outcome.determinedZdp.mastered_skill) || outcome.determinedZdp.mastered_skill;
       const newSkills = outcome.determinedZdp.mastered_skill.startsWith('Partindo')
         ? currentStd.mastered_skills
-        : Array.from(new Set([...currentStd.mastered_skills, outcome.determinedZdp.mastered_skill]));
+        : Array.from(new Set([...currentStd.mastered_skills, normalizedMastered]));
 
       dbStudents[studentIdx] = {
         ...currentStd,
