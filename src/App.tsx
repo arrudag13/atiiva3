@@ -12,19 +12,30 @@ import { AdminGlobalPanel } from './components/AdminGlobalPanel.tsx';
 import { Footer } from './components/Footer.tsx';
 import { LoginView } from './components/LoginView.tsx';
 import { AdaptiveQuizModal } from './components/AdaptiveQuizModal.tsx';
+import {
+  ClassroomModeView,
+  clearPersistedClassroomSession,
+  loadPersistedClassroomSession,
+} from './components/ClassroomModeView.tsx';
 import { Lock, ShieldAlert, Mail } from 'lucide-react';
 import { api } from './services/api.ts';
-import { clearSessionToken, getSessionToken } from './services/dataService.ts';
+import {
+  clearSessionToken,
+  getSessionToken,
+  type LessonCheckinResponse,
+} from './services/dataService.ts';
 import { firebaseSignOut } from './services/firebaseAuth.ts';
 import type {
   Activity,
   ClassRoom,
   KnowledgeTrack,
+  LessonPlan,
   MAPAAssessment,
   MAPATargetType,
   Organization,
   Student,
   User,
+  ZdpPlannerPrefill,
 } from './types/index.ts';
 import { hasAdminAccess } from './types/index.ts';
 import {
@@ -56,13 +67,17 @@ export default function App() {
   // For navigating directly to MAPA with preselected students
   const [stepperInitialStudents, setStepperInitialStudents] = useState<string[]>([]);
 
-  // Preselected skill for planner
+  // Preselected skill or ZDP Radar group prefill for planner
   const [plannerSkill, setPlannerSkill] = useState<string | undefined>(undefined);
+  const [plannerPrefill, setPlannerPrefill] = useState<ZdpPlannerPrefill | null>(null);
 
   // Standalone adaptive quiz modal
   const [activeQuizStudent, setActiveQuizStudent] = useState<Student | null>(null);
   const [activeQuizTrack, setActiveQuizTrack] = useState<KnowledgeTrack>('Leitura');
   const [activeQuizAssessmentId, setActiveQuizAssessmentId] = useState<string | undefined>(undefined);
+
+  // Modo Sala de Aula (tela cheia sem sidebar, com recuperação automática após reload)
+  const [activeClassroomPlan, setActiveClassroomPlan] = useState<LessonPlan | null>(null);
 
   const [isLoadingInitial, setIsLoadingInitial] = useState(true);
 
@@ -115,12 +130,21 @@ export default function App() {
         }
 
         setCurrentUser(verifiedUser);
+        const verifiedRole = (verifiedUser.role || '').toUpperCase();
         if (hasAdminAccess(verifiedUser)) {
           setActiveTab('admin');
         } else {
           setActiveTab('overview');
           if (verifiedUser.studentId) {
             setSelectedStudentId(verifiedUser.studentId);
+          }
+        }
+
+        // Restaura aula em andamento se o professor recarregou a página ou o Wi-Fi oscilou
+        if (verifiedRole !== 'ALUNO' && verifiedRole !== 'STUDENT') {
+          const persistedClassroom = loadPersistedClassroomSession();
+          if (persistedClassroom?.plan) {
+            setActiveClassroomPlan(persistedClassroom.plan);
           }
         }
 
@@ -195,6 +219,10 @@ export default function App() {
       if (activeTab === 'create_mapa' || activeTab === 'planner') {
         setActiveTab('overview');
       }
+      if (activeClassroomPlan) {
+        clearPersistedClassroomSession();
+        setActiveClassroomPlan(null);
+      }
       if (activeProfile.studentId) {
         setSelectedStudentId(activeProfile.studentId);
       }
@@ -205,6 +233,8 @@ export default function App() {
     firebaseSignOut().catch(() => {});
     api.logout().catch(() => {});
     clearSessionToken();
+    clearPersistedClassroomSession();
+    setActiveClassroomPlan(null);
     setCurrentUser(null);
   };
 
@@ -303,8 +333,52 @@ export default function App() {
     setStudents((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
   };
 
+  // Abre o Modo Sala de Aula em tela cheia para o plano selecionado
+  const handleStartClassroomMode = (plan: LessonPlan) => {
+    if (isStudent) return;
+    setSelectedClassId(plan.class_id);
+    setActiveClassroomPlan(plan);
+  };
+
+  // Atualiza mastered_skills dos estudantes imediatamente após o check-in formativo
+  const handleClassroomCheckinCompleted = (response: LessonCheckinResponse) => {
+    if (!response?.updatedStudents || response.updatedStudents.length === 0) return;
+    const skillsByStudentId = new Map(
+      response.updatedStudents.map((item) => [item.studentId, item.masteredSkills])
+    );
+    setStudents((prev) =>
+      prev.map((student) => {
+        const refreshedSkills = skillsByStudentId.get(student.id);
+        return refreshedSkills ? { ...student, mastered_skills: refreshedSkills } : student;
+      })
+    );
+  };
+
   if (!currentUser) {
     return <LoginView usersList={usersList} onLoginSuccess={handleLoginSuccess} />;
+  }
+
+  // Modo Sala de Aula: tela cheia focada (sem Navbar, Sidebar ou Footer)
+  if (activeClassroomPlan && !isStudent) {
+    return (
+      <ClassroomModeView
+        plan={activeClassroomPlan}
+        students={students}
+        classes={classes}
+        currentUser={currentUser}
+        onExit={() => {
+          clearPersistedClassroomSession();
+          setActiveClassroomPlan(null);
+        }}
+        onNavigateToRadar={() => {
+          clearPersistedClassroomSession();
+          setSelectedClassId(activeClassroomPlan.class_id);
+          setActiveClassroomPlan(null);
+          setActiveTab('students');
+        }}
+        onCheckinCompleted={handleClassroomCheckinCompleted}
+      />
+    );
   }
 
   return (
@@ -519,6 +593,11 @@ export default function App() {
               onStudentUpdated={handleStudentUpdated}
               onDeleteStudent={handleStudentDeleted}
               onStartMapaForStudent={(classId, studentId) => handleStartMapaForStudents(classId, [studentId])}
+              onGeneratePlanFromGroup={(prefill) => {
+                setSelectedClassId(prefill.classId);
+                setPlannerPrefill(prefill);
+                setActiveTab('planner');
+              }}
             />
           )}
 
@@ -548,10 +627,13 @@ export default function App() {
                 classes={classes}
                 currentUser={currentUser}
                 preselectedSkill={plannerSkill}
+                plannerPrefill={plannerPrefill}
+                onConsumePrefill={() => setPlannerPrefill(null)}
                 onActivitySaved={(saved) => {
                   // saved to bank
                 }}
                 onNavigateToLessonPlans={() => setActiveTab('lesson_plans')}
+                onStartClassroomMode={handleStartClassroomMode}
               />
             )
           )}
@@ -561,6 +643,7 @@ export default function App() {
               currentUser={currentUser}
               classes={classes}
               onNavigateToPlanner={() => setActiveTab('planner')}
+              onStartClassroomMode={handleStartClassroomMode}
             />
           )}
 

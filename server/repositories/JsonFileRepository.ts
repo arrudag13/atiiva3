@@ -1,0 +1,861 @@
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import {
+  SEED_ASSESSMENTS,
+  SEED_ATTENDANCE,
+  SEED_CLASSES,
+  SEED_COMMENTS,
+  SEED_LESSON_PLANS,
+  SEED_ORGANIZATIONS,
+  SEED_PORTFOLIO,
+  SEED_RESULTS,
+  SEED_STUDENTS,
+  SEED_USERS,
+} from '../../src/data/seedData.ts';
+import type {
+  AdaptiveTestSession,
+  AttendanceRecord,
+  AuditLogEntry,
+  ClassRoom,
+  LessonPlan,
+  MAPAAssessment,
+  MAPAResult,
+  Organization,
+  PedagogicalComment,
+  PortfolioItem,
+  Student,
+  User,
+} from '../../src/types/index.ts';
+import {
+  hashPasswordScrypt,
+  isScryptEncoded,
+  normalizeSkillCode,
+} from '../dataSanitizer.ts';
+import type {
+  AuditLogFilter,
+  DataRepository,
+  DbProviderType,
+  PersistedDatabaseSnapshot,
+  ServerUserRecord,
+} from './DataRepository.ts';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DEFAULT_STORE_PATH = path.resolve(__dirname, '..', '..', 'data', 'db_store.json');
+const MAX_AUDIT_LOGS = 2000;
+
+// Pre-computed scrypt hashes for standard demo credentials so demo logins in preview work
+// exclusively via scryptSync + timingSafeEqual without ever storing or comparing plaintext.
+const DEMO_SEED_PASSWORD_HASHES: Record<string, string> = {};
+for (const su of SEED_USERS) {
+  const plainSeedPass = (su.temporaryPassword || 'Ativa@123').trim();
+  DEMO_SEED_PASSWORD_HASHES[su.id] = hashPasswordScrypt(plainSeedPass).encoded;
+  DEMO_SEED_PASSWORD_HASHES[su.email.toLowerCase()] = DEMO_SEED_PASSWORD_HASHES[su.id];
+}
+const COMMON_PREVIEW_DEMO_HASHES = [
+  hashPasswordScrypt('123').encoded,
+  hashPasswordScrypt('Ativa@123').encoded,
+];
+
+/**
+ * Implementação baseada em arquivo JSON (`data/db_store.json`) do DataRepository.
+ * Utiliza escrita atômica (arquivo temporário no mesmo diretório + `fs.renameSync`)
+ * para impedir corrupção de estado em requisições simultâneas.
+ */
+export class JsonFileRepository implements DataRepository {
+  public readonly provider: DbProviderType = 'json';
+  private readonly storePath: string;
+  private readonly dataDir: string;
+
+  private organizations: Organization[] = [...SEED_ORGANIZATIONS];
+  private users: ServerUserRecord[] = [];
+  private classes: ClassRoom[] = [...SEED_CLASSES];
+  private students: Student[] = [...SEED_STUDENTS];
+  private assessments: MAPAAssessment[] = [...SEED_ASSESSMENTS];
+  private results: MAPAResult[] = [...SEED_RESULTS];
+  private lessonPlans: LessonPlan[] = [...SEED_LESSON_PLANS];
+  private auditLogs: AuditLogEntry[] = [];
+  private adaptiveSessions: Record<string, AdaptiveTestSession> = {};
+  private attendance: AttendanceRecord[] = [...SEED_ATTENDANCE];
+  private portfolio: PortfolioItem[] = [...SEED_PORTFOLIO];
+  private comments: PedagogicalComment[] = [...SEED_COMMENTS];
+
+  constructor(storePath: string = DEFAULT_STORE_PATH) {
+    this.storePath = path.resolve(storePath);
+    this.dataDir = path.dirname(this.storePath);
+    this.loadFromDisk();
+  }
+
+  private ensureDataDir(): void {
+    if (!fs.existsSync(this.dataDir)) {
+      fs.mkdirSync(this.dataDir, { recursive: true });
+    }
+  }
+
+  /**
+   * Escrita atômica em disco: escreve em um arquivo temporário único no mesmo
+   * diretório e executa `fs.renameSync` sobre o destino final.
+   */
+  public persist(): void {
+    let tempFilePath: string | null = null;
+    try {
+      this.ensureDataDir();
+
+      // Garante que nenhum temporaryPassword ou password em texto puro seja gravado em disco
+      const persistedUsers = this.users.map((u) => {
+        const clone = { ...u };
+        delete (clone as any).temporaryPassword;
+        delete (clone as any).password;
+        return clone;
+      });
+
+      const snapshot: PersistedDatabaseSnapshot = {
+        users: persistedUsers,
+        students: this.students,
+        organizations: this.organizations,
+        classes: this.classes,
+        assessments: this.assessments,
+        results: this.results,
+        lessonPlans: this.lessonPlans,
+        auditLogs: this.auditLogs.slice(0, MAX_AUDIT_LOGS),
+        adaptiveSessions: this.adaptiveSessions,
+        attendance: this.attendance,
+        portfolio: this.portfolio,
+        comments: this.comments,
+      };
+
+      const serialized = JSON.stringify(snapshot, null, 2);
+      const uniqueSuffix = `${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}`;
+      tempFilePath = path.join(this.dataDir, `.db_store.${uniqueSuffix}.tmp`);
+
+      fs.writeFileSync(tempFilePath, serialized, { encoding: 'utf-8', mode: 0o600 });
+      fs.renameSync(tempFilePath, this.storePath);
+      tempFilePath = null;
+    } catch (err) {
+      console.error('[JsonFileRepository] Erro na escrita atômica de db_store.json:', err);
+      if (tempFilePath && fs.existsSync(tempFilePath)) {
+        try {
+          fs.unlinkSync(tempFilePath);
+        } catch {
+          // ignore cleanup errors
+        }
+      }
+    }
+  }
+
+  private loadFromDisk(): void {
+    try {
+      this.ensureDataDir();
+      this.users = SEED_USERS.map((su) => this.migrateUserRecord(su));
+
+      if (fs.existsSync(this.storePath)) {
+        const raw = fs.readFileSync(this.storePath, 'utf-8');
+        const data = JSON.parse(raw);
+
+        if (Array.isArray(data.organizations) && data.organizations.length > 0) {
+          this.organizations = data.organizations;
+        }
+
+        if (Array.isArray(data.classes)) {
+          const dedupedClasses: ClassRoom[] = [];
+          const seenClassIds = new Set<string>();
+          for (const c of data.classes) {
+            if (c?.id && !seenClassIds.has(c.id)) {
+              seenClassIds.add(c.id);
+              dedupedClasses.push(c);
+            }
+          }
+          for (const sc of SEED_CLASSES) {
+            if (!seenClassIds.has(sc.id)) {
+              seenClassIds.add(sc.id);
+              dedupedClasses.push(sc);
+            }
+          }
+          this.classes = dedupedClasses;
+        }
+
+        if (Array.isArray(data.students)) {
+          const dedupedStudents: Student[] = [];
+          const seenStdIds = new Set<string>();
+          for (const s of data.students) {
+            if (s?.id && !seenStdIds.has(s.id)) {
+              seenStdIds.add(s.id);
+              dedupedStudents.push(s);
+            }
+          }
+          for (const ss of SEED_STUDENTS) {
+            if (!seenStdIds.has(ss.id)) {
+              seenStdIds.add(ss.id);
+              dedupedStudents.push(ss);
+            }
+          }
+          this.students = dedupedStudents;
+        }
+
+        if (Array.isArray(data.users)) {
+          const dedupedUsers: ServerUserRecord[] = [];
+          const seenEmails = new Set<string>();
+          const seenIds = new Set<string>();
+
+          for (const u of data.users) {
+            const emailKey = (u?.email || '').trim().toLowerCase();
+            if (emailKey && !seenEmails.has(emailKey) && !seenIds.has(u.id)) {
+              const migrated = this.migrateUserRecord(u);
+              seenEmails.add(migrated.email.toLowerCase());
+              seenIds.add(migrated.id);
+              dedupedUsers.push(migrated);
+            }
+          }
+          for (const su of SEED_USERS) {
+            const suEmailKey = su.email.trim().toLowerCase();
+            if (!seenEmails.has(suEmailKey) && !seenIds.has(su.id)) {
+              const migratedSeed = this.migrateUserRecord(su);
+              seenEmails.add(suEmailKey);
+              seenIds.add(migratedSeed.id);
+              dedupedUsers.push(migratedSeed);
+            }
+          }
+          this.users = dedupedUsers;
+        }
+
+        if (Array.isArray(data.assessments)) {
+          this.assessments = data.assessments.map((a: MAPAAssessment) => ({
+            ...a,
+            skill_codes: (a.skill_codes || [])
+              .map((sk) => normalizeSkillCode(sk))
+              .filter(Boolean),
+          }));
+        }
+
+        if (Array.isArray(data.results)) {
+          this.results = data.results.map((r: MAPAResult) => ({
+            ...r,
+            mastered_skills: (r.mastered_skills || [])
+              .map((sk) => normalizeSkillCode(sk))
+              .filter(Boolean),
+          }));
+        }
+
+        if (Array.isArray(data.lessonPlans)) {
+          const planMap = new Map<string, LessonPlan>();
+          for (const p of data.lessonPlans) {
+            if (p?.id) {
+              planMap.set(p.id, this.hydrateLessonPlan(p));
+            }
+          }
+          for (const sp of SEED_LESSON_PLANS) {
+            const existing = planMap.get(sp.id);
+            if (existing) {
+              planMap.set(
+                sp.id,
+                this.hydrateLessonPlan({
+                  ...sp,
+                  ...existing,
+                  moments: sp.moments || existing.moments,
+                  general_notes: sp.general_notes || existing.general_notes,
+                })
+              );
+            } else {
+              planMap.set(sp.id, this.hydrateLessonPlan(sp));
+            }
+          }
+          this.lessonPlans = Array.from(planMap.values());
+        } else {
+          this.lessonPlans = SEED_LESSON_PLANS.map((sp) => this.hydrateLessonPlan(sp));
+        }
+
+        if (Array.isArray(data.auditLogs)) {
+          this.auditLogs = data.auditLogs.slice(0, MAX_AUDIT_LOGS);
+        }
+
+        if (data.adaptiveSessions && typeof data.adaptiveSessions === 'object') {
+          this.adaptiveSessions = data.adaptiveSessions;
+        }
+
+        if (Array.isArray(data.attendance)) {
+          this.attendance = data.attendance;
+        }
+
+        if (Array.isArray(data.portfolio)) {
+          this.portfolio = data.portfolio;
+        }
+
+        if (Array.isArray(data.comments)) {
+          this.comments = data.comments;
+        }
+
+        this.persist();
+        return;
+      }
+    } catch (err) {
+      console.error('[JsonFileRepository] Erro ao carregar db_store.json:', err);
+    }
+
+    this.lessonPlans = this.lessonPlans.map((sp) => this.hydrateLessonPlan(sp));
+    this.persist();
+  }
+
+  // ===========================================================================
+  // ORGANIZATIONS
+  // ===========================================================================
+
+  public getOrganizations(): Organization[] {
+    return this.organizations;
+  }
+
+  public findOrganizationById(id: string): Organization | undefined {
+    return this.organizations.find((o) => o.id === id);
+  }
+
+  public findOrganizationByName(name: string): Organization | undefined {
+    const clean = String(name || '').trim().toLowerCase();
+    if (!clean) return undefined;
+    return this.organizations.find((o) => o.name.trim().toLowerCase() === clean);
+  }
+
+  public createOrganization(org: Organization): Organization {
+    this.organizations.push(org);
+    this.persist();
+    return org;
+  }
+
+  // ===========================================================================
+  // USERS & CREDENTIAL MIGRATION
+  // ===========================================================================
+
+  public resolveUserSchoolId(user: Partial<User>): string {
+    if (user.school_id) return user.school_id;
+    if (user.schoolName) {
+      const matchedOrg = this.findOrganizationByName(user.schoolName);
+      if (matchedOrg) return matchedOrg.id;
+    }
+    return this.organizations[0]?.id || 'org-1';
+  }
+
+  public migrateUserRecord(
+    rawUser: Partial<ServerUserRecord> & Record<string, any>,
+    existingRecord?: ServerUserRecord
+  ): ServerUserRecord {
+    const emailLower = String(rawUser.email || existingRecord?.email || '')
+      .trim()
+      .toLowerCase();
+    const isMasterAdmin =
+      emailLower === 'luiz@atiiva.com' ||
+      rawUser.id === 'user-admin' ||
+      existingRecord?.id === 'user-admin';
+
+    const seedMatch = SEED_USERS.find(
+      (su) => su.id === rawUser.id || su.email.toLowerCase() === emailLower
+    );
+
+    let passwordHash = isScryptEncoded(rawUser.passwordHash)
+      ? rawUser.passwordHash
+      : isScryptEncoded(existingRecord?.passwordHash)
+      ? existingRecord!.passwordHash
+      : undefined;
+
+    const incomingPlain =
+      typeof rawUser.password === 'string' && rawUser.password.trim()
+        ? rawUser.password.trim()
+        : typeof rawUser.temporaryPassword === 'string' && rawUser.temporaryPassword.trim()
+        ? rawUser.temporaryPassword.trim()
+        : undefined;
+
+    if (incomingPlain && !isScryptEncoded(incomingPlain)) {
+      passwordHash = hashPasswordScrypt(incomingPlain).encoded;
+    } else if (incomingPlain && isScryptEncoded(incomingPlain)) {
+      passwordHash = incomingPlain;
+    }
+
+    if (!passwordHash) {
+      if (isMasterAdmin) {
+        const adminSecret = process.env.ADMIN_INITIAL_PASSWORD || '123';
+        passwordHash = hashPasswordScrypt(adminSecret).encoded;
+      } else if (seedMatch) {
+        passwordHash =
+          DEMO_SEED_PASSWORD_HASHES[seedMatch.id] ||
+          hashPasswordScrypt(seedMatch.temporaryPassword || 'Ativa@123').encoded;
+      } else {
+        passwordHash = hashPasswordScrypt('Ativa@123').encoded;
+      }
+    }
+
+    const fallbackHashes = new Set<string>();
+    if (seedMatch && DEMO_SEED_PASSWORD_HASHES[seedMatch.id]) {
+      fallbackHashes.add(DEMO_SEED_PASSWORD_HASHES[seedMatch.id]);
+    }
+    if (isMasterAdmin || seedMatch) {
+      for (const h of COMMON_PREVIEW_DEMO_HASHES) {
+        fallbackHashes.add(h);
+      }
+    }
+
+    const resolvedSchoolId = this.resolveUserSchoolId({
+      school_id: rawUser.school_id || existingRecord?.school_id,
+      schoolName: rawUser.schoolName || existingRecord?.schoolName,
+    });
+
+    const baseRecord: ServerUserRecord = {
+      ...(existingRecord || {}),
+      ...(rawUser as User),
+      id: isMasterAdmin
+        ? 'user-admin'
+        : rawUser.id || existingRecord?.id || `user-${Date.now()}`,
+      name: isMasterAdmin
+        ? 'Luiz Arruda'
+        : rawUser.name || existingRecord?.name || 'Educador ATIVA',
+      email: isMasterAdmin ? 'luiz@atiiva.com' : emailLower,
+      googleEmail: isMasterAdmin
+        ? 'luizarrudag13@gmail.com'
+        : rawUser.googleEmail ?? existingRecord?.googleEmail,
+      role: isMasterAdmin
+        ? 'ADMIN'
+        : (rawUser.role || existingRecord?.role || 'PROFESSOR') === 'ADMIN'
+        ? 'COORDENADOR'
+        : rawUser.role || existingRecord?.role || 'PROFESSOR',
+      school_id: resolvedSchoolId,
+      schoolName:
+        rawUser.schoolName ||
+        existingRecord?.schoolName ||
+        this.organizations.find((o) => o.id === resolvedSchoolId)?.name ||
+        'Escola Municipal de Tempo Integral Futuro Ativo',
+      allowedTeams: isMasterAdmin
+        ? ['*']
+        : rawUser.allowedTeams || existingRecord?.allowedTeams || ['class-1'],
+      status: isMasterAdmin ? 'active' : rawUser.status || existingRecord?.status || 'active',
+      passwordHash,
+      demoFallbackHashes: Array.from(fallbackHashes),
+    };
+
+    delete (baseRecord as any).temporaryPassword;
+    delete (baseRecord as any).password;
+
+    return baseRecord;
+  }
+
+  public getUsers(): ServerUserRecord[] {
+    return this.users;
+  }
+
+  public findUserById(id: string): ServerUserRecord | undefined {
+    return this.users.find((u) => u.id === id);
+  }
+
+  public findUserByEmail(email: string): ServerUserRecord | undefined {
+    const lower = String(email || '').trim().toLowerCase();
+    if (!lower) return undefined;
+    return this.users.find(
+      (u) => u.email.toLowerCase() === lower || u.googleEmail?.toLowerCase() === lower
+    );
+  }
+
+  public findUserByIdentifier(identifier: string): ServerUserRecord | undefined {
+    const term = String(identifier || '').trim().toLowerCase();
+    if (!term) return undefined;
+    return this.users.find(
+      (u) =>
+        u.email.toLowerCase() === term ||
+        u.googleEmail?.toLowerCase() === term ||
+        (u.registration_number && u.registration_number.toLowerCase() === term)
+    );
+  }
+
+  public findMasterAdmin(): ServerUserRecord | undefined {
+    return this.users.find(
+      (u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin'
+    );
+  }
+
+  public saveUser(
+    user: ServerUserRecord,
+    options?: { prepend?: boolean }
+  ): ServerUserRecord {
+    const idx = this.users.findIndex((u) => u.id === user.id);
+    if (idx >= 0) {
+      this.users[idx] = user;
+    } else if (options?.prepend) {
+      this.users.unshift(user);
+    } else {
+      this.users.push(user);
+    }
+    this.persist();
+    return user;
+  }
+
+  public upsertUsers(
+    incomingUsers: Array<Partial<ServerUserRecord> & Record<string, any>>
+  ): { changed: boolean; count: number } {
+    let changed = false;
+    for (const u of incomingUsers) {
+      if (!u || typeof u.email !== 'string' || !u.email.trim()) continue;
+      if (u.isExternalGuest) continue;
+      const normalizedEmail = u.email.trim().toLowerCase();
+      const safeIncoming = {
+        ...u,
+        email: u.email.trim(),
+        role:
+          u.role === 'ADMIN' && normalizedEmail !== 'luiz@atiiva.com'
+            ? 'COORDENADOR'
+            : u.role,
+      };
+      const idx = this.users.findIndex(
+        (existing) => existing.email.toLowerCase() === normalizedEmail
+      );
+      if (idx >= 0) {
+        this.users[idx] = this.migrateUserRecord(safeIncoming, this.users[idx]);
+      } else {
+        this.users.unshift(this.migrateUserRecord(safeIncoming));
+      }
+      changed = true;
+    }
+    if (changed) {
+      this.persist();
+    }
+    return { changed, count: this.users.length };
+  }
+
+  public deleteUser(id: string): ServerUserRecord | undefined {
+    const idx = this.users.findIndex((u) => u.id === id);
+    if (idx < 0) return undefined;
+    const deleted = this.users.splice(idx, 1)[0];
+    this.persist();
+    return deleted;
+  }
+
+  public deleteUsersByStudentId(studentId: string): number {
+    const before = this.users.length;
+    this.users = this.users.filter((u) => u.studentId !== studentId);
+    const removed = before - this.users.length;
+    if (removed > 0) {
+      this.persist();
+    }
+    return removed;
+  }
+
+  // ===========================================================================
+  // CLASSES
+  // ===========================================================================
+
+  public getClasses(): ClassRoom[] {
+    return this.classes;
+  }
+
+  public findClassById(id: string): ClassRoom | undefined {
+    return this.classes.find((c) => c.id === id);
+  }
+
+  public saveClass(classroom: ClassRoom): ClassRoom {
+    const idx = this.classes.findIndex((c) => c.id === classroom.id);
+    if (idx >= 0) {
+      this.classes[idx] = classroom;
+    } else {
+      this.classes.push(classroom);
+    }
+    this.persist();
+    return classroom;
+  }
+
+  // ===========================================================================
+  // STUDENTS
+  // ===========================================================================
+
+  public getStudents(): Student[] {
+    return this.students;
+  }
+
+  public findStudentById(id: string): Student | undefined {
+    return this.students.find((s) => s.id === id);
+  }
+
+  public getStudentsByClassId(classId: string): Student[] {
+    return this.students.filter((s) => s.class_id === classId);
+  }
+
+  public saveStudent(student: Student): Student {
+    const idx = this.students.findIndex((s) => s.id === student.id);
+    if (idx >= 0) {
+      this.students[idx] = student;
+    } else {
+      this.students.push(student);
+    }
+    this.persist();
+    return student;
+  }
+
+  public deleteStudent(id: string): Student | undefined {
+    const idx = this.students.findIndex((s) => s.id === id);
+    if (idx < 0) return undefined;
+    const deleted = this.students.splice(idx, 1)[0];
+    this.persist();
+    return deleted;
+  }
+
+  // ===========================================================================
+  // ASSESSMENTS & RESULTS
+  // ===========================================================================
+
+  public getAssessments(): MAPAAssessment[] {
+    return this.assessments;
+  }
+
+  public findAssessmentById(id: string): MAPAAssessment | undefined {
+    return this.assessments.find((a) => a.id === id);
+  }
+
+  public saveAssessment(
+    assessment: MAPAAssessment,
+    options?: { prepend?: boolean }
+  ): MAPAAssessment {
+    const idx = this.assessments.findIndex((a) => a.id === assessment.id);
+    if (idx >= 0) {
+      this.assessments[idx] = assessment;
+    } else if (options?.prepend) {
+      this.assessments.unshift(assessment);
+    } else {
+      this.assessments.push(assessment);
+    }
+    this.persist();
+    return assessment;
+  }
+
+  public getResults(): MAPAResult[] {
+    return this.results;
+  }
+
+  public getResultsByStudentId(studentId: string): MAPAResult[] {
+    return this.results.filter((r) => r.student_id === studentId);
+  }
+
+  public addResult(result: MAPAResult): MAPAResult {
+    this.results.unshift(result);
+    this.persist();
+    return result;
+  }
+
+  // ===========================================================================
+  // LESSON PLANS
+  // ===========================================================================
+
+  public hydrateLessonPlan(plan: LessonPlan): LessonPlan {
+    const officialClass = this.classes.find((c) => c.id === plan.class_id);
+    const resolvedTeacherId = plan.teacher_id || officialClass?.teacher_id || 'teacher-1';
+    const officialTeacher = this.users.find((u) => u.id === resolvedTeacherId);
+
+    const validStudentIds: string[] = [];
+    const hydratedStudentNames: string[] = [];
+
+    for (const sid of plan.target_student_ids || []) {
+      const std = this.students.find((s) => s.id === sid);
+      if (std) {
+        validStudentIds.push(std.id);
+        hydratedStudentNames.push(std.name);
+      }
+    }
+
+    const normalizedTargetSkills = Array.from(
+      new Set((plan.target_skills || []).map((sk) => normalizeSkillCode(sk)).filter(Boolean))
+    );
+
+    const normalizeMoment = (
+      m: LessonPlan['moments']['moment1'],
+      momentNumber: 1 | 2 | 3 | 4
+    ) => ({
+      ...m,
+      moment: momentNumber,
+      skill_code: m.skill_code ? normalizeSkillCode(m.skill_code) : undefined,
+      duration_minutes: Math.max(0, Number(m.duration_minutes) || 0),
+    });
+
+    const hydratedMoments = plan.moments
+      ? {
+          moment1: normalizeMoment(plan.moments.moment1, 1),
+          moment2: normalizeMoment(plan.moments.moment2, 2),
+          moment3: normalizeMoment(plan.moments.moment3, 3),
+          moment4: normalizeMoment(plan.moments.moment4, 4),
+        }
+      : plan.moments;
+
+    const momentsSum = hydratedMoments
+      ? (hydratedMoments.moment1.duration_minutes || 0) +
+        (hydratedMoments.moment2.duration_minutes || 0) +
+        (hydratedMoments.moment3.duration_minutes || 0) +
+        (hydratedMoments.moment4.duration_minutes || 0)
+      : Number(plan.total_duration_minutes) || 80;
+
+    return {
+      ...plan,
+      class_id: officialClass?.id || plan.class_id,
+      class_name: officialClass ? officialClass.name : plan.class_name,
+      teacher_id: officialTeacher?.id || resolvedTeacherId,
+      teacher_name: officialTeacher ? officialTeacher.name : plan.teacher_name,
+      target_student_ids: validStudentIds.length > 0 ? validStudentIds : plan.target_student_ids || [],
+      target_student_names: hydratedStudentNames,
+      target_skills: normalizedTargetSkills.length > 0 ? normalizedTargetSkills : ['L1'],
+      total_duration_minutes: Math.min(90, Number(plan.total_duration_minutes) || momentsSum || 80),
+      moments: hydratedMoments,
+    };
+  }
+
+  public getLessonPlans(): LessonPlan[] {
+    return this.lessonPlans;
+  }
+
+  public findLessonPlanById(id: string): LessonPlan | undefined {
+    return this.lessonPlans.find((p) => p.id === id);
+  }
+
+  public saveLessonPlan(plan: LessonPlan): LessonPlan {
+    const hydrated = this.hydrateLessonPlan(plan);
+    const idx = this.lessonPlans.findIndex((p) => p.id === hydrated.id);
+    if (idx >= 0) {
+      this.lessonPlans[idx] = hydrated;
+    } else {
+      this.lessonPlans.unshift(hydrated);
+    }
+    this.persist();
+    return hydrated;
+  }
+
+  public deleteLessonPlan(id: string): LessonPlan | undefined {
+    const idx = this.lessonPlans.findIndex((p) => p.id === id);
+    if (idx < 0) return undefined;
+    const deleted = this.hydrateLessonPlan(this.lessonPlans.splice(idx, 1)[0]);
+    this.persist();
+    return deleted;
+  }
+
+  // ===========================================================================
+  // ADAPTIVE SESSIONS
+  // ===========================================================================
+
+  public getAdaptiveSessions(): Record<string, AdaptiveTestSession> {
+    return this.adaptiveSessions;
+  }
+
+  public getAdaptiveSessionById(sessionId: string): AdaptiveTestSession | undefined {
+    return this.adaptiveSessions[sessionId];
+  }
+
+  public findUnfinishedAdaptiveSession(
+    studentId: string,
+    track: string,
+    assessmentId?: string
+  ): AdaptiveTestSession | undefined {
+    return Object.values(this.adaptiveSessions).find(
+      (s) =>
+        s.student_id === studentId &&
+        (!assessmentId || s.assessment_id === assessmentId) &&
+        s.track === track &&
+        !s.is_finished
+    );
+  }
+
+  public saveAdaptiveSession(session: AdaptiveTestSession): AdaptiveTestSession {
+    this.adaptiveSessions[session.id] = session;
+    this.persist();
+    return session;
+  }
+
+  // ===========================================================================
+  // AUDIT LOGS (LGPD Art. 14)
+  // ===========================================================================
+
+  public getAuditLogs(filter?: AuditLogFilter): AuditLogEntry[] {
+    let logs = [...this.auditLogs];
+    if (filter?.school_id && filter.school_id !== '*') {
+      logs = logs.filter((l) => l.school_id === filter.school_id);
+    }
+    if (filter?.actor_user_id) {
+      logs = logs.filter((l) => l.actor_user_id === filter.actor_user_id);
+    }
+    if (filter?.action) {
+      logs = logs.filter((l) => l.action === filter.action);
+    }
+    if (filter?.resource_type) {
+      logs = logs.filter((l) => l.resource_type === filter.resource_type);
+    }
+    if (filter?.limit && filter.limit > 0) {
+      logs = logs.slice(0, filter.limit);
+    }
+    return logs;
+  }
+
+  public appendAuditLog(
+    entry: Omit<AuditLogEntry, 'id' | 'timestamp'> & { id?: string; timestamp?: string }
+  ): AuditLogEntry {
+    const record: AuditLogEntry = {
+      id: entry.id || `audit-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+      timestamp: entry.timestamp || new Date().toISOString(),
+      actor_user_id: entry.actor_user_id,
+      actor_role: entry.actor_role,
+      actor_email: entry.actor_email,
+      school_id: entry.school_id,
+      action: entry.action,
+      resource_type: entry.resource_type,
+      resource_id: entry.resource_id,
+      ip_address: entry.ip_address,
+      metadata: entry.metadata,
+    };
+
+    this.auditLogs.unshift(record);
+    if (this.auditLogs.length > MAX_AUDIT_LOGS) {
+      this.auditLogs = this.auditLogs.slice(0, MAX_AUDIT_LOGS);
+    }
+    this.persist();
+    return record;
+  }
+
+  // ===========================================================================
+  // SUPPORTING COLLECTIONS (ATTENDANCE, PORTFOLIO, COMMENTS)
+  // ===========================================================================
+
+  public getAttendance(): AttendanceRecord[] {
+    return this.attendance;
+  }
+
+  public saveAttendance(record: AttendanceRecord): AttendanceRecord {
+    const existingIdx = this.attendance.findIndex(
+      (r) => r.class_id === record.class_id && r.date === record.date
+    );
+    if (existingIdx >= 0) {
+      this.attendance[existingIdx] = record;
+    } else {
+      this.attendance.unshift(record);
+    }
+    this.persist();
+    return record;
+  }
+
+  public getPortfolio(): PortfolioItem[] {
+    return this.portfolio;
+  }
+
+  public addPortfolioItem(item: PortfolioItem): PortfolioItem {
+    this.portfolio.unshift(item);
+    this.persist();
+    return item;
+  }
+
+  public getComments(activityId?: string): PedagogicalComment[] {
+    if (activityId) {
+      return this.comments.filter((c) => c.activity_id === activityId);
+    }
+    return this.comments;
+  }
+
+  public addComment(comment: PedagogicalComment): PedagogicalComment {
+    this.comments.push(comment);
+    this.persist();
+    return comment;
+  }
+
+  public deleteComment(id: string): PedagogicalComment | undefined {
+    const idx = this.comments.findIndex((c) => c.id === id);
+    if (idx < 0) return undefined;
+    const deleted = this.comments.splice(idx, 1)[0];
+    this.persist();
+    return deleted;
+  }
+}

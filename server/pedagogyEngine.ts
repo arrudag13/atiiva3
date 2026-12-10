@@ -22,6 +22,7 @@ import {
   sanitizePresentationText,
 } from './dataSanitizer.ts';
 import { anonymizeForAI, scrubPiiFromText } from './aiPrivacy.ts';
+import type { DataRepository } from './repositories/DataRepository.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -925,6 +926,7 @@ function loadPrintableCacheFromDisk(): void {
 }
 
 function savePrintableCacheToDisk(): void {
+  let tmpPath: string | null = null;
   try {
     if (!fs.existsSync(PRINTABLE_CACHE_DIR)) {
       fs.mkdirSync(PRINTABLE_CACHE_DIR, { recursive: true });
@@ -933,9 +935,19 @@ function savePrintableCacheToDisk(): void {
     for (const [k, v] of memoryPrintableCache.entries()) {
       serialized[k] = v;
     }
-    fs.writeFileSync(PRINTABLE_CACHE_FILE, JSON.stringify(serialized, null, 2), 'utf-8');
+    tmpPath = path.join(PRINTABLE_CACHE_DIR, `.printable-sheets.${process.pid}.${Date.now()}.tmp`);
+    fs.writeFileSync(tmpPath, JSON.stringify(serialized, null, 2), 'utf-8');
+    fs.renameSync(tmpPath, PRINTABLE_CACHE_FILE);
+    tmpPath = null;
   } catch (err) {
     console.warn('[PrintableCache] Não foi possível persistir em disco, mantendo em memória:', err);
+    if (tmpPath && fs.existsSync(tmpPath)) {
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch {
+        // ignore cleanup failure
+      }
+    }
   }
 }
 
@@ -1341,3 +1353,135 @@ REGRAS OBRIGATÓRIAS:
   setCachedPrintableSheet(cleanId, fallbackDoc);
   return fallbackDoc;
 }
+
+// =============================================================================
+// 7. ORQUESTRADORES ACOPLADOS EXCLUSIVAMENTE AO DataRepository (REPOSITORY PATTERN)
+// =============================================================================
+
+export interface PedagogyAuditActor {
+  userId: string;
+  role: string;
+  email?: string;
+  schoolId: string;
+  ipAddress?: string;
+}
+
+export function buildClassZdpRadarFromRepository(
+  repository: DataRepository,
+  params: {
+    classId: string;
+    requestedTrack?: string;
+    competencyCatalog: CanonicalCompetency[];
+    trackActivities: Array<SanitizedTrackActivity | Record<string, any>>;
+    actor?: PedagogyAuditActor;
+  }
+): ZdpRadarResponse | null {
+  const classroom = repository.findClassById(params.classId);
+  if (!classroom) return null;
+
+  const classStudents = repository.getStudentsByClassId(classroom.id);
+  const radar = buildClassZdpRadar({
+    classroom,
+    students: classStudents,
+    requestedTrack: params.requestedTrack,
+    competencyCatalog: params.competencyCatalog,
+    trackActivities: params.trackActivities,
+  });
+
+  if (params.actor) {
+    repository.appendAuditLog({
+      actor_user_id: params.actor.userId,
+      actor_role: params.actor.role,
+      actor_email: params.actor.email,
+      school_id: classroom.school_id || params.actor.schoolId,
+      action: 'ZDP_RADAR_ACCESSED',
+      resource_type: 'class',
+      resource_id: classroom.id,
+      ip_address: params.actor.ipAddress,
+      metadata: {
+        track: radar.canonicalTrack,
+        studentCount: radar.summary.totalStudents,
+        groupCount: radar.suggestedGroups.length,
+      },
+    });
+  }
+
+  return radar;
+}
+
+export async function generateZdpAdaptationWithRepository(
+  repository: DataRepository,
+  params: {
+    input: z.infer<typeof ZdpAdaptRequestSchema>;
+    activityRecord?: Record<string, any> | null;
+    actor?: PedagogyAuditActor;
+  }
+): Promise<ZdpAdaptResponse> {
+  const knownStudentNames = repository.getStudents().map((s) => s.name);
+  const adaptation = await generateZdpAdaptationForMoment3({
+    input: params.input,
+    activityRecord: params.activityRecord,
+    knownStudentNames,
+  });
+
+  if (params.actor) {
+    repository.appendAuditLog({
+      actor_user_id: params.actor.userId,
+      actor_role: params.actor.role,
+      actor_email: params.actor.email,
+      school_id: params.actor.schoolId,
+      action: 'AI_ZDP_ADAPTATION_GENERATED',
+      resource_type: 'activity',
+      resource_id: adaptation.activityId,
+      ip_address: params.actor.ipAddress,
+      metadata: {
+        track: adaptation.track,
+        targetSkills: adaptation.targetSkills,
+        generatedByAI: adaptation.generatedByAI,
+      },
+    });
+  }
+
+  return adaptation;
+}
+
+export async function generatePrintableSheetWithRepository(
+  repository: DataRepository,
+  params: {
+    activityId: string;
+    forceRegenerate?: boolean;
+    activityRecord?: Record<string, any> | null;
+    actor?: PedagogyAuditActor;
+  }
+): Promise<PrintableSheetDocument> {
+  const knownStudentNames = repository.getStudents().map((s) => s.name);
+  const sheet = await generateOrGetPrintableSheetA4({
+    activityId: params.activityId,
+    forceRegenerate: params.forceRegenerate,
+    activityRecord: params.activityRecord,
+    knownStudentNames,
+  });
+
+  if (params.actor) {
+    repository.appendAuditLog({
+      actor_user_id: params.actor.userId,
+      actor_role: params.actor.role,
+      actor_email: params.actor.email,
+      school_id: params.actor.schoolId,
+      action: params.forceRegenerate
+        ? 'PRINTABLE_SHEET_A4_REGENERATED'
+        : 'PRINTABLE_SHEET_A4_EXPORTED',
+      resource_type: 'activity',
+      resource_id: sheet.activityId,
+      ip_address: params.actor.ipAddress,
+      metadata: {
+        track: sheet.track,
+        cached: sheet.cached,
+        generatedByAI: sheet.generatedByAI,
+      },
+    });
+  }
+
+  return sheet;
+}
+

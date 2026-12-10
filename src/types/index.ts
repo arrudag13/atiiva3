@@ -362,6 +362,34 @@ export interface LessonMomentActivity {
   step_by_step?: string[];
   scaffolding?: string;
   challenge?: string;
+  requires_printable_sheet?: boolean;
+}
+
+export interface LessonPlanCheckinRecord {
+  id: string;
+  plan_id: string;
+  class_id: string;
+  teacher_id: string;
+  teacher_name: string;
+  present_student_ids: string[];
+  mastered_by_student: Record<string, string[]>;
+  teacher_observation: string;
+  completed_at: string;
+  created_at: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  actor_user_id: string;
+  actor_role: string;
+  actor_email?: string;
+  school_id: string;
+  action: string;
+  resource_type: string;
+  resource_id: string;
+  ip_address?: string;
+  metadata?: Record<string, unknown>;
 }
 
 export interface LessonPlan {
@@ -389,6 +417,8 @@ export interface LessonPlan {
   google_sheets_synced?: boolean;
   archived?: boolean;
   archive_status?: 'active' | 'auto_archived';
+  checkins?: LessonPlanCheckinRecord[];
+  last_checkin_at?: string;
   created_at: string;
 }
 
@@ -409,3 +439,31 @@ export const hasAdminAccess = (user: User | null | undefined): boolean => {
     user.id === 'user-admin'
   );
 };
+
+export interface ZdpPlannerPrefill {
+  prefillId: string;
+  classId: string;
+  studentIds: string[];
+  studentNames: string[];
+  track: KnowledgeTrack;
+  requestedTrack?: string;
+  targetSkills: string[];
+  recommendedLevel: StudentLevel;
+  groupName: string;
+  groupType: 'DUPLA' | 'TRIO';
+  pedagogicalRationale?: string;
+  initialMoment3Activity?: {
+    id: string;
+    title: string;
+    competencies: string[];
+    primaryCompetency: string;
+    track: KnowledgeTrack;
+    recommendedLevel: StudentLevel;
+    groupSize: string;
+    durationMinutes: number;
+    requiresPrintableSheet: boolean;
+    objective: string;
+    materials: string;
+  };
+}
+

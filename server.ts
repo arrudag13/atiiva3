@@ -9,17 +9,6 @@ import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import {
   SEED_ACTIVITIES,
-  SEED_ADAPTIVE_QUESTIONS,
-  SEED_ASSESSMENTS,
-  SEED_ATTENDANCE,
-  SEED_CLASSES,
-  SEED_COMMENTS,
-  SEED_ORGANIZATIONS,
-  SEED_PORTFOLIO,
-  SEED_RESULTS,
-  SEED_STUDENTS,
-  SEED_USERS,
-  SEED_LESSON_PLANS,
 } from './src/data/seedData.ts';
 import { ATIVA_COMPETENCY_TREE, ATIVA_TRACKS } from './src/data/ativaMatrix.ts';
 import {
@@ -41,6 +30,7 @@ import type {
   AttendanceRecord,
   ClassRoom,
   LessonPlan,
+  LessonPlanCheckinRecord,
   MAPAAssessment,
   MAPAResult,
   Organization,
@@ -63,19 +53,21 @@ import {
   parseStructuredActivityObjectives,
   sanitizeUser,
   sanitizeUsers,
-  hashPasswordScrypt,
   verifyPasswordScrypt,
-  isScryptEncoded,
 } from './server/dataSanitizer.ts';
 import { anonymizeForAI, scrubPiiFromText } from './server/aiPrivacy.ts';
 import {
   ZdpAdaptRequestSchema,
   ZdpRadarQuerySchema,
-  buildClassZdpRadar,
-  generateOrGetPrintableSheetA4,
-  generateZdpAdaptationForMoment3,
+  buildClassZdpRadarFromRepository,
+  generatePrintableSheetWithRepository,
+  generateZdpAdaptationWithRepository,
   normalizeTrackParameter,
 } from './server/pedagogyEngine.ts';
+import {
+  getDataRepository,
+  type ServerUserRecord,
+} from './server/repositories/index.ts';
 
 dotenv.config();
 
@@ -88,13 +80,31 @@ const PORT = 3000;
 app.use(express.json({ limit: '15mb' }));
 
 // =============================================================================
-// INTERNAL SERVER USER RECORD & CREDENTIAL MIGRATION (scryptSync + timingSafeEqual)
+// HARDENING DE PRODUÇÃO: HEADERS DE SEGURANÇA HTTP
+// =============================================================================
+app.use((req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  // Em produção ou em todas as rotas de API, reforça proteção contra clickjacking
+  // (em desenvolvimento, preserva renderização do preview em iframe no /).
+  if (req.path.startsWith('/api') || process.env.NODE_ENV === 'production') {
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  }
+  next();
+});
+
+// =============================================================================
+// REPOSITORY PATTERN: INSTÂNCIA DESACOPLADA (DB_PROVIDER || 'json')
 // =============================================================================
 
-interface ServerUserRecord extends User {
-  passwordHash?: string;
-  demoFallbackHashes?: string[];
-}
+const repo = getDataRepository();
+
+const dbActivities: Activity[] = [
+  ...SEED_ACTIVITIES,
+  ...ALL_COMPETENCY_ACTIVITIES.filter(
+    (a) => !SEED_ACTIVITIES.some((sa) => sa.skill_code === a.skill_code)
+  ),
+];
 
 export interface SchoolScopeContext {
   isGlobalAdmin: boolean;
@@ -112,161 +122,16 @@ declare global {
   }
 }
 
-// Persistent JSON Storage
-const DB_STORE_PATH = path.join(__dirname, 'data', 'db_store.json');
-
-function ensureDataDir() {
-  const dataDir = path.join(__dirname, 'data');
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
-  }
-}
-
-// Relational Simulation Database
-let dbOrganizations: Organization[] = [...SEED_ORGANIZATIONS];
-let dbUsers: ServerUserRecord[] = [];
-let dbClasses: ClassRoom[] = [...SEED_CLASSES];
-let dbStudents: Student[] = [...SEED_STUDENTS];
-let dbActivities: Activity[] = [
-  ...SEED_ACTIVITIES,
-  ...ALL_COMPETENCY_ACTIVITIES.filter(
-    (a) => !SEED_ACTIVITIES.some((sa) => sa.skill_code === a.skill_code)
-  ),
-];
-let dbAssessments: MAPAAssessment[] = [...SEED_ASSESSMENTS];
-let dbResults: MAPAResult[] = [...SEED_RESULTS];
-let dbAttendance: AttendanceRecord[] = [...SEED_ATTENDANCE];
-let dbPortfolio: PortfolioItem[] = [...SEED_PORTFOLIO];
-let dbComments: PedagogicalComment[] = [...SEED_COMMENTS];
-let dbLessonPlans: LessonPlan[] = [...SEED_LESSON_PLANS];
-let dbAdaptiveSessions: Record<string, AdaptiveTestSession> = {};
-
-// Pre-computed scrypt hashes for standard demo credentials so demo logins in preview work
-// exclusively via scryptSync + timingSafeEqual without ever storing or comparing plaintext
-const DEMO_SEED_PASSWORD_HASHES: Record<string, string> = {};
-for (const su of SEED_USERS) {
-  const plainSeedPass = (su.temporaryPassword || 'Ativa@123').trim();
-  DEMO_SEED_PASSWORD_HASHES[su.id] = hashPasswordScrypt(plainSeedPass).encoded;
-  DEMO_SEED_PASSWORD_HASHES[su.email.toLowerCase()] = DEMO_SEED_PASSWORD_HASHES[su.id];
-}
-const COMMON_PREVIEW_DEMO_HASHES = [
-  hashPasswordScrypt('123').encoded,
-  hashPasswordScrypt('Ativa@123').encoded,
-];
-
 function resolveUserSchoolId(user: Partial<User>): string {
-  if (user.school_id) return user.school_id;
-  if (user.schoolName) {
-    const matchedOrg = dbOrganizations.find(
-      (o) => o.name.trim().toLowerCase() === user.schoolName!.trim().toLowerCase()
-    );
-    if (matchedOrg) return matchedOrg.id;
-  }
-  return dbOrganizations[0]?.id || 'org-1';
+  return repo.resolveUserSchoolId(user);
 }
 
-/**
- * Migra credenciais em texto puro para hash + salt via `crypto.scryptSync`,
- * remove `temporaryPassword` do registro persistido em memória/disco e normaliza `school_id`.
- */
-function migrateUserCredentialsInMemory(
-  rawUser: Partial<ServerUserRecord> & Record<string, any>,
-  existingRecord?: ServerUserRecord
-): ServerUserRecord {
-  const emailLower = String(rawUser.email || existingRecord?.email || '')
-    .trim()
-    .toLowerCase();
-  const isMasterAdmin =
-    emailLower === 'luiz@atiiva.com' ||
-    rawUser.id === 'user-admin' ||
-    existingRecord?.id === 'user-admin';
-
-  const seedMatch = SEED_USERS.find(
-    (su) => su.id === rawUser.id || su.email.toLowerCase() === emailLower
-  );
-
-  // Determina o passwordHash usando scryptSync (sem manter temporaryPassword em texto puro)
-  let passwordHash = isScryptEncoded(rawUser.passwordHash)
-    ? rawUser.passwordHash
-    : isScryptEncoded(existingRecord?.passwordHash)
-    ? existingRecord!.passwordHash
-    : undefined;
-
-  const incomingPlain =
-    typeof rawUser.password === 'string' && rawUser.password.trim()
-      ? rawUser.password.trim()
-      : typeof rawUser.temporaryPassword === 'string' && rawUser.temporaryPassword.trim()
-      ? rawUser.temporaryPassword.trim()
-      : undefined;
-
-  if (incomingPlain && !isScryptEncoded(incomingPlain)) {
-    // Se for um seed user sincronizado do localStorage com a senha padrão ou nova senha
-    passwordHash = hashPasswordScrypt(incomingPlain).encoded;
-  } else if (incomingPlain && isScryptEncoded(incomingPlain)) {
-    passwordHash = incomingPlain;
+function getRequestIp(req: Request): string {
+  const fwd = req.headers['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim()) {
+    return fwd.split(',')[0].trim();
   }
-
-  if (!passwordHash) {
-    if (isMasterAdmin) {
-      const adminSecret = process.env.ADMIN_INITIAL_PASSWORD || '123';
-      passwordHash = hashPasswordScrypt(adminSecret).encoded;
-    } else if (seedMatch) {
-      passwordHash =
-        DEMO_SEED_PASSWORD_HASHES[seedMatch.id] ||
-        hashPasswordScrypt(seedMatch.temporaryPassword || 'Ativa@123').encoded;
-    } else {
-      passwordHash = hashPasswordScrypt('Ativa@123').encoded;
-    }
-  }
-
-  const fallbackHashes = new Set<string>();
-  if (seedMatch && DEMO_SEED_PASSWORD_HASHES[seedMatch.id]) {
-    fallbackHashes.add(DEMO_SEED_PASSWORD_HASHES[seedMatch.id]);
-  }
-  if (isMasterAdmin || seedMatch) {
-    for (const h of COMMON_PREVIEW_DEMO_HASHES) {
-      fallbackHashes.add(h);
-    }
-  }
-
-  const resolvedSchoolId = resolveUserSchoolId({
-    school_id: rawUser.school_id || existingRecord?.school_id,
-    schoolName: rawUser.schoolName || existingRecord?.schoolName,
-  });
-
-  const baseRecord: ServerUserRecord = {
-    ...(existingRecord || {}),
-    ...(rawUser as User),
-    id: isMasterAdmin ? 'user-admin' : rawUser.id || existingRecord?.id || `user-${Date.now()}`,
-    name: isMasterAdmin ? 'Luiz Arruda' : rawUser.name || existingRecord?.name || 'Educador ATIVA',
-    email: isMasterAdmin ? 'luiz@atiiva.com' : emailLower,
-    googleEmail: isMasterAdmin
-      ? 'luizarrudag13@gmail.com'
-      : rawUser.googleEmail ?? existingRecord?.googleEmail,
-    role: isMasterAdmin
-      ? 'ADMIN'
-      : (rawUser.role || existingRecord?.role || 'PROFESSOR') === 'ADMIN'
-      ? 'COORDENADOR'
-      : rawUser.role || existingRecord?.role || 'PROFESSOR',
-    school_id: resolvedSchoolId,
-    schoolName:
-      rawUser.schoolName ||
-      existingRecord?.schoolName ||
-      dbOrganizations.find((o) => o.id === resolvedSchoolId)?.name ||
-      'Escola Municipal de Tempo Integral Futuro Ativo',
-    allowedTeams: isMasterAdmin
-      ? ['*']
-      : rawUser.allowedTeams || existingRecord?.allowedTeams || ['class-1'],
-    status: isMasterAdmin ? 'active' : rawUser.status || existingRecord?.status || 'active',
-    passwordHash,
-    demoFallbackHashes: Array.from(fallbackHashes),
-  };
-
-  // Remove obrigatoriamente qualquer campo de senha em texto puro do registro no servidor
-  delete (baseRecord as any).temporaryPassword;
-  delete (baseRecord as any).password;
-
-  return baseRecord;
+  return req.socket?.remoteAddress || 'unknown';
 }
 
 /**
@@ -333,225 +198,9 @@ function extractBearerToken(req: Request): string | null {
   return token || null;
 }
 
-/**
- * Hidrata dinamicamente `class_name`, `teacher_name` e `target_student_names` de um LessonPlan
- * a partir dos registros oficiais em `dbClasses`, `dbUsers` e `dbStudents`, e normaliza
- * códigos de competência respeitando as 6 colisões semânticas protegidas.
- */
 function hydrateLessonPlan(plan: LessonPlan): LessonPlan {
-  const officialClass = dbClasses.find((c) => c.id === plan.class_id);
-  const resolvedTeacherId = plan.teacher_id || officialClass?.teacher_id || 'teacher-1';
-  const officialTeacher = dbUsers.find((u) => u.id === resolvedTeacherId);
-
-  const validStudentIds: string[] = [];
-  const hydratedStudentNames: string[] = [];
-
-  for (const sid of plan.target_student_ids || []) {
-    const std = dbStudents.find((s) => s.id === sid);
-    if (std) {
-      validStudentIds.push(std.id);
-      hydratedStudentNames.push(std.name);
-    }
-  }
-
-  const normalizedTargetSkills = Array.from(
-    new Set((plan.target_skills || []).map((sk) => normalizeSkillCode(sk)).filter(Boolean))
-  );
-
-  const normalizeMoment = (
-    m: LessonPlan['moments']['moment1'],
-    momentNumber: 1 | 2 | 3 | 4
-  ) => ({
-    ...m,
-    moment: momentNumber,
-    skill_code: m.skill_code ? normalizeSkillCode(m.skill_code) : undefined,
-    duration_minutes: Math.max(0, Number(m.duration_minutes) || 0),
-  });
-
-  const hydratedMoments = plan.moments
-    ? {
-        moment1: normalizeMoment(plan.moments.moment1, 1),
-        moment2: normalizeMoment(plan.moments.moment2, 2),
-        moment3: normalizeMoment(plan.moments.moment3, 3),
-        moment4: normalizeMoment(plan.moments.moment4, 4),
-      }
-    : plan.moments;
-
-  const momentsSum = hydratedMoments
-    ? (hydratedMoments.moment1.duration_minutes || 0) +
-      (hydratedMoments.moment2.duration_minutes || 0) +
-      (hydratedMoments.moment3.duration_minutes || 0) +
-      (hydratedMoments.moment4.duration_minutes || 0)
-    : Number(plan.total_duration_minutes) || 80;
-
-  return {
-    ...plan,
-    class_id: officialClass?.id || plan.class_id,
-    class_name: officialClass ? officialClass.name : plan.class_name,
-    teacher_id: officialTeacher?.id || resolvedTeacherId,
-    teacher_name: officialTeacher ? officialTeacher.name : plan.teacher_name,
-    target_student_ids: validStudentIds.length > 0 ? validStudentIds : plan.target_student_ids || [],
-    target_student_names: hydratedStudentNames,
-    target_skills: normalizedTargetSkills.length > 0 ? normalizedTargetSkills : ['L1'],
-    total_duration_minutes: Math.min(90, Number(plan.total_duration_minutes) || momentsSum || 80),
-    moments: hydratedMoments,
-  };
+  return repo.hydrateLessonPlan(plan);
 }
-
-function saveDatabase() {
-  try {
-    ensureDataDir();
-    // Garante que nenhum temporaryPassword em texto puro jamais seja gravado em disco
-    const persistedUsers = dbUsers.map((u) => {
-      const clone = { ...u };
-      delete (clone as any).temporaryPassword;
-      delete (clone as any).password;
-      return clone;
-    });
-    fs.writeFileSync(
-      DB_STORE_PATH,
-      JSON.stringify(
-        {
-          users: persistedUsers,
-          students: dbStudents,
-          organizations: dbOrganizations,
-          classes: dbClasses,
-          assessments: dbAssessments,
-          results: dbResults,
-          lessonPlans: dbLessonPlans,
-          adaptiveSessions: dbAdaptiveSessions,
-        },
-        null,
-        2
-      )
-    );
-  } catch (e) {
-    console.error('Error saving db_store.json:', e);
-  }
-}
-
-function loadDatabase() {
-  try {
-    ensureDataDir();
-    dbUsers = SEED_USERS.map((su) => migrateUserCredentialsInMemory(su));
-
-    if (fs.existsSync(DB_STORE_PATH)) {
-      const raw = fs.readFileSync(DB_STORE_PATH, 'utf-8');
-      const data = JSON.parse(raw);
-
-      if (data.organizations && Array.isArray(data.organizations)) {
-        dbOrganizations = data.organizations;
-      }
-      if (data.classes && Array.isArray(data.classes)) {
-        const dedupedClasses: ClassRoom[] = [];
-        const seenClassIds = new Set<string>();
-        for (const c of data.classes) {
-          if (!seenClassIds.has(c.id)) {
-            seenClassIds.add(c.id);
-            dedupedClasses.push(c);
-          }
-        }
-        for (const sc of SEED_CLASSES) {
-          if (!seenClassIds.has(sc.id)) {
-            seenClassIds.add(sc.id);
-            dedupedClasses.push(sc);
-          }
-        }
-        dbClasses = dedupedClasses;
-      }
-      if (data.students && Array.isArray(data.students)) {
-        const dedupedStudents: Student[] = [];
-        const seenStdIds = new Set<string>();
-        for (const s of data.students) {
-          if (!seenStdIds.has(s.id)) {
-            seenStdIds.add(s.id);
-            dedupedStudents.push(s);
-          }
-        }
-        for (const ss of SEED_STUDENTS) {
-          if (!seenStdIds.has(ss.id)) {
-            seenStdIds.add(ss.id);
-            dedupedStudents.push(ss);
-          }
-        }
-        dbStudents = dedupedStudents;
-      }
-      if (data.users && Array.isArray(data.users)) {
-        const dedupedUsers: ServerUserRecord[] = [];
-        const seenEmails = new Set<string>();
-        const seenIds = new Set<string>();
-
-        for (const u of data.users) {
-          const emailKey = (u.email || '').trim().toLowerCase();
-          if (emailKey && !seenEmails.has(emailKey) && !seenIds.has(u.id)) {
-            const migrated = migrateUserCredentialsInMemory(u);
-            seenEmails.add(migrated.email.toLowerCase());
-            seenIds.add(migrated.id);
-            dedupedUsers.push(migrated);
-          }
-        }
-        for (const su of SEED_USERS) {
-          const suEmailKey = su.email.trim().toLowerCase();
-          if (!seenEmails.has(suEmailKey) && !seenIds.has(su.id)) {
-            const migratedSeed = migrateUserCredentialsInMemory(su);
-            seenEmails.add(suEmailKey);
-            seenIds.add(migratedSeed.id);
-            dedupedUsers.push(migratedSeed);
-          }
-        }
-        dbUsers = dedupedUsers;
-      }
-      if (data.assessments && Array.isArray(data.assessments)) {
-        dbAssessments = data.assessments.map((a: MAPAAssessment) => ({
-          ...a,
-          skill_codes: (a.skill_codes || []).map((sk) => normalizeSkillCode(sk)).filter(Boolean),
-        }));
-      }
-      if (data.results && Array.isArray(data.results)) {
-        dbResults = data.results.map((r: MAPAResult) => ({
-          ...r,
-          mastered_skills: (r.mastered_skills || []).map((sk) => normalizeSkillCode(sk)).filter(Boolean),
-        }));
-      }
-      if (data.lessonPlans && Array.isArray(data.lessonPlans)) {
-        const planMap = new Map<string, LessonPlan>();
-        for (const p of data.lessonPlans) {
-          planMap.set(p.id, hydrateLessonPlan(p));
-        }
-        for (const sp of SEED_LESSON_PLANS) {
-          const existing = planMap.get(sp.id);
-          if (existing) {
-            planMap.set(
-              sp.id,
-              hydrateLessonPlan({
-                ...sp,
-                ...existing,
-                moments: sp.moments || existing.moments,
-                general_notes: sp.general_notes || existing.general_notes,
-              })
-            );
-          } else {
-            planMap.set(sp.id, hydrateLessonPlan(sp));
-          }
-        }
-        dbLessonPlans = Array.from(planMap.values());
-      } else {
-        dbLessonPlans = SEED_LESSON_PLANS.map((sp) => hydrateLessonPlan(sp));
-      }
-      if (data.adaptiveSessions && typeof data.adaptiveSessions === 'object') {
-        dbAdaptiveSessions = data.adaptiveSessions;
-      }
-      saveDatabase();
-      return;
-    }
-  } catch (e) {
-    console.error('Error loading db_store.json:', e);
-  }
-  dbLessonPlans = dbLessonPlans.map((sp) => hydrateLessonPlan(sp));
-  saveDatabase();
-}
-
-loadDatabase();
 
 // Google GenAI initialization for server-side AI activity generation
 const ai = new GoogleGenAI({
@@ -579,7 +228,7 @@ function extractUserFromRequest(req: Request): ServerUserRecord | undefined {
     return undefined;
   }
 
-  return dbUsers.find((u) => u.id === session.userId);
+  return repo.findUserById(session.userId);
 }
 
 /**
@@ -658,21 +307,22 @@ export function requireSchoolScope(req: Request, res: Response, next: NextFuncti
   const userSchoolId = resolveUserSchoolId(user);
   const allowedTeams = Array.isArray(user.allowedTeams) ? user.allowedTeams : [];
 
+  const allClasses = repo.getClasses();
   if (isGlobalAdmin) {
     req.schoolScope = {
       isGlobalAdmin: true,
       schoolId: '*',
       allowedTeams: ['*'],
-      allowedClassIds: new Set(dbClasses.map((c) => c.id)),
+      allowedClassIds: new Set(allClasses.map((c) => c.id)),
     };
     return next();
   }
 
   // Filtra turmas estritamente pelo school_id da organização do usuário
-  const schoolClasses = dbClasses.filter((cls) => {
+  const schoolClasses = allClasses.filter((cls) => {
     const clsSchoolId =
       cls.school_id ||
-      dbOrganizations.find((o) => o.name.toLowerCase() === (cls.school_name || '').toLowerCase())?.id ||
+      repo.findOrganizationByName(cls.school_name || '')?.id ||
       'org-1';
     return clsSchoolId === userSchoolId;
   });
@@ -794,6 +444,7 @@ const LessonMomentActivitySchema = z.object({
   step_by_step: z.array(z.string()).optional(),
   scaffolding: z.string().optional(),
   challenge: z.string().optional(),
+  requires_printable_sheet: z.boolean().optional(),
 });
 
 const LessonPlanWriteSchema = z
@@ -853,6 +504,15 @@ const LessonPlanWriteSchema = z
       }
     }
   });
+
+const LessonPlanCheckinSchema = z.object({
+  presentStudentIds: z.array(z.string().trim().min(1)).default([]),
+  masteredByStudent: z
+    .record(z.string().trim().min(1), z.array(NormalizedSkillCodeSchema))
+    .default({}),
+  teacherObservation: z.string().trim().max(4000).optional().default(''),
+  completedAt: z.string().trim().optional(),
+});
 
 // Swagger Documentation Specification
 const swaggerSpec = {
@@ -977,17 +637,12 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
 
   // If client provided cached users from localStorage, merge any missing ones into server db with scrypt migration
   if (Array.isArray(cachedUsers) && cachedUsers.length > 0) {
-    let hasNew = false;
-    for (const cu of cachedUsers) {
-      if (cu && cu.email) {
-        const exists = dbUsers.some((u) => u.email.toLowerCase() === cu.email.toLowerCase());
-        if (!exists) {
-          dbUsers.unshift(migrateUserCredentialsInMemory(cu));
-          hasNew = true;
-        }
-      }
+    const missing = cachedUsers.filter(
+      (cu) => cu && cu.email && !repo.findUserByEmail(cu.email)
+    );
+    if (missing.length > 0) {
+      repo.upsertUsers(missing);
     }
-    if (hasNew) saveDatabase();
   }
 
   if (!term) {
@@ -1004,12 +659,7 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
   }
 
   // Look up user by email, googleEmail, or registration_number
-  let user = dbUsers.find(
-    (u) =>
-      u.email.toLowerCase() === term ||
-      u.googleEmail?.toLowerCase() === term ||
-      (u.registration_number && u.registration_number.toLowerCase() === term)
-  );
+  let user = repo.findUserByIdentifier(term);
 
   // Alias lookup for Luiz Arruda (linking emails to the Master ADMIN account)
   if (
@@ -1019,7 +669,7 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
       term === 'luizarrudag13@gmail.com' ||
       term === 'luiz.arruda@edu.pbh.gov.br')
   ) {
-    user = dbUsers.find((u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin');
+    user = repo.findMasterAdmin();
   }
 
   if (!user) {
@@ -1054,28 +704,19 @@ app.post('/api/auth/google', (req: Request, res: Response) => {
   const cleanEmail = (email || '').trim().toLowerCase();
 
   if (Array.isArray(cachedUsers) && cachedUsers.length > 0) {
-    let hasNew = false;
-    for (const cu of cachedUsers) {
-      if (cu && cu.email) {
-        const exists = dbUsers.some((u) => u.email.toLowerCase() === cu.email.toLowerCase());
-        if (!exists) {
-          dbUsers.unshift(migrateUserCredentialsInMemory(cu));
-          hasNew = true;
-        }
-      }
+    const missing = cachedUsers.filter(
+      (cu) => cu && cu.email && !repo.findUserByEmail(cu.email)
+    );
+    if (missing.length > 0) {
+      repo.upsertUsers(missing);
     }
-    if (hasNew) saveDatabase();
   }
 
   if (!cleanEmail) {
     return res.status(400).json({ error: 'E-mail do Google não informado.' });
   }
 
-  let user = dbUsers.find(
-    (u) =>
-      u.email.toLowerCase() === cleanEmail ||
-      u.googleEmail?.toLowerCase() === cleanEmail
-  );
+  let user = repo.findUserByEmail(cleanEmail);
 
   // Alias lookup for Luiz Arruda (linking emails to the Master ADMIN account)
   if (
@@ -1085,7 +726,7 @@ app.post('/api/auth/google', (req: Request, res: Response) => {
       cleanEmail === 'luiz@ativa.com' ||
       cleanEmail === 'luiz.arruda@edu.pbh.gov.br')
   ) {
-    user = dbUsers.find((u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin');
+    user = repo.findMasterAdmin();
   }
 
   if (!user) {
@@ -1093,15 +734,16 @@ app.post('/api/auth/google', (req: Request, res: Response) => {
     const currentYear = new Date().getFullYear();
     const randomSeq = Math.floor(1000 + Math.random() * 9000);
     const guestName = name?.trim() || cleanEmail.split('@')[0] || 'Professor(a) Convidado';
+    const defaultOrg = repo.getOrganizations()[0];
 
-    const guestUser = migrateUserCredentialsInMemory({
+    const guestUser = repo.migrateUserRecord({
       id: `user-guest-${Date.now()}`,
       name: guestName,
       email: cleanEmail,
       googleEmail: cleanEmail,
       role: 'PROFESSOR',
-      schoolName: dbOrganizations[0]?.name || 'Escola Municipal de Tempo Integral Futuro Ativo',
-      school_id: dbOrganizations[0]?.id || 'org-1',
+      schoolName: defaultOrg?.name || 'Escola Municipal de Tempo Integral Futuro Ativo',
+      school_id: defaultOrg?.id || 'org-1',
       avatar: avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(cleanEmail)}`,
       specialty: 'Professor Convidado (Modo Visualização)',
       registration_number: `EXT-${currentYear}-${randomSeq}`,
@@ -1112,8 +754,7 @@ app.post('/api/auth/google', (req: Request, res: Response) => {
       created_at: new Date().toISOString(),
     });
 
-    dbUsers.push(guestUser);
-    saveDatabase();
+    repo.saveUser(guestUser);
     user = guestUser;
   }
 
@@ -1126,7 +767,7 @@ app.post('/api/auth/google', (req: Request, res: Response) => {
   // Update avatar from Google if user has generic avatar
   if (avatar && (!user.avatar || user.avatar.includes('dicebear'))) {
     user.avatar = avatar;
-    saveDatabase();
+    repo.saveUser(user);
   }
 
   const token = issueSessionToken(user.id);
@@ -1147,15 +788,26 @@ app.post('/api/auth/logout', (req: Request, res: Response) => {
   res.json({ success: true });
 });
 
-// 1c-ter. Authenticated preview profile switch: POST /api/auth/switch-profile
+// 1c-ter. Authenticated profile switch: POST /api/auth/switch-profile
+// Hardening de Produção: permitido apenas fora de produção OU para usuários autenticados com role === 'ADMIN'.
 app.post('/api/auth/switch-profile', requireAuth, (req: Request, res: Response) => {
   const currentUser = req.authUser!;
+  const currentRole = String(currentUser.role || '').toUpperCase();
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  if (isProduction && currentRole !== 'ADMIN') {
+    return res.status(403).json({
+      error:
+        'Acesso negado (HTTP 403 Forbidden — Hardening de Produção): A alternância de perfil é permitida em produção exclusivamente para usuários autenticados com perfil ADMIN.',
+    });
+  }
+
   const targetUserId = String(req.body?.userId || '').trim();
   if (!targetUserId) {
     return res.status(400).json({ error: 'ID do usuário alvo é obrigatório.' });
   }
 
-  const targetUser = dbUsers.find((u) => u.id === targetUserId);
+  const targetUser = repo.findUserById(targetUserId);
   if (!targetUser) {
     return res.status(404).json({ error: 'Usuário alvo não encontrado.' });
   }
@@ -1163,10 +815,11 @@ app.post('/api/auth/switch-profile', requireAuth, (req: Request, res: Response) 
     return res.status(403).json({ error: 'Conta alvo bloqueada pelo Administrador.' });
   }
 
-  const currentRole = String(currentUser.role || '').toUpperCase();
   const targetRole = String(targetUser.role || '').toUpperCase();
   if (currentRole !== 'ADMIN' && targetRole === 'ADMIN') {
-    return res.status(403).json({ error: 'Apenas o Administrador Master pode alternar para o perfil ADMIN.' });
+    return res.status(403).json({
+      error: 'Apenas o Administrador Master pode alternar para o perfil ADMIN.',
+    });
   }
 
   const oldToken = extractBearerToken(req);
@@ -1174,6 +827,22 @@ app.post('/api/auth/switch-profile', requireAuth, (req: Request, res: Response) 
     revokeSessionToken(oldToken);
   }
   const newToken = issueSessionToken(targetUser.id);
+
+  repo.appendAuditLog({
+    actor_user_id: currentUser.id,
+    actor_role: currentRole,
+    actor_email: currentUser.email,
+    school_id: resolveUserSchoolId(currentUser),
+    action: 'AUTH_SWITCH_PROFILE',
+    resource_type: 'user',
+    resource_id: targetUser.id,
+    ip_address: getRequestIp(req),
+    metadata: {
+      targetRole,
+      environment: process.env.NODE_ENV || 'development',
+    },
+  });
+
   res.json({ token: newToken, user: sanitizeUser(targetUser) });
 });
 
@@ -1181,34 +850,15 @@ app.post('/api/auth/switch-profile', requireAuth, (req: Request, res: Response) 
 app.post('/api/users/sync', (req: Request, res: Response) => {
   const { users } = req.body;
   if (Array.isArray(users)) {
-    for (const u of users) {
-      if (!u || !u.email) continue;
-      // Ignore attempts from client sync to overwrite or inject external guests
-      if (u.isExternalGuest) continue;
-      const safeIncoming = {
-        ...u,
-        role:
-          u.role === 'ADMIN' && u.email.trim().toLowerCase() !== 'luiz@atiiva.com'
-            ? 'COORDENADOR'
-            : u.role,
-      };
-      const idx = dbUsers.findIndex(
-        (existing) => existing.email.toLowerCase() === safeIncoming.email.toLowerCase()
-      );
-      if (idx >= 0) {
-        dbUsers[idx] = migrateUserCredentialsInMemory(safeIncoming, dbUsers[idx]);
-      } else {
-        dbUsers.unshift(migrateUserCredentialsInMemory(safeIncoming));
-      }
-    }
-    saveDatabase();
+    repo.upsertUsers(users);
   }
-  res.json({ success: true, count: dbUsers.length, users: sanitizeUsers(dbUsers) });
+  const allUsers = repo.getUsers();
+  res.json({ success: true, count: allUsers.length, users: sanitizeUsers(allUsers) });
 });
 
 // GET /api/organizations
 app.get('/api/organizations', (_req: Request, res: Response) => {
-  res.json(dbOrganizations);
+  res.json(repo.getOrganizations());
 });
 
 // POST /api/organizations
@@ -1236,14 +886,13 @@ app.post('/api/organizations', requireAuth, requireWriteAccess, (req: Request, r
     created_at: new Date().toISOString(),
   };
 
-  dbOrganizations.push(newOrg);
-  saveDatabase();
+  repo.createOrganization(newOrg);
   res.status(201).json(newOrg);
 });
 
 // GET /api/users (Always sanitized via sanitizeUser)
 app.get('/api/users', (_req: Request, res: Response) => {
-  res.json(sanitizeUsers(dbUsers));
+  res.json(sanitizeUsers(repo.getUsers()));
 });
 
 // POST /api/users (Admin Unified Registration & Matrícula Generation)
@@ -1256,7 +905,7 @@ app.post('/api/users', requireAuth, requireWriteAccess, (req: Request, res: Resp
   }
 
   // Enforce unique email constraint: an email can NEVER be registered twice!
-  const emailExists = dbUsers.some((u) => u.email.trim().toLowerCase() === normalizedEmail);
+  const emailExists = repo.getUsers().some((u) => u.email.trim().toLowerCase() === normalizedEmail);
   if (emailExists) {
     return res.status(400).json({
       error: `O e-mail "${normalizedEmail}" já está cadastrado no sistema. Não é permitido cadastrar o mesmo e-mail duas vezes.`,
@@ -1273,24 +922,26 @@ app.post('/api/users', requireAuth, requireWriteAccess, (req: Request, res: Resp
 
   let resolvedSchoolName = schoolName;
   if (school_id) {
-    const org = dbOrganizations.find((o) => o.id === school_id);
+    const org = repo.findOrganizationById(school_id);
     if (org) resolvedSchoolName = org.name;
   }
   if (!resolvedSchoolName) {
     resolvedSchoolName = 'Escola Municipal de Tempo Integral Futuro Ativo';
   }
 
+  const allClasses = repo.getClasses();
+  const firstClassId = allClasses[0]?.id || 'class-1';
   const userRole = role === 'ADMIN' ? 'COORDENADOR' : role || 'PROFESSOR';
   const defaultAllowedTeams =
     userRole === 'DIRETOR'
       ? ['*']
       : allowedTeams && allowedTeams.length > 0
       ? allowedTeams
-      : [dbClasses[0].id];
+      : [firstClassId];
 
   // If role is ALUNO, create the corresponding student entity
   if (userRole === 'ALUNO' || userRole === 'student') {
-    const classId = allowedTeams && allowedTeams.length > 0 ? allowedTeams[0] : dbClasses[0].id;
+    const classId = allowedTeams && allowedTeams.length > 0 ? allowedTeams[0] : firstClassId;
     studentId = `std-${Date.now()}`;
     const parsedAge = age ? Number(age) : 8;
     const newStudent: Student = {
@@ -1305,16 +956,17 @@ app.post('/api/users', requireAuth, requireWriteAccess, (req: Request, res: Resp
       last_assessment_score: 80,
       mastered_skills: ['L1'],
     };
-    dbStudents.push(newStudent);
+    repo.saveStudent(newStudent);
   }
 
-  const newUser = migrateUserCredentialsInMemory({
+  const defaultOrgId = repo.getOrganizations()[0]?.id || 'org-1';
+  const newUser = repo.migrateUserRecord({
     id: `user-${Date.now()}`,
     name: name || 'Novo Usuário ATIVA',
     email: normalizedEmail,
     role: userRole,
     schoolName: resolvedSchoolName,
-    school_id: school_id || (dbOrganizations[0]?.id || 'org-1'),
+    school_id: school_id || defaultOrgId,
     avatar:
       userRole === 'ALUNO'
         ? `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name || 'student')}`
@@ -1330,15 +982,14 @@ app.post('/api/users', requireAuth, requireWriteAccess, (req: Request, res: Resp
     created_at: new Date().toISOString(),
   });
 
-  dbUsers.unshift(newUser);
-  saveDatabase();
+  repo.saveUser(newUser, { prepend: true });
   res.status(201).json(sanitizeUser(newUser));
 });
 
 // POST /api/users/:id/toggle-status (Revoke / Block / Unblock Access)
 app.post('/api/users/:id/toggle-status', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
   const { id } = req.params;
-  const user = dbUsers.find((u) => u.id === id);
+  const user = repo.findUserById(id);
 
   if (!user) {
     return res.status(404).json({ error: 'Usuário não encontrado.' });
@@ -1349,20 +1000,19 @@ app.post('/api/users/:id/toggle-status', requireAuth, requireWriteAccess, (req: 
   }
 
   user.status = user.status === 'blocked' ? 'active' : 'blocked';
-  saveDatabase();
+  repo.saveUser(user);
   res.json({ message: `Status alterado para ${user.status}`, user: sanitizeUser(user) });
 });
 
 // PUT /api/users/:id (Update User Details by Admin)
 app.put('/api/users/:id', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
   const { id } = req.params;
-  const userIndex = dbUsers.findIndex((u) => u.id === id);
+  const existing = repo.findUserById(id);
 
-  if (userIndex === -1) {
+  if (!existing) {
     return res.status(404).json({ error: 'Usuário não encontrado.' });
   }
 
-  const existing = dbUsers[userIndex];
   const {
     name,
     email,
@@ -1382,13 +1032,13 @@ app.put('/api/users/:id', requireAuth, requireWriteAccess, (req: Request, res: R
 
   let resolvedSchoolName = schoolName || existing.schoolName;
   if (school_id && (!schoolName || schoolName === existing.schoolName)) {
-    const org = dbOrganizations.find((o) => o.id === school_id);
+    const org = repo.findOrganizationById(school_id);
     if (org) resolvedSchoolName = org.name;
   }
 
   const chosenPassword = password?.trim() || temporaryPassword?.trim();
 
-  const updatedUser = migrateUserCredentialsInMemory(
+  const updatedUser = repo.migrateUserRecord(
     {
       ...existing,
       name: name !== undefined ? name : existing.name,
@@ -1416,24 +1066,23 @@ app.put('/api/users/:id', requireAuth, requireWriteAccess, (req: Request, res: R
 
   // If student entity is linked, synchronize student record
   if (existing.studentId) {
-    const stdIdx = dbStudents.findIndex((s) => s.id === existing.studentId);
-    if (stdIdx >= 0) {
-      dbStudents[stdIdx] = {
-        ...dbStudents[stdIdx],
+    const existingStd = repo.findStudentById(existing.studentId);
+    if (existingStd) {
+      repo.saveStudent({
+        ...existingStd,
         name: updatedUser.name,
         class_id:
           updatedUser.allowedTeams &&
           updatedUser.allowedTeams[0] &&
           updatedUser.allowedTeams[0] !== '*'
             ? updatedUser.allowedTeams[0]
-            : dbStudents[stdIdx].class_id,
-        age: updatedUser.age || dbStudents[stdIdx].age,
-      };
+            : existingStd.class_id,
+        age: updatedUser.age || existingStd.age,
+      });
     }
   }
 
-  dbUsers[userIndex] = updatedUser;
-  saveDatabase();
+  repo.saveUser(updatedUser);
   res.json(sanitizeUser(updatedUser));
 });
 
@@ -1445,9 +1094,7 @@ app.delete('/api/users/:id', requireAuth, requireWriteAccess, (req: Request, res
     req.body?.adminPassword ||
     (req.query?.adminPassword as string);
 
-  const masterAdmin = dbUsers.find(
-    (u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin'
-  );
+  const masterAdmin = repo.findMasterAdmin();
 
   if (!adminPassword || !verifyUserPassword(masterAdmin, adminPassword)) {
     return res.status(403).json({
@@ -1462,17 +1109,27 @@ app.delete('/api/users/:id', requireAuth, requireWriteAccess, (req: Request, res
     });
   }
 
-  const userIndex = dbUsers.findIndex((u) => u.id === id);
-  if (userIndex === -1) {
+  const deletedUser = repo.deleteUser(id);
+  if (!deletedUser) {
     return res.status(404).json({ error: 'Usuário não encontrado.' });
   }
 
-  const deletedUser = dbUsers.splice(userIndex, 1)[0];
   if (deletedUser.studentId) {
-    dbStudents = dbStudents.filter((s) => s.id !== deletedUser.studentId);
+    repo.deleteStudent(deletedUser.studentId);
   }
 
-  saveDatabase();
+  repo.appendAuditLog({
+    actor_user_id: req.authUser!.id,
+    actor_role: String(req.authUser!.role || ''),
+    actor_email: req.authUser!.email,
+    school_id: deletedUser.school_id || resolveUserSchoolId(req.authUser!),
+    action: 'USER_DELETED',
+    resource_type: 'user',
+    resource_id: id,
+    ip_address: getRequestIp(req),
+    metadata: { deletedRole: deletedUser.role },
+  });
+
   res.json({
     message: 'Cadastro excluído com sucesso pelo Administrador.',
     id,
@@ -1493,9 +1150,7 @@ app.delete(
       req.body?.adminPassword ||
       (req.query?.adminPassword as string);
 
-    const masterAdmin = dbUsers.find(
-      (u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin'
-    );
+    const masterAdmin = repo.findMasterAdmin();
 
     if (!adminPassword || !verifyUserPassword(masterAdmin, adminPassword)) {
       return res.status(403).json({
@@ -1504,12 +1159,11 @@ app.delete(
       });
     }
 
-    const idx = dbStudents.findIndex((s) => s.id === id);
-    if (idx < 0) {
+    const targetStudent = repo.findStudentById(id);
+    if (!targetStudent) {
       return res.status(404).json({ error: 'Estudante não encontrado.' });
     }
 
-    const targetStudent = dbStudents[idx];
     if (
       req.schoolScope &&
       !req.schoolScope.isGlobalAdmin &&
@@ -1521,10 +1175,21 @@ app.delete(
       });
     }
 
-    const deletedStudent = dbStudents.splice(idx, 1)[0];
-    dbUsers = dbUsers.filter((u) => u.studentId !== id);
+    const deletedStudent = repo.deleteStudent(id);
+    repo.deleteUsersByStudentId(id);
 
-    saveDatabase();
+    repo.appendAuditLog({
+      actor_user_id: req.authUser!.id,
+      actor_role: String(req.authUser!.role || ''),
+      actor_email: req.authUser!.email,
+      school_id: req.schoolScope?.schoolId || resolveUserSchoolId(req.authUser!),
+      action: 'STUDENT_DELETED',
+      resource_type: 'student',
+      resource_id: id,
+      ip_address: getRequestIp(req),
+      metadata: { classId: targetStudent.class_id },
+    });
+
     res.json({
       message: 'Matrícula de estudante excluída com sucesso pelo Administrador.',
       id,
@@ -1535,11 +1200,8 @@ app.delete(
 
 // Comments Management Endpoints: GET, POST, DELETE
 app.get('/api/comments', (req: Request, res: Response) => {
-  const activityId = req.query.activity_id as string;
-  if (activityId) {
-    return res.json(dbComments.filter((c) => c.activity_id === activityId));
-  }
-  res.json(dbComments);
+  const activityId = req.query.activity_id as string | undefined;
+  res.json(repo.getComments(activityId));
 });
 
 app.post('/api/comments', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
@@ -1562,7 +1224,7 @@ app.post('/api/comments', requireAuth, requireWriteAccess, (req: Request, res: R
     created_at: new Date().toISOString(),
   };
 
-  dbComments.push(newComment);
+  repo.addComment(newComment);
   res.status(201).json(newComment);
 });
 
@@ -1577,12 +1239,11 @@ app.delete('/api/comments/:id', requireAuth, requireWriteAccess, (req: Request, 
     });
   }
 
-  const commentIndex = dbComments.findIndex((c) => c.id === id);
-  if (commentIndex === -1) {
+  const deleted = repo.deleteComment(id);
+  if (!deleted) {
     return res.status(404).json({ error: 'Comentário não encontrado.' });
   }
 
-  const deleted = dbComments.splice(commentIndex, 1)[0];
   res.json({ message: 'Comentário excluído com sucesso.', deleted });
 });
 
@@ -1590,10 +1251,11 @@ app.delete('/api/comments/:id', requireAuth, requireWriteAccess, (req: Request, 
 app.get('/api/classes', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
   const scope = req.schoolScope!;
   const teacherIdQuery = req.query.teacher_id as string | undefined;
+  const allClasses = repo.getClasses();
 
   let scopedClasses = scope.isGlobalAdmin
-    ? [...dbClasses]
-    : dbClasses.filter((c) => scope.allowedClassIds.has(c.id));
+    ? [...allClasses]
+    : allClasses.filter((c) => scope.allowedClassIds.has(c.id));
 
   if (teacherIdQuery && scope.isGlobalAdmin) {
     scopedClasses = scopedClasses.filter((c) => c.teacher_id === teacherIdQuery);
@@ -1619,17 +1281,18 @@ app.post(
       });
     }
 
+    const defaultOrg = repo.getOrganizations()[0];
     const effectiveSchoolId = scope.isGlobalAdmin
-      ? school_id || dbOrganizations[0]?.id || 'org-1'
+      ? school_id || defaultOrg?.id || 'org-1'
       : scope.schoolId;
 
     let resolvedSchoolName = school_name;
-    const org = dbOrganizations.find((o) => o.id === effectiveSchoolId);
+    const org = repo.findOrganizationById(effectiveSchoolId);
     if (org) {
       resolvedSchoolName = org.name;
     } else if (!resolvedSchoolName) {
       resolvedSchoolName =
-        dbOrganizations[0]?.name || 'Escola Municipal de Tempo Integral Futuro Ativo';
+        defaultOrg?.name || 'Escola Municipal de Tempo Integral Futuro Ativo';
     }
 
     const newClass: ClassRoom = {
@@ -1643,14 +1306,14 @@ app.post(
       school_name: resolvedSchoolName,
     };
 
-    dbClasses.push(newClass);
+    repo.saveClass(newClass);
 
     // Vincula automaticamente a nova turma ao allowedTeams do criador caso não possua curinga '*'
     if (req.authUser && Array.isArray(req.authUser.allowedTeams) && !req.authUser.allowedTeams.includes('*')) {
       req.authUser.allowedTeams.push(newClass.id);
+      repo.saveUser(req.authUser);
     }
 
-    saveDatabase();
     res.status(201).json(newClass);
   }
 );
@@ -1667,9 +1330,10 @@ app.get('/api/students', requireAuth, requireSchoolScope, (req: Request, res: Re
     });
   }
 
+  const allStudents = repo.getStudents();
   let scopedStudents = scope.isGlobalAdmin
-    ? [...dbStudents]
-    : dbStudents.filter((s) => scope.allowedClassIds.has(s.class_id));
+    ? [...allStudents]
+    : allStudents.filter((s) => scope.allowedClassIds.has(s.class_id));
 
   if (classId) {
     scopedStudents = scopedStudents.filter((s) => s.class_id === classId);
@@ -1686,7 +1350,8 @@ app.post(
   (req: Request, res: Response) => {
     const scope = req.schoolScope!;
     const { name, class_id, current_level, registration_number, birth_date, age } = req.body;
-    const targetClassId = class_id || Array.from(scope.allowedClassIds)[0] || dbClasses[0]?.id;
+    const targetClassId =
+      class_id || Array.from(scope.allowedClassIds)[0] || repo.getClasses()[0]?.id;
 
     if (!scope.isGlobalAdmin && (!targetClassId || !scope.allowedClassIds.has(targetClassId))) {
       return res.status(403).json({
@@ -1709,8 +1374,7 @@ app.post(
       mastered_skills: ['L1', 'MA1'],
     };
 
-    dbStudents.push(newStudent);
-    saveDatabase();
+    repo.saveStudent(newStudent);
     res.status(201).json(newStudent);
   }
 );
@@ -1723,12 +1387,11 @@ app.put(
   (req: Request, res: Response) => {
     const scope = req.schoolScope!;
     const { id } = req.params;
-    const idx = dbStudents.findIndex((s) => s.id === id);
-    if (idx < 0) {
+    const existingStudent = repo.findStudentById(id);
+    if (!existingStudent) {
       return res.status(404).json({ error: 'Estudante não encontrado.' });
     }
 
-    const existingStudent = dbStudents[idx];
     const nextClassId = req.body.class_id || existingStudent.class_id;
 
     if (
@@ -1748,14 +1411,13 @@ app.put(
         )
       : existingStudent.mastered_skills;
 
-    dbStudents[idx] = {
+    const updated = repo.saveStudent({
       ...existingStudent,
       ...req.body,
       mastered_skills: normalizedMastered,
       id,
-    };
-    saveDatabase();
-    res.json(dbStudents[idx]);
+    });
+    res.json(updated);
   }
 );
 
@@ -1770,9 +1432,10 @@ app.get('/api/attendance', requireAuth, requireSchoolScope, (req: Request, res: 
     });
   }
 
+  const allAttendance = repo.getAttendance();
   let records = scope.isGlobalAdmin
-    ? [...dbAttendance]
-    : dbAttendance.filter((r) => scope.allowedClassIds.has(r.class_id));
+    ? [...allAttendance]
+    : allAttendance.filter((r) => scope.allowedClassIds.has(r.class_id));
 
   if (class_id) {
     records = records.filter((r) => r.class_id === class_id);
@@ -1801,12 +1464,12 @@ app.post(
       });
     }
 
-    const existingIdx = dbAttendance.findIndex(
-      (r) => r.class_id === class_id && r.date === date
-    );
+    const existing = repo
+      .getAttendance()
+      .find((r) => r.class_id === class_id && r.date === date);
 
     const record: AttendanceRecord = {
-      id: existingIdx >= 0 ? dbAttendance[existingIdx].id : `att-${Date.now()}`,
+      id: existing ? existing.id : `att-${Date.now()}`,
       class_id,
       date: date || new Date().toISOString().split('T')[0],
       present_student_ids: present_student_ids || [],
@@ -1814,12 +1477,7 @@ app.post(
       recorded_by: teacherId,
     };
 
-    if (existingIdx >= 0) {
-      dbAttendance[existingIdx] = record;
-    } else {
-      dbAttendance.unshift(record);
-    }
-
+    repo.saveAttendance(record);
     res.json(record);
   }
 );
@@ -1829,10 +1487,11 @@ app.get('/api/portfolio', requireAuth, requireSchoolScope, (req: Request, res: R
   const scope = req.schoolScope!;
   const studentId = req.query.student_id as string;
 
-  let items = dbPortfolio
+  let items = repo
+    .getPortfolio()
     .map((item) => {
-      const student = dbStudents.find((s) => s.id === item.student_id);
-      const teacher = dbUsers.find((u) => u.id === (item.teacher?.id || 'teacher-1'));
+      const student = repo.findStudentById(item.student_id);
+      const teacher = repo.findUserById(item.teacher?.id || 'teacher-1');
       return {
         ...item,
         student,
@@ -1864,8 +1523,8 @@ app.post(
     const { student_id, title, description, pedagogical_opinion, media_url, media_type, tags } =
       req.body;
     const teacherId = req.authUser!.id;
-    const teacher = dbUsers.find((u) => u.id === teacherId);
-    const student = dbStudents.find((s) => s.id === student_id);
+    const teacher = repo.findUserById(teacherId);
+    const student = repo.findStudentById(student_id);
 
     if (!student) {
       return res.status(404).json({ error: 'Estudante não encontrado.' });
@@ -1895,7 +1554,7 @@ app.post(
       tags: tags || ['Atividade Prática', 'ZDP'],
     };
 
-    dbPortfolio.unshift(newItem);
+    repo.addPortfolioItem(newItem);
     res.status(201).json(newItem);
   }
 );
@@ -1912,9 +1571,10 @@ app.get('/api/mapa-assessments', requireAuth, requireSchoolScope, (req: Request,
     });
   }
 
+  const allAssessments = repo.getAssessments();
   let scopedAssessments = scope.isGlobalAdmin
-    ? [...dbAssessments]
-    : dbAssessments.filter((a) => scope.allowedClassIds.has(a.class_id));
+    ? [...allAssessments]
+    : allAssessments.filter((a) => scope.allowedClassIds.has(a.class_id));
 
   if (classId) {
     scopedAssessments = scopedAssessments.filter((a) => a.class_id === classId);
@@ -1955,7 +1615,7 @@ app.post(
       payload.target_ids.length > 0
     ) {
       const hasUnauthorizedStudent = payload.target_ids.some((sid) => {
-        const std = dbStudents.find((s) => s.id === sid);
+        const std = repo.findStudentById(sid);
         return !std || !scope.allowedClassIds.has(std.class_id);
       });
       if (hasUnauthorizedStudent) {
@@ -1980,8 +1640,7 @@ app.post(
       notes: payload.notes,
     };
 
-    dbAssessments.unshift(newAssessment);
-    saveDatabase();
+    repo.saveAssessment(newAssessment, { prepend: true });
     res.status(201).json(newAssessment);
   }
 );
@@ -2004,12 +1663,10 @@ app.post(
 
     const { assessment_id, student_id, score, mastered_skills, teacher_notes } = parsed.data;
 
-    const studentIdx = dbStudents.findIndex((s) => s.id === student_id);
-    if (studentIdx === -1) {
+    const currentStudent = repo.findStudentById(student_id);
+    if (!currentStudent) {
       return res.status(404).json({ error: 'Estudante não encontrado.' });
     }
-
-    const currentStudent = dbStudents[studentIdx];
 
     if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(currentStudent.class_id)) {
       return res.status(403).json({
@@ -2019,7 +1676,7 @@ app.post(
     }
 
     if (assessment_id) {
-      const targetAssessment = dbAssessments.find((a) => a.id === assessment_id);
+      const targetAssessment = repo.findAssessmentById(assessment_id);
       if (
         targetAssessment &&
         !scope.isGlobalAdmin &&
@@ -2064,27 +1721,27 @@ app.post(
       evaluation_date: new Date().toISOString().split('T')[0],
     };
 
-    dbResults.unshift(newResult);
+    repo.addResult(newResult);
 
     // Update assessment status to Aplicado if assessment_id is provided
     if (assessment_id) {
-      const ass = dbAssessments.find((a) => a.id === assessment_id);
+      const ass = repo.findAssessmentById(assessment_id);
       if (ass) {
         ass.status = 'Aplicado';
         ass.applied_at = new Date().toISOString();
+        repo.saveAssessment(ass);
       }
     }
 
     // Automatically update the student in database
-    dbStudents[studentIdx] = {
+    const updatedStudent = repo.saveStudent({
       ...currentStudent,
       mastered_skills: updatedMastered,
       current_level: newLevel,
       last_assessment_score: newResult.score,
-    };
+    });
 
-    saveDatabase();
-    res.json({ result: newResult, student: dbStudents[studentIdx] });
+    res.json({ result: newResult, student: updatedStudent });
   }
 );
 
@@ -2093,7 +1750,7 @@ app.get('/api/mapa-results', requireAuth, requireSchoolScope, (req: Request, res
   const studentId = req.query.student_id as string | undefined;
 
   if (studentId && !scope.isGlobalAdmin) {
-    const targetStudent = dbStudents.find((s) => s.id === studentId);
+    const targetStudent = repo.findStudentById(studentId);
     if (!targetStudent || !scope.allowedClassIds.has(targetStudent.class_id)) {
       return res.status(403).json({
         error:
@@ -2102,9 +1759,9 @@ app.get('/api/mapa-results', requireAuth, requireSchoolScope, (req: Request, res
     }
   }
 
-  let scopedResults = dbResults.filter((r) => {
+  let scopedResults = repo.getResults().filter((r) => {
     if (scope.isGlobalAdmin) return true;
-    const std = dbStudents.find((s) => s.id === r.student_id);
+    const std = repo.findStudentById(r.student_id);
     return Boolean(std && scope.allowedClassIds.has(std.class_id));
   });
 
@@ -2122,7 +1779,7 @@ app.get('/api/planner/recommend', requireAuth, requireSchoolScope, (req: Request
   const skillCode = normalizeSkillCode((req.query.skill as string) || 'L2') || 'L2';
 
   const studentIds = studentsParam ? studentsParam.split(',') : [];
-  const targetedStudents = dbStudents.filter(
+  const targetedStudents = repo.getStudents().filter(
     (s) =>
       studentIds.includes(s.id) &&
       (scope.isGlobalAdmin || scope.allowedClassIds.has(s.class_id))
@@ -2179,7 +1836,8 @@ app.post(
       const rawStudentIds: string[] = Array.isArray(target_students)
         ? target_students.map((s: any) => (typeof s === 'string' ? s : s?.id)).filter(Boolean)
         : [];
-      const resolvedStudents = dbStudents.filter(
+      const allStudents = repo.getStudents();
+      const resolvedStudents = allStudents.filter(
         (s) =>
           rawStudentIds.includes(s.id) &&
           (scope.isGlobalAdmin || scope.allowedClassIds.has(s.class_id))
@@ -2193,7 +1851,7 @@ app.post(
         track: competency.track,
         studentCount: resolvedStudents.length || rawStudentIds.length || 1,
         prompt: prompt || 'Atividade lúdica e cooperativa com foco em inclusão',
-        knownStudentNames: dbStudents.map((s) => s.name),
+        knownStudentNames: allStudents.map((s) => s.name),
       });
 
       const systemInstruction = `Você é o Assistente Pedagógico Sênior da Plataforma ATIVA, fundamentado na Teoria Histórico-Cultural de Lev Vygotsky, na BNCC e no ODS 4 da ONU (Educação de Qualidade).
@@ -3343,9 +3001,10 @@ app.get(
   requireSchoolScope,
   (req: Request, res: Response) => {
     const scope = req.schoolScope!;
+    const currentUser = req.authUser!;
     const classId = String(req.params.classId || '').trim();
 
-    const targetClass = dbClasses.find((c) => c.id === classId);
+    const targetClass = repo.findClassById(classId);
     if (!targetClass) {
       return res.status(404).json({
         error: `Turma "${classId}" não encontrada.`,
@@ -3374,17 +3033,28 @@ app.get(
     }
 
     const { canonicalTrack } = normalizeTrackParameter(parsedTrack.data.track);
-    const classStudents = dbStudents.filter((s) => s.class_id === targetClass.id);
     const { list: competencyCatalog } = loadCompetencyDictionary();
     const trackActivities = getTrackActivitiesLazy(canonicalTrack);
 
-    const radarPayload = buildClassZdpRadar({
-      classroom: targetClass,
-      students: classStudents,
+    const radarPayload = buildClassZdpRadarFromRepository(repo, {
+      classId: targetClass.id,
       requestedTrack: parsedTrack.data.track,
       competencyCatalog,
       trackActivities,
+      actor: {
+        userId: currentUser.id,
+        role: currentUser.role,
+        email: currentUser.email,
+        schoolId: targetClass.school_id || repo.resolveUserSchoolId(currentUser),
+        ipAddress: getRequestIp(req),
+      },
     });
+
+    if (!radarPayload) {
+      return res.status(404).json({
+        error: `Turma "${classId}" não encontrada.`,
+      });
+    }
 
     return res.json(radarPayload);
   }
@@ -3396,6 +3066,7 @@ app.post(
   requireAuth,
   requireWriteAccess,
   async (req: Request, res: Response) => {
+    const currentUser = req.authUser!;
     const parsedBody = ZdpAdaptRequestSchema.safeParse(req.body);
     if (!parsedBody.success) {
       return res.status(400).json({
@@ -3406,12 +3077,17 @@ app.post(
 
     const input = parsedBody.data;
     const activityRecord = findSanitizedActivityById(input.activityId);
-    const knownStudentNames = dbStudents.map((s) => s.name);
 
-    const adaptation = await generateZdpAdaptationForMoment3({
+    const adaptation = await generateZdpAdaptationWithRepository(repo, {
       input,
       activityRecord,
-      knownStudentNames,
+      actor: {
+        userId: currentUser.id,
+        role: currentUser.role,
+        email: currentUser.email,
+        schoolId: repo.resolveUserSchoolId(currentUser),
+        ipAddress: getRequestIp(req),
+      },
     });
 
     return res.json(adaptation);
@@ -3438,6 +3114,14 @@ app.post(
       String(req.query.forceRegenerate || '').toLowerCase() === 'true' ||
       req.body?.forceRegenerate === true;
 
+    const actor = {
+      userId: user.id,
+      role: user.role,
+      email: user.email,
+      schoolId: repo.resolveUserSchoolId(user),
+      ipAddress: getRequestIp(req),
+    };
+
     // Permite ?forceRegenerate=true somente quando o usuário passar na regra de requireWriteAccess
     if (forceRegenerate) {
       return requireWriteAccess(req, res, async () => {
@@ -3452,11 +3136,11 @@ app.post(
             });
           }
 
-          const sheet = await generateOrGetPrintableSheetA4({
+          const sheet = await generatePrintableSheetWithRepository(repo, {
             activityId,
             forceRegenerate: true,
             activityRecord,
-            knownStudentNames: dbStudents.map((s) => s.name),
+            actor,
           });
           return res.json(sheet);
         } catch (err) {
@@ -3476,11 +3160,11 @@ app.post(
         });
       }
 
-      const sheet = await generateOrGetPrintableSheetA4({
+      const sheet = await generatePrintableSheetWithRepository(repo, {
         activityId,
         forceRegenerate: false,
         activityRecord,
-        knownStudentNames: dbStudents.map((s) => s.name),
+        actor,
       });
 
       return res.json(sheet);
@@ -3500,7 +3184,8 @@ app.post('/api/activities/generate-ai', requireAuth, requireWriteAccess, require
   const targetDuration = Math.min(Number(remaining_time) || 30, targetMoment === 3 ? 35 : 15);
   const isMomento4 = targetMoment === 4;
 
-  const scopedStudents = dbStudents.filter((s) => scope.isGlobalAdmin || scope.allowedClassIds.has(s.class_id));
+  const allStudents = repo.getStudents();
+  const scopedStudents = allStudents.filter((s) => scope.isGlobalAdmin || scope.allowedClassIds.has(s.class_id));
   const rawStudentList = Array.isArray(students)
     ? students
     : Array.isArray(student_ids)
@@ -3513,7 +3198,7 @@ app.post('/api/activities/generate-ai', requireAuth, requireWriteAccess, require
     track: targetTrack,
     customPrompt: typeof custom_prompt === 'string' ? custom_prompt : '',
     fallbackLevels: Array.isArray(student_levels) ? student_levels : ['Mochileiro'],
-    knownStudentNames: dbStudents.map((s) => s.name),
+    knownStudentNames: allStudents.map((s) => s.name),
   });
 
   const targetCode = safeAiPayload.competencyCodes[0] || normalizedTargetCode;
@@ -3766,7 +3451,8 @@ app.get('/api/lesson-plans', requireAuth, requireSchoolScope, (req: Request, res
   const now = new Date();
   const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
-  let plans = dbLessonPlans
+  let plans = repo
+    .getLessonPlans()
     .filter((p) => scope.isGlobalAdmin || scope.allowedClassIds.has(p.class_id))
     .map((p) => {
       const hydrated = hydrateLessonPlan(p);
@@ -3810,7 +3496,8 @@ app.post('/api/lesson-plans', requireAuth, requireWriteAccess, requireSchoolScop
   }
 
   const planData = parsed.data;
-  const targetClassId = planData.class_id || Array.from(scope.allowedClassIds)[0] || dbClasses[0]?.id || 'class-1';
+  const targetClassId =
+    planData.class_id || Array.from(scope.allowedClassIds)[0] || repo.getClasses()[0]?.id || 'class-1';
 
   if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(targetClassId)) {
     return res.status(403).json({
@@ -3820,7 +3507,7 @@ app.post('/api/lesson-plans', requireAuth, requireWriteAccess, requireSchoolScop
 
   // Valida que todos os target_student_ids informados pertençam à escola/turmas permitidas
   const invalidStudentId = (planData.target_student_ids || []).find((sid) => {
-    const st = dbStudents.find((s) => s.id === sid);
+    const st = repo.findStudentById(sid);
     return !st || (!scope.isGlobalAdmin && !scope.allowedClassIds.has(st.class_id));
   });
   if (invalidStudentId) {
@@ -3884,9 +3571,17 @@ app.post('/api/lesson-plans', requireAuth, requireWriteAccess, requireSchoolScop
 
   const currentYear = new Date().getFullYear();
   const resolvedTeacherId = planData.teacher_id && scope.isGlobalAdmin ? planData.teacher_id : currentUser.id;
+  const targetPlanId = planData.id || `plan-${Date.now()}`;
+  const existingPlan = repo.findLessonPlanById(targetPlanId);
+
+  if (existingPlan && !scope.isGlobalAdmin && !scope.allowedClassIds.has(existingPlan.class_id)) {
+    return res.status(403).json({
+      error: 'Acesso negado (403 Forbidden): você não possui permissão para sobrescrever este plano de aula.',
+    });
+  }
 
   const rawPlan: LessonPlan = {
-    id: planData.id || `plan-${Date.now()}`,
+    id: targetPlanId,
     title: planData.title || 'Plano de Aula Modular ZDP',
     class_id: targetClassId,
     class_name: planData.class_name || 'Turma Ativa',
@@ -3903,44 +3598,236 @@ app.post('/api/lesson-plans', requireAuth, requireWriteAccess, requireSchoolScop
     general_notes: planData.general_notes || '',
     google_sheets_url: planData.google_sheets_url,
     google_sheets_synced: Boolean(planData.google_sheets_url),
-    created_at: new Date().toISOString(),
+    checkins: existingPlan?.checkins || [],
+    last_checkin_at: existingPlan?.last_checkin_at,
+    created_at: existingPlan?.created_at || new Date().toISOString(),
   };
 
-  // Hidrata dinamicamente class_name, teacher_name e target_student_names a partir do store oficial
-  const newPlan = hydrateLessonPlan(rawPlan);
-
-  const existingIdx = dbLessonPlans.findIndex((p) => p.id === newPlan.id);
-  if (existingIdx >= 0) {
-    if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(dbLessonPlans[existingIdx].class_id)) {
-      return res.status(403).json({
-        error: 'Acesso negado (403 Forbidden): você não possui permissão para sobrescrever este plano de aula.',
-      });
-    }
-    dbLessonPlans[existingIdx] = newPlan;
-  } else {
-    dbLessonPlans.unshift(newPlan);
-  }
-
-  saveDatabase();
-  res.status(201).json(newPlan);
+  // Hidrata dinamicamente class_name, teacher_name e target_student_names a partir do repositório oficial
+  const savedPlan = repo.saveLessonPlan(rawPlan);
+  res.status(201).json(savedPlan);
 });
 
 // DELETE /api/lesson-plans/:id - Remove um plano de aula dentro do escopo permitido
 app.delete('/api/lesson-plans/:id', requireAuth, requireWriteAccess, requireSchoolScope, (req: Request, res: Response) => {
   const { id } = req.params;
   const scope = req.schoolScope!;
-  const idx = dbLessonPlans.findIndex((p) => p.id === id);
-  if (idx < 0) {
+  const existing = repo.findLessonPlanById(id);
+  if (!existing) {
     return res.status(404).json({ error: 'Plano de aula não encontrado.' });
   }
-  if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(dbLessonPlans[idx].class_id)) {
+  if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(existing.class_id)) {
     return res.status(403).json({
       error: 'Acesso negado (403 Forbidden): você não possui permissão para excluir um plano de aula de outra escola ou turma.',
     });
   }
-  const deleted = hydrateLessonPlan(dbLessonPlans.splice(idx, 1)[0]);
-  saveDatabase();
+  const deleted = repo.deleteLessonPlan(id);
   res.json({ message: 'Plano de aula excluído com sucesso.', deleted });
+});
+
+// POST /api/lesson-plans/:planId/checkin - Check-in Formativo de Aula (Modo Sala de Aula)
+app.post(
+  '/api/lesson-plans/:planId/checkin',
+  requireAuth,
+  requireWriteAccess,
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const currentUser = req.authUser!;
+    const scope = req.schoolScope!;
+    const roleUpper = String(currentUser.role || '').toUpperCase();
+
+    // Defesa em profundidade explícita contra isExternalGuest e ALUNO
+    if (currentUser.isExternalGuest || roleUpper === 'ALUNO' || roleUpper === 'STUDENT') {
+      return res.status(403).json({
+        error:
+          'Acesso negado (HTTP 403 Forbidden): o check-in formativo de aula é bloqueado para contas de Professor Convidado ou perfil Aluno.',
+        isGuestBlocked: Boolean(currentUser.isExternalGuest),
+      });
+    }
+
+    const planId = String(req.params.planId || '').trim();
+    const existingPlan = repo.findLessonPlanById(planId);
+    if (!existingPlan) {
+      return res.status(404).json({
+        error: `Plano de aula "${planId}" não encontrado.`,
+      });
+    }
+
+    if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(existingPlan.class_id)) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (HTTP 403 Forbidden — Escopo Escolar): você não possui permissão para registrar check-in neste plano de aula.',
+      });
+    }
+
+    const parsed = LessonPlanCheckinSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: parsed.error.issues[0]?.message || 'Payload inválido para check-in formativo da aula.',
+        details: parsed.error.flatten(),
+      });
+    }
+
+    const { presentStudentIds, masteredByStudent, teacherObservation, completedAt } = parsed.data;
+    const uniquePresentIds = Array.from(new Set(presentStudentIds));
+    const presentSet = new Set(uniquePresentIds);
+
+    // Valida escopo multi-tenant para todos os alunos informados (presentes ou com habilidades marcadas)
+    const referencedStudentIds = Array.from(
+      new Set([...uniquePresentIds, ...Object.keys(masteredByStudent)])
+    );
+
+    for (const sid of referencedStudentIds) {
+      const student = repo.findStudentById(sid);
+      if (!student) {
+        return res.status(404).json({
+          error: `Estudante "${sid}" não encontrado no repositório.`,
+        });
+      }
+      if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(student.class_id)) {
+        return res.status(403).json({
+          error: `Acesso negado (HTTP 403 Forbidden — Escopo Escolar): o estudante "${sid}" não pertence à sua escola ou turmas autorizadas.`,
+        });
+      }
+    }
+
+    const normalizedCompletedAt =
+      completedAt && !Number.isNaN(Date.parse(completedAt))
+        ? new Date(completedAt).toISOString()
+        : new Date().toISOString();
+
+    const sanitizedMasteredByStudent: Record<string, string[]> = {};
+    const updatedStudents: Array<{
+      studentId: string;
+      studentName: string;
+      newlyMasteredSkills: string[];
+      masteredSkills: string[];
+    }> = [];
+
+    // Atualiza mastered_skills de forma aditiva (sem sobrescrever competências anteriores)
+    // respeitando as 6 colisões semânticas protegidas via normalizeSkillCode
+    for (const studentId of uniquePresentIds) {
+      const student = repo.findStudentById(studentId);
+      if (!student) continue;
+
+      const existingNormalized = Array.from(
+        new Set(
+          (student.mastered_skills || [])
+            .map((code) => normalizeSkillCode(String(code || '')))
+            .filter(Boolean)
+        )
+      );
+      const existingSet = new Set(existingNormalized);
+
+      const submittedForStudent = Array.from(
+        new Set(
+          (masteredByStudent[studentId] || [])
+            .map((code) => normalizeSkillCode(String(code || '')))
+            .filter(Boolean)
+        )
+      );
+
+      sanitizedMasteredByStudent[studentId] = submittedForStudent;
+      const newlyMasteredSkills = submittedForStudent.filter((code) => !existingSet.has(code));
+      const mergedMasteredSkills = Array.from(
+        new Set([...existingNormalized, ...submittedForStudent])
+      );
+
+      const savedStudent = repo.saveStudent({
+        ...student,
+        mastered_skills: mergedMasteredSkills,
+      });
+
+      updatedStudents.push({
+        studentId: savedStudent.id,
+        studentName: savedStudent.name,
+        newlyMasteredSkills,
+        masteredSkills: savedStudent.mastered_skills,
+      });
+    }
+
+    // Filtra apenas alunos presentes para registro histórico do check-in
+    const checkinRecord: LessonPlanCheckinRecord = {
+      id: `checkin-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+      plan_id: existingPlan.id,
+      class_id: existingPlan.class_id,
+      teacher_id: currentUser.id,
+      teacher_name: currentUser.name,
+      present_student_ids: Array.from(presentSet),
+      mastered_by_student: sanitizedMasteredByStudent,
+      teacher_observation: teacherObservation || '',
+      completed_at: normalizedCompletedAt,
+      created_at: new Date().toISOString(),
+    };
+
+    const updatedPlan = repo.saveLessonPlan({
+      ...existingPlan,
+      checkins: [checkinRecord, ...(existingPlan.checkins || [])],
+      last_checkin_at: normalizedCompletedAt,
+    });
+
+    const targetClass = repo.findClassById(existingPlan.class_id);
+    const totalNewSkillsCount = updatedStudents.reduce(
+      (sum, item) => sum + item.newlyMasteredSkills.length,
+      0
+    );
+
+    const auditEntry = repo.appendAuditLog({
+      actor_user_id: currentUser.id,
+      actor_role: currentUser.role,
+      actor_email: currentUser.email,
+      school_id: targetClass?.school_id || repo.resolveUserSchoolId(currentUser),
+      action: 'LESSON_CHECKIN_SUBMITTED',
+      resource_type: 'lesson_plan',
+      resource_id: existingPlan.id,
+      ip_address: getRequestIp(req),
+      metadata: {
+        checkinId: checkinRecord.id,
+        classId: existingPlan.class_id,
+        presentStudentCount: uniquePresentIds.length,
+        newlyMasteredSkillsCount: totalNewSkillsCount,
+        completedAt: normalizedCompletedAt,
+      },
+    });
+
+    return res.status(201).json({
+      message: 'Check-in formativo registrado com sucesso.',
+      checkin: checkinRecord,
+      lessonPlan: updatedPlan,
+      updatedStudents,
+      auditLogId: auditEntry.id,
+    });
+  }
+);
+
+// GET /api/audit-logs - Consulta de trilha de auditoria LGPD Art. 14 (ADMIN global ou DIRETOR da própria escola)
+app.get('/api/audit-logs', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const currentUser = req.authUser!;
+  const scope = req.schoolScope!;
+  const roleUpper = String(currentUser.role || '').toUpperCase();
+
+  if (!scope.isGlobalAdmin && roleUpper !== 'DIRETOR') {
+    return res.status(403).json({
+      error:
+        'Acesso negado (HTTP 403 Forbidden — LGPD): A consulta de logs de auditoria é restrita a administradores e diretores escolares.',
+    });
+  }
+
+  const limitParam = Math.min(Math.max(Number(req.query.limit) || 100, 1), 500);
+  const actionParam = typeof req.query.action === 'string' && req.query.action.trim() ? req.query.action.trim() : undefined;
+  const schoolFilter = scope.isGlobalAdmin
+    ? typeof req.query.school_id === 'string' && req.query.school_id.trim()
+      ? req.query.school_id.trim()
+      : undefined
+    : scope.schoolId;
+
+  const logs = repo.getAuditLogs({
+    school_id: schoolFilter,
+    action: actionParam,
+    limit: limitParam,
+  });
+
+  return res.json(logs);
 });
 
 // POST /api/planner/generate-moment-activity - Gera com Gemini uma atividade sob medida para um Momento específico (LGPD Art. 14 - Anonimizado)
@@ -3955,7 +3842,8 @@ app.post('/api/planner/generate-moment-activity', requireAuth, requireWriteAcces
       ATIVA_COMPETENCY_TREE[1];
     const duration = Math.min(Math.max(Number(max_duration) || (momentNum === 2 ? 15 : 40), 5), 50);
 
-    const scopedStudents = dbStudents.filter(
+    const allStudents = repo.getStudents();
+    const scopedStudents = allStudents.filter(
       (s) =>
         (scope.isGlobalAdmin || scope.allowedClassIds.has(s.class_id)) &&
         (!Array.isArray(student_ids) || student_ids.length === 0 || student_ids.includes(s.id))
@@ -3967,7 +3855,7 @@ app.post('/api/planner/generate-moment-activity', requireAuth, requireWriteAcces
       track: targetComp.track,
       customPrompt: typeof custom_prompt === 'string' ? custom_prompt : '',
       fallbackLevels: [targetComp.level],
-      knownStudentNames: dbStudents.map((s) => s.name),
+      knownStudentNames: allStudents.map((s) => s.name),
     });
 
     const momentDirectives =
@@ -4091,7 +3979,7 @@ app.post('/api/adaptive-test/start', requireAuth, requireSchoolScope, (req: Requ
   }
 
   const { assessment_id, student_id, track } = req.body;
-  const targetStudent = dbStudents.find((s) => s.id === student_id);
+  const targetStudent = repo.findStudentById(String(student_id || ''));
   if (targetStudent && !scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
     return res.status(403).json({
       error: 'Acesso negado (403 Forbidden): este estudante não pertence ao seu escopo de escola ou turma.',
@@ -4101,7 +3989,7 @@ app.post('/api/adaptive-test/start', requireAuth, requireSchoolScope, (req: Requ
   const targetTrack = track || 'Leitura';
 
   // Strict Date Restriction: Enforce scheduled date for students
-  const matchedAssessment = dbAssessments.find((a) => a.id === assessment_id);
+  const matchedAssessment = assessment_id ? repo.findAssessmentById(String(assessment_id)) : undefined;
   if (matchedAssessment && !scope.isGlobalAdmin && matchedAssessment.class_id && !scope.allowedClassIds.has(matchedAssessment.class_id)) {
     return res.status(403).json({
       error: 'Acesso negado (403 Forbidden): esta avaliação MAPA não pertence à sua turma ou escola.',
@@ -4122,18 +4010,18 @@ app.post('/api/adaptive-test/start', requireAuth, requireSchoolScope, (req: Requ
       });
     }
     if (matchedAssessment.status === 'Agendado') {
-      matchedAssessment.status = 'Em Andamento';
-      saveDatabase();
+      repo.saveAssessment({
+        ...matchedAssessment,
+        status: 'Em Andamento',
+      });
     }
   }
 
   // Check if student already has an unfinished session to RESUME from where they left off
-  const existingSession = Object.values(dbAdaptiveSessions).find(
-    (s) =>
-      s.student_id === student_id &&
-      (!assessment_id || s.assessment_id === assessment_id) &&
-      s.track === targetTrack &&
-      !s.is_finished
+  const existingSession = repo.findUnfinishedAdaptiveSession(
+    String(student_id || ''),
+    targetTrack,
+    assessment_id ? String(assessment_id) : undefined
   );
 
   if (existingSession) {
@@ -4152,8 +4040,7 @@ app.post('/api/adaptive-test/start', requireAuth, requireSchoolScope, (req: Requ
     track: targetTrack,
   });
 
-  dbAdaptiveSessions[sessionId] = session;
-  saveDatabase();
+  repo.saveAdaptiveSession(session);
   res.json({ session, question, resumed: false });
 });
 
@@ -4169,10 +4056,12 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
   }
 
   const { session_id, question_id, selected_option_id, student_id, track } = req.body;
-  let session = dbAdaptiveSessions[session_id];
+  let session = session_id ? repo.getAdaptiveSessionById(String(session_id)) : undefined;
 
   if (!session) {
-    const targetStudent = dbStudents.find((s) => s.id === student_id) || dbStudents[0];
+    const allStudents = repo.getStudents();
+    const targetStudent =
+      (student_id ? repo.findStudentById(String(student_id)) : undefined) || allStudents[0];
     if (targetStudent && !scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
       return res.status(403).json({
         error: 'Acesso negado (403 Forbidden): este estudante não pertence ao seu escopo de escola ou turma.',
@@ -4184,11 +4073,10 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
       student: targetStudent,
       track: track || 'Leitura',
     });
-    session = recovered.session;
-    dbAdaptiveSessions[session.id] = session;
+    session = repo.saveAdaptiveSession(recovered.session);
   }
 
-  const targetStudent = dbStudents.find((s) => s.id === session.student_id);
+  const targetStudent = repo.findStudentById(session.student_id);
   if (targetStudent && !scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
     return res.status(403).json({
       error: 'Acesso negado (403 Forbidden): este estudante não pertence ao seu escopo de escola ou turma.',
@@ -4202,28 +4090,23 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
     targetStudent
   );
 
-  dbAdaptiveSessions[session.id] = outcome.session;
-  saveDatabase();
+  repo.saveAdaptiveSession(outcome.session);
 
   let updatedStudent = targetStudent;
-  if (outcome.isFinished && outcome.determinedZdp) {
-    const studentIdx = dbStudents.findIndex((s) => s.id === session.student_id);
-    if (studentIdx >= 0) {
-      const currentStd = dbStudents[studentIdx];
-      const normalizedMastered = normalizeSkillCode(outcome.determinedZdp.mastered_skill) || outcome.determinedZdp.mastered_skill;
-      const newSkills = outcome.determinedZdp.mastered_skill.startsWith('Partindo')
-        ? currentStd.mastered_skills
-        : Array.from(new Set([...currentStd.mastered_skills, normalizedMastered]));
+  if (outcome.isFinished && outcome.determinedZdp && targetStudent) {
+    const normalizedMastered =
+      normalizeSkillCode(outcome.determinedZdp.mastered_skill) ||
+      outcome.determinedZdp.mastered_skill;
+    const newSkills = outcome.determinedZdp.mastered_skill.startsWith('Partindo')
+      ? targetStudent.mastered_skills
+      : Array.from(new Set([...targetStudent.mastered_skills, normalizedMastered]));
 
-      dbStudents[studentIdx] = {
-        ...currentStd,
-        mastered_skills: newSkills,
-        current_level: outcome.determinedZdp.new_level,
-        last_assessment_score: outcome.determinedZdp.score,
-      };
-      saveDatabase();
-      updatedStudent = dbStudents[studentIdx];
-    }
+    updatedStudent = repo.saveStudent({
+      ...targetStudent,
+      mastered_skills: newSkills,
+      current_level: outcome.determinedZdp.new_level,
+      last_assessment_score: outcome.determinedZdp.score,
+    });
   }
 
   res.json({

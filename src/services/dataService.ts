@@ -1,6 +1,8 @@
 import type {
   Activity,
   KnowledgeTrack,
+  LessonPlan,
+  LessonPlanCheckinRecord,
   Student,
   StudentLevel,
 } from '../types/index.ts';
@@ -327,6 +329,7 @@ export interface BancoDeRecursosAtividadeItem {
   created_by_ai?: boolean;
   'Assunto Principal'?: string;
   assunto_principal?: string;
+  requiresPrintableSheet?: boolean;
   articulated_skills: string[];
   articulated_competencies: ArticulatedCompetency[];
 }
@@ -711,6 +714,12 @@ export function normalizeActivityItem(
     created_by_ai: !!raw.created_by_ai,
     'Assunto Principal': raw['Assunto Principal'] || raw.Assunto_Principal || raw.assunto_principal,
     assunto_principal: raw['Assunto Principal'] || raw.Assunto_Principal || raw.assunto_principal,
+    requiresPrintableSheet:
+      typeof (raw as any).requiresPrintableSheet === 'boolean'
+        ? (raw as any).requiresPrintableSheet
+        : /\b(?:pdf|imprima|anexos?|cartelas?|ca[çc]a[\s-]?palavras?)\b/i.test(
+            [actName, rawDescText, realObj, materialsStr].filter(Boolean).join(' ')
+          ),
     articulated_skills: articulated.map((c) => c.code),
     articulated_competencies: articulated,
   };
@@ -1590,6 +1599,30 @@ class DataService {
 
     return (await res.json()) as PrintableSheetDocument;
   }
+
+  /**
+   * 4. Endpoint de Check-in Formativo de Aula (POST /api/lesson-plans/:planId/checkin)
+   * Usa obrigatoriamente authFetch para enviar Authorization: Bearer <token>.
+   */
+  async submitLessonCheckin(
+    planId: string,
+    payload: LessonCheckinPayload
+  ): Promise<LessonCheckinResponse> {
+    const cleanPlanId = encodeURIComponent(String(planId || '').trim());
+    const res = await authFetch(`/api/lesson-plans/${cleanPlanId}/checkin`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(
+        errData.error || `Falha ao registrar check-in formativo da aula (HTTP ${res.status}).`
+      );
+    }
+
+    return (await res.json()) as LessonCheckinResponse;
+  }
 }
 
 // =========================================================================
@@ -1747,6 +1780,28 @@ export interface PrintableSheetDocument {
   generatedAt: string;
 }
 
+export interface LessonCheckinPayload {
+  presentStudentIds: string[];
+  masteredByStudent: Record<string, string[]>;
+  teacherObservation?: string;
+  completedAt?: string;
+}
+
+export interface LessonCheckinStudentUpdate {
+  studentId: string;
+  studentName: string;
+  newlyMasteredSkills: string[];
+  masteredSkills: string[];
+}
+
+export interface LessonCheckinResponse {
+  message: string;
+  checkin: LessonPlanCheckinRecord;
+  lessonPlan: LessonPlan;
+  updatedStudents: LessonCheckinStudentUpdate[];
+  auditLogId: string;
+}
+
 export const dataService = new DataService();
 
 export async function getClassZdpRadar(
@@ -1771,5 +1826,12 @@ export async function generatePrintableSheetA4(
   }
 ): Promise<PrintableSheetDocument> {
   return dataService.generatePrintableSheetA4(activityId, options);
+}
+
+export async function submitLessonCheckin(
+  planId: string,
+  payload: LessonCheckinPayload
+): Promise<LessonCheckinResponse> {
+  return dataService.submitLessonCheckin(planId, payload);
 }
 

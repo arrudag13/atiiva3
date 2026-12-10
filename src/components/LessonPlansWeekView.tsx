@@ -28,6 +28,7 @@ import {
   Tag,
   Archive,
   Inbox,
+  Play,
 } from 'lucide-react';
 import type { ClassRoom, LessonPlan, User } from '../types/index.ts';
 import { api } from '../services/api.ts';
@@ -51,12 +52,14 @@ interface LessonPlansWeekViewProps {
   currentUser: User | null;
   classes: ClassRoom[];
   onNavigateToPlanner?: () => void;
+  onStartClassroomMode?: (plan: LessonPlan) => void;
 }
 
 export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
   currentUser,
   classes,
   onNavigateToPlanner,
+  onStartClassroomMode,
 }) => {
   const [plans, setPlans] = useState<LessonPlan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -595,11 +598,27 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
                       onClick={(e) => e.stopPropagation()}
                       className="flex items-center gap-1.5 shrink-0 ml-auto lg:ml-0"
                     >
+                      {/* Gatilho Principal: Modo Sala de Aula */}
+                      {!isStudent && onStartClassroomMode && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onStartClassroomMode(plan);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition cursor-pointer shadow-xs whitespace-nowrap"
+                          title="Abrir este plano em tela cheia no Modo Sala de Aula com cronômetro e check-in ZDP"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <span>Iniciar Aula</span>
+                        </button>
+                      )}
+
                       {/* Botão de Destaque: Ver Plano Detalhado */}
                       <button
                         type="button"
                         onClick={() => setActiveModalPlan(plan)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer shadow-xs whitespace-nowrap"
                         title="Ver o plano detalhado completo criado pelo professor"
                       >
                         <Eye className="w-3.5 h-3.5" />
@@ -1312,7 +1331,21 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {!isStudent && onStartClassroomMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const planToRun = activeModalPlan;
+                      setActiveModalPlan(null);
+                      onStartClassroomMode(planToRun);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl transition cursor-pointer shadow-xs whitespace-nowrap"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>Iniciar Aula</span>
+                  </button>
+                )}
                 {!isStudent && onNavigateToPlanner && (
                   <button
                     type="button"

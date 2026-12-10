@@ -34,4 +34,53 @@
     margin: 1.2cm;
     size: A4 portrait;
   }
+
+  /* When PrintableSheetModal (.printable-a4-modal-root) is open, print cleanly across multiple A4 pages */
+  body:has(.printable-a4-modal-root) header,
+  body:has(.printable-a4-modal-root) main,
+  body:has(.printable-a4-modal-root) .no-print {
+    display: none !important;
+  }
+
+  body:has(.printable-a4-modal-root) .printable-a4-modal-root {
+    position: static !important;
+    inset: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: white !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  body:has(.printable-a4-modal-root) .printable-a4-modal-card {
+    position: static !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+
+  .printable-a4-sheet {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+    color: #0f172a !important;
+  }
+
+  .printable-answer-key {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+
+  .printable-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
 }
+

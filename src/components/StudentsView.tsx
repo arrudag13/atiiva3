@@ -19,7 +19,7 @@ import {
   AlertTriangle,
   ClipboardList,
 } from 'lucide-react';
-import type { ClassRoom, Student, User, UserRole } from '../types/index.ts';
+import type { ClassRoom, Student, User, UserRole, ZdpPlannerPrefill } from '../types/index.ts';
 import { LevelBadge } from './LevelBadge.tsx';
 import { StudentEvolutionChart } from './StudentEvolutionChart.tsx';
 import { StudentTracksList } from './StudentTracksList.tsx';
@@ -27,6 +27,7 @@ import { StudentPortfolioFeed } from './StudentPortfolioFeed.tsx';
 import { StudentHorizonPlanModal } from './StudentHorizonPlanModal.tsx';
 import { AdaptiveQuizModal } from './AdaptiveQuizModal.tsx';
 import { GuestRestrictedModal } from './GuestRestrictedModal.tsx';
+import { ZdpRadarSection } from './ZdpRadarSection.tsx';
 import { api } from '../services/api.ts';
 
 interface StudentsViewProps {
@@ -40,6 +41,7 @@ interface StudentsViewProps {
   onStudentUpdated?: (updated: Student) => void;
   onDeleteStudent?: (studentId: string) => void;
   onStartMapaForStudent?: (classId: string, studentId: string) => void;
+  onGeneratePlanFromGroup?: (prefill: ZdpPlannerPrefill) => void;
 }
 
 export const StudentsView: React.FC<StudentsViewProps> = ({
@@ -53,9 +55,11 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   onStudentUpdated,
   onDeleteStudent,
   onStartMapaForStudent,
+  onGeneratePlanFromGroup,
 }) => {
   const role = (currentUser?.role || userRole || 'PROFESSOR').toUpperCase();
   const isStudentUser = role === 'ALUNO' || role === 'STUDENT';
+  const [viewMode, setViewMode] = useState<'individual' | 'zdp_radar'>('individual');
 
   // Determine student's class scope: strictly only peers from the same class
   const studentClassId = currentUser?.studentId
@@ -155,15 +159,57 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
           </p>
         </div>
 
-        {/* Global Level Automation notice */}
-        <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
-          <Lock className="w-4 h-4 text-blue-600 shrink-0" />
-          <span>
-            Nível global atualizado de forma <strong>100% automatizada</strong> pelo MAPA.
-          </span>
+        {/* Global Level Automation notice + View Switcher */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+          {!isStudentUser && (
+            <div className="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setViewMode('individual')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  viewMode === 'individual'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Desenvolvimento Individual
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('zdp_radar')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${
+                  viewMode === 'zdp_radar'
+                    ? 'bg-blue-600 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span>Radar ZDP & Grupos</span>
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+            <Lock className="w-4 h-4 text-blue-600 shrink-0" />
+            <span>
+              Nível global atualizado de forma <strong>100% automatizada</strong> pelo MAPA.
+            </span>
+          </div>
         </div>
       </div>
 
+      {!isStudentUser && viewMode === 'zdp_radar' ? (
+        <ZdpRadarSection
+          classes={classes}
+          initialClassId={activeStudent?.class_id || classes[0]?.id}
+          currentUser={currentUser}
+          onGeneratePlanFromGroup={(prefill) => {
+            if (onGeneratePlanFromGroup) {
+              onGeneratePlanFromGroup(prefill);
+            }
+          }}
+        />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Students Selector & Filter (4 cols) */}
         <div className="lg:col-span-4 space-y-4">
@@ -364,6 +410,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
           </div>
         )}
       </div>
+      )}
 
       {/* MODAL: ACOMPANHAR ALUNO (HORIZONTES 6 MESES, 2 MESES, 1 MÊS, 15 DIAS, 1 SEMANA) */}
       {showHorizonModal && activeStudent && (

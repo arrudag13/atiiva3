@@ -18,9 +18,9 @@
       "school_id": "org-1",
       "passwordHash": "scrypt$e5eef512cb5f85466ee02e9eb2ccedb5$48b4fdc4b70b1af577da4a2642e26238a066bb70115ae01009327cec7c1be81b7718782689c3b955177d90dc461f8e9e26542006dfe9116a2a2749cb1573c64d",
       "demoFallbackHashes": [
-        "scrypt$2aa9bd7354bbae7478240aa07c3f6a34$a4ae368acbe9970c752d53d5b507950cc9d7c2e14fd18554302748d77fc21c72715783cbe02c05a7eaa207fb5fc03b66385f197e796b7b32fe2d4f9bb9d9477b",
-        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
-        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+        "scrypt$f9320ab3e70d7c23acb97b1a7791e321$b17aaa99f3d68daac2f06bf3387f09b5af596a912ea96acc91d75f3e4730f6f55628fff90e4f4a4892744ba2a769ce7c0e48cb6d9bd61a848fa26042305f3fa3",
+        "scrypt$b887e1f76b2f1790d735ac16f8798baf$4b79d6c93822e7b7c5fa44d8680bc53710a7c6ca668459f3ae8dabe328edfb94c80ba062f95232d478a13de536269fbae018d93322c7ff1471c26d6f56edac87",
+        "scrypt$51b91f02af04895402c8d3d1e96038e0$23d09aa0a9f73f15a085ae3a10aa193d1a7f310f3cca29d448862afc3de6236dfbca49a4c9e97bb28a7ba248656ac3f02a17507051d31eb6dd48ebc18791986b"
       ]
     },
     {
@@ -40,9 +40,9 @@
       "school_id": "org-1",
       "passwordHash": "scrypt$df6d7ed3a177560b6f9a2131330c85a4$4c39985493155e45fad773202c8740896cf93c4655b85c2f4edda7b7e409cd71c8ccc56d4f442678a3cd255b9ed264534770d289508b716c3b1485b3a87f65d1",
       "demoFallbackHashes": [
-        "scrypt$dc95d8ad400d187463e004567aa471f7$f774f07e25e1feeaae753c8623bcec80f81fc53f0e577b58bdec5c1c88530fd4ea43cfa6dece8d5daa6fe3585ec31dfcc400a0cfe5ed0299ba12380080fc0a1e",
-        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
-        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+        "scrypt$57a3875c0cd7f61127a6973af4807abe$336cb4a65f62f039e7e9111ff002e175c733a44ffde71b75ba939605c12ec9fa508f4e792f904109eaebd7aecb5527addd0ed395107c29363fc6d7b7b1ead7ea",
+        "scrypt$b887e1f76b2f1790d735ac16f8798baf$4b79d6c93822e7b7c5fa44d8680bc53710a7c6ca668459f3ae8dabe328edfb94c80ba062f95232d478a13de536269fbae018d93322c7ff1471c26d6f56edac87",
+        "scrypt$51b91f02af04895402c8d3d1e96038e0$23d09aa0a9f73f15a085ae3a10aa193d1a7f310f3cca29d448862afc3de6236dfbca49a4c9e97bb28a7ba248656ac3f02a17507051d31eb6dd48ebc18791986b"
       ]
     },
     {
@@ -62,9 +62,9 @@
       "school_id": "org-1",
       "passwordHash": "scrypt$fb55dffd9b2cbfff961a4d78a79da671$824c086cd96079ef874c3d1bc8d50c84d33f78e18dddffb822cb263e800cb8719a799ba1306cded8389a92bc26a6d2f4e6ae50617ec6b83ac4bdf92e8215de74",
       "demoFallbackHashes": [
-        "scrypt$d31a49920a030c699051083e6e52dc65$a3422d1db67b4e4e6d247fedb357bb9edf58fa5b4f9df7a2c45669d01c7b53c149b971a382034bda5f8481da75ef242cd027f8a63a5731e2233a4f11c971ca97",
-        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
-        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+        "scrypt$a9fcea811cb89f49dc5b465fd5fc3991$4b70c7798b2574b8df34b8ced1b6378905877c9aa0148c86da648b3bc4ba0f554d99dc5b779e2cbf5f81c129ad41ee8f2f403879e50f15469a1ce6dcc6f8758d",
+        "scrypt$b887e1f76b2f1790d735ac16f8798baf$4b79d6c93822e7b7c5fa44d8680bc53710a7c6ca668459f3ae8dabe328edfb94c80ba062f95232d478a13de536269fbae018d93322c7ff1471c26d6f56edac87",
+        "scrypt$51b91f02af04895402c8d3d1e96038e0$23d09aa0a9f73f15a085ae3a10aa193d1a7f310f3cca29d448862afc3de6236dfbca49a4c9e97bb28a7ba248656ac3f02a17507051d31eb6dd48ebc18791986b"
       ]
     },
     {
@@ -86,9 +86,9 @@
       "school_id": "org-1",
       "passwordHash": "scrypt$f7df407b92d629a5722635f85846cc0a$5609472312476c5bc81efaa4b066e4b89993739bd7dcf8daca7169da778b89a1a37fff2c69357af3e494f18cdccacc202891a68932ed9431620db375d76e48e1",
       "demoFallbackHashes": [
-        "scrypt$122baad025e7d4b5a910e9366c431658$746631c2fa3e6118052eaf19d6cfd9465f17ec50ecf80e61bfc2db287c22247ee66785250bc35fd0c706c4c9bb17e1056e947acc24b5c16273fe70ee5a0b30a6",
-        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
-        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+        "scrypt$1cb186dbf75f720e296f3eea01aac4dc$6123212630045e5ff82138da81909ac516c3b2de44af16c0182a397584980b25abeac4fc49a90e807bbfcdb77214971ec19214472c238c2187964921f9ecf64d",
+        "scrypt$b887e1f76b2f1790d735ac16f8798baf$4b79d6c93822e7b7c5fa44d8680bc53710a7c6ca668459f3ae8dabe328edfb94c80ba062f95232d478a13de536269fbae018d93322c7ff1471c26d6f56edac87",
+        "scrypt$51b91f02af04895402c8d3d1e96038e0$23d09aa0a9f73f15a085ae3a10aa193d1a7f310f3cca29d448862afc3de6236dfbca49a4c9e97bb28a7ba248656ac3f02a17507051d31eb6dd48ebc18791986b"
       ]
     },
     {
@@ -109,9 +109,9 @@
       "school_id": "org-1",
       "passwordHash": "scrypt$0e2126d1b1c09c6a10d289644e8b7cc0$e05fab403c12c8d92f64c3acce4425e3062b340865924ab4163a6a9e8e08847a466f939bf4b80ce6bb5ad71e3be99a7d0b1bf5785794b6b6f1f064590dc60008",
       "demoFallbackHashes": [
-        "scrypt$44feecd019482ff8f68e7d2d04240bea$5ce3e33f4bc3a131a11a55f557eaa4acd5e1991c6620d805b49d2185f5418d5f9cbbe635f85ca608d6e572eb45bae11c86667d8de7a0e1302b071cef26850a05",
-        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
-        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+        "scrypt$66ca6f93719bda81879d7576cade2527$63c69718052af3c44334510a07821576184b3f1b2345e57ae6a1c4ec22ba13097d394115991b97ee35e49ad140de49e11e049b2e8f0b4c69474a181b2ef2af6d",
+        "scrypt$b887e1f76b2f1790d735ac16f8798baf$4b79d6c93822e7b7c5fa44d8680bc53710a7c6ca668459f3ae8dabe328edfb94c80ba062f95232d478a13de536269fbae018d93322c7ff1471c26d6f56edac87",
+        "scrypt$51b91f02af04895402c8d3d1e96038e0$23d09aa0a9f73f15a085ae3a10aa193d1a7f310f3cca29d448862afc3de6236dfbca49a4c9e97bb28a7ba248656ac3f02a17507051d31eb6dd48ebc18791986b"
       ]
     },
     {
@@ -132,9 +132,9 @@
       "school_id": "org-1",
       "passwordHash": "scrypt$224738d5e4df477384a88c6940d73042$1b64dd75b5f3b1506313bbddce998cc1ecb6a8ed489e16dcc5c84e9a661b05e30b883d95590c081907b042bc01416433cf66250dd2a438ef7d9a2176d3e299c7",
       "demoFallbackHashes": [
-        "scrypt$318df544d863dbbcf62c9d1fd690f8ce$5f290eeae7d0798bf3796c5e3fa410dbab8c3c09c879f694791191d05fa33256e5165bf16107efa867083548170ebfe11394fb67252477c2a46989b1401fe7dd",
-        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
-        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+        "scrypt$0e7c02399ce6d3926d8518561b3364a2$054d599c42ca432ebaf4c9b5b55ff9213ce3596760a65b884966f6c4a7f0027ed4515f78487ab3649d4b23fdfb4d6dd091ccc38be6e13fd4124bebb26e1e3b53",
+        "scrypt$b887e1f76b2f1790d735ac16f8798baf$4b79d6c93822e7b7c5fa44d8680bc53710a7c6ca668459f3ae8dabe328edfb94c80ba062f95232d478a13de536269fbae018d93322c7ff1471c26d6f56edac87",
+        "scrypt$51b91f02af04895402c8d3d1e96038e0$23d09aa0a9f73f15a085ae3a10aa193d1a7f310f3cca29d448862afc3de6236dfbca49a4c9e97bb28a7ba248656ac3f02a17507051d31eb6dd48ebc18791986b"
       ]
     },
     {
@@ -155,9 +155,9 @@
       "school_id": "org-1",
       "passwordHash": "scrypt$4f9ac3849497380b31b093e0b8cdeb78$ee3816ee041e32fe73c2c4739cd1df6fca84555ac6ecf82a9ef7c4397d56616b81604d220387318599a1268ed40646106852d7a175bd922d904cf422e9f2e17f",
       "demoFallbackHashes": [
-        "scrypt$27eea03c049431225921d2fd7fd190e0$2429baf0539d51686bd6412eeb911394549ab41779f2841f772dae9398f8c09c26b4eece598d23a58a574476d0cf02e19ec36c2242bca9143fbaafc2eb596fe3",
-        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
-        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+        "scrypt$7a169cb3b18af86d20664e845b29ddbe$17f24802e6ca460200c2afcf1ee616bc42d0f77e92f3cc6ecea11d29b987b4cf76de91fc53b921db2107a1c874e711493d00b8587a3a920a7fc25e6f29a418d5",
+        "scrypt$b887e1f76b2f1790d735ac16f8798baf$4b79d6c93822e7b7c5fa44d8680bc53710a7c6ca668459f3ae8dabe328edfb94c80ba062f95232d478a13de536269fbae018d93322c7ff1471c26d6f56edac87",
+        "scrypt$51b91f02af04895402c8d3d1e96038e0$23d09aa0a9f73f15a085ae3a10aa193d1a7f310f3cca29d448862afc3de6236dfbca49a4c9e97bb28a7ba248656ac3f02a17507051d31eb6dd48ebc18791986b"
       ]
     },
     {
@@ -178,9 +178,9 @@
       "school_id": "org-1",
       "passwordHash": "scrypt$6f1d044f4f02d66f8691663067d6a570$d224f184dd1e6cbb2bfd7cb7057cfc53b4a7963bdea1c003e24a87d4a51412451bb352ddd4be5b806c9ab51a8e06b0e9c5eae588477e4efb76ef419be144a7ed",
       "demoFallbackHashes": [
-        "scrypt$9f57b731772fada9fe1c14c3fc30a1bf$58a0566f9a99a7728b9e67c4c4829589f377e0a2844042c5ee97eab6bddbccb9b54c140b21878794fd9022cba1592aed418083cb0b0ed45ca893e18133a8f9db",
-        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
-        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+        "scrypt$26f705859cdc372e673f558c53319013$1e4bb88273277a3de4b5ee312fa2c72ddfe34acd6df3403e270365646ac50da214d5c7ffe9c4b495d6324ac2504f47e867c2a04b738b3cbf329676018792a3a8",
+        "scrypt$b887e1f76b2f1790d735ac16f8798baf$4b79d6c93822e7b7c5fa44d8680bc53710a7c6ca668459f3ae8dabe328edfb94c80ba062f95232d478a13de536269fbae018d93322c7ff1471c26d6f56edac87",
+        "scrypt$51b91f02af04895402c8d3d1e96038e0$23d09aa0a9f73f15a085ae3a10aa193d1a7f310f3cca29d448862afc3de6236dfbca49a4c9e97bb28a7ba248656ac3f02a17507051d31eb6dd48ebc18791986b"
       ]
     },
     {
@@ -202,9 +202,9 @@
       "school_id": "org-1",
       "passwordHash": "scrypt$0104c3d021175d7230450525764bf648$6687d259653991c81f3889a7edcccb843f643e11031f1c871327b810303488cdaf86c9185c15e3b1e21e172b2228148008f45695eeb30e7e925eea6cbe818d1b",
       "demoFallbackHashes": [
-        "scrypt$6e5e47c88ea2a631e8794025b2cf812e$9b503690bdec3b8aad3303d6e4d68f23fa9138d27448bbb71a90723faa8cf4be04a03666e5744f3a66867e6d89faaba08ade1883ea0e4266e0e5e4b95f6f8644",
-        "scrypt$b32b72ee10578c4549d7ddda89bf8205$095129ee1bb2bbaff32621e0b41b2156fc78323c77c0520d6b335174449b396f52e1742c5d210a8c87acf036d8c0e3ae132858079515dae18400bd11c88de5c8",
-        "scrypt$a2071aaeb16e41e433381fdfb7a20c6f$19696c02c2e0eb395282c46974879b339dcc0480672780692e7194983919d9bc798d3512ee8a798402f8b79823e272bd36c46866b3fec93209a1994e066524ed"
+        "scrypt$707e5b305172460a0c21e9fafc96c8e0$9e796a4e2b1dd080126798ce3df3a6ac460f55c0282670b88b5658098b5060bbc6e8a69b5a76d0098dcd8f20be257d6bd865186c865b69da344181f62f153c67",
+        "scrypt$b887e1f76b2f1790d735ac16f8798baf$4b79d6c93822e7b7c5fa44d8680bc53710a7c6ca668459f3ae8dabe328edfb94c80ba062f95232d478a13de536269fbae018d93322c7ff1471c26d6f56edac87",
+        "scrypt$51b91f02af04895402c8d3d1e96038e0$23d09aa0a9f73f15a085ae3a10aa193d1a7f310f3cca29d448862afc3de6236dfbca49a4c9e97bb28a7ba248656ac3f02a17507051d31eb6dd48ebc18791986b"
       ]
     },
     {
@@ -262,7 +262,9 @@
       "mastered_skills": [
         "L1",
         "L2",
-        "MA1"
+        "MA1",
+        "H01",
+        "H1"
       ]
     },
     {
@@ -2440,5 +2442,173 @@
       "created_at": "2026-12-08T13:25:42.947Z"
     }
   ],
-  "adaptiveSessions": {}
+  "auditLogs": [
+    {
+      "id": "audit-1796828165565-0d68d6",
+      "timestamp": "2026-12-09T14:56:05.566Z",
+      "actor_user_id": "user-admin",
+      "actor_role": "ADMIN",
+      "actor_email": "luiz@atiiva.com",
+      "school_id": "org-1",
+      "action": "LESSON_CHECKIN_SUBMITTED",
+      "resource_type": "lesson_plan",
+      "resource_id": "plan-1796828165552",
+      "ip_address": "::ffff:127.0.0.1",
+      "metadata": {
+        "checkinId": "checkin-1796828165564-2b123f",
+        "classId": "class-1",
+        "presentStudentCount": 1,
+        "newlyMasteredSkillsCount": 2,
+        "completedAt": "2026-12-09T14:56:05.562Z"
+      }
+    },
+    {
+      "id": "audit-1796828165521-a990fa",
+      "timestamp": "2026-12-09T14:56:05.521Z",
+      "actor_user_id": "user-admin",
+      "actor_role": "ADMIN",
+      "actor_email": "luiz@atiiva.com",
+      "school_id": "org-1",
+      "action": "PRINTABLE_SHEET_A4_EXPORTED",
+      "resource_type": "activity",
+      "resource_id": "a1y3t000003n7g3",
+      "ip_address": "::ffff:127.0.0.1",
+      "metadata": {
+        "track": "Leitura",
+        "cached": false,
+        "generatedByAI": false
+      }
+    },
+    {
+      "id": "audit-1796828165271-493e44",
+      "timestamp": "2026-12-09T14:56:05.271Z",
+      "actor_user_id": "user-admin",
+      "actor_role": "ADMIN",
+      "actor_email": "luiz@atiiva.com",
+      "school_id": "org-1",
+      "action": "ZDP_RADAR_ACCESSED",
+      "resource_type": "class",
+      "resource_id": "class-1",
+      "ip_address": "::ffff:127.0.0.1",
+      "metadata": {
+        "track": "Leitura",
+        "studentCount": 6,
+        "groupCount": 3
+      }
+    }
+  ],
+  "adaptiveSessions": {},
+  "attendance": [
+    {
+      "id": "att-1",
+      "class_id": "class-1",
+      "date": "2026-03-20",
+      "present_student_ids": [
+        "std-1",
+        "std-2",
+        "std-3",
+        "std-4",
+        "std-5"
+      ],
+      "notes": "Presença total da turma na oficina de leitura.",
+      "recorded_by": "teacher-1"
+    },
+    {
+      "id": "att-2",
+      "class_id": "class-1",
+      "date": "2026-03-21",
+      "present_student_ids": [
+        "std-1",
+        "std-3",
+        "std-4",
+        "std-5"
+      ],
+      "notes": "Lucas ausente por motivo de saúde familiar.",
+      "recorded_by": "teacher-1"
+    },
+    {
+      "id": "att-3",
+      "class_id": "class-1",
+      "date": "2026-03-22",
+      "present_student_ids": [
+        "std-1",
+        "std-2",
+        "std-3",
+        "std-4"
+      ],
+      "notes": "Helena ausente com justificativa médica.",
+      "recorded_by": "teacher-1"
+    }
+  ],
+  "portfolio": [
+    {
+      "id": "port-1",
+      "student_id": "std-1",
+      "title": "Produção das Cartas de Rimas no Ateliê",
+      "description": "Sofia desenhou e escreveu pares de palavras que rimam: \"CÃO\" e \"BALÃO\", \"MÃO\" e \"LIMÃO\".",
+      "pedagogical_opinion": "A estudante demonstrou autonomia crescente na percepção dos sons finais, associando o grafema ao fonema correspondente com entusiasmo.",
+      "media_url": "https://images.unsplash.com/photo-1509062522246-3755977927d7?w=700&auto=format&fit=crop&q=80",
+      "media_type": "image",
+      "date": "2026-03-15",
+      "tags": [
+        "L2",
+        "Rimas",
+        "Trabalho em Dupla",
+        "Produção Gráfica"
+      ]
+    },
+    {
+      "id": "port-2",
+      "student_id": "std-3",
+      "title": "Construção da Reta Numérica com Tampinhas",
+      "description": "Beatriz organizou as tampinhas coloridas de 1 a 20 e realizou somas concretas com seu par.",
+      "pedagogical_opinion": "Excelente raciocínio lógico e cooperação mútua. Orientou o colega que estava com dúvida na passagem da dezena.",
+      "media_url": "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=700&auto=format&fit=crop&q=80",
+      "media_type": "image",
+      "date": "2026-03-18",
+      "tags": [
+        "MA3",
+        "MA9",
+        "Matemática Concreta",
+        "Cooperação"
+      ]
+    },
+    {
+      "id": "port-3",
+      "student_id": "std-4",
+      "title": "Painel das Emoções no Manual do Coração",
+      "description": "Gabriel preencheu seu mapa de sentimentos associando cores e relatando episódios de tranquilidade e foco.",
+      "pedagogical_opinion": "Grande maturidade no reconhecimento de emoções e autorregulação durante as atividades em pequenos grupos.",
+      "media_url": "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=700&auto=format&fit=crop&q=80",
+      "media_type": "image",
+      "date": "2026-03-19",
+      "tags": [
+        "H6",
+        "Socioemocional",
+        "Autoconhecimento"
+      ]
+    }
+  ],
+  "comments": [
+    {
+      "id": "com-1",
+      "activity_id": "act-1",
+      "user_id": "user-coord",
+      "user_name": "Prof. Fernando Rocha",
+      "user_role": "COORDENADOR",
+      "user_avatar": "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80",
+      "content": "Excelente plano de mediação. Sugiro enfatizar o Momento 2 com materiais concretos para os alunos em ZDP ativa.",
+      "created_at": "2026-09-22T10:15:00Z"
+    },
+    {
+      "id": "com-2",
+      "activity_id": "act-1",
+      "user_id": "teacher-1",
+      "user_name": "Prof. Carlos Drummond",
+      "user_role": "PROFESSOR",
+      "user_avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+      "content": "Apliquei a dinâmica em duplas com as cartelas de rimas na Turma 101 e o engajamento dos alunos foi superior a 90%.",
+      "created_at": "2026-09-23T08:30:00Z"
+    }
+  ]
 }
