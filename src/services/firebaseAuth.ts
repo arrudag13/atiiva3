@@ -13,8 +13,10 @@ import firebaseConfig from '../../firebase-applet-config.json';
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
-// Configure Google Auth Provider (login básico padrão: email e profile apenas)
+// Configure Google Auth Provider (apenas escopos básicos de login: email e profile — sem Drive/Sheets)
 const googleProvider = new GoogleAuthProvider();
+googleProvider.addScope('email');
+googleProvider.addScope('profile');
 googleProvider.setCustomParameters({
   prompt: 'select_account',
 });
@@ -35,8 +37,20 @@ export interface AuthenticGoogleUser {
   displayName: string | null;
   photoURL: string | null;
   uid: string;
-  idToken?: string;
+  idToken: string;
   accessToken?: string;
+}
+
+interface CodedAuthError extends Error {
+  code?: string;
+  originalMessage?: string;
+}
+
+function createCodedAuthError(message: string, code?: string, originalMessage?: string): CodedAuthError {
+  const err = new Error(message) as CodedAuthError;
+  if (code) err.code = code;
+  if (originalMessage) err.originalMessage = originalMessage;
+  return err;
 }
 
 /**
@@ -47,48 +61,114 @@ export async function authenticateWithRealGoogle(): Promise<AuthenticGoogleUser>
   try {
     const result = await signInWithPopup(auth, googleProvider);
     const user: FirebaseUser = result.user;
+    const resolvedEmail =
+      user.email ||
+      user.providerData?.find((profile) => Boolean(profile?.email))?.email ||
+      '';
 
-    if (!user.email) {
-      throw new Error(
-        'A conta Google autenticada não possui um endereço de e-mail verificado. Por favor, utilize uma conta Google válida.'
+    if (!resolvedEmail) {
+      throw createCodedAuthError(
+        'A conta Google autenticada não retornou um endereço de e-mail verificado. Por favor, utilize uma conta Google válida.',
+        'auth/missing-email'
       );
     }
 
-    const idToken = await user.getIdToken();
+    const idToken = await user.getIdToken(true);
+    if (!idToken) {
+      throw createCodedAuthError(
+        'Não foi possível obter o token de verificação (idToken) da conta Google. Tente fazer login novamente.',
+        'auth/missing-id-token'
+      );
+    }
+
     // Limpa eventual token de Sheets anterior ao trocar/renovar login básico
     cachedGoogleSheetsAccessToken = null;
 
     return {
-      email: user.email,
-      displayName: user.displayName || user.email.split('@')[0],
+      email: resolvedEmail,
+      displayName: user.displayName || resolvedEmail.split('@')[0],
       photoURL: user.photoURL,
       uid: user.uid,
       idToken,
     };
   } catch (error: any) {
-    if (error.code === 'auth/popup-closed-by-user') {
-      throw new Error(
-        'Autenticação cancelada: A janela de login do Google foi fechada antes da confirmação da conta.'
+    const code = typeof error?.code === 'string' ? error.code : undefined;
+    const rawMessage = typeof error?.message === 'string' ? error.message : String(error || '');
+
+    console.error('[FirebaseAuth/Google] Erro na autenticação Google:', {
+      code,
+      message: rawMessage,
+      customData: error?.customData,
+      hostname: typeof window !== 'undefined' ? window.location.hostname : undefined,
+      error,
+    });
+
+    if (code === 'auth/missing-email' || code === 'auth/missing-id-token') {
+      throw error;
+    }
+    if (code === 'auth/popup-closed-by-user') {
+      throw createCodedAuthError(
+        'Autenticação cancelada: a janela de login do Google foi fechada antes da confirmação da conta.',
+        code,
+        rawMessage
       );
     }
-    if (error.code === 'auth/popup-blocked') {
-      throw new Error(
-        'A janela de login do Google foi bloqueada pelo navegador. Permita pop-ups para este site e tente novamente.'
+    if (code === 'auth/popup-blocked') {
+      throw createCodedAuthError(
+        'A janela de login do Google foi bloqueada pelo navegador. Permita pop-ups para este site e tente novamente.',
+        code,
+        rawMessage
       );
     }
-    if (error.code === 'auth/cancelled-popup-request') {
-      throw new Error(
-        'Solicitação de login interrompida. Por favor, tente novamente.'
+    if (code === 'auth/cancelled-popup-request') {
+      throw createCodedAuthError(
+        'Solicitação de login interrompida por outra janela aberta. Aguarde um instante e tente novamente.',
+        code,
+        rawMessage
       );
     }
-    if (error.code === 'auth/network-request-failed') {
-      throw new Error(
-        'Falha de rede ao conectar aos servidores do Google. Verifique sua conexão à internet.'
+    if (code === 'auth/unauthorized-domain') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'domínio atual';
+      throw createCodedAuthError(
+        `Domínio não autorizado no Firebase Authentication (${host}). Adicione este domínio na lista de domínios autorizados do projeto Firebase.`,
+        code,
+        rawMessage
       );
     }
-    throw new Error(
-      error.message ||
-        'Não foi possível autenticar com a conta Google. Certifique-se de usar uma conta Google autêntica e ativa.'
+    if (code === 'auth/operation-not-allowed') {
+      throw createCodedAuthError(
+        'O provedor de login Google não está habilitado no Firebase Authentication deste projeto.',
+        code,
+        rawMessage
+      );
+    }
+    if (code === 'auth/network-request-failed') {
+      throw createCodedAuthError(
+        'Falha de rede ao conectar aos servidores do Google/Firebase. Verifique sua conexão à internet e tente novamente.',
+        code,
+        rawMessage
+      );
+    }
+    if (code === 'auth/user-disabled') {
+      throw createCodedAuthError(
+        'Esta conta Google está desativada no Firebase Authentication.',
+        code,
+        rawMessage
+      );
+    }
+    if (code === 'auth/internal-error') {
+      throw createCodedAuthError(
+        'Erro interno do Firebase ao concluir o pop-up do Google (verifique se cookies de terceiros ou bloqueadores não estão impedindo o login).',
+        code,
+        rawMessage
+      );
+    }
+    throw createCodedAuthError(
+      rawMessage
+        ? `Falha na autenticação com o Google${code ? ` (${code})` : ''}: ${rawMessage}`
+        : `Não foi possível autenticar com a conta Google${code ? ` (${code})` : ''}. Tente novamente.`,
+      code || 'auth/google-unknown',
+      rawMessage
     );
   }
 }

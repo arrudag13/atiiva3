@@ -93,11 +93,46 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
 
       onLoginSuccess(result.user);
     } catch (err: any) {
-      if (err?.code === 'ACCOUNT_NOT_REGISTERED') {
+      const code = typeof err?.code === 'string' ? err.code : undefined;
+      const status = typeof err?.status === 'number' ? err.status : undefined;
+      const firebaseErrorCode =
+        typeof err?.firebaseErrorCode === 'string' ? err.firebaseErrorCode : undefined;
+
+      console.error('[LoginView/Google] Falha no login com Google:', {
+        code,
+        status,
+        firebaseErrorCode,
+        message: err?.message,
+        err,
+      });
+
+      if (code === 'ACCOUNT_NOT_REGISTERED') {
         setUnregisteredGoogleEmail(err.email || 'conta Google informada');
         setGoogleError(
           err.message ||
             'Sua conta Google ainda não está cadastrada na plataforma ATIVA. Entre em contato com nosso time comercial para liberar o acesso da sua escola.'
+        );
+      } else if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/popup-blocked' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        setGoogleError(err.message);
+      } else if (code === 'auth/unauthorized-domain') {
+        setGoogleError(err.message);
+      } else if (
+        code === 'TOKEN_MISSING' ||
+        code === 'TOKEN_EXPIRED' ||
+        code === 'TOKEN_REVOKED' ||
+        code === 'TOKEN_VERIFICATION_FAILED' ||
+        code === 'FIREBASE_ADMIN_NOT_CONFIGURED' ||
+        status === 401
+      ) {
+        const detailTag = firebaseErrorCode || code || (status ? `HTTP ${status}` : '');
+        setGoogleError(
+          `${err.message || 'Falha na validação do token Google no servidor.'}${
+            detailTag ? ` [${detailTag}]` : ''
+          }`
         );
       } else {
         setGoogleError(

@@ -356,93 +356,112 @@ class ApiService {
     idToken?: string
   ): Promise<{ token: string; user: User }> {
     const cleanEmail = (email || '').trim().toLowerCase();
+    const cleanIdToken = typeof idToken === 'string' ? idToken.trim() : '';
+
     if (!cleanEmail) {
-      throw new Error('Por favor, informe uma conta Google válida.');
+      const err = new Error('Por favor, informe uma conta Google válida.') as Error & {
+        code?: string;
+      };
+      err.code = 'MISSING_EMAIL';
+      throw err;
     }
 
-    const cachedUsers = getStored<User[]>('users', SEED_USERS);
+    if (!cleanIdToken) {
+      const err = new Error(
+        'Token de verificação do Google (idToken) não foi gerado pelo cliente. Tente fazer login novamente.'
+      ) as Error & { code?: string; email?: string };
+      err.code = 'TOKEN_MISSING';
+      err.email = cleanEmail;
+      console.error('[API/Auth/Google] idToken ausente antes de chamar POST /api/auth/google', {
+        email: cleanEmail,
+      });
+      throw err;
+    }
 
+    let res: Response;
     try {
-      const res = await fetch('/api/auth/google', {
+      res = await fetch('/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: cleanEmail, name, avatar, idToken, cachedUsers }),
+        body: JSON.stringify({
+          idToken: cleanIdToken,
+          name,
+          avatar,
+        }),
       });
-
-      if (res.ok) {
-        const data = await res.json();
-        setSessionToken(data.token, data.user);
-        return data;
-      } else {
-        clearSessionToken();
-        const errData = await res.json().catch(() => ({}));
-        const errMsg =
-          errData.message ||
-          errData.error ||
-          'Não foi possível autenticar com a conta Google.';
-        const authErr = new Error(errMsg) as Error & { code?: string; email?: string };
-        if (errData.error) authErr.code = errData.error;
-        authErr.email = errData.email || cleanEmail;
-        throw authErr;
-      }
-    } catch (err: any) {
-      if (
-        err?.code === 'ACCOUNT_NOT_REGISTERED' ||
-        (err?.message &&
-          !err.message.includes('Failed to fetch') &&
-          !err.message.includes('NetworkError') &&
-          err.name !== 'TypeError')
-      ) {
-        throw err;
-      }
-    }
-
-    // Client-side fallback check
-    let matchedUser = cachedUsers.find(
-      (u) =>
-        u.email.toLowerCase() === cleanEmail ||
-        u.googleEmail?.toLowerCase() === cleanEmail
-    );
-
-    // Alias fallback for Luiz Arruda (Master ADMIN)
-    if (
-      !matchedUser &&
-      (cleanEmail === 'luizarrudag13@gmail.com' ||
-        cleanEmail === 'luiz@atiiva.com' ||
-        cleanEmail === 'luiz@ativa.com' ||
-        cleanEmail === 'luiz.arruda@edu.pbh.gov.br')
-    ) {
-      matchedUser = cachedUsers.find((u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin');
-    }
-
-    if (!matchedUser) {
+    } catch (networkErr: any) {
       clearSessionToken();
-      const notRegisteredErr = new Error(
-        'Sua conta Google ainda não está cadastrada na plataforma ATIVA. Entre em contato com nosso time comercial para liberar o acesso da sua escola.'
+      console.error('[API/Auth/Google] Erro de rede ao chamar POST /api/auth/google:', networkErr);
+      const err = new Error(
+        'Não foi possível conectar ao servidor para validar seu login Google. Verifique sua conexão e tente novamente.'
       ) as Error & { code?: string; email?: string };
-      notRegisteredErr.code = 'ACCOUNT_NOT_REGISTERED';
-      notRegisteredErr.email = cleanEmail;
-      throw notRegisteredErr;
+      err.code = 'NETWORK_ERROR';
+      err.email = cleanEmail;
+      throw err;
     }
 
-    if (matchedUser.status === 'blocked') {
-      throw new Error(
-        'Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global.'
-      );
+    if (res.ok) {
+      const data = await res.json();
+      setSessionToken(data.token, data.user);
+      return data;
     }
 
-    const token = `token-google-${matchedUser.id}-${Date.now()}`;
-    localStorage.setItem('ativa_token', token);
-    localStorage.setItem('ativa_user_id', matchedUser.id);
-    localStorage.setItem('ativa_user', JSON.stringify(matchedUser));
+    clearSessionToken();
+    const rawBody = await res.text().catch(() => '');
+    let errData: Record<string, any> = {};
+    if (rawBody) {
+      try {
+        errData = JSON.parse(rawBody);
+      } catch {
+        errData = {};
+      }
+    }
 
-    fetch('/api/users/sync', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ users: [matchedUser] }),
-    }).catch(() => {});
+    const serverCode =
+      (typeof errData.code === 'string' && errData.code) ||
+      (errData.error === 'ACCOUNT_NOT_REGISTERED' ? 'ACCOUNT_NOT_REGISTERED' : undefined) ||
+      (res.status === 401
+        ? 'TOKEN_VERIFICATION_FAILED'
+        : res.status === 503
+          ? 'FIREBASE_ADMIN_NOT_CONFIGURED'
+          : 'SERVER_HTTP_ERROR');
 
-    return { token, user: matchedUser };
+    const defaultMsg =
+      res.status === 401
+        ? 'Falha na validação do token Google no servidor. Faça login novamente.'
+        : res.status === 502 || res.status === 503 || res.status === 504
+          ? `O servidor está temporariamente indisponível para validar o login Google (HTTP ${res.status}). Tente novamente em instantes.`
+          : `Erro no servidor ao autenticar com o Google (HTTP ${res.status}).`;
+
+    const errMsg =
+      (typeof errData.message === 'string' && errData.message) ||
+      (typeof errData.error === 'string' && errData.error !== 'ACCOUNT_NOT_REGISTERED'
+        ? errData.error
+        : '') ||
+      defaultMsg;
+
+    console.error('[API/Auth/Google] Falha no POST /api/auth/google:', {
+      status: res.status,
+      statusText: res.statusText,
+      code: serverCode,
+      firebaseErrorCode: errData.firebaseErrorCode,
+      message: errMsg,
+      rawBodySnippet: rawBody ? rawBody.slice(0, 300) : '',
+    });
+
+    const authErr = new Error(errMsg) as Error & {
+      code?: string;
+      status?: number;
+      email?: string;
+      firebaseErrorCode?: string;
+    };
+    authErr.code = serverCode;
+    authErr.status = res.status;
+    authErr.email = errData.email || cleanEmail;
+    if (errData.firebaseErrorCode) {
+      authErr.firebaseErrorCode = errData.firebaseErrorCode;
+    }
+    throw authErr;
   }
 
   async syncUsers(users: User[]): Promise<void> {

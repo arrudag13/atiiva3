@@ -94,6 +94,11 @@ export function getFirebaseAdminInitError(): string | null {
   return initError;
 }
 
+export function getFirebaseAdminProjectId(): string | null {
+  const app = getFirebaseAdminApp();
+  return app?.options?.projectId ? String(app.options.projectId) : null;
+}
+
 /**
  * Valida criptograficamente um Firebase ID Token enviado pelo cliente.
  * Lança erro caso o SDK não esteja configurado ou o token seja inválido/expirado.
@@ -101,14 +106,18 @@ export function getFirebaseAdminInitError(): string | null {
 export async function verifyFirebaseIdToken(idToken: string): Promise<DecodedIdToken> {
   const cleanToken = String(idToken || '').trim();
   if (!cleanToken) {
-    throw new Error('ID Token ausente.');
+    const err = new Error('ID Token ausente.') as Error & { code?: string };
+    err.code = 'TOKEN_MISSING';
+    throw err;
   }
 
   const app = getFirebaseAdminApp();
   if (!app) {
-    throw new Error(
+    const err = new Error(
       initError || 'Firebase Admin não configurado no servidor para validar tokens Google.'
-    );
+    ) as Error & { code?: string };
+    err.code = 'FIREBASE_ADMIN_NOT_CONFIGURED';
+    throw err;
   }
 
   return getAuth(app).verifyIdToken(cleanToken, true);

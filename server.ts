@@ -73,7 +73,11 @@ import {
   getDataRepository,
   type ServerUserRecord,
 } from './server/repositories/index.ts';
-import { verifyFirebaseIdToken } from './server/firebaseAdmin.ts';
+import {
+  getFirebaseAdminInitError,
+  getFirebaseAdminProjectId,
+  verifyFirebaseIdToken,
+} from './server/firebaseAdmin.ts';
 
 dotenv.config();
 
@@ -786,72 +790,126 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
 
 // 1b. Auth: POST /api/auth/google (Cryptographic Firebase ID Token Verification via firebase-admin)
 app.post('/api/auth/google', async (req: Request, res: Response) => {
-  const rawIdToken = typeof req.body?.idToken === 'string' ? req.body.idToken.trim() : '';
-  const avatar = typeof req.body?.avatar === 'string' ? req.body.avatar : undefined;
-
-  if (!rawIdToken) {
-    return res.status(401).json({
-      error: 'Token de autenticação Google (idToken) ausente. Faça login novamente com sua conta Google.',
-    });
-  }
-
-  let verifiedEmail = '';
-  let verifiedPicture: string | undefined;
-
   try {
-    const decoded = await verifyFirebaseIdToken(rawIdToken);
-    verifiedEmail = String(decoded.email || '').trim().toLowerCase();
-    verifiedPicture = typeof decoded.picture === 'string' ? decoded.picture : undefined;
+    const rawIdToken = typeof req.body?.idToken === 'string' ? req.body.idToken.trim() : '';
+    const avatar = typeof req.body?.avatar === 'string' ? req.body.avatar : undefined;
+
+    if (!rawIdToken) {
+      return res.status(401).json({
+        code: 'TOKEN_MISSING',
+        error: 'Token de autenticação Google (idToken) ausente. Faça login novamente com sua conta Google.',
+        message: 'Token de autenticação Google (idToken) ausente. Faça login novamente com sua conta Google.',
+      });
+    }
+
+    let verifiedEmail = '';
+    let verifiedPicture: string | undefined;
+
+    try {
+      const decoded = await verifyFirebaseIdToken(rawIdToken);
+      const identityEmails = (decoded as any)?.firebase?.identities?.email;
+      const fallbackIdentityEmail =
+        Array.isArray(identityEmails) && typeof identityEmails[0] === 'string'
+          ? identityEmails[0]
+          : '';
+      verifiedEmail = String(decoded.email || fallbackIdentityEmail || '').trim().toLowerCase();
+      verifiedPicture = typeof decoded.picture === 'string' ? decoded.picture : undefined;
+    } catch (err: any) {
+      const errCode = typeof err?.code === 'string' ? err.code : '';
+      const errMsg = typeof err?.message === 'string' ? err.message : String(err || '');
+      console.warn('[Auth/Google] Falha na verificação criptográfica do idToken:', {
+        code: errCode || 'unknown',
+        message: errMsg,
+        adminProjectId: getFirebaseAdminProjectId(),
+        adminInitError: getFirebaseAdminInitError(),
+      });
+
+      if (errCode === 'FIREBASE_ADMIN_NOT_CONFIGURED') {
+        return res.status(503).json({
+          code: 'FIREBASE_ADMIN_NOT_CONFIGURED',
+          error: 'Serviço de validação Google (Firebase Admin) não está configurado no servidor.',
+          message: 'Serviço de validação Google (Firebase Admin) não está configurado no servidor.',
+        });
+      }
+
+      const mappedCode =
+        errCode === 'auth/id-token-expired'
+          ? 'TOKEN_EXPIRED'
+          : errCode === 'auth/id-token-revoked'
+            ? 'TOKEN_REVOKED'
+            : 'TOKEN_VERIFICATION_FAILED';
+
+      const friendlyMsg =
+        mappedCode === 'TOKEN_EXPIRED'
+          ? 'Sua sessão do Google expirou durante o login. Clique novamente para autenticar.'
+          : mappedCode === 'TOKEN_REVOKED'
+            ? 'A sessão Google foi revogada. Faça login novamente com sua conta Google.'
+            : 'Token Google inválido, expirado ou não verificável pelo servidor. Faça login novamente.';
+
+      return res.status(401).json({
+        code: mappedCode,
+        firebaseErrorCode: errCode || undefined,
+        error: friendlyMsg,
+        message: friendlyMsg,
+      });
+    }
+
+    if (!verifiedEmail) {
+      return res.status(401).json({
+        code: 'TOKEN_VERIFICATION_FAILED',
+        error: 'O token Google verificado não contém um e-mail válido.',
+        message: 'O token Google verificado não contém um e-mail válido.',
+      });
+    }
+
+    let user = repo.findUserByEmail(verifiedEmail);
+
+    // Alias lookup for Luiz Arruda (linking verified Master ADMIN emails)
+    if (
+      !user &&
+      (verifiedEmail === 'luizarrudag13@gmail.com' ||
+        verifiedEmail === 'luiz@atiiva.com' ||
+        verifiedEmail === 'luiz@ativa.com' ||
+        verifiedEmail === 'luiz.arruda@edu.pbh.gov.br')
+    ) {
+      user = repo.findMasterAdmin();
+    }
+
+    if (!user) {
+      return res.status(403).json({
+        code: 'ACCOUNT_NOT_REGISTERED',
+        error: 'ACCOUNT_NOT_REGISTERED',
+        email: verifiedEmail,
+        message:
+          'Sua conta Google ainda não está cadastrada na plataforma ATIVA. Entre em contato com nosso time comercial para liberar o acesso da sua escola.',
+      });
+    }
+
+    if (user.status === 'blocked') {
+      return res.status(403).json({
+        code: 'ACCOUNT_BLOCKED',
+        error: 'Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global do Sistema.',
+        message: 'Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global do Sistema.',
+      });
+    }
+
+    // Update avatar from verified Google token or client payload if user has generic avatar
+    const resolvedAvatar = verifiedPicture || avatar;
+    if (resolvedAvatar && (!user.avatar || user.avatar.includes('dicebear'))) {
+      user.avatar = resolvedAvatar;
+      repo.saveUser(user);
+    }
+
+    const token = issueSessionToken(user.id);
+    return res.json({ token, user: sanitizeUser(user) });
   } catch (err: any) {
-    console.warn('[Auth/Google] Falha na verificação criptográfica do idToken:', err?.message || err);
-    return res.status(401).json({
-      error: 'Token Google inválido, expirado ou não verificável pelo servidor. Faça login novamente.',
+    console.error('[Auth/Google] Erro interno inesperado em POST /api/auth/google:', err?.message || err);
+    return res.status(500).json({
+      code: 'SERVER_INTERNAL_ERROR',
+      error: 'Erro interno no servidor ao concluir o login com o Google. Tente novamente.',
+      message: 'Erro interno no servidor ao concluir o login com o Google. Tente novamente.',
     });
   }
-
-  if (!verifiedEmail) {
-    return res.status(401).json({
-      error: 'O token Google verificado não contém um e-mail válido.',
-    });
-  }
-
-  let user = repo.findUserByEmail(verifiedEmail);
-
-  // Alias lookup for Luiz Arruda (linking verified Master ADMIN emails)
-  if (
-    !user &&
-    (verifiedEmail === 'luizarrudag13@gmail.com' ||
-      verifiedEmail === 'luiz@atiiva.com' ||
-      verifiedEmail === 'luiz@ativa.com' ||
-      verifiedEmail === 'luiz.arruda@edu.pbh.gov.br')
-  ) {
-    user = repo.findMasterAdmin();
-  }
-
-  if (!user) {
-    return res.status(403).json({
-      error: 'ACCOUNT_NOT_REGISTERED',
-      email: verifiedEmail,
-      message:
-        'Sua conta Google ainda não está cadastrada na plataforma ATIVA. Entre em contato com nosso time comercial para liberar o acesso da sua escola.',
-    });
-  }
-
-  if (user.status === 'blocked') {
-    return res.status(403).json({
-      error: 'Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global do Sistema.',
-    });
-  }
-
-  // Update avatar from verified Google token or client payload if user has generic avatar
-  const resolvedAvatar = verifiedPicture || avatar;
-  if (resolvedAvatar && (!user.avatar || user.avatar.includes('dicebear'))) {
-    user.avatar = resolvedAvatar;
-    repo.saveUser(user);
-  }
-
-  const token = issueSessionToken(user.id);
-  res.json({ token, user: sanitizeUser(user) });
 });
 
 // 1c. Session validation: GET /api/auth/me
@@ -4947,8 +5005,15 @@ async function startServer() {
   }
 
   app.listen(PORT, () => {
+    const fbProjectId = getFirebaseAdminProjectId();
+    const fbInitErr = getFirebaseAdminInitError();
     console.log(`🚀 ATIVA Full-Stack Server rodando na porta ${PORT}`);
     console.log(`📖 Swagger API Docs disponível em: http://localhost:${PORT}/api/docs`);
+    console.log(
+      fbProjectId
+        ? `🔐 Firebase Admin SDK pronto (projectId=${fbProjectId})`
+        : `⚠️ Firebase Admin SDK indisponível: ${fbInitErr || 'não configurado'}`
+    );
   });
 }
 
