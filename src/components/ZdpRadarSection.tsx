@@ -27,6 +27,7 @@ import {
   type ZdpRadarResponse,
 } from '../services/dataService.ts';
 import { PrintableSheetModal } from './PrintableSheetModal.tsx';
+import { ActivityMediaBar } from './ActivityMediaBar.tsx';
 
 interface ZdpRadarSectionProps {
   classes: ClassRoom[];
@@ -574,53 +575,53 @@ export const ZdpRadarSection: React.FC<ZdpRadarSectionProps> = ({
                                     key={`${group.groupId}-${act.id}-${aIdx}`}
                                     className="p-3 rounded-xl border border-slate-200 bg-white space-y-2"
                                   >
-                                    <div className="flex items-start justify-between gap-2">
-                                      <div className="min-w-0 space-y-0.5">
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                          <span className="text-[10px] font-black text-indigo-700 tabular-nums">
-                                            #{aIdx + 1} · {act.primaryCompetency}
-                                          </span>
-                                          <span className="text-[11px] text-slate-500 inline-flex items-center gap-1 tabular-nums">
-                                            <Clock className="w-3 h-3" />
-                                            {act.durationMinutes} min
-                                          </span>
-                                          {act.requiresPrintableSheet && (
-                                            <span className="text-[10px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
-                                              Folha A4
+                                      <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0 space-y-0.5">
+                                          <div className="flex items-center gap-2 flex-wrap">
+                                            <span className="text-[10px] font-black text-indigo-700 tabular-nums">
+                                              #{aIdx + 1} · {act.primaryCompetency}
                                             </span>
-                                          )}
+                                            <span className="text-[11px] text-slate-500 inline-flex items-center gap-1 tabular-nums">
+                                              <Clock className="w-3 h-3" />
+                                              {act.durationMinutes} min
+                                            </span>
+                                            {typeof act.matchScore === 'number' && (
+                                              <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded tabular-nums">
+                                                Aderência {act.matchScore}%
+                                              </span>
+                                            )}
+                                          </div>
+                                          <h6 className="text-xs font-bold text-slate-900 leading-snug">
+                                            {act.title}
+                                          </h6>
                                         </div>
-                                        <h6 className="text-xs font-bold text-slate-900 leading-snug">
-                                          {act.title}
-                                        </h6>
                                       </div>
 
-                                      {act.requiresPrintableSheet && !isStudent && (
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            setPrintableModalTarget({
-                                              activityId: act.id,
-                                              activityTitle: act.title,
-                                              track: act.track,
-                                              activityData: act,
-                                            })
-                                          }
-                                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition cursor-pointer shrink-0 min-h-[36px]"
-                                        >
-                                          <FileText className="w-3.5 h-3.5" />
-                                          <span>Gerar Folha Imprimível</span>
-                                        </button>
+                                      {act.objective && (
+                                        <p className="text-[11px] text-slate-600 line-clamp-2 leading-relaxed">
+                                          {act.objective}
+                                        </p>
                                       )}
-                                    </div>
 
-                                    {act.objective && (
-                                      <p className="text-[11px] text-slate-600 line-clamp-2 leading-relaxed">
-                                        {act.objective}
-                                      </p>
-                                    )}
-                                  </div>
-                                ))}
+                                      <ActivityMediaBar
+                                        mediaResources={act.mediaResources}
+                                        links={act.links}
+                                        extraTexts={[act.objective, act.materials]}
+                                        requiresPrintableSheet={Boolean(act.requiresPrintableSheet)}
+                                        isStudent={isStudent}
+                                        compact
+                                        contextTitle={act.title}
+                                        onOpenPrintableSheet={() =>
+                                          setPrintableModalTarget({
+                                            activityId: act.id,
+                                            activityTitle: act.title,
+                                            track: act.track,
+                                            activityData: act,
+                                          })
+                                        }
+                                      />
+                                    </div>
+                                  ))}
                               </div>
                             )}
                           </div>

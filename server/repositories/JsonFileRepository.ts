@@ -19,6 +19,7 @@ import type {
   AttendanceRecord,
   AuditLogEntry,
   ClassRoom,
+  CustomActivityRecord,
   LessonPlan,
   MAPAAssessment,
   MAPAResult,
@@ -29,6 +30,7 @@ import type {
   User,
 } from '../../src/types/index.ts';
 import {
+  extractMediaResources,
   hashPasswordScrypt,
   isScryptEncoded,
   normalizeSkillCode,
@@ -46,18 +48,23 @@ const __dirname = path.dirname(__filename);
 const DEFAULT_STORE_PATH = path.resolve(__dirname, '..', '..', 'data', 'db_store.json');
 const MAX_AUDIT_LOGS = 2000;
 
-// Pre-computed scrypt hashes for standard demo credentials so demo logins in preview work
-// exclusively via scryptSync + timingSafeEqual without ever storing or comparing plaintext.
+const isProductionEnv = () => process.env.NODE_ENV === 'production';
+
+// Pre-computed scrypt hashes for standard demo credentials (used ONLY outside production)
 const DEMO_SEED_PASSWORD_HASHES: Record<string, string> = {};
-for (const su of SEED_USERS) {
-  const plainSeedPass = (su.temporaryPassword || 'Ativa@123').trim();
-  DEMO_SEED_PASSWORD_HASHES[su.id] = hashPasswordScrypt(plainSeedPass).encoded;
-  DEMO_SEED_PASSWORD_HASHES[su.email.toLowerCase()] = DEMO_SEED_PASSWORD_HASHES[su.id];
+if (!isProductionEnv()) {
+  for (const su of SEED_USERS) {
+    const plainSeedPass = (su.temporaryPassword || 'Ativa@123').trim();
+    DEMO_SEED_PASSWORD_HASHES[su.id] = hashPasswordScrypt(plainSeedPass).encoded;
+    DEMO_SEED_PASSWORD_HASHES[su.email.toLowerCase()] = DEMO_SEED_PASSWORD_HASHES[su.id];
+  }
 }
-const COMMON_PREVIEW_DEMO_HASHES = [
-  hashPasswordScrypt('123').encoded,
-  hashPasswordScrypt('Ativa@123').encoded,
-];
+const COMMON_PREVIEW_DEMO_HASHES = isProductionEnv()
+  ? []
+  : [
+      hashPasswordScrypt('123').encoded,
+      hashPasswordScrypt('Ativa@123').encoded,
+    ];
 
 /**
  * Implementação baseada em arquivo JSON (`data/db_store.json`) do DataRepository.
@@ -81,6 +88,7 @@ export class JsonFileRepository implements DataRepository {
   private attendance: AttendanceRecord[] = [...SEED_ATTENDANCE];
   private portfolio: PortfolioItem[] = [...SEED_PORTFOLIO];
   private comments: PedagogicalComment[] = [...SEED_COMMENTS];
+  private customActivities: CustomActivityRecord[] = [];
 
   constructor(storePath: string = DEFAULT_STORE_PATH) {
     this.storePath = path.resolve(storePath);
@@ -124,6 +132,7 @@ export class JsonFileRepository implements DataRepository {
         attendance: this.attendance,
         portfolio: this.portfolio,
         comments: this.comments,
+        customActivities: this.customActivities,
       };
 
       const serialized = JSON.stringify(snapshot, null, 2);
@@ -270,6 +279,16 @@ export class JsonFileRepository implements DataRepository {
           this.auditLogs = data.auditLogs.slice(0, MAX_AUDIT_LOGS);
         }
 
+        if (Array.isArray(data.customActivities)) {
+          this.customActivities = data.customActivities.map((act: CustomActivityRecord) => ({
+            ...act,
+            skill_code: normalizeSkillCode(act.skill_code) || act.skill_code,
+            media_resources: Array.isArray(act.media_resources)
+              ? act.media_resources
+              : extractMediaResources(act.links, act.description, act.materials),
+          }));
+        }
+
         if (data.adaptiveSessions && typeof data.adaptiveSessions === 'object') {
           this.adaptiveSessions = data.adaptiveSessions;
         }
@@ -371,24 +390,38 @@ export class JsonFileRepository implements DataRepository {
 
     if (!passwordHash) {
       if (isMasterAdmin) {
-        const adminSecret = process.env.ADMIN_INITIAL_PASSWORD || '123';
-        passwordHash = hashPasswordScrypt(adminSecret).encoded;
-      } else if (seedMatch) {
+        const envAdminPass = process.env.ADMIN_INITIAL_PASSWORD?.trim();
+        if (envAdminPass) {
+          passwordHash = hashPasswordScrypt(envAdminPass).encoded;
+        } else if (isProductionEnv()) {
+          const ephemeralSecret = crypto.randomBytes(24).toString('hex');
+          console.warn(
+            '[JsonFileRepository] AVISO DE SEGURANÇA: ADMIN_INITIAL_PASSWORD não definida em produção. Gerado hash aleatório de bloqueio para o Master Admin.'
+          );
+          passwordHash = hashPasswordScrypt(ephemeralSecret).encoded;
+        } else {
+          passwordHash = hashPasswordScrypt('123').encoded;
+        }
+      } else if (seedMatch && !isProductionEnv()) {
         passwordHash =
           DEMO_SEED_PASSWORD_HASHES[seedMatch.id] ||
           hashPasswordScrypt(seedMatch.temporaryPassword || 'Ativa@123').encoded;
+      } else if (isProductionEnv()) {
+        passwordHash = hashPasswordScrypt(crypto.randomBytes(24).toString('hex')).encoded;
       } else {
         passwordHash = hashPasswordScrypt('Ativa@123').encoded;
       }
     }
 
     const fallbackHashes = new Set<string>();
-    if (seedMatch && DEMO_SEED_PASSWORD_HASHES[seedMatch.id]) {
-      fallbackHashes.add(DEMO_SEED_PASSWORD_HASHES[seedMatch.id]);
-    }
-    if (isMasterAdmin || seedMatch) {
-      for (const h of COMMON_PREVIEW_DEMO_HASHES) {
-        fallbackHashes.add(h);
+    if (!isProductionEnv()) {
+      if (seedMatch && DEMO_SEED_PASSWORD_HASHES[seedMatch.id]) {
+        fallbackHashes.add(DEMO_SEED_PASSWORD_HASHES[seedMatch.id]);
+      }
+      if (isMasterAdmin || seedMatch) {
+        for (const h of COMMON_PREVIEW_DEMO_HASHES) {
+          fallbackHashes.add(h);
+        }
       }
     }
 
@@ -661,12 +694,27 @@ export class JsonFileRepository implements DataRepository {
     const normalizeMoment = (
       m: LessonPlan['moments']['moment1'],
       momentNumber: 1 | 2 | 3 | 4
-    ) => ({
-      ...m,
-      moment: momentNumber,
-      skill_code: m.skill_code ? normalizeSkillCode(m.skill_code) : undefined,
-      duration_minutes: Math.max(0, Number(m.duration_minutes) || 0),
-    });
+    ) => {
+      const existingMedia = Array.isArray(m.media_resources) ? m.media_resources : [];
+      const extractedMedia =
+        existingMedia.length > 0
+          ? existingMedia
+          : extractMediaResources(
+              m.links,
+              m.description,
+              Array.isArray(m.materials) ? m.materials.join(' ') : m.materials
+            );
+
+      return {
+        ...m,
+        moment: momentNumber,
+        skill_code: m.skill_code ? normalizeSkillCode(m.skill_code) : undefined,
+        duration_minutes: Math.max(0, Number(m.duration_minutes) || 0),
+        links: m.links ? String(m.links).trim() : undefined,
+        media_resources: extractedMedia,
+        execution_steps: Array.isArray(m.execution_steps) ? m.execution_steps : undefined,
+      };
+    };
 
     const hydratedMoments = plan.moments
       ? {
@@ -724,6 +772,41 @@ export class JsonFileRepository implements DataRepository {
     const deleted = this.hydrateLessonPlan(this.lessonPlans.splice(idx, 1)[0]);
     this.persist();
     return deleted;
+  }
+
+  // ===========================================================================
+  // CUSTOM ACTIVITIES (ACERVO DA ESCOLA)
+  // ===========================================================================
+
+  public getCustomActivities(schoolId?: string, track?: string): CustomActivityRecord[] {
+    let list = [...this.customActivities];
+    if (schoolId && schoolId !== '*') {
+      list = list.filter((a) => a.school_id === schoolId);
+    }
+    if (track) {
+      const lowerTrack = track.trim().toLowerCase();
+      list = list.filter((a) => (a.track || '').toLowerCase() === lowerTrack);
+    }
+    return list;
+  }
+
+  public saveCustomActivity(activity: CustomActivityRecord): CustomActivityRecord {
+    const normalized: CustomActivityRecord = {
+      ...activity,
+      skill_code: normalizeSkillCode(activity.skill_code) || activity.skill_code,
+      media_resources:
+        Array.isArray(activity.media_resources) && activity.media_resources.length > 0
+          ? activity.media_resources
+          : extractMediaResources(activity.links, activity.description, activity.materials),
+    };
+    const existingIdx = this.customActivities.findIndex((a) => a.id === normalized.id);
+    if (existingIdx >= 0) {
+      this.customActivities[existingIdx] = normalized;
+    } else {
+      this.customActivities.unshift(normalized);
+    }
+    this.persist();
+    return normalized;
   }
 
   // ===========================================================================

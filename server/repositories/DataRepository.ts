@@ -3,6 +3,7 @@ import type {
   AttendanceRecord,
   AuditLogEntry,
   ClassRoom,
+  CustomActivityRecord,
   LessonPlan,
   MAPAAssessment,
   MAPAResult,
@@ -41,6 +42,7 @@ export interface PersistedDatabaseSnapshot {
   attendance?: AttendanceRecord[];
   portfolio?: PortfolioItem[];
   comments?: PedagogicalComment[];
+  customActivities?: CustomActivityRecord[];
 }
 
 /**
@@ -104,6 +106,10 @@ export interface DataRepository {
   hydrateLessonPlan(plan: LessonPlan): LessonPlan;
   saveLessonPlan(plan: LessonPlan): LessonPlan;
   deleteLessonPlan(id: string): LessonPlan | undefined;
+
+  // --- Custom Activities (Acervo da Escola) ---
+  getCustomActivities(schoolId?: string, track?: string): CustomActivityRecord[];
+  saveCustomActivity(activity: CustomActivityRecord): CustomActivityRecord;
 
   // --- Adaptive Sessions ---
   getAdaptiveSessions(): Record<string, AdaptiveTestSession>;

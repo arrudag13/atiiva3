@@ -30,10 +30,12 @@ import {
   Inbox,
   Play,
 } from 'lucide-react';
-import type { ClassRoom, LessonPlan, User } from '../types/index.ts';
+import type { ClassRoom, KnowledgeTrack, LessonPlan, LessonMomentActivity, User } from '../types/index.ts';
 import { api } from '../services/api.ts';
 import { exportLessonPlanToGoogleSheets } from '../services/googleSheetsService.ts';
-import { getCachedGoogleAccessToken } from '../services/firebaseAuth.ts';
+import { ActivityMediaBar } from './ActivityMediaBar.tsx';
+import { PrintableLessonPlan } from './PrintableLessonPlan.tsx';
+import { PrintableSheetModal } from './PrintableSheetModal.tsx';
 import {
   formatDateBR,
   formatFullDateBR,
@@ -78,8 +80,36 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
 
   // Modal Detail & Print
   const [activeModalPlan, setActiveModalPlan] = useState<LessonPlan | null>(null);
+  const [printModalPlan, setPrintModalPlan] = useState<LessonPlan | null>(null);
+  const [printableSheetTarget, setPrintableSheetTarget] = useState<{
+    activityId: string;
+    activityTitle: string;
+    track: KnowledgeTrack;
+    initialData?: Record<string, any>;
+  } | null>(null);
 
   const isStudent = (currentUser?.role || '').toUpperCase() === 'ALUNO' || (currentUser?.role || '').toUpperCase() === 'STUDENT';
+
+  const openSheetForMoment = (plan: LessonPlan, momentDetail?: LessonMomentActivity | null) => {
+    if (!momentDetail || isStudent) return;
+    setPrintableSheetTarget({
+      activityId: momentDetail.activity_id || momentDetail.skill_code || plan.target_skills?.[0] || plan.id,
+      activityTitle: momentDetail.activity_name || plan.title,
+      track: (momentDetail.track || plan.primary_track) as KnowledgeTrack,
+      initialData: {
+        ID: momentDetail.activity_id || momentDetail.skill_code || plan.id,
+        'Nome da Atividade': momentDetail.activity_name || plan.title,
+        'Objetivos da Atividade': momentDetail.description || '',
+        Materiais: Array.isArray(momentDetail.materials)
+          ? momentDetail.materials.join(', ')
+          : momentDetail.materials || '',
+        'Duração sugerida': momentDetail.duration_minutes || 35,
+        track: momentDetail.track || plan.primary_track,
+        Competencia: momentDetail.skill_code || plan.target_skills?.[0] || '',
+        requiresPrintableSheet: true,
+      },
+    });
+  };
 
   useEffect(() => {
     loadPlans();
@@ -118,14 +148,11 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
     setExportingPlanId(plan.id);
 
     try {
-      const token = getCachedGoogleAccessToken();
-      if (!token) {
-        throw new Error(
-          'Para exportar diretamente para sua planilha no Google Drive, é necessário estar conectado com sua Conta Google autêntica.'
-        );
-      }
-
-      const result = await exportLessonPlanToGoogleSheets(plan, token);
+      const result = await exportLessonPlanToGoogleSheets(
+        plan,
+        undefined,
+        currentUser?.email
+      );
 
       const updatedPlan: LessonPlan = {
         ...plan,
@@ -625,6 +652,20 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
                         <span>Ver Plano Detalhado</span>
                       </button>
 
+                      {/* Botão Imprimir Multi-Página */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPrintModalPlan(plan);
+                        }}
+                        className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 bg-white transition cursor-pointer"
+                        title="Imprimir / Salvar PDF completo dos 4 Momentos"
+                        aria-label="Imprimir Plano de Aula"
+                      >
+                        <Printer className="w-4 h-4" />
+                      </button>
+
                       {/* Botão Excluir Plano de Aula */}
                       {!isStudent && (
                         <button
@@ -730,6 +771,20 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
                             </ol>
                           </div>
                         )}
+
+                        <ActivityMediaBar
+                          mediaResources={plan.moments?.moment1?.media_resources}
+                          links={plan.moments?.moment1?.links}
+                          extraTexts={[
+                            plan.moments?.moment1?.description,
+                            Array.isArray(plan.moments?.moment1?.materials)
+                              ? plan.moments.moment1.materials.join(', ')
+                              : String(plan.moments?.moment1?.materials || ''),
+                          ]}
+                          isStudent={isStudent}
+                          compact
+                          contextTitle={plan.moments?.moment1?.activity_name || plan.title}
+                        />
                       </div>
 
                       {/* Momento 2 */}
@@ -794,6 +849,24 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
                             </ol>
                           </div>
                         )}
+
+                        <ActivityMediaBar
+                          mediaResources={plan.moments?.moment2?.media_resources}
+                          links={plan.moments?.moment2?.links}
+                          extraTexts={[
+                            plan.moments?.moment2?.description,
+                            Array.isArray(plan.moments?.moment2?.materials)
+                              ? plan.moments.moment2.materials.join(', ')
+                              : String(plan.moments?.moment2?.materials || ''),
+                          ]}
+                          requiresPrintableSheet={Boolean(plan.moments?.moment2?.requires_printable_sheet)}
+                          isStudent={isStudent}
+                          compact
+                          contextTitle={plan.moments?.moment2?.activity_name || plan.title}
+                          onOpenPrintableSheet={() =>
+                            openSheetForMoment(plan, plan.moments?.moment2)
+                          }
+                        />
                       </div>
 
                       {/* Momento 3 */}
@@ -880,6 +953,24 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
                             </ol>
                           </div>
                         )}
+
+                        <ActivityMediaBar
+                          mediaResources={plan.moments?.moment3?.media_resources}
+                          links={plan.moments?.moment3?.links}
+                          extraTexts={[
+                            plan.moments?.moment3?.description,
+                            Array.isArray(plan.moments?.moment3?.materials)
+                              ? plan.moments.moment3.materials.join(', ')
+                              : String(plan.moments?.moment3?.materials || ''),
+                          ]}
+                          requiresPrintableSheet={Boolean(plan.moments?.moment3?.requires_printable_sheet)}
+                          isStudent={isStudent}
+                          compact
+                          contextTitle={plan.moments?.moment3?.activity_name || plan.title}
+                          onOpenPrintableSheet={() =>
+                            openSheetForMoment(plan, plan.moments?.moment3)
+                          }
+                        />
                       </div>
 
                       {/* Momento 4 */}
@@ -937,6 +1028,24 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
                             </ol>
                           </div>
                         )}
+
+                        <ActivityMediaBar
+                          mediaResources={plan.moments?.moment4?.media_resources}
+                          links={plan.moments?.moment4?.links}
+                          extraTexts={[
+                            plan.moments?.moment4?.description,
+                            Array.isArray(plan.moments?.moment4?.materials)
+                              ? plan.moments.moment4.materials.join(', ')
+                              : String(plan.moments?.moment4?.materials || ''),
+                          ]}
+                          requiresPrintableSheet={Boolean(plan.moments?.moment4?.requires_printable_sheet)}
+                          isStudent={isStudent}
+                          compact
+                          contextTitle={plan.moments?.moment4?.activity_name || plan.title}
+                          onOpenPrintableSheet={() =>
+                            openSheetForMoment(plan, plan.moments?.moment4)
+                          }
+                        />
                       </div>
                     </div>
 
@@ -988,12 +1097,12 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => setPrintModalPlan(activeModalPlan)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer shadow-2xs"
-                  title="Imprimir ficha completa de aula"
+                  title="Imprimir ficha completa de aula em múltiplas páginas A4"
                 >
                   <Printer className="w-4 h-4 text-slate-500" />
-                  <span className="hidden sm:inline">Imprimir</span>
+                  <span className="hidden sm:inline">Imprimir / PDF</span>
                 </button>
                 <button
                   type="button"
@@ -1129,6 +1238,19 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
                         </ol>
                       </div>
                     )}
+                    <ActivityMediaBar
+                      mediaResources={activeModalPlan.moments?.moment1?.media_resources}
+                      links={activeModalPlan.moments?.moment1?.links}
+                      extraTexts={[
+                        activeModalPlan.moments?.moment1?.description,
+                        Array.isArray(activeModalPlan.moments?.moment1?.materials)
+                          ? activeModalPlan.moments.moment1.materials.join(', ')
+                          : String(activeModalPlan.moments?.moment1?.materials || ''),
+                      ]}
+                      isStudent={isStudent}
+                      compact
+                      contextTitle={activeModalPlan.moments?.moment1?.activity_name || activeModalPlan.title}
+                    />
                   </div>
 
                   {/* Momento 2 */}
@@ -1178,6 +1300,23 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
                         </ol>
                       </div>
                     )}
+                    <ActivityMediaBar
+                      mediaResources={activeModalPlan.moments?.moment2?.media_resources}
+                      links={activeModalPlan.moments?.moment2?.links}
+                      extraTexts={[
+                        activeModalPlan.moments?.moment2?.description,
+                        Array.isArray(activeModalPlan.moments?.moment2?.materials)
+                          ? activeModalPlan.moments.moment2.materials.join(', ')
+                          : String(activeModalPlan.moments?.moment2?.materials || ''),
+                      ]}
+                      requiresPrintableSheet={Boolean(activeModalPlan.moments?.moment2?.requires_printable_sheet)}
+                      isStudent={isStudent}
+                      compact
+                      contextTitle={activeModalPlan.moments?.moment2?.activity_name || activeModalPlan.title}
+                      onOpenPrintableSheet={() =>
+                        openSheetForMoment(activeModalPlan, activeModalPlan.moments?.moment2)
+                      }
+                    />
                   </div>
 
                   {/* Momento 3 */}
@@ -1246,6 +1385,23 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
                         </ol>
                       </div>
                     )}
+                    <ActivityMediaBar
+                      mediaResources={activeModalPlan.moments?.moment3?.media_resources}
+                      links={activeModalPlan.moments?.moment3?.links}
+                      extraTexts={[
+                        activeModalPlan.moments?.moment3?.description,
+                        Array.isArray(activeModalPlan.moments?.moment3?.materials)
+                          ? activeModalPlan.moments.moment3.materials.join(', ')
+                          : String(activeModalPlan.moments?.moment3?.materials || ''),
+                      ]}
+                      requiresPrintableSheet={Boolean(activeModalPlan.moments?.moment3?.requires_printable_sheet)}
+                      isStudent={isStudent}
+                      compact
+                      contextTitle={activeModalPlan.moments?.moment3?.activity_name || activeModalPlan.title}
+                      onOpenPrintableSheet={() =>
+                        openSheetForMoment(activeModalPlan, activeModalPlan.moments?.moment3)
+                      }
+                    />
                   </div>
 
                   {/* Momento 4 */}
@@ -1290,6 +1446,23 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
                         </ol>
                       </div>
                     )}
+                    <ActivityMediaBar
+                      mediaResources={activeModalPlan.moments?.moment4?.media_resources}
+                      links={activeModalPlan.moments?.moment4?.links}
+                      extraTexts={[
+                        activeModalPlan.moments?.moment4?.description,
+                        Array.isArray(activeModalPlan.moments?.moment4?.materials)
+                          ? activeModalPlan.moments.moment4.materials.join(', ')
+                          : String(activeModalPlan.moments?.moment4?.materials || ''),
+                      ]}
+                      requiresPrintableSheet={Boolean(activeModalPlan.moments?.moment4?.requires_printable_sheet)}
+                      isStudent={isStudent}
+                      compact
+                      contextTitle={activeModalPlan.moments?.moment4?.activity_name || activeModalPlan.title}
+                      onOpenPrintableSheet={() =>
+                        openSheetForMoment(activeModalPlan, activeModalPlan.moments?.moment4)
+                      }
+                    />
                   </div>
                 </div>
               </div>
@@ -1369,6 +1542,41 @@ export const LessonPlansWeekView: React.FC<LessonPlansWeekViewProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Portal de Impressão Multi-Página do Plano de Aula */}
+      <PrintableLessonPlan
+        isOpen={Boolean(printModalPlan)}
+        onClose={() => setPrintModalPlan(null)}
+        plan={
+          printModalPlan
+            ? {
+                title: printModalPlan.title,
+                date: printModalPlan.date,
+                class_name: printModalPlan.class_name,
+                teacher_name: printModalPlan.teacher_name,
+                total_duration_minutes: printModalPlan.total_duration_minutes,
+                primary_track: printModalPlan.primary_track,
+                target_skills: printModalPlan.target_skills,
+                target_student_names: printModalPlan.target_student_names,
+                general_notes: printModalPlan.general_notes,
+                moments: printModalPlan.moments,
+              }
+            : null
+        }
+      />
+
+      {/* Folha Imprimível A4 para Atividades dos Momentos */}
+      {printableSheetTarget && !isStudent && (
+        <PrintableSheetModal
+          isOpen={true}
+          onClose={() => setPrintableSheetTarget(null)}
+          activityId={printableSheetTarget.activityId}
+          activityTitle={printableSheetTarget.activityTitle}
+          track={printableSheetTarget.track}
+          initialActivityData={printableSheetTarget.initialData}
+          currentUser={currentUser}
+        />
       )}
     </div>
   );

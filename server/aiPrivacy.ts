@@ -5,9 +5,12 @@ import { deduceTrackFromSkillCode, normalizeSkillCode } from './dataSanitizer.ts
 export interface AnonymizeForAIInput {
   /** Lista de estudantes (objetos parciais ou completos); PII será integralmente descartado */
   students?: Array<Partial<Student> & Record<string, any>>;
-  /** Códigos de competência alvo */
+  /** Códigos de competência alvo (N+1 / ZDP_NEXT) */
   skillCodes?: string | string[];
   competencyCodes?: string | string[];
+  targetSkills?: string | string[];
+  /** Lista ordenada de competências canônicas da trilha para cálculo automático de ZDP N+1 */
+  trackOrderedSkills?: string[];
   /** Níveis ZDP informados diretamente */
   zdpLevels?: string | string[];
   fallbackLevels?: string | string[];
@@ -25,8 +28,14 @@ export interface AnonymizeForAIInput {
 export interface AnonymizedAIPayload {
   /** Apenas códigos canônicos de competência (respeitando as 6 colisões semânticas) */
   competencyCodes: string[];
+  /** Competências imediatamente subsequentes na ZDP (N+1) calculadas para o grupo selecionado */
+  zdpNextSkills: string[];
+  /** Competências já dominadas de forma agregada pelo grupo (sem vínculo individual/PII) */
+  masteredSkillsAggregated: string[];
   /** Apenas níveis ZDP oficiais (Desbravador..Astronauta) */
   zdpLevels: StudentLevel[];
+  /** Distribuição anônima de níveis ZDP dos alunos selecionados (ex.: { Desbravador: 2, Mochileiro: 1 }) */
+  levelDistribution: Record<string, number>;
   /** Faixa etária aproximada (sem jamais expor data de nascimento exata) */
   approximateAgeRange: string;
   ageRangeLabel: string;
@@ -135,8 +144,8 @@ export function scrubPiiFromText(text?: string, namesToRedact: string[] = []): s
  * Helper obrigatório de privacidade para IA (LGPD Art. 14 — Proteção de Dados de Crianças e Adolescentes).
  * Remove obrigatoriamente nome completo, matrícula, e-mail e data de nascimento de estudantes
  * antes de qualquer chamada ao Gemini, retendo EXCLUSIVAMENTE:
- * - Códigos de competência normalizados
- * - Nível ZDP (Desbravador..Astronauta)
+ * - Códigos de competência normalizados (dominadas agregadas + próximo passo N+1 ZDP)
+ * - Distribuição anônima de Nível ZDP (Desbravador..Astronauta)
  * - Faixa etária aproximada
  * - Trilha do conhecimento
  * - Quantidade de alunos
@@ -149,7 +158,9 @@ export function anonymizeForAI(input: AnonymizeForAIInput): AnonymizedAIPayload 
   const piiNamesToScrub: string[] = [...(input.knownStudentNames || [])];
   const extractedAges: number[] = [];
   const extractedLevels = new Set<StudentLevel>();
+  const levelDistribution: Record<string, number> = {};
   const extractedSkills = new Set<string>();
+  const perStudentMasteredSets: Array<Set<string>> = [];
 
   const currentYear = new Date().getFullYear();
 
@@ -161,7 +172,9 @@ export function anonymizeForAI(input: AnonymizeForAIInput): AnonymizedAIPayload 
     }
 
     if (std.current_level) {
-      extractedLevels.add(normalizeZdpLevel(std.current_level));
+      const normLvl = normalizeZdpLevel(std.current_level);
+      extractedLevels.add(normLvl);
+      levelDistribution[normLvl] = (levelDistribution[normLvl] || 0) + 1;
     }
 
     if (typeof std.age === 'number' && Number.isFinite(std.age)) {
@@ -177,16 +190,21 @@ export function anonymizeForAI(input: AnonymizeForAIInput): AnonymizedAIPayload 
       }
     }
 
+    const stdSet = new Set<string>();
     if (Array.isArray(std.mastered_skills)) {
       for (const sk of std.mastered_skills) {
         const norm = normalizeSkillCode(sk);
-        if (norm) extractedSkills.add(norm);
+        if (norm) {
+          extractedSkills.add(norm);
+          stdSet.add(norm);
+        }
       }
     }
+    perStudentMasteredSets.push(stdSet);
   }
 
-  // Processa códigos de competência explícitos
-  const rawSkillInput = input.skillCodes ?? input.competencyCodes;
+  // Processa códigos de competência alvo explícitos (targetSkills / skillCodes / competencyCodes)
+  const rawSkillInput = input.targetSkills ?? input.skillCodes ?? input.competencyCodes;
   const rawSkills = Array.isArray(rawSkillInput)
     ? rawSkillInput
     : typeof rawSkillInput === 'string'
@@ -201,12 +219,46 @@ export function anonymizeForAI(input: AnonymizeForAIInput): AnonymizedAIPayload 
     }
   }
 
+  // Calcula as competências N+1 (ZDP_NEXT) imediatamente subsequentes às já dominadas pelos alunos selecionados
+  const zdpNextSet = new Set<string>(competencyCodes);
+  if (Array.isArray(input.trackOrderedSkills) && input.trackOrderedSkills.length > 0) {
+    const orderedNorm = input.trackOrderedSkills.map((c) => normalizeSkillCode(c)).filter(Boolean);
+    if (perStudentMasteredSets.length > 0) {
+      for (const stdMastered of perStudentMasteredSets) {
+        // Encontra a primeira competência ainda não dominada após a última dominada na trilha, ou a primeira não dominada
+        let highestMasteredIdx = -1;
+        for (let idx = 0; idx < orderedNorm.length; idx++) {
+          if (stdMastered.has(orderedNorm[idx])) {
+            highestMasteredIdx = idx;
+          }
+        }
+        const nextIdx = highestMasteredIdx + 1 < orderedNorm.length ? highestMasteredIdx + 1 : 0;
+        let candidateNext = orderedNorm[nextIdx];
+        if (stdMastered.has(candidateNext)) {
+          const firstUnmastered = orderedNorm.find((code) => !stdMastered.has(code));
+          if (firstUnmastered) candidateNext = firstUnmastered;
+        }
+        if (candidateNext) {
+          zdpNextSet.add(candidateNext);
+        }
+      }
+    } else if (zdpNextSet.size === 0 && orderedNorm[0]) {
+      zdpNextSet.add(orderedNorm[0]);
+    }
+  }
+
+  if (competencyCodes.length === 0 && zdpNextSet.size > 0) {
+    competencyCodes.push(...Array.from(zdpNextSet).slice(0, 4));
+  }
   if (competencyCodes.length === 0 && extractedSkills.size > 0) {
     competencyCodes.push(...Array.from(extractedSkills).slice(0, 3));
   }
   if (competencyCodes.length === 0) {
     competencyCodes.push('H1');
   }
+
+  const zdpNextSkills = zdpNextSet.size > 0 ? Array.from(zdpNextSet) : [...competencyCodes];
+  const masteredSkillsAggregated = Array.from(extractedSkills);
 
   // Processa níveis ZDP explícitos
   const rawLevelInput = input.zdpLevels ?? input.fallbackLevels;
@@ -221,12 +273,21 @@ export function anonymizeForAI(input: AnonymizeForAIInput): AnonymizedAIPayload 
       const normLvl = normalizeZdpLevel(lvl);
       if (VALID_ZDP_LEVELS.has(normLvl)) {
         extractedLevels.add(normLvl);
+        if (students.length === 0) {
+          levelDistribution[normLvl] = (levelDistribution[normLvl] || 0) + 1;
+        }
       }
     }
   }
 
   const zdpLevels: StudentLevel[] =
     extractedLevels.size > 0 ? Array.from(extractedLevels) : ['Mochileiro'];
+
+  if (Object.keys(levelDistribution).length === 0) {
+    for (const lvl of zdpLevels) {
+      levelDistribution[lvl] = 1;
+    }
+  }
 
   const track: KnowledgeTrack = deduceTrackFromSkillCode(
     competencyCodes[0],
@@ -243,17 +304,27 @@ export function anonymizeForAI(input: AnonymizeForAIInput): AnonymizedAIPayload 
   const approximateAgeRange = computeApproximateAgeRange(extractedAges, zdpLevels);
   const sanitizedPrompt = scrubPiiFromText(input.prompt ?? input.customPrompt, piiNamesToScrub);
 
+  const distSummary = Object.entries(levelDistribution)
+    .map(([lvl, count]) => `${lvl}: ${count}`)
+    .join(', ');
+
   const pedagogicalPromptContext = [
     `Trilha: ${track}`,
-    `Competências Alvo: ${competencyCodes.join(', ')}`,
-    `Nível ZDP: ${zdpLevels.join(', ')}`,
+    `Competências Alvo ZDP (N+1): ${zdpNextSkills.join(', ')}`,
+    `Competências Já Dominadas pelo Grupo (Base Real): ${
+      masteredSkillsAggregated.length > 0 ? masteredSkillsAggregated.slice(0, 12).join(', ') : 'Em sondagem inicial'
+    }`,
+    `Níveis ZDP: ${zdpLevels.join(', ')} (Distribuição: ${distSummary})`,
     `Faixa Etária Aproximada: ${approximateAgeRange}`,
-    `Quantidade de Alunos no Agrupamento: ${studentCount}`,
+    `Quantidade de Alunos Selecionados: ${studentCount}`,
   ].join(' | ');
 
   return {
     competencyCodes,
+    zdpNextSkills,
+    masteredSkillsAggregated,
     zdpLevels,
+    levelDistribution,
     approximateAgeRange,
     ageRangeLabel: approximateAgeRange,
     track,

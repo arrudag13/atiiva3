@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Printer,
   RefreshCw,
@@ -268,7 +269,7 @@ export const PrintableSheetModal: React.FC<PrintableSheetModalProps> = ({
     );
   };
 
-  return (
+  const modalContent = (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/75 backdrop-blur-xs overflow-y-auto printable-a4-modal-root"
       onClick={onClose}
@@ -481,4 +482,6 @@ export const PrintableSheetModal: React.FC<PrintableSheetModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

@@ -29,10 +29,13 @@ import type {
   AdaptiveTestSession,
   AttendanceRecord,
   ClassRoom,
+  CustomActivityRecord,
+  ExecutionStep,
   LessonPlan,
   LessonPlanCheckinRecord,
   MAPAAssessment,
   MAPAResult,
+  MediaResourceItem,
   Organization,
   PedagogicalComment,
   PortfolioItem,
@@ -51,6 +54,8 @@ import {
   normalizeStudentGroupSize,
   detectRequiresPrintableSheet,
   parseStructuredActivityObjectives,
+  extractMediaResources,
+  normalizeStepTitleToEtapa,
   sanitizeUser,
   sanitizeUsers,
   verifyPasswordScrypt,
@@ -68,6 +73,7 @@ import {
   getDataRepository,
   type ServerUserRecord,
 } from './server/repositories/index.ts';
+import { verifyFirebaseIdToken } from './server/firebaseAdmin.ts';
 
 dotenv.config();
 
@@ -75,7 +81,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = 3000;
+app.set('trust proxy', 1);
+const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: '15mb' }));
 
@@ -147,7 +154,7 @@ function verifyUserPassword(user: ServerUserRecord | undefined, candidatePasswor
     return true;
   }
 
-  if (Array.isArray(user.demoFallbackHashes)) {
+  if (process.env.NODE_ENV !== 'production' && Array.isArray(user.demoFallbackHashes)) {
     for (const fallbackHash of user.demoFallbackHashes) {
       if (verifyPasswordScrypt(cleanPass, fallbackHash)) {
         return true;
@@ -287,6 +294,41 @@ export function requireWriteAccess(req: Request, res: Response, next: NextFuncti
 }
 
 /**
+ * Middleware `requireRole`: exige que o usuário autenticado possua um dos papéis
+ * permitidos (comparação case-insensitive; Master Admin é sempre tratado como `ADMIN`).
+ */
+export function requireRole(...allowedRoles: string[]) {
+  const normalizedAllowed = new Set(
+    allowedRoles.map((r) => String(r || '').trim().toUpperCase()).filter(Boolean)
+  );
+
+  return (req: Request, res: Response, next: NextFunction) => {
+    const user = req.authUser || extractUserFromRequest(req);
+    if (!user) {
+      return res.status(401).json({
+        error: 'Não autenticado: Faça login para acessar este recurso.',
+      });
+    }
+
+    const roleUpper = String(user.role || '').trim().toUpperCase();
+    const isMasterAdmin =
+      roleUpper === 'ADMIN' ||
+      user.id === 'user-admin' ||
+      user.email?.toLowerCase() === 'luiz@atiiva.com';
+    const effectiveRole = isMasterAdmin ? 'ADMIN' : roleUpper;
+
+    if (!normalizedAllowed.has(effectiveRole)) {
+      return res.status(403).json({
+        error: `Acesso negado (HTTP 403 Forbidden — RBAC): Esta operação exige um dos perfis autorizados (${Array.from(normalizedAllowed).join(', ')}).`,
+      });
+    }
+
+    req.authUser = user;
+    next();
+  };
+}
+
+/**
  * Middleware `requireSchoolScope`: calcula e impõe o escopo multi-tenant obrigatório por
  * `school_id` e `allowedTeams`, liberando acesso global exclusivamente para `role === 'ADMIN'`.
  */
@@ -423,6 +465,20 @@ const MapaResultWriteSchema = z.object({
   teacher_notes: z.string().optional().default('Demonstrou prontidão e avanço consistente.'),
 });
 
+const ExecutionStepSchema = z.object({
+  stepNumber: z.coerce.number().int().min(1),
+  title: z.string().trim().min(1),
+  durationMinutes: z.coerce.number().positive().optional(),
+  instruction: z.string().trim().min(1),
+});
+
+const MediaResourceItemSchema = z.object({
+  type: z.enum(['youtube', 'drive', 'link']),
+  url: z.string().trim().min(1),
+  youtubeId: z.string().optional(),
+  label: z.string().trim().default('Recurso Externo'),
+});
+
 const LessonMomentActivitySchema = z.object({
   moment: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   moment_name: z.string().trim().min(1, 'O nome do momento é obrigatório.'),
@@ -442,9 +498,49 @@ const LessonMomentActivitySchema = z.object({
   materials: z.union([z.string(), z.array(z.string())]).optional(),
   description: z.string().default(''),
   step_by_step: z.array(z.string()).optional(),
+  execution_steps: z.array(ExecutionStepSchema).optional(),
   scaffolding: z.string().optional(),
   challenge: z.string().optional(),
   requires_printable_sheet: z.boolean().optional(),
+  links: z.string().optional(),
+  media_resources: z.array(MediaResourceItemSchema).optional(),
+  created_by_ai: z.boolean().optional(),
+  used_fallback: z.boolean().optional(),
+});
+
+const CustomActivityWriteSchema = z.object({
+  id: z.string().trim().optional(),
+  track: KnowledgeTrackSchema.default('Leitura'),
+  skill_code: z
+    .string()
+    .trim()
+    .min(1)
+    .transform((v) => normalizeSkillCode(v) || v),
+  skill_name: z.string().optional(),
+  title: z.string().trim().min(1, 'O título da atividade é obrigatório.'),
+  description: z.string().trim().default(''),
+  materials: z.union([z.string(), z.array(z.string())]).default(''),
+  duration_minutes: z.coerce.number().min(5).max(90).default(35),
+  required_level: z
+    .enum([
+      'Desbravador',
+      'Mochileiro',
+      'Navegador',
+      'Mergulhador',
+      'Alpinista',
+      'Aviador',
+      'Astronauta',
+    ])
+    .default('Mochileiro'),
+  target_group_size: z.string().trim().default('Duplas ou pequenos grupos'),
+  execution_steps: z.array(ExecutionStepSchema).optional(),
+  step_by_step: z.array(z.string()).optional(),
+  scaffolding: z.string().optional(),
+  challenge: z.string().optional(),
+  links: z.string().optional(),
+  media_resources: z.array(MediaResourceItemSchema).optional(),
+  requires_printable_sheet: z.boolean().optional(),
+  created_by_ai: z.boolean().default(true),
 });
 
 const LessonPlanWriteSchema = z
@@ -632,18 +728,8 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // 1. Auth: POST /api/auth/login (Strict authentication by email, google email, or registration number + scrypt password verification)
 app.post('/api/auth/login', (req: Request, res: Response) => {
-  const { identifier, email, registration_number, password, cachedUsers } = req.body;
+  const { identifier, email, registration_number, password } = req.body;
   const term = (identifier || email || registration_number || '').trim().toLowerCase();
-
-  // If client provided cached users from localStorage, merge any missing ones into server db with scrypt migration
-  if (Array.isArray(cachedUsers) && cachedUsers.length > 0) {
-    const missing = cachedUsers.filter(
-      (cu) => cu && cu.email && !repo.findUserByEmail(cu.email)
-    );
-    if (missing.length > 0) {
-      repo.upsertUsers(missing);
-    }
-  }
 
   if (!term) {
     return res.status(400).json({
@@ -698,64 +784,57 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
   res.json({ token, user: sanitizeUser(user) });
 });
 
-// 1b. Auth: POST /api/auth/google (Google Authentication)
-app.post('/api/auth/google', (req: Request, res: Response) => {
-  const { email, name, avatar, cachedUsers } = req.body;
-  const cleanEmail = (email || '').trim().toLowerCase();
+// 1b. Auth: POST /api/auth/google (Cryptographic Firebase ID Token Verification via firebase-admin)
+app.post('/api/auth/google', async (req: Request, res: Response) => {
+  const rawIdToken = typeof req.body?.idToken === 'string' ? req.body.idToken.trim() : '';
+  const avatar = typeof req.body?.avatar === 'string' ? req.body.avatar : undefined;
 
-  if (Array.isArray(cachedUsers) && cachedUsers.length > 0) {
-    const missing = cachedUsers.filter(
-      (cu) => cu && cu.email && !repo.findUserByEmail(cu.email)
-    );
-    if (missing.length > 0) {
-      repo.upsertUsers(missing);
-    }
+  if (!rawIdToken) {
+    return res.status(401).json({
+      error: 'Token de autenticação Google (idToken) ausente. Faça login novamente com sua conta Google.',
+    });
   }
 
-  if (!cleanEmail) {
-    return res.status(400).json({ error: 'E-mail do Google não informado.' });
+  let verifiedEmail = '';
+  let verifiedPicture: string | undefined;
+
+  try {
+    const decoded = await verifyFirebaseIdToken(rawIdToken);
+    verifiedEmail = String(decoded.email || '').trim().toLowerCase();
+    verifiedPicture = typeof decoded.picture === 'string' ? decoded.picture : undefined;
+  } catch (err: any) {
+    console.warn('[Auth/Google] Falha na verificação criptográfica do idToken:', err?.message || err);
+    return res.status(401).json({
+      error: 'Token Google inválido, expirado ou não verificável pelo servidor. Faça login novamente.',
+    });
   }
 
-  let user = repo.findUserByEmail(cleanEmail);
+  if (!verifiedEmail) {
+    return res.status(401).json({
+      error: 'O token Google verificado não contém um e-mail válido.',
+    });
+  }
 
-  // Alias lookup for Luiz Arruda (linking emails to the Master ADMIN account)
+  let user = repo.findUserByEmail(verifiedEmail);
+
+  // Alias lookup for Luiz Arruda (linking verified Master ADMIN emails)
   if (
     !user &&
-    (cleanEmail === 'luizarrudag13@gmail.com' ||
-      cleanEmail === 'luiz@atiiva.com' ||
-      cleanEmail === 'luiz@ativa.com' ||
-      cleanEmail === 'luiz.arruda@edu.pbh.gov.br')
+    (verifiedEmail === 'luizarrudag13@gmail.com' ||
+      verifiedEmail === 'luiz@atiiva.com' ||
+      verifiedEmail === 'luiz@ativa.com' ||
+      verifiedEmail === 'luiz.arruda@edu.pbh.gov.br')
   ) {
     user = repo.findMasterAdmin();
   }
 
   if (!user) {
-    // Registered user not found: Create external Google user in Teacher visualizer mode (isExternalGuest: true)
-    const currentYear = new Date().getFullYear();
-    const randomSeq = Math.floor(1000 + Math.random() * 9000);
-    const guestName = name?.trim() || cleanEmail.split('@')[0] || 'Professor(a) Convidado';
-    const defaultOrg = repo.getOrganizations()[0];
-
-    const guestUser = repo.migrateUserRecord({
-      id: `user-guest-${Date.now()}`,
-      name: guestName,
-      email: cleanEmail,
-      googleEmail: cleanEmail,
-      role: 'PROFESSOR',
-      schoolName: defaultOrg?.name || 'Escola Municipal de Tempo Integral Futuro Ativo',
-      school_id: defaultOrg?.id || 'org-1',
-      avatar: avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(cleanEmail)}`,
-      specialty: 'Professor Convidado (Modo Visualização)',
-      registration_number: `EXT-${currentYear}-${randomSeq}`,
-      allowedTeams: ['*'],
-      status: 'active',
-      isExternalGuest: true,
-      password: crypto.randomBytes(24).toString('hex'),
-      created_at: new Date().toISOString(),
+    return res.status(403).json({
+      error: 'ACCOUNT_NOT_REGISTERED',
+      email: verifiedEmail,
+      message:
+        'Sua conta Google ainda não está cadastrada na plataforma ATIVA. Entre em contato com nosso time comercial para liberar o acesso da sua escola.',
     });
-
-    repo.saveUser(guestUser);
-    user = guestUser;
   }
 
   if (user.status === 'blocked') {
@@ -764,9 +843,10 @@ app.post('/api/auth/google', (req: Request, res: Response) => {
     });
   }
 
-  // Update avatar from Google if user has generic avatar
-  if (avatar && (!user.avatar || user.avatar.includes('dicebear'))) {
-    user.avatar = avatar;
+  // Update avatar from verified Google token or client payload if user has generic avatar
+  const resolvedAvatar = verifiedPicture || avatar;
+  if (resolvedAvatar && (!user.avatar || user.avatar.includes('dicebear'))) {
+    user.avatar = resolvedAvatar;
     repo.saveUser(user);
   }
 
@@ -789,16 +869,16 @@ app.post('/api/auth/logout', (req: Request, res: Response) => {
 });
 
 // 1c-ter. Authenticated profile switch: POST /api/auth/switch-profile
-// Hardening de Produção: permitido apenas fora de produção OU para usuários autenticados com role === 'ADMIN'.
-app.post('/api/auth/switch-profile', requireAuth, (req: Request, res: Response) => {
+// Hardening de Produção: desabilitado em produção e restrito estritamente a ADMIN autenticado em ambiente não-produção.
+app.post('/api/auth/switch-profile', requireAuth, requireRole('ADMIN'), (req: Request, res: Response) => {
   const currentUser = req.authUser!;
   const currentRole = String(currentUser.role || '').toUpperCase();
   const isProduction = process.env.NODE_ENV === 'production';
 
-  if (isProduction && currentRole !== 'ADMIN') {
+  if (isProduction) {
     return res.status(403).json({
       error:
-        'Acesso negado (HTTP 403 Forbidden — Hardening de Produção): A alternância de perfil é permitida em produção exclusivamente para usuários autenticados com perfil ADMIN.',
+        'Acesso negado (HTTP 403 Forbidden — Hardening de Produção): A alternância de perfil é desabilitada em produção.',
     });
   }
 
@@ -816,11 +896,6 @@ app.post('/api/auth/switch-profile', requireAuth, (req: Request, res: Response) 
   }
 
   const targetRole = String(targetUser.role || '').toUpperCase();
-  if (currentRole !== 'ADMIN' && targetRole === 'ADMIN') {
-    return res.status(403).json({
-      error: 'Apenas o Administrador Master pode alternar para o perfil ADMIN.',
-    });
-  }
 
   const oldToken = extractBearerToken(req);
   if (oldToken) {
@@ -846,8 +921,8 @@ app.post('/api/auth/switch-profile', requireAuth, (req: Request, res: Response) 
   res.json({ token: newToken, user: sanitizeUser(targetUser) });
 });
 
-// 1d. Users Sync: POST /api/users/sync
-app.post('/api/users/sync', (req: Request, res: Response) => {
+// 1d. Users Sync: POST /api/users/sync (Restrito estritamente ao ADMIN autenticado)
+app.post('/api/users/sync', requireAuth, requireRole('ADMIN'), (req: Request, res: Response) => {
   const { users } = req.body;
   if (Array.isArray(users)) {
     repo.upsertUsers(users);
@@ -856,299 +931,431 @@ app.post('/api/users/sync', (req: Request, res: Response) => {
   res.json({ success: true, count: allUsers.length, users: sanitizeUsers(allUsers) });
 });
 
-// GET /api/organizations
-app.get('/api/organizations', (_req: Request, res: Response) => {
-  res.json(repo.getOrganizations());
+// GET /api/organizations (Protegido com requireAuth + requireSchoolScope)
+app.get('/api/organizations', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
+  const allOrgs = repo.getOrganizations();
+  const scopedOrgs = scope.isGlobalAdmin
+    ? allOrgs
+    : allOrgs.filter((org) => org.id === scope.schoolId);
+  res.json(scopedOrgs);
 });
 
-// POST /api/organizations
-app.post('/api/organizations', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
-  const { name, cnpj, phone, email, contact_person, address } = req.body;
-  if (!name) {
-    return res.status(400).json({ error: 'Nome da organização/escola é obrigatório.' });
-  }
+// POST /api/organizations (Apenas ADMIN)
+app.post(
+  '/api/organizations',
+  requireAuth,
+  requireWriteAccess,
+  requireRole('ADMIN'),
+  (req: Request, res: Response) => {
+    const { name, cnpj, phone, email, contact_person, address } = req.body;
+    if (!name) {
+      return res.status(400).json({ error: 'Nome da organização/escola é obrigatório.' });
+    }
 
-  const newOrg: Organization = {
-    id: `org-${Date.now()}`,
-    name,
-    cnpj: cnpj || '',
-    phone: phone || '',
-    email: email || '',
-    contact_person: contact_person || '',
-    address: address || {
-      street: '',
-      number: '',
-      neighborhood: '',
-      city: '',
-      state: '',
-      zipCode: '',
-    },
-    created_at: new Date().toISOString(),
-  };
-
-  repo.createOrganization(newOrg);
-  res.status(201).json(newOrg);
-});
-
-// GET /api/users (Always sanitized via sanitizeUser)
-app.get('/api/users', (_req: Request, res: Response) => {
-  res.json(sanitizeUsers(repo.getUsers()));
-});
-
-// POST /api/users (Admin Unified Registration & Matrícula Generation)
-app.post('/api/users', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
-  const { name, email, schoolName, school_id, role, allowedTeams, specialty, phone, age, password } = req.body;
-
-  const normalizedEmail = (email || '').trim().toLowerCase();
-  if (!normalizedEmail) {
-    return res.status(400).json({ error: 'O e-mail institucional é obrigatório para cadastrar um usuário.' });
-  }
-
-  // Enforce unique email constraint: an email can NEVER be registered twice!
-  const emailExists = repo.getUsers().some((u) => u.email.trim().toLowerCase() === normalizedEmail);
-  if (emailExists) {
-    return res.status(400).json({
-      error: `O e-mail "${normalizedEmail}" já está cadastrado no sistema. Não é permitido cadastrar o mesmo e-mail duas vezes.`,
-    });
-  }
-
-  const currentYear = new Date().getFullYear();
-  const randomSeq = Math.floor(1000 + Math.random() * 9000);
-  const registration_number = req.body.registration_number || `ATV-${currentYear}-${randomSeq}`;
-  const rawInitialPassword =
-    password?.trim() || req.body.temporaryPassword?.trim() || `Ativa@${randomSeq}`;
-
-  let studentId: string | undefined = undefined;
-
-  let resolvedSchoolName = schoolName;
-  if (school_id) {
-    const org = repo.findOrganizationById(school_id);
-    if (org) resolvedSchoolName = org.name;
-  }
-  if (!resolvedSchoolName) {
-    resolvedSchoolName = 'Escola Municipal de Tempo Integral Futuro Ativo';
-  }
-
-  const allClasses = repo.getClasses();
-  const firstClassId = allClasses[0]?.id || 'class-1';
-  const userRole = role === 'ADMIN' ? 'COORDENADOR' : role || 'PROFESSOR';
-  const defaultAllowedTeams =
-    userRole === 'DIRETOR'
-      ? ['*']
-      : allowedTeams && allowedTeams.length > 0
-      ? allowedTeams
-      : [firstClassId];
-
-  // If role is ALUNO, create the corresponding student entity
-  if (userRole === 'ALUNO' || userRole === 'student') {
-    const classId = allowedTeams && allowedTeams.length > 0 ? allowedTeams[0] : firstClassId;
-    studentId = `std-${Date.now()}`;
-    const parsedAge = age ? Number(age) : 8;
-    const newStudent: Student = {
-      id: studentId,
-      name: name || 'Novo Estudante',
-      class_id: classId,
-      current_level: 'Desbravador',
-      avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name || 'student')}`,
-      registration_number,
-      birth_date: `${currentYear - parsedAge}-05-10`,
-      age: parsedAge,
-      last_assessment_score: 80,
-      mastered_skills: ['L1'],
+    const newOrg: Organization = {
+      id: `org-${Date.now()}`,
+      name,
+      cnpj: cnpj || '',
+      phone: phone || '',
+      email: email || '',
+      contact_person: contact_person || '',
+      address: address || {
+        street: '',
+        number: '',
+        neighborhood: '',
+        city: '',
+        state: '',
+        zipCode: '',
+      },
+      created_at: new Date().toISOString(),
     };
-    repo.saveStudent(newStudent);
+
+    repo.createOrganization(newOrg);
+    res.status(201).json(newOrg);
   }
+);
 
-  const defaultOrgId = repo.getOrganizations()[0]?.id || 'org-1';
-  const newUser = repo.migrateUserRecord({
-    id: `user-${Date.now()}`,
-    name: name || 'Novo Usuário ATIVA',
-    email: normalizedEmail,
-    role: userRole,
-    schoolName: resolvedSchoolName,
-    school_id: school_id || defaultOrgId,
-    avatar:
-      userRole === 'ALUNO'
-        ? `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name || 'student')}`
-        : `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name || 'user')}`,
-    specialty: specialty || (userRole === 'ALUNO' ? 'Estudante Matriculado' : 'Equipe Pedagógica'),
-    studentId,
-    registration_number,
-    allowedTeams: allowedTeams || defaultAllowedTeams,
-    status: 'active',
-    password: rawInitialPassword,
-    phone: phone || '',
-    age: age ? Number(age) : undefined,
-    created_at: new Date().toISOString(),
-  });
-
-  repo.saveUser(newUser, { prepend: true });
-  res.status(201).json(sanitizeUser(newUser));
+// GET /api/users (Protegido com requireAuth + requireSchoolScope; sempre sanitizado)
+app.get('/api/users', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
+  const allUsers = repo.getUsers();
+  const scopedUsers = scope.isGlobalAdmin
+    ? allUsers
+    : allUsers.filter((u) => resolveUserSchoolId(u) === scope.schoolId);
+  res.json(sanitizeUsers(scopedUsers));
 });
 
-// POST /api/users/:id/toggle-status (Revoke / Block / Unblock Access)
-app.post('/api/users/:id/toggle-status', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
-  const { id } = req.params;
-  const user = repo.findUserById(id);
+// POST /api/users (Apenas ADMIN e DIRETOR com requireSchoolScope)
+app.post(
+  '/api/users',
+  requireAuth,
+  requireWriteAccess,
+  requireRole('ADMIN', 'DIRETOR'),
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const { name, email, schoolName, school_id, role, allowedTeams, specialty, phone, age, password } = req.body;
 
-  if (!user) {
-    return res.status(404).json({ error: 'Usuário não encontrado.' });
-  }
-
-  if (user.id === 'user-admin') {
-    return res.status(400).json({ error: 'Não é permitido bloquear a conta master de Administrador Global.' });
-  }
-
-  user.status = user.status === 'blocked' ? 'active' : 'blocked';
-  repo.saveUser(user);
-  res.json({ message: `Status alterado para ${user.status}`, user: sanitizeUser(user) });
-});
-
-// PUT /api/users/:id (Update User Details by Admin)
-app.put('/api/users/:id', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
-  const { id } = req.params;
-  const existing = repo.findUserById(id);
-
-  if (!existing) {
-    return res.status(404).json({ error: 'Usuário não encontrado.' });
-  }
-
-  const {
-    name,
-    email,
-    role,
-    schoolName,
-    school_id,
-    allowedTeams,
-    specialty,
-    phone,
-    age,
-    temporaryPassword,
-    password,
-    status,
-    registration_number,
-    googleEmail,
-  } = req.body;
-
-  let resolvedSchoolName = schoolName || existing.schoolName;
-  if (school_id && (!schoolName || schoolName === existing.schoolName)) {
-    const org = repo.findOrganizationById(school_id);
-    if (org) resolvedSchoolName = org.name;
-  }
-
-  const chosenPassword = password?.trim() || temporaryPassword?.trim();
-
-  const updatedUser = repo.migrateUserRecord(
-    {
-      ...existing,
-      name: name !== undefined ? name : existing.name,
-      email: email !== undefined ? email.trim().toLowerCase() : existing.email,
-      role: role !== undefined ? role : existing.role,
-      schoolName: resolvedSchoolName,
-      school_id: school_id !== undefined ? school_id : existing.school_id,
-      allowedTeams: allowedTeams !== undefined ? allowedTeams : existing.allowedTeams,
-      specialty: specialty !== undefined ? specialty : existing.specialty,
-      phone: phone !== undefined ? phone : existing.phone,
-      age: age !== undefined ? (age ? Number(age) : undefined) : existing.age,
-      password: chosenPassword || undefined,
-      status: status !== undefined ? status : existing.status,
-      registration_number:
-        registration_number !== undefined ? registration_number : existing.registration_number,
-      googleEmail:
-        googleEmail !== undefined
-          ? googleEmail
-            ? googleEmail.trim().toLowerCase()
-            : undefined
-          : existing.googleEmail,
-    },
-    existing
-  );
-
-  // If student entity is linked, synchronize student record
-  if (existing.studentId) {
-    const existingStd = repo.findStudentById(existing.studentId);
-    if (existingStd) {
-      repo.saveStudent({
-        ...existingStd,
-        name: updatedUser.name,
-        class_id:
-          updatedUser.allowedTeams &&
-          updatedUser.allowedTeams[0] &&
-          updatedUser.allowedTeams[0] !== '*'
-            ? updatedUser.allowedTeams[0]
-            : existingStd.class_id,
-        age: updatedUser.age || existingStd.age,
+    const requestedRoleUpper = String(role || 'PROFESSOR').trim().toUpperCase();
+    if (!scope.isGlobalAdmin && requestedRoleUpper === 'ADMIN') {
+      return res.status(403).json({
+        error: 'Acesso negado (RBAC): Apenas o Administrador Global pode criar contas com perfil ADMIN.',
       });
     }
+
+    if (!scope.isGlobalAdmin && school_id && school_id !== scope.schoolId) {
+      return res.status(403).json({
+        error: 'Acesso negado (Escopo Multi-Tenant): Diretores só podem cadastrar usuários em sua própria escola.',
+      });
+    }
+
+    if (
+      !scope.isGlobalAdmin &&
+      Array.isArray(allowedTeams) &&
+      allowedTeams.some((tid: string) => tid !== '*' && !scope.allowedClassIds.has(tid))
+    ) {
+      return res.status(403).json({
+        error: 'Acesso negado (Escopo Multi-Tenant): Uma ou mais turmas informadas em allowedTeams não pertencem à sua escola.',
+      });
+    }
+
+    const normalizedEmail = (email || '').trim().toLowerCase();
+    if (!normalizedEmail) {
+      return res.status(400).json({ error: 'O e-mail institucional é obrigatório para cadastrar um usuário.' });
+    }
+
+    // Enforce unique email constraint: an email can NEVER be registered twice!
+    const emailExists = repo.getUsers().some((u) => u.email.trim().toLowerCase() === normalizedEmail);
+    if (emailExists) {
+      return res.status(400).json({
+        error: `O e-mail "${normalizedEmail}" já está cadastrado no sistema. Não é permitido cadastrar o mesmo e-mail duas vezes.`,
+      });
+    }
+
+    const currentYear = new Date().getFullYear();
+    const randomSeq = Math.floor(1000 + Math.random() * 9000);
+    const registration_number = req.body.registration_number || `ATV-${currentYear}-${randomSeq}`;
+    const rawInitialPassword =
+      password?.trim() || req.body.temporaryPassword?.trim() || `Ativa@${randomSeq}`;
+
+    let studentId: string | undefined = undefined;
+
+    const defaultOrgId = repo.getOrganizations()[0]?.id || 'org-1';
+    const effectiveSchoolId = scope.isGlobalAdmin ? school_id || defaultOrgId : scope.schoolId;
+
+    let resolvedSchoolName = schoolName;
+    const org = repo.findOrganizationById(effectiveSchoolId);
+    if (org) {
+      resolvedSchoolName = org.name;
+    } else if (!resolvedSchoolName) {
+      resolvedSchoolName = 'Escola Municipal de Tempo Integral Futuro Ativo';
+    }
+
+    const scopedClasses = scope.isGlobalAdmin
+      ? repo.getClasses()
+      : repo.getClasses().filter((c) => scope.allowedClassIds.has(c.id));
+    const firstClassId = scopedClasses[0]?.id || 'class-1';
+    const userRole = requestedRoleUpper === 'ADMIN' ? 'COORDENADOR' : role || 'PROFESSOR';
+    const defaultAllowedTeams =
+      userRole === 'DIRETOR'
+        ? ['*']
+        : allowedTeams && allowedTeams.length > 0
+        ? allowedTeams
+        : [firstClassId];
+
+    // If role is ALUNO, create the corresponding student entity
+    if (userRole === 'ALUNO' || userRole === 'student') {
+      const classId = allowedTeams && allowedTeams.length > 0 ? allowedTeams[0] : firstClassId;
+      studentId = `std-${Date.now()}`;
+      const parsedAge = age ? Number(age) : 8;
+      const newStudent: Student = {
+        id: studentId,
+        name: name || 'Novo Estudante',
+        class_id: classId,
+        current_level: 'Desbravador',
+        avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name || 'student')}`,
+        registration_number,
+        birth_date: `${currentYear - parsedAge}-05-10`,
+        age: parsedAge,
+        last_assessment_score: 80,
+        mastered_skills: ['L1'],
+      };
+      repo.saveStudent(newStudent);
+    }
+
+    const newUser = repo.migrateUserRecord({
+      id: `user-${Date.now()}`,
+      name: name || 'Novo Usuário ATIVA',
+      email: normalizedEmail,
+      role: userRole,
+      schoolName: resolvedSchoolName,
+      school_id: effectiveSchoolId,
+      avatar:
+        userRole === 'ALUNO'
+          ? `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name || 'student')}`
+          : `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name || 'user')}`,
+      specialty: specialty || (userRole === 'ALUNO' ? 'Estudante Matriculado' : 'Equipe Pedagógica'),
+      studentId,
+      registration_number,
+      allowedTeams: allowedTeams || defaultAllowedTeams,
+      status: 'active',
+      password: rawInitialPassword,
+      phone: phone || '',
+      age: age ? Number(age) : undefined,
+      created_at: new Date().toISOString(),
+    });
+
+    repo.saveUser(newUser, { prepend: true });
+    res.status(201).json(sanitizeUser(newUser));
   }
+);
 
-  repo.saveUser(updatedUser);
-  res.json(sanitizeUser(updatedUser));
-});
+// POST /api/users/:id/toggle-status (Apenas ADMIN e DIRETOR dentro do escopo escolar)
+app.post(
+  '/api/users/:id/toggle-status',
+  requireAuth,
+  requireWriteAccess,
+  requireRole('ADMIN', 'DIRETOR'),
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const { id } = req.params;
+    const user = repo.findUserById(id);
 
-// DELETE /api/users/:id - Requer credenciais do Administrador Master verificadas por scryptSync + timingSafeEqual
-app.delete('/api/users/:id', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
-  const { id } = req.params;
-  const adminPassword =
-    (req.headers['x-admin-password'] as string) ||
-    req.body?.adminPassword ||
-    (req.query?.adminPassword as string);
+    if (!user) {
+      return res.status(404).json({ error: 'Usuário não encontrado.' });
+    }
 
-  const masterAdmin = repo.findMasterAdmin();
+    if (user.id === 'user-admin' || String(user.role || '').toUpperCase() === 'ADMIN') {
+      return res.status(403).json({ error: 'Não é permitido bloquear a conta de Administrador Global.' });
+    }
 
-  if (!adminPassword || !verifyUserPassword(masterAdmin, adminPassword)) {
-    return res.status(403).json({
-      error:
-        'Credenciais de Administrador inválidas. Digite a senha do Administrador Master para autorizar a exclusão definitiva do cadastro.',
+    if (!scope.isGlobalAdmin && resolveUserSchoolId(user) !== scope.schoolId) {
+      return res.status(403).json({
+        error: 'Acesso negado (Escopo Multi-Tenant): Você não pode alterar o status de usuários de outra escola.',
+      });
+    }
+
+    user.status = user.status === 'blocked' ? 'active' : 'blocked';
+    repo.saveUser(user);
+    res.json({ message: `Status alterado para ${user.status}`, user: sanitizeUser(user) });
+  }
+);
+
+// PUT /api/users/:id (Apenas ADMIN e DIRETOR dentro do escopo escolar; bloqueia promoção a ADMIN)
+app.put(
+  '/api/users/:id',
+  requireAuth,
+  requireWriteAccess,
+  requireRole('ADMIN', 'DIRETOR'),
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const { id } = req.params;
+    const existing = repo.findUserById(id);
+
+    if (!existing) {
+      return res.status(404).json({ error: 'Usuário não encontrado.' });
+    }
+
+    const {
+      name,
+      email,
+      role,
+      schoolName,
+      school_id,
+      allowedTeams,
+      specialty,
+      phone,
+      age,
+      temporaryPassword,
+      password,
+      status,
+      registration_number,
+      googleEmail,
+    } = req.body;
+
+    if (!scope.isGlobalAdmin) {
+      if (resolveUserSchoolId(existing) !== scope.schoolId) {
+        return res.status(403).json({
+          error: 'Acesso negado (Escopo Multi-Tenant): Diretores só podem editar usuários da própria escola.',
+        });
+      }
+      if (existing.id === 'user-admin' || String(existing.role || '').toUpperCase() === 'ADMIN') {
+        return res.status(403).json({
+          error: 'Acesso negado (RBAC): Diretores não podem alterar a conta do Administrador Global.',
+        });
+      }
+      if (role !== undefined && String(role).trim().toUpperCase() === 'ADMIN') {
+        return res.status(403).json({
+          error: 'Acesso negado (RBAC): Diretores não podem promover usuários ao perfil ADMIN.',
+        });
+      }
+      if (school_id !== undefined && school_id !== scope.schoolId) {
+        return res.status(403).json({
+          error: 'Acesso negado (Escopo Multi-Tenant): Diretores não podem transferir usuários para outra escola.',
+        });
+      }
+      if (
+        Array.isArray(allowedTeams) &&
+        allowedTeams.some((tid: string) => tid !== '*' && !scope.allowedClassIds.has(tid))
+      ) {
+        return res.status(403).json({
+          error: 'Acesso negado (Escopo Multi-Tenant): Uma ou mais turmas em allowedTeams não pertencem à sua escola.',
+        });
+      }
+    }
+
+    const effectiveSchoolId = scope.isGlobalAdmin
+      ? school_id !== undefined
+        ? school_id
+        : existing.school_id
+      : scope.schoolId;
+
+    let resolvedSchoolName = schoolName || existing.schoolName;
+    if (effectiveSchoolId && (!schoolName || schoolName === existing.schoolName)) {
+      const org = repo.findOrganizationById(effectiveSchoolId);
+      if (org) resolvedSchoolName = org.name;
+    }
+
+    const chosenPassword = password?.trim() || temporaryPassword?.trim();
+
+    const updatedUser = repo.migrateUserRecord(
+      {
+        ...existing,
+        name: name !== undefined ? name : existing.name,
+        email: email !== undefined ? email.trim().toLowerCase() : existing.email,
+        role: role !== undefined ? role : existing.role,
+        schoolName: resolvedSchoolName,
+        school_id: effectiveSchoolId,
+        allowedTeams: allowedTeams !== undefined ? allowedTeams : existing.allowedTeams,
+        specialty: specialty !== undefined ? specialty : existing.specialty,
+        phone: phone !== undefined ? phone : existing.phone,
+        age: age !== undefined ? (age ? Number(age) : undefined) : existing.age,
+        password: chosenPassword || undefined,
+        status: status !== undefined ? status : existing.status,
+        registration_number:
+          registration_number !== undefined ? registration_number : existing.registration_number,
+        googleEmail:
+          googleEmail !== undefined
+            ? googleEmail
+              ? googleEmail.trim().toLowerCase()
+              : undefined
+            : existing.googleEmail,
+      },
+      existing
+    );
+
+    // If student entity is linked, synchronize student record
+    if (existing.studentId) {
+      const existingStd = repo.findStudentById(existing.studentId);
+      if (existingStd) {
+        repo.saveStudent({
+          ...existingStd,
+          name: updatedUser.name,
+          class_id:
+            updatedUser.allowedTeams &&
+            updatedUser.allowedTeams[0] &&
+            updatedUser.allowedTeams[0] !== '*'
+              ? updatedUser.allowedTeams[0]
+              : existingStd.class_id,
+          age: updatedUser.age || existingStd.age,
+        });
+      }
+    }
+
+    repo.saveUser(updatedUser);
+    res.json(sanitizeUser(updatedUser));
+  }
+);
+
+// DELETE /api/users/:id - Apenas ADMIN e DIRETOR com requireSchoolScope + verificação de senha via header ou body (nunca query)
+app.delete(
+  '/api/users/:id',
+  requireAuth,
+  requireWriteAccess,
+  requireRole('ADMIN', 'DIRETOR'),
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const { id } = req.params;
+    const adminPassword =
+      (req.headers['x-admin-password'] as string) || req.body?.adminPassword;
+
+    const masterAdmin = repo.findMasterAdmin();
+
+    if (!adminPassword || !verifyUserPassword(masterAdmin, adminPassword)) {
+      return res.status(403).json({
+        error:
+          'Credenciais de Administrador inválidas. Digite a senha do Administrador Master para autorizar a exclusão definitiva do cadastro.',
+      });
+    }
+
+    if (id === 'user-admin' || (masterAdmin && id === masterAdmin.id)) {
+      return res.status(400).json({
+        error: 'Não é permitido excluir o Administrador Master da plataforma.',
+      });
+    }
+
+    const targetUser = repo.findUserById(id);
+    if (!targetUser) {
+      return res.status(404).json({ error: 'Usuário não encontrado.' });
+    }
+
+    if (!scope.isGlobalAdmin) {
+      if (resolveUserSchoolId(targetUser) !== scope.schoolId) {
+        return res.status(403).json({
+          error: 'Acesso negado (Escopo Multi-Tenant): Você não pode excluir usuários de outra escola.',
+        });
+      }
+      if (String(targetUser.role || '').toUpperCase() === 'ADMIN') {
+        return res.status(403).json({
+          error: 'Acesso negado (RBAC): Diretores não podem excluir contas ADMIN.',
+        });
+      }
+    }
+
+    const deletedUser = repo.deleteUser(id);
+    if (!deletedUser) {
+      return res.status(404).json({ error: 'Usuário não encontrado.' });
+    }
+
+    if (deletedUser.studentId) {
+      repo.deleteStudent(deletedUser.studentId);
+    }
+
+    repo.appendAuditLog({
+      actor_user_id: req.authUser!.id,
+      actor_role: String(req.authUser!.role || ''),
+      actor_email: req.authUser!.email,
+      school_id: deletedUser.school_id || resolveUserSchoolId(req.authUser!),
+      action: 'USER_DELETED',
+      resource_type: 'user',
+      resource_id: id,
+      ip_address: getRequestIp(req),
+      metadata: { deletedRole: deletedUser.role },
+    });
+
+    res.json({
+      message: 'Cadastro excluído com sucesso pelo Administrador.',
+      id,
+      deletedUser: sanitizeUser(deletedUser),
     });
   }
+);
 
-  if (id === 'user-admin' || (masterAdmin && id === masterAdmin.id)) {
-    return res.status(400).json({
-      error: 'Não é permitido excluir o Administrador Master da plataforma.',
-    });
-  }
-
-  const deletedUser = repo.deleteUser(id);
-  if (!deletedUser) {
-    return res.status(404).json({ error: 'Usuário não encontrado.' });
-  }
-
-  if (deletedUser.studentId) {
-    repo.deleteStudent(deletedUser.studentId);
-  }
-
-  repo.appendAuditLog({
-    actor_user_id: req.authUser!.id,
-    actor_role: String(req.authUser!.role || ''),
-    actor_email: req.authUser!.email,
-    school_id: deletedUser.school_id || resolveUserSchoolId(req.authUser!),
-    action: 'USER_DELETED',
-    resource_type: 'user',
-    resource_id: id,
-    ip_address: getRequestIp(req),
-    metadata: { deletedRole: deletedUser.role },
-  });
-
-  res.json({
-    message: 'Cadastro excluído com sucesso pelo Administrador.',
-    id,
-    deletedUser: sanitizeUser(deletedUser),
-  });
-});
-
-// DELETE /api/students/:id - Requer credenciais do Administrador Master verificadas por scryptSync + timingSafeEqual
+// DELETE /api/students/:id - Apenas ADMIN, DIRETOR ou COORDENADOR com requireSchoolScope + senha via header ou body (nunca query)
 app.delete(
   '/api/students/:id',
   requireAuth,
   requireWriteAccess,
+  requireRole('ADMIN', 'DIRETOR', 'COORDENADOR'),
   requireSchoolScope,
   (req: Request, res: Response) => {
     const { id } = req.params;
     const adminPassword =
-      (req.headers['x-admin-password'] as string) ||
-      req.body?.adminPassword ||
-      (req.query?.adminPassword as string);
+      (req.headers['x-admin-password'] as string) || req.body?.adminPassword;
 
     const masterAdmin = repo.findMasterAdmin();
 
@@ -1198,54 +1405,85 @@ app.delete(
   }
 );
 
-// Comments Management Endpoints: GET, POST, DELETE
-app.get('/api/comments', (req: Request, res: Response) => {
+function resolveCommentSchoolId(comment: PedagogicalComment & { school_id?: string }): string {
+  if (comment.school_id) return comment.school_id;
+  const author = repo.findUserById(comment.user_id);
+  if (author) return resolveUserSchoolId(author);
+  return repo.getOrganizations()[0]?.id || 'org-1';
+}
+
+// Comments Management Endpoints: GET, POST, DELETE (Escopo escolar obrigatório)
+app.get('/api/comments', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
   const activityId = req.query.activity_id as string | undefined;
-  res.json(repo.getComments(activityId));
+  const allComments = repo.getComments(activityId);
+  const scopedComments = scope.isGlobalAdmin
+    ? allComments
+    : allComments.filter((c) => resolveCommentSchoolId(c as any) === scope.schoolId);
+  res.json(scopedComments);
 });
 
-app.post('/api/comments', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
-  const { activity_id, user_id, user_name, user_role, user_avatar, content } = req.body;
-  if (!content) {
-    return res.status(400).json({ error: 'Conteúdo do comentário é obrigatório.' });
+app.post(
+  '/api/comments',
+  requireAuth,
+  requireWriteAccess,
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const { activity_id, user_id, user_name, user_role, user_avatar, content } = req.body;
+    if (!content) {
+      return res.status(400).json({ error: 'Conteúdo do comentário é obrigatório.' });
+    }
+
+    const newComment: PedagogicalComment & { school_id?: string } = {
+      id: `com-${Date.now()}`,
+      activity_id: activity_id || 'act-1',
+      user_id: req.authUser?.id || user_id || 'teacher-1',
+      user_name: req.authUser?.name || user_name || 'Educador ATIVA',
+      user_role: req.authUser?.role || user_role || 'PROFESSOR',
+      user_avatar:
+        req.authUser?.avatar ||
+        user_avatar ||
+        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+      content,
+      school_id: scope.isGlobalAdmin ? resolveUserSchoolId(req.authUser!) : scope.schoolId,
+      created_at: new Date().toISOString(),
+    };
+
+    repo.addComment(newComment);
+    res.status(201).json(newComment);
   }
+);
 
-  const newComment: PedagogicalComment = {
-    id: `com-${Date.now()}`,
-    activity_id: activity_id || 'act-1',
-    user_id: req.authUser?.id || user_id || 'teacher-1',
-    user_name: req.authUser?.name || user_name || 'Educador ATIVA',
-    user_role: req.authUser?.role || user_role || 'PROFESSOR',
-    user_avatar:
-      req.authUser?.avatar ||
-      user_avatar ||
-      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    content,
-    created_at: new Date().toISOString(),
-  };
+app.delete(
+  '/api/comments/:id',
+  requireAuth,
+  requireWriteAccess,
+  requireRole('ADMIN', 'DIRETOR', 'COORDENADOR'),
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const { id } = req.params;
 
-  repo.addComment(newComment);
-  res.status(201).json(newComment);
-});
+    const existingComment = repo.getComments().find((c) => c.id === id);
+    if (!existingComment) {
+      return res.status(404).json({ error: 'Comentário não encontrado.' });
+    }
 
-app.delete('/api/comments/:id', requireAuth, requireWriteAccess, (req: Request, res: Response) => {
-  const { id } = req.params;
-  const userRole = String(req.authUser?.role || '').toUpperCase();
+    if (!scope.isGlobalAdmin && resolveCommentSchoolId(existingComment as any) !== scope.schoolId) {
+      return res.status(403).json({
+        error: 'Acesso negado (Escopo Multi-Tenant): Você não possui permissão para excluir comentários de outra escola.',
+      });
+    }
 
-  // CRITICAL RBAC RULE: Professor CANNOT delete comments (neither their own nor others)
-  if (userRole === 'PROFESSOR' || userRole === 'TEACHER') {
-    return res.status(403).json({
-      error: 'Restrição de Segurança: Professores não têm permissão para excluir comentários.',
-    });
+    const deleted = repo.deleteComment(id);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Comentário não encontrado.' });
+    }
+
+    res.json({ message: 'Comentário excluído com sucesso.', deleted });
   }
-
-  const deleted = repo.deleteComment(id);
-  if (!deleted) {
-    return res.status(404).json({ error: 'Comentário não encontrado.' });
-  }
-
-  res.json({ message: 'Comentário excluído com sucesso.', deleted });
-});
+);
 
 // 2. Classes: GET /api/classes & POST /api/classes (Scoped by school_id & allowedTeams)
 app.get('/api/classes', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
@@ -1867,100 +2105,111 @@ Responda EXCLUSIVAMENTE em formato JSON compatível com o schema de Activity.`;
 Contexto Anonimizado (LGPD Art. 14): ${aiSafe.pedagogicalPromptContext}.
 Instruções adicionais do professor: ${aiSafe.sanitizedPrompt || 'Atividade lúdica e cooperativa com foco em inclusão'}.`;
 
+      let fallbackReason = '';
       if (process.env.GEMINI_API_KEY) {
-        const response = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: userPrompt,
-          config: {
-            systemInstruction,
-            responseMimeType: 'application/json',
-            temperature: 0.7,
-          },
-        });
+        try {
+          const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: userPrompt,
+            config: {
+              systemInstruction,
+              responseMimeType: 'application/json',
+              temperature: 0.7,
+            },
+          });
 
-        const responseText = response.text || '{}';
-        const parsed = JSON.parse(responseText);
+          const responseText = response.text || '{}';
+          const parsed = JSON.parse(responseText);
 
-        const createdActivity: Activity = {
-          id: `act-ai-${Date.now()}`,
-          skill_code: competency.code,
-          target_skill_code: competency.code,
-          skill_name: competency.name,
-          description: parsed.description || competency.description,
-          activity_name: parsed.activity_name || `Oficina Prática de ${competency.name}`,
-          title: parsed.activity_name || `Oficina Prática de ${competency.name}`,
-          track: competency.track,
-          required_level: competency.level,
-          duration_minutes: parsed.duration_minutes || 45,
-          age_group: parsed.age_group || aiSafe.approximateAgeRange,
-          suggested_group_size: parsed.suggested_group_size || 'Duplas colaborativas',
-          materials: parsed.materials || ['Papel sulfite', 'Cartões ilustrados', 'Lápis colorido'],
-          character_mascot: 'Guima',
-          created_by_ai: true,
-          full_guide: {
-            preparation:
-              parsed.full_guide?.preparation || 'Preparar materiais e organizar as mesas em ilhas.',
-            first_moment:
-              parsed.full_guide?.first_moment ||
-              'Apresentar a história disparadora e conectar com a vida diária dos alunos.',
-            second_moment:
-              parsed.full_guide?.second_moment ||
-              'Prática colaborativa em duplas com mediação do professor.',
-            review:
-              parsed.full_guide?.review || 'Roda de partilha e síntese coletiva no quadro.',
-          },
-          differentiation: {
-            support:
-              parsed.differentiation?.support ||
-              'Fornecer apoio com pistas visuais e contagem assistida.',
-            challenge:
-              parsed.differentiation?.challenge ||
-              'Propor que criem uma nova variação do desafio.',
-          },
-        };
+          const createdActivity: Activity & { usedFallback: boolean } = {
+            id: `act-ai-${Date.now()}`,
+            skill_code: competency.code,
+            target_skill_code: competency.code,
+            skill_name: competency.name,
+            description: parsed.description || competency.description,
+            activity_name: parsed.activity_name || `Oficina Prática de ${competency.name}`,
+            title: parsed.activity_name || `Oficina Prática de ${competency.name}`,
+            track: competency.track,
+            required_level: competency.level,
+            duration_minutes: parsed.duration_minutes || 45,
+            age_group: parsed.age_group || aiSafe.approximateAgeRange,
+            suggested_group_size: parsed.suggested_group_size || 'Duplas colaborativas',
+            materials: parsed.materials || ['Papel sulfite', 'Cartões ilustrados', 'Lápis colorido'],
+            character_mascot: 'Guima',
+            created_by_ai: true,
+            usedFallback: false,
+            full_guide: {
+              preparation:
+                parsed.full_guide?.preparation || 'Preparar materiais e organizar as mesas em ilhas.',
+              first_moment:
+                parsed.full_guide?.first_moment ||
+                'Apresentar a história disparadora e conectar com a vida diária dos alunos.',
+              second_moment:
+                parsed.full_guide?.second_moment ||
+                'Prática colaborativa em duplas com mediação do professor.',
+              review:
+                parsed.full_guide?.review || 'Roda de partilha e síntese coletiva no quadro.',
+            },
+            differentiation: {
+              support:
+                parsed.differentiation?.support ||
+                'Fornecer apoio com pistas visuais e contagem assistida.',
+              challenge:
+                parsed.differentiation?.challenge ||
+                'Propor que criem uma nova variação do desafio.',
+            },
+          };
 
-        dbActivities.unshift(createdActivity);
-        return res.json(createdActivity);
+          dbActivities.unshift(createdActivity);
+          return res.json(createdActivity);
+        } catch (aiErr: any) {
+          console.warn('[Gemini AI /api/planner/generate-ai] Falha na chamada ao Gemini, retornando fallback explícito:', aiErr);
+          fallbackReason = aiErr?.message || 'Falha na comunicação com o modelo Gemini 2.5 Flash';
+        }
       } else {
-        const fallbackActivity: Activity = {
-          id: `act-ai-fallback-${Date.now()}`,
-          skill_code: competency.code,
-          target_skill_code: competency.code,
-          skill_name: competency.name,
-          description: `Atividade prática adaptada para ${competency.name}.`,
-          activity_name: `Laboratório Ativo: ${competency.name}`,
-          title: `Laboratório Ativo: ${competency.name}`,
-          track: competency.track,
-          required_level: competency.level,
-          duration_minutes: 45,
-          age_group: aiSafe.approximateAgeRange,
-          suggested_group_size: 'Duplas ou quartetos',
-          materials: ['Cartelas coloridas', 'Material concreto', 'Fichas de registro'],
-          character_mascot: 'Ali',
-          created_by_ai: true,
-          full_guide: {
-            preparation: 'Dispor as mesas em formato circular para estimular a cooperação social.',
-            first_moment:
-              'Roda de sensibilização com o mascote mediador para levantar hipóteses prévias.',
-            second_moment:
-              'Desafio em pares com mediação ajustada à Zona de Desenvolvimento Proximal.',
-            review:
-              'Sistematização dos aprendizados e registro fotográfico no portfólio escolar.',
-          },
-          differentiation: {
-            support:
-              'Reduzir a quantidade de variáveis simultâneas e fornecer andaime dialógico.',
-            challenge:
-              'Estimular a tutoria entre pares e a formulação de problemas correlatos.',
-          },
-        };
-
-        dbActivities.unshift(fallbackActivity);
-        return res.json(fallbackActivity);
+        fallbackReason = 'GEMINI_API_KEY não configurada no ambiente do servidor';
       }
+
+      const fallbackActivity: Activity & { usedFallback: boolean; fallbackReason: string } = {
+        id: `act-fallback-${Date.now()}`,
+        skill_code: competency.code,
+        target_skill_code: competency.code,
+        skill_name: competency.name,
+        description: `Atividade prática adaptada para ${competency.name}.`,
+        activity_name: `Laboratório Ativo: ${competency.name}`,
+        title: `Laboratório Ativo: ${competency.name}`,
+        track: competency.track,
+        required_level: competency.level,
+        duration_minutes: 45,
+        age_group: aiSafe.approximateAgeRange,
+        suggested_group_size: 'Duplas ou quartetos',
+        materials: ['Cartelas coloridas', 'Material concreto', 'Fichas de registro'],
+        character_mascot: 'Ali',
+        created_by_ai: false,
+        usedFallback: true,
+        fallbackReason,
+        full_guide: {
+          preparation: 'Dispor as mesas em formato circular para estimular a cooperação social.',
+          first_moment:
+            'Roda de sensibilização com o mascote mediador para levantar hipóteses prévias.',
+          second_moment:
+            'Desafio em pares com mediação ajustada à Zona de Desenvolvimento Proximal.',
+          review:
+            'Sistematização dos aprendizados e registro fotográfico no portfólio escolar.',
+        },
+        differentiation: {
+          support:
+            'Reduzir a quantidade de variáveis simultâneas e fornecer andaime dialógico.',
+          challenge:
+            'Estimular a tutoria entre pares e a formulação de problemas correlatos.',
+        },
+      };
+
+      dbActivities.unshift(fallbackActivity);
+      return res.json(fallbackActivity);
     } catch (err: any) {
       console.error('Erro no endpoint generate-ai:', err);
-      res.status(500).json({ error: 'Erro ao gerar atividade com IA.', details: err.message });
+      res.status(500).json({ error: 'Erro ao gerar atividade.', details: err.message });
     }
   }
 );
@@ -2489,9 +2738,29 @@ const handleActivitySearch = (req: Request, res: Response) => {
         });
       }
 
-      const fullDesc = dedicatedMoments.length > 0
-        ? dedicatedMoments.map((m) => `${m.title}: ${m.text}`).join('\n\n')
-        : detailedDesc;
+      const executionSteps: ExecutionStep[] = Array.isArray(item.execution_steps) && item.execution_steps.length > 0
+        ? item.execution_steps
+        : dedicatedMoments.map((m, idx) => {
+            const norm = normalizeStepTitleToEtapa(m.title, idx + 1);
+            return {
+              stepNumber: idx + 1,
+              title: norm.title,
+              durationMinutes: norm.durationMinutes,
+              instruction: m.text,
+            };
+          });
+
+      const cleanMoments = executionSteps.map((st) => ({
+        title: st.title,
+        text: st.instruction,
+      }));
+
+      const rawLinks = String(item.Links || item.links || '').trim();
+      const mediaResources = Array.isArray(item.mediaResources) && item.mediaResources.length > 0
+        ? item.mediaResources
+        : extractMediaResources(rawLinks, detailedDesc, item.Resumo || item.resumo, mats);
+
+      const cleanSummary = item.Resumo || item.resumo || detailedDesc || `Investigação interdisciplinar do tema ${assunto}.`;
 
       return {
         id: item.ID,
@@ -2509,21 +2778,26 @@ const handleActivitySearch = (req: Request, res: Response) => {
         Objetivo: detailedDesc,
         objetivo: detailedDesc,
         Objetivos_da_Atividade: detailedDesc,
-        detailed_description: fullDesc,
-        description: fullDesc,
-        'Descrição da Atividade': fullDesc,
-        descricao_atividade: fullDesc,
-        momentos_detalhados: dedicatedMoments,
-        Resumo: item.Resumo || item.resumo || `Investigação interdisciplinar do tema ${assunto}.`,
-        resumo: item.Resumo || item.resumo || `Investigação interdisciplinar do tema ${assunto}.`,
+        detailed_description: cleanSummary,
+        description: cleanSummary,
+        'Descrição da Atividade': cleanSummary,
+        descricao_atividade: cleanSummary,
+        momentos_detalhados: cleanMoments,
+        execution_steps: executionSteps,
+        mediaResources,
+        media_resources: mediaResources,
+        Links: rawLinks,
+        links: rawLinks,
+        Resumo: cleanSummary,
+        resumo: cleanSummary,
         Preparação: item['Preparação'] || item.Preparacao || item.preparacao || 'Organizar a sala em ilhas colaborativas e separar os materiais de observação.',
         preparacao: item['Preparação'] || item.Preparacao || item.preparacao || 'Organizar a sala em ilhas colaborativas e separar os materiais de observação.',
-        'Momento 1 da Atividade': m1Raw || 'Contextualização e Problematização (10 min).',
-        momento_1_atividade: m1Raw || 'Contextualização e Problematização (10 min).',
-        'Momento 2 da Atividade': m2Raw || 'Investigação Prática e Colaborativa (30 min).',
-        momento_2_atividade: m2Raw || 'Investigação Prática e Colaborativa (30 min).',
-        'Momento 3 da Atividade': m3Raw || 'Síntese e Compartilhamento (10 min).',
-        momento_3_atividade: m3Raw || 'Síntese e Compartilhamento (10 min).',
+        'Momento 1 da Atividade': executionSteps[0]?.instruction || m1Raw || 'Contextualização e Problematização (10 min).',
+        momento_1_atividade: executionSteps[0]?.instruction || m1Raw || 'Contextualização e Problematização (10 min).',
+        'Momento 2 da Atividade': executionSteps[1]?.instruction || m2Raw || 'Investigação Prática e Colaborativa (30 min).',
+        momento_2_atividade: executionSteps[1]?.instruction || m2Raw || 'Investigação Prática e Colaborativa (30 min).',
+        'Momento 3 da Atividade': executionSteps[2]?.instruction || m3Raw || 'Síntese e Compartilhamento (10 min).',
+        momento_3_atividade: executionSteps[2]?.instruction || m3Raw || 'Síntese e Compartilhamento (10 min).',
         Materiais: mats,
         materials: mats.split(',').map((s) => s.trim()),
         Duracao_sugerida: rawDur,
@@ -2547,6 +2821,7 @@ const handleActivitySearch = (req: Request, res: Response) => {
             : detectRequiresPrintableSheet(actName, detailedDesc, mats),
         Mascote: 'Milo',
         created_by_ai: false,
+        matchScore: 85,
         articulated_skills: ['DESCOBERTA'],
         articulated_competencies: [
           {
@@ -2575,12 +2850,68 @@ const handleActivitySearch = (req: Request, res: Response) => {
     });
   }
 
-  const bank = getTrackActivitiesLazy(track);
+  // Inclui atividades personalizadas salvas no acervo da escola do professor
+  const authUser = extractUserFromRequest(req);
+  const schoolIdForCustom = authUser ? resolveUserSchoolId(authUser) : undefined;
+  const customSchoolActivities = repo.getCustomActivities(schoolIdForCustom, track || undefined).map((ca) => ({
+    id: ca.id,
+    ID: ca.id,
+    competencies: [normalizeSkillCode(ca.skill_code) || ca.skill_code],
+    rawCompetencies: [ca.skill_code],
+    skillIds: [ca.id, ca.skill_code],
+    'Skil ID': ca.skill_code,
+    Competência: ca.skill_code,
+    'Descrição da competência': ca.skill_name || ca.description,
+    'Nome da Atividade': ca.title,
+    'Objetivos da Atividade': ca.description,
+    Resumo: ca.description,
+    Materiais: ca.materials,
+    'Duração sugerida': ca.duration_minutes,
+    Links: ca.links || '',
+    'Nível': ca.required_level,
+    'Quantidade de alunos': ca.target_group_size,
+    groupSize: normalizeStudentGroupSize(ca.target_group_size).primary,
+    groupSizes: normalizeStudentGroupSize(ca.target_group_size).all,
+    requiresPrintableSheet: !!ca.requires_printable_sheet,
+    execution_steps: ca.execution_steps || [],
+    mediaResources: ca.media_resources || [],
+    Scaffolding: ca.scaffolding,
+    Challenge: ca.challenge,
+    track: ca.track,
+    created_by_ai: ca.created_by_ai,
+    is_custom_school_activity: true,
+  }));
+
+  const bank = [...customSchoolActivities, ...getTrackActivitiesLazy(track)];
   const { dict } = loadCompetencyDictionary();
 
   const skillCodesParam = queryParams.skill_codes || queryParams.skillCodes || '';
   const skilIdsParam = queryParams.skil_ids || queryParams.skilIds || '';
   const studentLevelsParam = queryParams.student_levels || queryParams.studentLevels || '';
+  const classIdParam = String(queryParams.class_id || queryParams.classId || '').trim();
+  const studentIdsParam = queryParams.student_ids || queryParams.studentIds || '';
+  const parsedStudentIds: string[] = Array.isArray(studentIdsParam)
+    ? studentIdsParam
+    : String(studentIdsParam)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+  const studentCountParam =
+    Number(queryParams.student_count || queryParams.studentCount) || parsedStudentIds.length || 0;
+
+  // Identifica atividades já aplicadas recentemente na mesma turma para penalização leve no ranking
+  const recentlyUsedInClass = new Set<string>();
+  if (classIdParam) {
+    const classPlans = repo.getLessonPlans().filter((p) => p.class_id === classIdParam);
+    for (const plan of classPlans) {
+      if (!plan.moments) continue;
+      for (const m of [plan.moments.moment1, plan.moments.moment2, plan.moments.moment3, plan.moments.moment4]) {
+        if (!m) continue;
+        if (m.activity_id) recentlyUsedInClass.add(String(m.activity_id).trim().toLowerCase());
+        if (m.activity_name) recentlyUsedInClass.add(String(m.activity_name).trim().toLowerCase());
+      }
+    }
+  }
 
   const targetCodes: string[] = Array.isArray(skillCodesParam)
     ? skillCodesParam
@@ -2598,17 +2929,174 @@ const handleActivitySearch = (req: Request, res: Response) => {
     ? studentLevelsParam
     : String(studentLevelsParam).split(',').map((s) => s.trim()).filter(Boolean);
 
-  // EXECUÇÃO DA LÓGICA DE INTERSEÇÃO (MATCH PERFEITO COM COMPETÊNCIAS AGRUPADAS E RECONCILIADAS)
-  const filtered = bank.filter((item) => {
-    const rawCode = String(item['Competência'] || item.Competencia || '').trim();
+  const levelOrder = [
+    'Desbravador',
+    'Mochileiro',
+    'Navegador',
+    'Mergulhador',
+    'Alpinista',
+    'Aviador',
+    'Astronauta',
+  ];
+
+  const resolveActivityLevel = (item: any, cleanUpper: string): string => {
+    const rawItemLvl = String(item['Nível'] || item.Nivel || '').trim().toUpperCase();
+    const desc = String(item['Descrição da competência'] || item.Descricao_da_competencia || '').toUpperCase();
+    let actLevel = 'Desbravador';
+    if (rawItemLvl === 'G1' || (rawItemLvl.includes('G1') && !rawItemLvl.includes('G2'))) actLevel = 'Mochileiro';
+    else if (rawItemLvl === 'G2' || rawItemLvl.includes('G2')) actLevel = 'Navegador';
+    else if (rawItemLvl === 'GA' || rawItemLvl.includes('GA')) actLevel = 'Alpinista';
+    else if (
+      ['DESBRAVADOR', 'MOCHILEIRO', 'NAVEGADOR', 'MERGULHADOR', 'ALPINISTA', 'AVIADOR', 'ASTRONAUTA'].includes(
+        rawItemLvl
+      )
+    ) {
+      actLevel = rawItemLvl.charAt(0) + rawItemLvl.slice(1).toLowerCase();
+    } else if (desc.includes('ASTRONAUTA')) actLevel = 'Astronauta';
+    else if (desc.includes('AVIADOR')) actLevel = 'Aviador';
+    else if (desc.includes('ALPINISTA')) actLevel = 'Alpinista';
+    else if (desc.includes('MERGULHADOR')) actLevel = 'Mergulhador';
+    else if (desc.includes('NAVEGADOR')) actLevel = 'Navegador';
+    else if (desc.includes('MOCHILEIRO')) actLevel = 'Mochileiro';
+    else {
+      const numMatch = cleanUpper.match(/\d+/);
+      if (numMatch) {
+        const n = parseInt(numMatch[0], 10);
+        if (n <= 10) actLevel = 'Desbravador';
+        else if (n <= 25) actLevel = 'Mochileiro';
+        else if (n <= 45) actLevel = 'Navegador';
+        else if (n <= 70) actLevel = 'Mergulhador';
+        else if (n <= 95) actLevel = 'Alpinista';
+        else if (n <= 120) actLevel = 'Aviador';
+        else actLevel = 'Astronauta';
+      }
+    }
+    return actLevel;
+  };
+
+  /**
+   * Calcula o `matchScore` (0..100) explícito para ordenação pedagógica do Momento 3:
+   * (a) Aderência às competências ZDP_NEXT dos alunos selecionados (até 40 pts)
+   * (b) Proximidade de nível ZDP (até 25 pts)
+   * (c) Compatibilidade do agrupamento com o número de alunos selecionados (até 15 pts)
+   * (d) Encaixe no tempo restante (até 20 pts)
+   * (e) Penalização leve (-12 pts) para atividades já aplicadas recentemente na mesma turma
+   */
+  const computeActivityMatchScore = (
+    item: any,
+    itemCompetencies: string[],
+    itemSkillIds: string[],
+    itemId: string,
+    actLevel: string,
+    duration: number
+  ): { score: number; matchesSkill: boolean; minLevelDistance: number } => {
+    // (a) Aderência a ZDP_NEXT (0..40)
+    const matchCode =
+      normalizedTargetCodes.length > 0 && itemCompetencies.some((c) => normalizedTargetCodes.includes(c));
+    const matchSkilId =
+      targetSkilIds.length > 0 &&
+      (itemSkillIds.some((sid) => targetSkilIds.includes(sid)) || targetSkilIds.includes(itemId));
+    const matchesSkill = matchCode || matchSkilId;
+    const skillScore =
+      normalizedTargetCodes.length === 0 && targetSkilIds.length === 0
+        ? 30
+        : matchesSkill
+        ? 40
+        : 12;
+
+    // (b) Proximidade de Nível ZDP (0..25)
+    const actIdx = Math.max(0, levelOrder.indexOf(actLevel));
+    let minLevelDistance = 0;
+    if (targetLevels.length > 0) {
+      const distances = targetLevels.map((tl) => {
+        let cleanLvl = tl;
+        if (tl.toUpperCase() === 'G1') cleanLvl = 'Mochileiro';
+        else if (tl.toUpperCase() === 'G2') cleanLvl = 'Navegador';
+        else if (tl.toUpperCase() === 'GA') cleanLvl = 'Alpinista';
+        const tIdx = Math.max(0, levelOrder.indexOf(cleanLvl));
+        return Math.abs(actIdx - tIdx);
+      });
+      minLevelDistance = Math.min(...distances);
+    }
+    const levelScore =
+      targetLevels.length === 0
+        ? 20
+        : minLevelDistance === 0
+        ? 25
+        : minLevelDistance === 1
+        ? 18
+        : minLevelDistance === 2
+        ? 10
+        : 4;
+
+    // (c) Compatibilidade do agrupamento com a quantidade de alunos selecionados (0..15)
+    const groupNorm = item.groupSize
+      ? { primary: item.groupSize, all: item.groupSizes || [item.groupSize] }
+      : normalizeStudentGroupSize(item['Quantidade de alunos'] || item.Quantidade_de_alunos);
+    let groupScore = 12;
+    if (studentCountParam > 0) {
+      const idealGroup =
+        studentCountParam === 1
+          ? 'INDIVIDUAL'
+          : studentCountParam === 2
+          ? 'DUPLA'
+          : studentCountParam <= 6
+          ? 'PEQUENOS_GRUPOS'
+          : 'TURMA';
+      if (groupNorm.all.includes(idealGroup as any)) {
+        groupScore = 15;
+      } else if (
+        (idealGroup === 'TURMA' && groupNorm.all.includes('PEQUENOS_GRUPOS' as any)) ||
+        (idealGroup === 'PEQUENOS_GRUPOS' && groupNorm.all.includes('DUPLA' as any))
+      ) {
+        groupScore = 11;
+      } else {
+        groupScore = 6;
+      }
+    }
+
+    // (d) Encaixe no tempo restante (0..20)
+    const diffTime = maxDuration - duration;
+    const durationScore =
+      diffTime < 0 ? 0 : diffTime <= 15 ? 20 : diffTime <= 30 ? 16 : 12;
+
+    // (e) Penalização leve (-12) para atividades já aplicadas recentemente na mesma turma
+    const actNameKey = String(item['Nome da Atividade'] || item.Nome_da_Atividade || '')
+      .trim()
+      .toLowerCase();
+    const wasRecentlyUsed =
+      (itemId && recentlyUsedInClass.has(itemId.toLowerCase())) ||
+      (actNameKey && recentlyUsedInClass.has(actNameKey));
+    const recentPenalty = wasRecentlyUsed ? 12 : 0;
+
+    const rawTotal = skillScore + levelScore + groupScore + durationScore - recentPenalty;
+    const score = Math.max(5, Math.min(100, Math.round(rawTotal)));
+
+    return { score, matchesSkill, minLevelDistance };
+  };
+
+  // Filtra por Trilha, Duração e Busca Textual, calculando matchScore para ordenação inteligente
+  const candidatesWithScore: Array<{
+    item: any;
+    matchScore: number;
+    matchesSkill: boolean;
+    minLevelDistance: number;
+  }> = [];
+
+  for (const item of bank) {
+    const rawCode = String(item['Competência'] || (item as any).Competencia || '').trim();
     const cleanUpper = rawCode.toUpperCase();
     const itemNormCode = normalizeSkillCode(cleanUpper);
-    const itemCompetencies: string[] = Array.isArray(item.competencies) && item.competencies.length > 0
-      ? item.competencies
-      : (itemNormCode ? [itemNormCode] : []);
-    const itemSkillIds: string[] = Array.isArray(item.skillIds) && item.skillIds.length > 0
-      ? item.skillIds
-      : [String(item['Skil ID'] || item.Skil_ID || '').trim()].filter(Boolean);
+    const itemCompetencies: string[] =
+      Array.isArray(item.competencies) && item.competencies.length > 0
+        ? item.competencies
+        : itemNormCode
+        ? [itemNormCode]
+        : [];
+    const itemSkillIds: string[] =
+      Array.isArray(item.skillIds) && item.skillIds.length > 0
+        ? item.skillIds
+        : [String(item['Skil ID'] || (item as any).Skil_ID || '').trim()].filter(Boolean);
     const itemId = String(item.ID || '').trim();
 
     // A. Trilha
@@ -2616,7 +3104,8 @@ const handleActivitySearch = (req: Request, res: Response) => {
     if (!item.track) {
       if (cleanUpper.startsWith('H')) itemTrack = 'Habilidades para a Vida';
       else if (cleanUpper.startsWith('L')) itemTrack = 'Leitura';
-      else if (cleanUpper.startsWith('MA') || cleanUpper.startsWith('MB') || cleanUpper.startsWith('MC')) itemTrack = 'Matemática';
+      else if (cleanUpper.startsWith('MA') || cleanUpper.startsWith('MB') || cleanUpper.startsWith('MC'))
+        itemTrack = 'Matemática';
       else if (cleanUpper.startsWith('E')) itemTrack = 'Redação';
       else if (cleanUpper.startsWith('I')) itemTrack = 'Inglês';
       else if (cleanUpper.startsWith('D')) itemTrack = 'Descoberta';
@@ -2625,83 +3114,21 @@ const handleActivitySearch = (req: Request, res: Response) => {
     if (track) {
       if (track === 'Linguagens' || track === 'Língua Portuguesa' || track === 'Português') {
         if ((itemTrack as string) !== 'Leitura' && (itemTrack as string) !== 'Redação') {
-          return false;
+          continue;
         }
       } else if (itemTrack !== track) {
-        return false;
-      }
-    }
-
-    // Momento 1: Acolhimento e engajamento não filtra por habilidade alvo curricular
-    if (momentParam === 1) {
-      return true;
-    }
-
-    // B. & C. Interseção Focal por Skil ID e Competência (suporta array competencies[] agrupado por ID)
-    if (!searchQuery) {
-      if (normalizedTargetCodes.length > 0 || targetSkilIds.length > 0) {
-        const matchCode = itemCompetencies.some((c) => normalizedTargetCodes.includes(c));
-        const matchSkilId =
-          itemSkillIds.some((sid) => targetSkilIds.includes(sid)) || targetSkilIds.includes(itemId);
-        if (!matchCode && !matchSkilId) {
-          return false;
-        }
-      }
-
-      // C. Nível dos alunos (ignora rótulo antigo G1/G2, mapeia taxonomia e ZDP)
-      if (targetLevels.length > 0) {
-        const rawItemLvl = String(item['Nível'] || item.Nivel || '').trim().toUpperCase();
-        const desc = String(item['Descrição da competência'] || item.Descricao_da_competencia || '').toUpperCase();
-        let actLevel = 'Desbravador';
-        if (rawItemLvl === 'G1') actLevel = 'Mochileiro';
-        else if (rawItemLvl === 'G2') actLevel = 'Navegador';
-        else if (rawItemLvl === 'GA') actLevel = 'Alpinista';
-        else if (['DESBRAVADOR', 'MOCHILEIRO', 'NAVEGADOR', 'MERGULHADOR', 'ALPINISTA', 'AVIADOR', 'ASTRONAUTA'].includes(rawItemLvl)) {
-          actLevel = rawItemLvl.charAt(0) + rawItemLvl.slice(1).toLowerCase();
-        } else if (desc.includes('ASTRONAUTA')) actLevel = 'Astronauta';
-        else if (desc.includes('AVIADOR')) actLevel = 'Aviador';
-        else if (desc.includes('ALPINISTA')) actLevel = 'Alpinista';
-        else if (desc.includes('MERGULHADOR')) actLevel = 'Mergulhador';
-        else if (desc.includes('NAVEGADOR')) actLevel = 'Navegador';
-        else if (desc.includes('MOCHILEIRO')) actLevel = 'Mochileiro';
-        else {
-          const numMatch = cleanUpper.match(/\d+/);
-          if (numMatch) {
-            const n = parseInt(numMatch[0], 10);
-            if (n <= 10) actLevel = 'Desbravador';
-            else if (n <= 25) actLevel = 'Mochileiro';
-            else if (n <= 45) actLevel = 'Navegador';
-            else if (n <= 70) actLevel = 'Mergulhador';
-            else if (n <= 95) actLevel = 'Alpinista';
-            else if (n <= 120) actLevel = 'Aviador';
-            else actLevel = 'Astronauta';
-          }
-        }
-
-        const levelOrder = ['Desbravador', 'Mochileiro', 'Navegador', 'Mergulhador', 'Alpinista', 'Aviador', 'Astronauta'];
-        const actIdx = levelOrder.indexOf(actLevel);
-        const matchesLevel = targetLevels.some((tl) => {
-          let cleanLvl = tl;
-          if (tl.toUpperCase() === 'G1') cleanLvl = 'Mochileiro';
-          if (tl.toUpperCase() === 'G2') cleanLvl = 'Navegador';
-          if (tl.toUpperCase() === 'GA') cleanLvl = 'Alpinista';
-
-          const tIdx = levelOrder.indexOf(cleanLvl);
-          return Math.abs(actIdx - tIdx) <= 1; // ZDP proximal
-        });
-
-        if (!matchesLevel) return false;
+        continue;
       }
     }
 
     // Duração máxima
-    const rawDur = Number(item['Duração sugerida'] ?? item.Duracao_sugerida);
-    const duration = !isNaN(rawDur) && rawDur > 0 ? rawDur : (momentParam === 3 ? 35 : 15);
+    const rawDur = Number(item['Duração sugerida'] ?? (item as any).Duracao_sugerida);
+    const duration = !isNaN(rawDur) && rawDur > 0 ? rawDur : momentParam === 3 ? 35 : 15;
     if (duration > maxDuration) {
-      return false;
+      continue;
     }
 
-    // Busca textual opcional por palavras dos nomes das atividades
+    // Busca textual opcional
     if (searchQuery) {
       const norm = (s?: any) =>
         String(s ?? '')
@@ -2710,37 +3137,79 @@ const handleActivitySearch = (req: Request, res: Response) => {
           .replace(/[\u0300-\u036f]/g, '')
           .trim();
       const qWords = norm(searchQuery).split(/\s+/).filter(Boolean);
-      const nameNorm = norm(item['Nome da Atividade'] || item.Nome_da_Atividade || '');
+      const nameNorm = norm(item['Nome da Atividade'] || (item as any).Nome_da_Atividade || '');
       const matchesName = qWords.length > 0 && qWords.every((w) => nameNorm.includes(w));
       if (!matchesName) {
         const otherNorm = norm(
-          String(item['Descrição da competência'] || '') + ' ' +
-          String(item['Objetivos da Atividade'] || '') + ' ' +
-          String(item.Resumo || '') + ' ' +
-          itemCompetencies.join(' ')
+          String(item['Descrição da competência'] || '') +
+            ' ' +
+            String(item['Objetivos da Atividade'] || '') +
+            ' ' +
+            String(item.Resumo || '') +
+            ' ' +
+            itemCompetencies.join(' ')
         );
         if (!qWords.every((w) => otherNorm.includes(w))) {
-          return false;
+          continue;
         }
       }
     }
 
-    return true;
-  });
+    const actLevel = resolveActivityLevel(item, cleanUpper);
+    const { score, matchesSkill, minLevelDistance } = computeActivityMatchScore(
+      item,
+      itemCompetencies,
+      itemSkillIds,
+      itemId,
+      actLevel,
+      duration
+    );
 
-  const total = filtered.length;
+    candidatesWithScore.push({
+      item,
+      matchScore: score,
+      matchesSkill,
+      minLevelDistance,
+    });
+  }
+
+  // Se não houver query textual e houver filtro de competências/nível, prioriza interseção exata;
+  // caso a interseção estrita fique vazia (ex.: competência sem atividade exata na janela de tempo),
+  // mantém os melhores candidatos da trilha ordenados por matchScore para nunca travar o Momento 3 vazio.
+  let strictCandidates = candidatesWithScore;
+  if (!searchQuery && momentParam !== 1) {
+    if (normalizedTargetCodes.length > 0 || targetSkilIds.length > 0) {
+      const skillMatched = strictCandidates.filter((c) => c.matchesSkill);
+      if (skillMatched.length > 0) {
+        strictCandidates = skillMatched;
+      }
+    }
+    if (targetLevels.length > 0) {
+      const levelMatched = strictCandidates.filter((c) => c.minLevelDistance <= 1);
+      if (levelMatched.length > 0) {
+        strictCandidates = levelMatched;
+      }
+    }
+  }
+
+  strictCandidates.sort((a, b) => b.matchScore - a.matchScore);
+
+  const total = strictCandidates.length;
   const totalPages = Math.ceil(total / limit) || 1;
   const startIndex = (page - 1) * limit;
-  const rawPageItems = filtered.slice(startIndex, startIndex + limit);
+  const rawPageEntries = strictCandidates.slice(startIndex, startIndex + limit);
 
-  // Normalização rica para entrega ao frontend (incluindo competencies[], groupSize, requiresPrintableSheet e variations)
-  const items = rawPageItems.map((item) => {
+  // Normalização rica para entrega ao frontend (incluindo competencies[], execution_steps, mediaResources, matchScore)
+  const items = rawPageEntries.map(({ item, matchScore }) => {
     const rawCode = String(item['Competência'] || item.Competencia || '').trim();
     const cleanUpper = rawCode.toUpperCase();
     const primaryCode = normalizeSkillCode(cleanUpper) || rawCode;
-    const competencies: string[] = Array.isArray(item.competencies) && item.competencies.length > 0
-      ? item.competencies
-      : (primaryCode ? [primaryCode] : []);
+    const competencies: string[] =
+      Array.isArray(item.competencies) && item.competencies.length > 0
+        ? item.competencies
+        : primaryCode
+        ? [primaryCode]
+        : [];
     const desc = String(item['Descrição da competência'] || item.Descricao_da_competencia || '').trim();
     const skilId = String(item['Skil ID'] || item.Skil_ID || item.ID || '').trim();
 
@@ -2748,7 +3217,8 @@ const handleActivitySearch = (req: Request, res: Response) => {
     if (!item.track) {
       if (cleanUpper.startsWith('H')) itemTrack = 'Habilidades para a Vida';
       else if (cleanUpper.startsWith('L')) itemTrack = 'Leitura';
-      else if (cleanUpper.startsWith('MA') || cleanUpper.startsWith('MB') || cleanUpper.startsWith('MC')) itemTrack = 'Matemática';
+      else if (cleanUpper.startsWith('MA') || cleanUpper.startsWith('MB') || cleanUpper.startsWith('MC'))
+        itemTrack = 'Matemática';
       else if (cleanUpper.startsWith('E')) itemTrack = 'Redação';
       else if (cleanUpper.startsWith('I')) itemTrack = 'Inglês';
       else if (cleanUpper.startsWith('D')) itemTrack = 'Descoberta';
@@ -2764,57 +3234,37 @@ const handleActivitySearch = (req: Request, res: Response) => {
       else actName = `Laboratório Prático: ${shortDesc || primaryCode}`;
     }
 
-    const rawItemLvl = String(item['Nível'] || item.Nivel || '').trim().toUpperCase();
-    let actLevel = 'Desbravador';
-    if (rawItemLvl === 'G1' || (rawItemLvl.includes('G1') && !rawItemLvl.includes('G2'))) actLevel = 'Mochileiro';
-    else if (rawItemLvl === 'G2' || rawItemLvl.includes('G2')) actLevel = 'Navegador';
-    else if (rawItemLvl === 'GA' || rawItemLvl.includes('GA')) actLevel = 'Alpinista';
-    else if (['DESBRAVADOR', 'MOCHILEIRO', 'NAVEGADOR', 'MERGULHADOR', 'ALPINISTA', 'AVIADOR', 'ASTRONAUTA'].includes(rawItemLvl)) {
-      actLevel = rawItemLvl.charAt(0) + rawItemLvl.slice(1).toLowerCase();
-    } else if (desc.toUpperCase().includes('ASTRONAUTA')) actLevel = 'Astronauta';
-    else if (desc.toUpperCase().includes('AVIADOR')) actLevel = 'Aviador';
-    else if (desc.toUpperCase().includes('ALPINISTA')) actLevel = 'Alpinista';
-    else if (desc.toUpperCase().includes('MERGULHADOR')) actLevel = 'Mergulhador';
-    else if (desc.toUpperCase().includes('NAVEGADOR')) actLevel = 'Navegador';
-    else if (desc.toUpperCase().includes('MOCHILEIRO')) actLevel = 'Mochileiro';
-    else {
-      const numMatch = cleanUpper.match(/\d+/);
-      if (numMatch) {
-        const n = parseInt(numMatch[0], 10);
-        if (n <= 10) actLevel = 'Desbravador';
-        else if (n <= 25) actLevel = 'Mochileiro';
-        else if (n <= 45) actLevel = 'Navegador';
-        else if (n <= 70) actLevel = 'Mergulhador';
-        else if (n <= 95) actLevel = 'Alpinista';
-        else if (n <= 120) actLevel = 'Aviador';
-        else actLevel = 'Astronauta';
-      }
-    }
-
+    const actLevel = resolveActivityLevel(item, cleanUpper);
     const rawDur = Number(item['Duração sugerida'] ?? item.Duracao_sugerida);
-    const duration = !isNaN(rawDur) && rawDur > 0 ? rawDur : (momentParam === 3 ? 35 : 15);
+    const duration = !isNaN(rawDur) && rawDur > 0 ? rawDur : momentParam === 3 ? 35 : 15;
 
     const rawDescText = String(
-      item['Objetivos da Atividade'] ||
-      item.Objetivos_da_Atividade ||
-      item.detailed_description ||
-      ''
+      item['Objetivos da Atividade'] || item.Objetivos_da_Atividade || item.detailed_description || ''
     ).trim();
 
-    const structuredParsed = item.parsedObjectives || parseStructuredActivityObjectives(rawDescText, {
-      resumo: item.Resumo || item.resumo,
-      preparacao: item['Preparação prévia'] || item.Preparação || item.preparacao,
-      objetivo: item.Objetivo || item.objetivo,
-    });
+    const structuredParsed =
+      item.parsedObjectives ||
+      parseStructuredActivityObjectives(rawDescText, {
+        resumo: item.Resumo || item.resumo,
+        preparacao: item['Preparação prévia'] || item.Preparação || item.preparacao,
+        objetivo: item.Objetivo || item.objetivo,
+      });
 
     const realResumo = structuredParsed.summary;
     const realPrep = structuredParsed.preparation;
     const realObj = structuredParsed.objective || desc || primaryCode;
-    const realDesc = structuredParsed.description || rawDescText;
+    const realDesc = structuredParsed.description || realResumo || realObj;
     const realMoments = structuredParsed.moments || [];
+    const executionSteps: ExecutionStep[] =
+      Array.isArray(item.execution_steps) && item.execution_steps.length > 0
+        ? item.execution_steps
+        : structuredParsed.execution_steps || [];
 
-    const mats = String(item.Materiais || 'Fichas didáticas ATIVA, Materiais manipuláveis, Caderno de Registro / Portfólio');
-    const mascot = itemTrack === 'Habilidades para a Vida' ? 'Garu' : itemTrack === 'Matemática' ? 'Cléo' : 'Guima';
+    const mats = String(
+      item.Materiais || 'Fichas didáticas ATIVA, Materiais manipuláveis, Caderno de Registro / Portfólio'
+    );
+    const mascot =
+      itemTrack === 'Habilidades para a Vida' ? 'Garu' : itemTrack === 'Matemática' ? 'Cléo' : 'Guima';
     const groupNorm = item.groupSize
       ? { primary: item.groupSize, all: item.groupSizes || [item.groupSize] }
       : normalizeStudentGroupSize(item['Quantidade de alunos'] || item.Quantidade_de_alunos);
@@ -2822,6 +3272,13 @@ const handleActivitySearch = (req: Request, res: Response) => {
       typeof item.requiresPrintableSheet === 'boolean'
         ? item.requiresPrintableSheet
         : detectRequiresPrintableSheet(actName, rawDescText, mats);
+
+    const rawLinkField = String(item.Links || item.links || item.Link || item.link || '').trim();
+    const validLinkStr = isValidExternalLink(rawLinkField) ? rawLinkField : '';
+    const mediaResources: MediaResourceItem[] =
+      Array.isArray(item.mediaResources) && item.mediaResources.length > 0
+        ? item.mediaResources
+        : extractMediaResources(rawLinkField, rawDescText, mats);
 
     return {
       id: item.ID,
@@ -2840,8 +3297,8 @@ const handleActivitySearch = (req: Request, res: Response) => {
       Objetivo: realObj,
       objetivo: realObj,
       Objetivos_da_Atividade: realObj,
-      detailed_description: realDesc || realObj,
-      description: realDesc || realObj,
+      detailed_description: realDesc,
+      description: realDesc,
       Resumo: realResumo,
       resumo: realResumo,
       Preparação: realPrep,
@@ -2849,39 +3306,90 @@ const handleActivitySearch = (req: Request, res: Response) => {
       'Descrição da Atividade': realDesc,
       descricao_atividade: realDesc,
       momentos_detalhados: realMoments,
+      execution_steps: executionSteps,
+      mediaResources,
+      media_resources: mediaResources,
       variations: structuredParsed.variations,
       parsedObjectives: structuredParsed,
       requiresPrintableSheet: requiresPrintable,
       groupSize: groupNorm.primary,
       groupSizes: groupNorm.all,
-      'Momento 1 da Atividade': (realMoments[0]?.text) || item['Momento 1 da Atividade'] || item.momento_1_atividade || `Contextualização & Problematização com a mascote ${mascot}.`,
-      momento_1_atividade: (realMoments[0]?.text) || item['Momento 1 da Atividade'] || item.momento_1_atividade || `Contextualização & Problematização com a mascote ${mascot}.`,
-      'Momento 2 da Atividade': (realMoments[1]?.text) || item['Momento 2 da Atividade'] || item.momento_2_atividade || `Investigação Prática Colaborativa em duplas ou pequenos grupos com mediação para ${primaryCode}.`,
-      momento_2_atividade: (realMoments[1]?.text) || item['Momento 2 da Atividade'] || item.momento_2_atividade || `Investigação Prática Colaborativa em duplas ou pequenos grupos com mediação para ${primaryCode}.`,
-      'Momento 3 da Atividade': (realMoments[2]?.text) || item['Momento 3 da Atividade'] || item.momento_3_atividade || `Síntese Coletiva, Autoavaliação e Registro no Caderno de Portfólio.`,
-      momento_3_atividade: (realMoments[2]?.text) || item['Momento 3 da Atividade'] || item.momento_3_atividade || `Síntese Coletiva, Autoavaliação e Registro no Caderno de Portfólio.`,
+      'Momento 1 da Atividade':
+        executionSteps[0]?.instruction ||
+        realMoments[0]?.text ||
+        item['Momento 1 da Atividade'] ||
+        item.momento_1_atividade ||
+        `Contextualização & Problematização com a mascote ${mascot}.`,
+      momento_1_atividade:
+        executionSteps[0]?.instruction ||
+        realMoments[0]?.text ||
+        item['Momento 1 da Atividade'] ||
+        item.momento_1_atividade ||
+        `Contextualização & Problematização com a mascote ${mascot}.`,
+      'Momento 2 da Atividade':
+        executionSteps[1]?.instruction ||
+        realMoments[1]?.text ||
+        item['Momento 2 da Atividade'] ||
+        item.momento_2_atividade ||
+        `Investigação Prática Colaborativa em duplas ou pequenos grupos com mediação para ${primaryCode}.`,
+      momento_2_atividade:
+        executionSteps[1]?.instruction ||
+        realMoments[1]?.text ||
+        item['Momento 2 da Atividade'] ||
+        item.momento_2_atividade ||
+        `Investigação Prática Colaborativa em duplas ou pequenos grupos com mediação para ${primaryCode}.`,
+      'Momento 3 da Atividade':
+        executionSteps[2]?.instruction ||
+        realMoments[2]?.text ||
+        item['Momento 3 da Atividade'] ||
+        item.momento_3_atividade ||
+        `Síntese Coletiva, Autoavaliação e Registro no Caderno de Portfólio.`,
+      momento_3_atividade:
+        executionSteps[2]?.instruction ||
+        realMoments[2]?.text ||
+        item['Momento 3 da Atividade'] ||
+        item.momento_3_atividade ||
+        `Síntese Coletiva, Autoavaliação e Registro no Caderno de Portfólio.`,
       Materiais: mats,
       materials: mats.split(',').map((s) => s.trim()),
       Duracao_sugerida: duration,
       suggested_duration_minutes: duration,
       duration_minutes: duration,
-      Links: isValidExternalLink(item.Links || item.links || item.Link || item.link) ? String(item.Links || item.links || item.Link || item.link).trim() : '',
-      links: isValidExternalLink(item.Links || item.links || item.Link || item.link) ? String(item.Links || item.links || item.Link || item.link).trim() : '',
+      Links: validLinkStr || (mediaResources[0]?.url ?? ''),
+      links: validLinkStr || (mediaResources[0]?.url ?? ''),
       Nivel: actLevel,
       'Nível': actLevel,
       required_level: actLevel,
       raw_level: item['Nível'] || item.Nivel,
-      Quantidade_de_alunos: item['Quantidade de alunos'] || item.Quantidade_de_alunos || 'Pequenos grupos de 3 a 4 alunos',
-      target_group_size: item['Quantidade de alunos'] || item.Quantidade_de_alunos || 'Pequenos grupos de 3 a 4 alunos',
+      Quantidade_de_alunos:
+        item['Quantidade de alunos'] || item.Quantidade_de_alunos || 'Pequenos grupos de 3 a 4 alunos',
+      target_group_size:
+        item['Quantidade de alunos'] || item.Quantidade_de_alunos || 'Pequenos grupos de 3 a 4 alunos',
       Momento_alocado: momentParam as 1 | 2 | 3 | 4,
       Trilha: itemTrack,
       track: itemTrack,
-      Scaffolding: structuredParsed.variations?.G1 || item.Scaffolding || `Oferecer apoio visual e tutoria mediada entre pares para ${primaryCode}.`,
-      scaffolding: structuredParsed.variations?.G1 || item.Scaffolding || `Oferecer apoio visual e tutoria mediada entre pares para ${primaryCode}.`,
-      Challenge: structuredParsed.variations?.GA || structuredParsed.variations?.G2 || item.Challenge || `Desafio de investigação autônoma e novo contexto para ${primaryCode}.`,
-      challenge: structuredParsed.variations?.GA || structuredParsed.variations?.G2 || item.Challenge || `Desafio de investigação autônoma e novo contexto para ${primaryCode}.`,
+      Scaffolding:
+        structuredParsed.variations?.G1 ||
+        item.Scaffolding ||
+        `Oferecer apoio visual e tutoria mediada entre pares para ${primaryCode}.`,
+      scaffolding:
+        structuredParsed.variations?.G1 ||
+        item.Scaffolding ||
+        `Oferecer apoio visual e tutoria mediada entre pares para ${primaryCode}.`,
+      Challenge:
+        structuredParsed.variations?.GA ||
+        structuredParsed.variations?.G2 ||
+        item.Challenge ||
+        `Desafio de investigação autônoma e novo contexto para ${primaryCode}.`,
+      challenge:
+        structuredParsed.variations?.GA ||
+        structuredParsed.variations?.G2 ||
+        item.Challenge ||
+        `Desafio de investigação autônoma e novo contexto para ${primaryCode}.`,
       Mascote: mascot,
       created_by_ai: !!item.created_by_ai,
+      is_custom_school_activity: !!item.is_custom_school_activity,
+      matchScore,
       articulated_skills: competencies,
       articulated_competencies: competencies.map((code, idx) => {
         const compEntry = dict.get(code);
@@ -3177,7 +3685,19 @@ app.post(
 // POST /api/activities/generate-ai - Gera atividade inédita com IA mantendo rigorosamente a estrutura do JSON (LGPD Art. 14 - Anonimizado)
 app.post('/api/activities/generate-ai', requireAuth, requireWriteAccess, requireSchoolScope, async (req: Request, res: Response) => {
   const scope = req.schoolScope!;
-  const { moment, track, skill_code, student_levels, student_ids, students, remaining_time, custom_prompt, moment3_activity } = req.body;
+  const {
+    moment,
+    track,
+    skill_code,
+    target_skills,
+    class_id,
+    student_levels,
+    student_ids,
+    students,
+    remaining_time,
+    custom_prompt,
+    moment3_activity,
+  } = req.body;
   const targetMoment = Number(moment) || 3;
   const targetTrack = (track as KnowledgeTrack) || 'Habilidades para a Vida';
   const normalizedTargetCode = normalizeSkillCode(String(skill_code || 'H1')) || 'H1';
@@ -3186,36 +3706,71 @@ app.post('/api/activities/generate-ai', requireAuth, requireWriteAccess, require
 
   const allStudents = repo.getStudents();
   const scopedStudents = allStudents.filter((s) => scope.isGlobalAdmin || scope.allowedClassIds.has(s.class_id));
-  const rawStudentList = Array.isArray(students)
-    ? students
-    : Array.isArray(student_ids)
-    ? scopedStudents.filter((s) => student_ids.includes(s.id))
-    : scopedStudents;
+
+  // Filtra estritamente pelos alunos selecionados pelo professor (ou pelos alunos da turma informada em class_id),
+  // nunca despejando todos os estudantes da escola inteira quando student_ids ou class_id forem informados.
+  const requestedStudentIds: string[] = Array.isArray(student_ids)
+    ? student_ids.map((id: any) => String(id).trim()).filter(Boolean)
+    : typeof student_ids === 'string'
+    ? student_ids.split(',').map((s: string) => s.trim()).filter(Boolean)
+    : [];
+
+  let rawStudentList: Student[] = [];
+  if (Array.isArray(students) && students.length > 0) {
+    rawStudentList = students;
+  } else if (requestedStudentIds.length > 0) {
+    const idSet = new Set(requestedStudentIds);
+    rawStudentList = scopedStudents.filter((s) => idSet.has(s.id));
+  } else if (class_id && typeof class_id === 'string' && class_id.trim()) {
+    rawStudentList = scopedStudents.filter((s) => s.class_id === class_id.trim());
+  }
+
+  const { list } = getBankData();
+  const trackOrderedSkills = list
+    .filter((c) => c.track === targetTrack)
+    .map((c) => c.code);
+
+  const rawTargetSkills: string[] = Array.isArray(target_skills)
+    ? target_skills.map((s: any) => String(s).trim()).filter(Boolean)
+    : typeof target_skills === 'string'
+    ? target_skills.split(',').map((s: string) => s.trim()).filter(Boolean)
+    : [normalizedTargetCode];
 
   const safeAiPayload = anonymizeForAI({
     students: rawStudentList,
+    targetSkills: rawTargetSkills.length > 0 ? rawTargetSkills : [normalizedTargetCode],
     competencyCodes: [normalizedTargetCode],
+    trackOrderedSkills,
     track: targetTrack,
     customPrompt: typeof custom_prompt === 'string' ? custom_prompt : '',
-    fallbackLevels: Array.isArray(student_levels) ? student_levels : ['Mochileiro'],
+    fallbackLevels: Array.isArray(student_levels) && student_levels.length > 0 ? student_levels : ['Mochileiro'],
     knownStudentNames: allStudents.map((s) => s.name),
   });
 
   const targetCode = safeAiPayload.competencyCodes[0] || normalizedTargetCode;
   const safeCustomPrompt = safeAiPayload.sanitizedCustomPrompt;
   const primaryZdpLevel = safeAiPayload.zdpLevels[0] || 'Mochileiro';
+  const zdpNextSummary = safeAiPayload.zdpNextSkills.join(', ');
+  const levelDistSummary = Object.entries(safeAiPayload.levelDistribution)
+    .map(([lvl, cnt]) => `${lvl}: ${cnt} aluno(s)`)
+    .join(', ');
 
-  const m3Name = moment3_activity?.name || moment3_activity?.activity_name || moment3_activity?.Nome_da_Atividade || 'Oficina Prática de Investigação';
+  const m3Name =
+    moment3_activity?.name ||
+    moment3_activity?.activity_name ||
+    moment3_activity?.Nome_da_Atividade ||
+    'Oficina Prática de Investigação';
   const m3Track = moment3_activity?.track || targetTrack;
   const m3Subject = moment3_activity?.['Assunto Principal'] || moment3_activity?.subject || '';
   const m3Desc = moment3_activity?.description || moment3_activity?.Objetivos_da_Atividade || '';
   const m3Code = normalizeSkillCode(String(moment3_activity?.skill_code || targetCode)) || targetCode;
 
-  const { list } = getBankData();
   const compInfo = list.find((c) => c.code === targetCode || c.normalizedCode === targetCode);
   const compDesc = compInfo ? compInfo.description : `Competência curricular ${targetCode} da trilha ${targetTrack}`;
 
   let generatedActivity: any = null;
+  let usedFallback = false;
+  let fallbackReason = '';
 
   try {
     if (process.env.GEMINI_API_KEY) {
@@ -3223,76 +3778,100 @@ app.post('/api/activities/generate-ai', requireAuth, requireWriteAccess, require
       if (isMomento4) {
         prompt = `Você é um especialista sênior em pedagogia histórico-cultural de Lev Vygotsky, metacognição, metodologias ativas e avaliação formativa com Portfólio do Aluno.
 Crie UMA ÚNICA atividade estruturada e completa de REVISÃO E SISTEMATIZAÇÃO (Momento 4 da aula ATIVA).
-Esta atividade DEVE ANALISAR COMPLETAMENTE a atividade selecionada no Momento 3 e gerar uma Atividade de Revisão e Sistematização, estritamente de acordo com o que foi trabalhado no Momento 3.
+Esta atividade DEVE ANALISAR COMPLETAMENTE a atividade selecionada no Momento 3 e gerar uma Atividade de Revisão e Sistematização contextualizada exatamente para o perfil ZDP dos alunos selecionados.
 
-DADOS DA ATIVIDADE DO MOMENTO 3 QUE DEVE SER ANALISADA E REVISADA (DADOS ANONIMIZADOS - LGPD Art. 14):
+DADOS DA ATIVIDADE DO MOMENTO 3 E PERFIL ZDP DOS ALUNOS SELECIONADOS (ANONIMIZADOS - LGPD Art. 14):
 - Nome da Atividade do Momento 3: "${m3Name}"
 - Trilha: ${m3Track} ${m3Subject ? `(Tema: ${m3Subject})` : ''}
-- Competência / Habilidade: ${m3Code}
+- Competência Principal Trabalhada no Momento 3: ${m3Code}
+- Competências na ZDP (Próximo Passo N+1 do Grupo): ${zdpNextSummary}
+- Competências Já Dominadas pelo Grupo (Base Real): ${
+          safeAiPayload.masteredSkillsAggregated.slice(0, 12).join(', ') || 'Em sondagem inicial'
+        }
 - Conteúdo / Objetivos / O que foi investigado no Momento 3: ${m3Desc}
 - Duração do Momento 4: ${targetDuration} minutos
-- Nível ZDP da Turma: ${safeAiPayload.zdpLevels.join(', ')}
+- Distribuição Anônima de Níveis ZDP do Grupo: ${levelDistSummary}
 - Faixa Etária Aproximada: ${safeAiPayload.ageRangeLabel}
-- Quantidade de Alunos: ${safeAiPayload.studentCount}
+- Quantidade Exata de Alunos Selecionados: ${safeAiPayload.studentCount}
 ${safeCustomPrompt ? `- Diretrizes adicionais do professor: ${safeCustomPrompt}` : ''}
 
 DIRETRIZES PEDAGÓGICAS OBRIGATÓRIAS PARA ESTE MOMENTO 4:
 1. Conectar diretamente e citar os conceitos, procedimentos e conclusões específicas vivenciadas em "${m3Name}".
-2. Aplicar recursos da pedagogia para revisão de conteúdo (escolha a melhor dinâmica entre: roda de conversa reflexiva, quiz entre duplas, "escrever para o outro responder", mapa mental, mapa conceitual, mural relâmpago de síntese ou desafio prático de retenção).
-3. Descrever detalhadamente COMO o professor deve mediar e aplicar cada momento.
-4. Descrever com rigor o REGISTRO NO PORTFÓLIO DO ALUNO: este momento também serve para o professor registrar as atividades de cada aluno trabalhadas em sala e registrar a evidência no portfólio autoral do Aluno.
+2. Estruturar o passo a passo interno da revisão em 3 Etapas claras (Etapa 1: Retomada Ativa, Etapa 2: Dinâmica de Fixação e Checagem de Evidências ZDP, Etapa 3: Sistematização e Registro no Portfólio do Aluno).
+3. Incluir perguntas-chave e critérios concretos de verificação de evidências para o check-in formativo das competências ${zdpNextSummary}.
 
-Retorne ESTRITAMENTE um objeto JSON válido (sem delimitadores adicionais além de json válido) com os seguintes campos detalhados:
+Retorne ESTRITAMENTE um objeto JSON válido com os seguintes campos:
 {
-  "Nome_da_Atividade": "Nome criativo e pedagógico da revisão (ex: Roda de Síntese & Quiz entre Pares: Revisando ${m3Name})",
-  "Resumo": "Resumo pedagógico conciso conectando os conceitos de ${m3Name} à dinâmica de revisão e ao registro no portfólio.",
-  "Preparacao": "Instruções prévias para o professor organizar o espaço, separar os portfólios dos alunos, murais ou instrumentos de mediação.",
-  "Objetivo": "Objetivo pedagógico claro da revisão, fixação de conteúdo e sistematização avaliativa.",
-  "Descricao_da_Atividade": "Descrição completa e detalhada da atividade e de como o professor a conduzirá.",
-  "Momento_1_da_Atividade": "Primeiro momento - Retomada Ativa (3 a 5 min): Como o professor inicia a roda de conversa ou questionamento disparador relembrando o que foi feito em ${m3Name}.",
-  "Momento_2_da_Atividade": "Segundo momento - Dinâmica de Fixação e Memorização (6 a 10 min): Como os alunos realizam o quiz em pares, 'escrever para o outro responder', mapa mental/conceitual ou síntese mediada.",
-  "Momento_3_da_Atividade": "Terceiro momento - Sistematização & Registro no Portfólio (4 a 6 min): Passo a passo de como o aluno produz o registro autoral e como o professor avalia e arquiva a evidência no Portfólio do Aluno.",
-  "Materiais": "Caderno de Portfólio do Aluno, fichas de registro, post-its, canetas coloridas, lousa (listar todos com precisão)",
+  "Nome_da_Atividade": "Nome criativo e pedagógico da revisão contextualizada para ${m3Name}",
+  "Resumo": "Resumo pedagógico conciso (2 a 3 frases) conectando os conceitos de ${m3Name} à verificação das competências ${zdpNextSummary}.",
+  "Preparacao": "Instruções prévias para o professor organizar o espaço e os portfólios dos ${safeAiPayload.studentCount} alunos.",
+  "Objetivo": "Objetivo pedagógico claro da revisão, fixação de conteúdo e verificação formativa na ZDP.",
+  "Etapa_1_da_Atividade": "Etapa 1 — Retomada Ativa (3 a 5 min): Como o professor inicia a roda de conversa ou questionamento disparador relembrando o que foi feito em ${m3Name}.",
+  "Etapa_2_da_Atividade": "Etapa 2 — Dinâmica de Fixação e Evidências ZDP (6 a 10 min): Como os alunos realizam o quiz em pares, 'escrever para o outro responder' ou mapa mental calibrado para os níveis ${safeAiPayload.zdpLevels.join(', ')}.",
+  "Etapa_3_da_Atividade": "Etapa 3 — Sistematização & Registro no Portfólio (4 a 6 min): Passo a passo de como o aluno produz o registro autoral e como o professor verifica o domínio de ${zdpNextSummary}.",
+  "Materiais": "Caderno de Portfólio do Aluno, fichas de registro, post-its, canetas coloridas, lousa",
   "Duracao_sugerida": ${targetDuration},
-  "Quantidade_de_alunos": "Turma inteira com momentos em duplas e registro individual no portfólio",
+  "Quantidade_de_alunos": "${
+    safeAiPayload.studentCount <= 2
+      ? 'Dupla produtiva ZDP'
+      : safeAiPayload.studentCount <= 6
+      ? `Pequeno grupo ZDP (${safeAiPayload.studentCount} alunos)`
+      : `Turma (${safeAiPayload.studentCount} alunos) com partilha em duplas`
+  }",
   "Scaffolding": "Orientações de mediação ZDP para apoiar alunos que apresentaram dúvidas na atividade ${m3Name}",
-  "Challenge": "Desafio metacognitivo para alunos que dominam o conteúdo (ex: formular nova pergunta ou criar analogia)"
+  "Challenge": "Desafio metacognitivo para alunos que já demonstraram domínio das competências ${zdpNextSummary}"
 }`;
       } else {
         prompt = `Você é um especialista em pedagogia histórico-cultural de Lev Vygotsky, BNCC e ODS 4 da ONU.
-Crie UMA atividade educacional inédita para a plataforma ATIVA com estrita aderência ao schema JSON da base de recursos.
+Crie UMA atividade educacional inédita para a plataforma ATIVA calibrada especificamente para a Zona de Desenvolvimento Proximal (N+1) dos alunos selecionados.
 
-DADOS DE ENTRADA (ANONIMIZADOS - LGPD Art. 14):
-- Momento da Aula: Momento ${targetMoment} (${targetMoment === 1 ? 'Acolhimento e Engajamento' : targetMoment === 2 ? 'Habilidades para a Vida' : 'Laboratório'})
+DADOS DE ENTRADA DO GRUPO SELECIONADO (ANONIMIZADOS - LGPD Art. 14):
+- Momento da Aula: Momento ${targetMoment} (${
+          targetMoment === 1
+            ? 'Acolhimento e Engajamento'
+            : targetMoment === 2
+            ? 'Habilidades para a Vida'
+            : 'Laboratório Principal da Trilha'
+        })
 - Trilha: ${safeAiPayload.track}
-- Habilidade / Competência Alvo: ${targetCode}
-- Descrição da Competência: ${compDesc}
+- Competência Focal Alvo: ${targetCode} (${compDesc})
+- Competências na ZDP (Próximo Passo N+1 do Grupo): ${zdpNextSummary}
+- Competências Já Dominadas pelo Grupo (Base Real): ${
+          safeAiPayload.masteredSkillsAggregated.slice(0, 12).join(', ') || 'Em sondagem inicial'
+        }
 - Duração Restante / Sugerida: ${targetDuration} minutos (não exceder!)
-- Nível ZDP da Turma: ${safeAiPayload.zdpLevels.join(', ')}
+- Distribuição Anônima de Níveis ZDP do Grupo: ${levelDistSummary}
 - Faixa Etária Aproximada: ${safeAiPayload.ageRangeLabel}
-- Quantidade de Alunos: ${safeAiPayload.studentCount}
+- Quantidade Exata de Alunos Selecionados: ${safeAiPayload.studentCount}
 ${safeCustomPrompt ? `- Instruções adicionais do professor: ${safeCustomPrompt}` : ''}
 
-Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os campos:
+Retorne ESTRITAMENTE um objeto JSON válido com os campos (use a terminologia "Etapa 1", "Etapa 2", "Etapa 3" para as etapas internas da atividade):
 {
-  "Nome_da_Atividade": "Nome criativo e instigante",
-  "Resumo": "Resumo pedagógico claro da atividade",
-  "Preparacao": "Preparação antes da aula",
-  "Objetivo": "Objetivo pedagógico da atividade",
-  "Descricao_da_Atividade": "Descrição detalhada com os momentos",
-  "Momento_1_da_Atividade": "Primeiro momento (Contextualização e disparador)",
-  "Momento_2_da_Atividade": "Segundo momento (Investigação prática e colaborativa)",
-  "Momento_3_da_Atividade": "Terceiro momento (Síntese e registro)",
+  "Nome_da_Atividade": "Nome criativo, claro e instigante",
+  "Resumo": "Resumo pedagógico limpo da atividade (sem repetir o passo a passo das etapas)",
+  "Preparacao": "Preparação prática antes da atividade",
+  "Objetivo": "Objetivo pedagógico direto focado no avanço N+1 para ${zdpNextSummary}",
+  "Etapa_1_da_Atividade": "Etapa 1 — Contextualização e Disparador (instrução clara de execução)",
+  "Etapa_2_da_Atividade": "Etapa 2 — Investigação Prática e Colaborativa (instrução clara de execução)",
+  "Etapa_3_da_Atividade": "Etapa 3 — Síntese e Verificação Formativa (instrução clara de execução)",
   "Materiais": "Lista de materiais concretos separados por vírgula",
   "Duracao_sugerida": ${targetDuration},
-  "Quantidade_de_alunos": "Pequenos grupos ou duplas produtivas",
-  "Scaffolding": "Dica de nivelamento para quem precisa de apoio ZDP",
-  "Challenge": "Dica de aprofundamento para alunos mais rápidos"
+  "Quantidade_de_alunos": "${
+    safeAiPayload.studentCount === 1
+      ? 'Individual com mediação docente'
+      : safeAiPayload.studentCount === 2
+      ? 'Dupla produtiva ZDP'
+      : safeAiPayload.studentCount <= 6
+      ? `Pequeno grupo produtivo (${safeAiPayload.studentCount} alunos)`
+      : 'Pequenos grupos ou duplas produtivas'
+  }",
+  "Scaffolding": "Dica concreta de andaime (scaffolding) para os alunos em transição para ${targetCode}",
+  "Challenge": "Dica concreta de expansão para os alunos que consolidarem ${targetCode} rapidamente"
 }`;
       }
 
       const aiResponse = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
+        model: 'gemini-2.5-flash',
         contents: prompt,
         config: {
           temperature: 0.7,
@@ -3302,14 +3881,27 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
 
       if (aiResponse.text) {
         generatedActivity = JSON.parse(aiResponse.text);
+      } else {
+        usedFallback = true;
+        fallbackReason = 'Resposta vazia retornada pelo modelo Gemini 2.5 Flash';
       }
+    } else {
+      usedFallback = true;
+      fallbackReason = 'GEMINI_API_KEY não configurada no ambiente do servidor';
     }
-  } catch (err) {
-    console.warn('[Gemini AI] Falha ao gerar via API, aplicando fallback estruturado:', err);
+  } catch (err: any) {
+    console.warn('[Gemini AI /api/activities/generate-ai] Falha ao gerar via API, aplicando fallback explícito:', err);
+    usedFallback = true;
+    fallbackReason = err?.message || 'Falha na chamada ao modelo Gemini 2.5 Flash';
   }
 
-  const actId = `ACT-AI-${Date.now()}`;
-  const matsStr = generatedActivity?.Materiais || (isMomento4 ? 'Caderno de Portfólio, Post-its, Lápis grafite, Lousa da sala' : 'Cartões didáticos visuais ATIVA, Fichas de registro autoral, Materiais manipuláveis');
+  const isCreatedByAi = !usedFallback && !!generatedActivity;
+  const actId = isCreatedByAi ? `ACT-AI-${Date.now()}` : `ACT-LOCAL-${Date.now()}`;
+  const matsStr =
+    generatedActivity?.Materiais ||
+    (isMomento4
+      ? 'Caderno de Portfólio, Post-its, Lápis grafite, Lousa da sala'
+      : 'Cartões didáticos visuais ATIVA, Fichas de registro autoral, Materiais manipuláveis');
   let mascot = 'Garu';
   if (targetTrack === 'Matemática') mascot = 'Cléo';
   else if (targetTrack === 'Leitura') mascot = 'Guima';
@@ -3319,43 +3911,90 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
 
   const defaultActName = isMomento4
     ? `Roda de Síntese, Quiz entre Pares & Portfólio: Revisando "${m3Name}"`
-    : `Desafio Investigativo: ${targetCode} (Inédita IA)`;
-  const defaultDesc = isMomento4
-    ? `Atividade estruturada de revisão e sistematização pedagógica focada no que foi investigado em "${m3Name}". O professor conduz a turma por meio de dinâmicas ativas consagradas: roda de conversa reflexiva, dinâmica "escrever para o outro responder" em duplas, formulação de quiz relâmpago e elaboração de mapa conceitual na lousa. O professor orienta a reflexão metacognitiva, acompanha o desempenho individual e registra as evidências de aprendizagem no Portfólio do Aluno.`
-    : `Atividade gerada sob medida para a janela de ${targetDuration} minutos, focada em ${compDesc}. Desenvolve 3 momentos internos estruturados com mediação ZDP e registro autoral no portfólio.`;
+    : `Oficina Estruturada ZDP: ${targetCode} (${isCreatedByAi ? 'Criada por IA' : 'Modelo Local'})`;
   const defaultResumo = isMomento4
-    ? `Revisão profunda e sistematização da atividade "${m3Name}". Consolida conceitos essenciais através de roda de diálogo, quiz em duplas ('escrever para o outro responder') e mapa conceitual, finalizando com o registro avaliativo individual no Portfólio do Aluno.`
-    : `Atividade inédita personalizada para o Momento ${targetMoment} da aula ATIVA com foco direto na competência ${targetCode}.`;
+    ? `Revisão e sistematização da atividade "${m3Name}" alinhada às competências ZDP (${zdpNextSummary}) para ${safeAiPayload.studentCount} aluno(s) nos níveis ${safeAiPayload.zdpLevels.join(', ')}.`
+    : `Atividade prática estruturada para o Momento ${targetMoment} focada no avanço ZDP (N+1) da competência ${targetCode}: ${compDesc}.`;
   const defaultPrep = isMomento4
-    ? `Disponibilizar os Cadernos e Fichas de Portfólio do Aluno para cada estudante; preparar fichas ou folhas de registro para a dinâmica 'escrever para o outro responder'; organizar a sala em semi-círculo para a roda de conversa; reservar espaço na lousa para a construção do mapa mental/conceitual colaborativo sobre "${m3Name}".`
-    : 'Organizar os alunos em duplas colaborativas ZDP, projetar a pergunta disparadora e distribuir fichas autorais.';
-  const defaultM1 = isMomento4
-    ? `Primeiro momento - Retomada Ativa & Roda de Conversa (3-5 min): O professor reúne a turma em roda e faz perguntas disparadoras resgatando o experimento de "${m3Name}". Como mediar: Pedir que dois estudantes voluntários expliquem com suas próprias palavras o principal desafio enfrentado no laboratório e o que descobriram, conectando os conceitos centrais.`
-    : `Contextualização & Problematização (5 min): A mascote ${mascot} lança o desafio disparador conectando ${targetCode} à vivência dos estudantes.`;
-  const defaultM2 = isMomento4
-    ? `Segundo momento - Dinâmica de Fixação, Quiz & "Escrever para o Outro Responder" (6-8 min): Em duplas produtivas, cada aluno elabora em uma ficha uma pergunta-desafio ou mini-quiz com base em "${m3Name}" e entrega ao colega para que ele responda e justifique o raciocínio. Como o professor aplica: O professor circula entre as duplas atuando na ZDP, estimulando o uso correto dos termos pedagógicos e incentivando a tutoria entre pares.`
-    : `Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em duplas produtivas com tutoria mediada e manipulação de recursos.`;
-  const defaultM3 = isMomento4
-    ? `Terceiro momento - Sistematização Coletiva & Registro no Portfólio do Aluno (4-6 min): O professor consolida na lousa um mapa conceitual com as respostas-chave da turma. Em seguida, cada aluno preenche sua folha de síntese autoral anexando a resposta da dinâmica. Como o professor registra: O professor valida as produções trabalhadas em sala de cada aluno, anota as observações de desenvolvimento e arquiva a evidência oficial no Portfólio do Aluno.`
-    : `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem da competência ${targetCode} no caderno de portfólio.`;
+    ? `Disponibilizar os Cadernos e Fichas de Portfólio do Aluno para os ${safeAiPayload.studentCount} estudantes; organizar a roda de síntese e o espaço no quadro para consolidar "${m3Name}".`
+    : 'Organizar os estudantes em agrupamento produtivo ZDP, apresentar a pergunta disparadora e distribuir os materiais manipuláveis.';
+  const defaultStep1 = isMomento4
+    ? `O professor reúne o grupo (${safeAiPayload.studentCount} aluno(s)) e lança duas perguntas disparadoras resgatando as descobertas práticas feitas durante "${m3Name}".`
+    : `A mascote ${mascot} apresenta o desafio disparador conectando a competência ${targetCode} (${compDesc}) ao repertório já dominado pelo grupo.`;
+  const defaultStep2 = isMomento4
+    ? `Em duplas produtivas, cada estudante formula uma pergunta-chave ou mini-desafio sobre "${m3Name}" para o colega resolver e explicar o raciocínio (checagem de evidência para ${zdpNextSummary}).`
+    : `Os estudantes realizam a investigação prática em agrupamento produtivo (${levelDistSummary}) manipulando os recursos concretos com mediação ativa do professor.`;
+  const defaultStep3 = isMomento4
+    ? `O professor consolida os conceitos centrais na lousa e realiza o check-in formativo individual, registrando as evidências no Portfólio do Aluno.`
+    : `Cada estudante registra sua síntese autoral e o professor valida as evidências de avanço na competência ${targetCode}.`;
 
   const finalName = generatedActivity?.Nome_da_Atividade || defaultActName;
   const finalResumo = generatedActivity?.Resumo || generatedActivity?.resumo || defaultResumo;
-  const finalPrep = generatedActivity?.Preparacao || generatedActivity?.Preparação || generatedActivity?.preparacao || defaultPrep;
-  const finalObj = generatedActivity?.Objetivo || generatedActivity?.objetivo || generatedActivity?.Objetivos_da_Atividade || defaultDesc;
-  const finalDesc = generatedActivity?.Descricao_da_Atividade || generatedActivity?.descricao_da_atividade || generatedActivity?.Objetivos_da_Atividade || defaultDesc;
+  const finalPrep =
+    generatedActivity?.Preparacao || generatedActivity?.Preparação || generatedActivity?.preparacao || defaultPrep;
+  const finalObj =
+    generatedActivity?.Objetivo || generatedActivity?.objetivo || generatedActivity?.Objetivos_da_Atividade || finalResumo;
 
-  const finalM1 = generatedActivity?.Momento_1_da_Atividade || generatedActivity?.['Momento 1 da Atividade'] || generatedActivity?.momento_1_atividade || defaultM1;
-  const finalM2 = generatedActivity?.Momento_2_da_Atividade || generatedActivity?.['Momento 2 da Atividade'] || generatedActivity?.momento_2_atividade || defaultM2;
-  const finalM3 = generatedActivity?.Momento_3_da_Atividade || generatedActivity?.['Momento 3 da Atividade'] || generatedActivity?.momento_3_atividade || defaultM3;
+  const rawStep1 =
+    generatedActivity?.Etapa_1_da_Atividade ||
+    generatedActivity?.Momento_1_da_Atividade ||
+    generatedActivity?.['Momento 1 da Atividade'] ||
+    generatedActivity?.momento_1_atividade ||
+    defaultStep1;
+  const rawStep2 =
+    generatedActivity?.Etapa_2_da_Atividade ||
+    generatedActivity?.Momento_2_da_Atividade ||
+    generatedActivity?.['Momento 2 da Atividade'] ||
+    generatedActivity?.momento_2_atividade ||
+    defaultStep2;
+  const rawStep3 =
+    generatedActivity?.Etapa_3_da_Atividade ||
+    generatedActivity?.Momento_3_da_Atividade ||
+    generatedActivity?.['Momento 3 da Atividade'] ||
+    generatedActivity?.momento_3_atividade ||
+    defaultStep3;
+
+  const cleanStepInstruction = (text: string) =>
+    String(text || '')
+      .replace(/^(?:Etapa\s+\d+|(?:Primeir[oa]|Segund[oa]|Terceir[oa]|\d+[ºo°ªa])\s+(?:momento|etapa))[^:—\-–]*[:—\-–]\s*/i, '')
+      .trim();
+
+  const executionSteps: ExecutionStep[] = [
+    {
+      stepNumber: 1,
+      title: isMomento4 ? 'Etapa 1 — Retomada Ativa' : 'Etapa 1 — Contextualização e Disparador',
+      durationMinutes: Math.max(3, Math.round(targetDuration * 0.25)),
+      instruction: cleanStepInstruction(rawStep1) || defaultStep1,
+    },
+    {
+      stepNumber: 2,
+      title: isMomento4 ? 'Etapa 2 — Dinâmica de Fixação e Evidências ZDP' : 'Etapa 2 — Investigação Prática e Colaborativa',
+      durationMinutes: Math.max(5, Math.round(targetDuration * 0.5)),
+      instruction: cleanStepInstruction(rawStep2) || defaultStep2,
+    },
+    {
+      stepNumber: 3,
+      title: isMomento4 ? 'Etapa 3 — Sistematização e Registro no Portfólio' : 'Etapa 3 — Síntese e Verificação Formativa',
+      durationMinutes: Math.max(3, targetDuration - Math.round(targetDuration * 0.75)),
+      instruction: cleanStepInstruction(rawStep3) || defaultStep3,
+    },
+  ];
+
+  // Garante que description receba apenas o resumo/objetivo limpo, sem duplicar as etapas
+  const cleanDescription = finalResumo || finalObj;
 
   const finalRegistroPortfolio = isMomento4
-    ? (generatedActivity?.Registro_no_Portfolio || generatedActivity?.registro_portfolio || `Registro e Avaliação no Portfólio do Aluno: Cada estudante elabora sua síntese autoral e arquiva a produção no seu caderno/pasta individual de Portfólio. O professor avalia as atividades de cada aluno trabalhadas em sala e registra formalmente no Portfólio a rubrica de desenvolvimento da competência ${m3Code}.`)
+    ? generatedActivity?.Registro_no_Portfolio ||
+      generatedActivity?.registro_portfolio ||
+      `Registro e Avaliação no Portfólio do Aluno: Cada estudante elabora sua síntese autoral e arquiva a produção no seu caderno/pasta individual de Portfólio. O professor verifica o domínio de ${zdpNextSummary}.`
     : '';
 
   const finalMats = isMomento4
-    ? (generatedActivity?.Materiais || 'Caderno de Portfólio do Aluno, fichas de registro autoral, cartões de perguntas para dinâmica "escrever para o outro responder", post-its coloridos, canetas/lápis, lousa da sala')
+    ? generatedActivity?.Materiais ||
+      'Caderno de Portfólio do Aluno, fichas de registro autoral, cartões de perguntas para dinâmica "escrever para o outro responder", post-its coloridos, canetas/lápis, lousa da sala'
     : matsStr;
+
+  const mediaResources = extractMediaResources(cleanDescription, finalMats);
 
   const responseItem = {
     ID: actId,
@@ -3366,6 +4005,7 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
     Competência: isMomento4 ? m3Code : targetCode,
     Competencia: isMomento4 ? m3Code : targetCode,
     competency_code: isMomento4 ? m3Code : targetCode,
+    competencies: safeAiPayload.zdpNextSkills,
     'Descrição da competência': isMomento4 ? `Revisão e consolidação da atividade "${m3Name}".` : compDesc,
     Descricao_da_competencia: isMomento4 ? `Revisão e consolidação da atividade "${m3Name}".` : compDesc,
     'Nome da Atividade': finalName,
@@ -3377,26 +4017,28 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
     objetivo: finalObj,
     'Objetivos da Atividade': finalObj,
     Objetivos_da_Atividade: finalObj,
-    detailed_description: finalDesc,
-    description: finalDesc,
-    'Descrição da Atividade': finalDesc,
-    descricao_atividade: finalDesc,
+    detailed_description: cleanDescription,
+    description: cleanDescription,
+    'Descrição da Atividade': cleanDescription,
+    descricao_atividade: cleanDescription,
     Resumo: finalResumo,
     resumo: finalResumo,
     Preparação: finalPrep,
     preparacao: finalPrep,
     'Preparação prévia': finalPrep,
-    'Momento 1 da Atividade': finalM1,
-    momento_1_atividade: finalM1,
-    'Momento 2 da Atividade': finalM2,
-    momento_2_atividade: finalM2,
-    'Momento 3 da Atividade': finalM3,
-    momento_3_atividade: finalM3,
-    momentos_detalhados: [
-      { title: '1º Momento da Atividade - Retomada', text: finalM1 },
-      { title: '2º Momento da Atividade - Dinâmica de Fixação', text: finalM2 },
-      { title: '3º Momento da Atividade - Registro no Portfólio', text: finalM3 },
-    ],
+    'Momento 1 da Atividade': executionSteps[0].instruction,
+    momento_1_atividade: executionSteps[0].instruction,
+    'Momento 2 da Atividade': executionSteps[1].instruction,
+    momento_2_atividade: executionSteps[1].instruction,
+    'Momento 3 da Atividade': executionSteps[2].instruction,
+    momento_3_atividade: executionSteps[2].instruction,
+    execution_steps: executionSteps,
+    momentos_detalhados: executionSteps.map((st) => ({
+      title: st.title,
+      text: st.instruction,
+    })),
+    mediaResources,
+    media_resources: mediaResources,
     Materiais: finalMats,
     materials: finalMats.split(',').map((s: string) => s.trim()),
     registro_portfolio: finalRegistroPortfolio,
@@ -3405,9 +4047,21 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
     Duracao_sugerida: targetDuration,
     suggested_duration_minutes: targetDuration,
     duration_minutes: targetDuration,
-    'Quantidade de alunos': generatedActivity?.Quantidade_de_alunos || 'Turma inteira com partilha em duplas',
-    Quantidade_de_alunos: generatedActivity?.Quantidade_de_alunos || 'Turma inteira com partilha em duplas',
-    target_group_size: generatedActivity?.Quantidade_de_alunos || 'Turma inteira com partilha em duplas',
+    'Quantidade de alunos':
+      generatedActivity?.Quantidade_de_alunos ||
+      (safeAiPayload.studentCount <= 2
+        ? 'Dupla produtiva ZDP'
+        : `Agrupamento produtivo (${safeAiPayload.studentCount} alunos)`),
+    Quantidade_de_alunos:
+      generatedActivity?.Quantidade_de_alunos ||
+      (safeAiPayload.studentCount <= 2
+        ? 'Dupla produtiva ZDP'
+        : `Agrupamento produtivo (${safeAiPayload.studentCount} alunos)`),
+    target_group_size:
+      generatedActivity?.Quantidade_de_alunos ||
+      (safeAiPayload.studentCount <= 2
+        ? 'Dupla produtiva ZDP'
+        : `Agrupamento produtivo (${safeAiPayload.studentCount} alunos)`),
     Momento_alocado: targetMoment,
     Trilha: targetTrack,
     track: targetTrack,
@@ -3416,25 +4070,142 @@ Retorne ESTRITAMENTE um objeto JSON válido (sem blocos markdown extras) com os 
     required_level: primaryZdpLevel,
     Links: '',
     links: '',
-    Scaffolding: generatedActivity?.Scaffolding || `Pistas visuais estruturadas e tutoria entre pares baseadas em ${m3Name}.`,
-    scaffolding: generatedActivity?.Scaffolding || `Pistas visuais estruturadas e tutoria entre pares baseadas em ${m3Name}.`,
-    Challenge: generatedActivity?.Challenge || `Extensão cognitiva e formulação de novo problema correlato a ${m3Name}.`,
-    challenge: generatedActivity?.Challenge || `Extensão cognitiva e formulação de novo problema correlato a ${m3Name}.`,
+    Scaffolding:
+      generatedActivity?.Scaffolding || `Pistas visuais estruturadas e tutoria entre pares baseadas em ${m3Name}.`,
+    scaffolding:
+      generatedActivity?.Scaffolding || `Pistas visuais estruturadas e tutoria entre pares baseadas em ${m3Name}.`,
+    Challenge:
+      generatedActivity?.Challenge || `Extensão cognitiva e formulação de novo problema correlato a ${m3Name}.`,
+    challenge:
+      generatedActivity?.Challenge || `Extensão cognitiva e formulação de novo problema correlato a ${m3Name}.`,
     Mascote: mascot,
-    created_by_ai: true,
-    articulated_skills: [targetCode],
-    articulated_competencies: [
-      {
-        code: targetCode,
-        name: isMomento4 ? `Revisão de ${m3Name}` : `${targetCode} - ${compDesc.slice(0, 45)}...`,
-        role: 'focal',
-        differentiation_note: isMomento4 ? 'Revisão, memorização e registro autoral vinculado ao Momento 3' : 'Foco central da intervenção pedagógica direta criada com IA',
-      },
-    ],
+    created_by_ai: isCreatedByAi,
+    usedFallback,
+    fallbackReason: usedFallback ? fallbackReason : undefined,
+    zdp_context: {
+      selected_student_count: safeAiPayload.studentCount,
+      level_distribution: safeAiPayload.levelDistribution,
+      zdp_next_skills: safeAiPayload.zdpNextSkills,
+    },
+    articulated_skills: safeAiPayload.zdpNextSkills,
+    articulated_competencies: safeAiPayload.zdpNextSkills.map((code, idx) => ({
+      code,
+      name: isMomento4 && idx === 0 ? `Revisão de ${m3Name}` : `${code}`,
+      role: idx === 0 ? 'focal' : 'apoio',
+      differentiation_note: isMomento4
+        ? 'Revisão, memorização e registro autoral vinculado ao Momento 3'
+        : 'Competência ZDP (N+1) dos alunos selecionados',
+    })),
   };
 
   res.json(responseItem);
 });
+
+// GET /api/activities/custom - Lista atividades salvas no acervo da escola
+app.get('/api/activities/custom', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
+  const track = typeof req.query.track === 'string' ? req.query.track.trim() : undefined;
+  const items = repo.getCustomActivities(scope.isGlobalAdmin ? '*' : scope.schoolId, track);
+  res.json({ items, total: items.length });
+});
+
+// POST /api/activities/custom - Salva uma atividade (criada com IA ou autoral) no acervo da escola
+app.post(
+  '/api/activities/custom',
+  requireAuth,
+  requireWriteAccess,
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const parsed = CustomActivityWriteSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Dados inválidos para salvar atividade no acervo da escola.',
+        details: parsed.error.issues,
+      });
+    }
+
+    const user = req.authUser!;
+    const scope = req.schoolScope!;
+    const data = parsed.data;
+    const schoolId = scope.isGlobalAdmin ? resolveUserSchoolId(user) : scope.schoolId;
+
+    const materialsStr = Array.isArray(data.materials)
+      ? data.materials.join(', ')
+      : String(data.materials || '');
+
+    const executionSteps: ExecutionStep[] =
+      Array.isArray(data.execution_steps) && data.execution_steps.length > 0
+        ? data.execution_steps
+        : Array.isArray(data.step_by_step) && data.step_by_step.length > 0
+        ? data.step_by_step.map((stepText, idx) => {
+            const norm = normalizeStepTitleToEtapa(`Etapa ${idx + 1}`, idx + 1);
+            return {
+              stepNumber: idx + 1,
+              title: norm.title,
+              instruction: String(stepText).replace(/^Etapa\s+\d+\s*[:—\-–]?\s*/i, '').trim(),
+            };
+          })
+        : [
+            {
+              stepNumber: 1,
+              title: 'Etapa 1 — Desenvolvimento Prático',
+              instruction: data.description || data.title,
+            },
+          ];
+
+    const mediaResources: MediaResourceItem[] =
+      Array.isArray(data.media_resources) && data.media_resources.length > 0
+        ? data.media_resources
+        : extractMediaResources(data.links, data.description, materialsStr);
+
+    const record: CustomActivityRecord = {
+      id: data.id || `ACT-SCHOOL-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+      school_id: schoolId,
+      created_by_user_id: user.id,
+      created_by_name: user.name,
+      created_at: new Date().toISOString(),
+      track: data.track,
+      skill_code: data.skill_code,
+      skill_name: data.skill_name || data.skill_code,
+      title: data.title,
+      description: data.description || data.title,
+      materials: materialsStr,
+      duration_minutes: data.duration_minutes,
+      required_level: data.required_level,
+      target_group_size: data.target_group_size,
+      execution_steps: executionSteps,
+      scaffolding: data.scaffolding,
+      challenge: data.challenge,
+      links: data.links || (mediaResources[0]?.url ?? ''),
+      media_resources: mediaResources,
+      requires_printable_sheet:
+        typeof data.requires_printable_sheet === 'boolean'
+          ? data.requires_printable_sheet
+          : detectRequiresPrintableSheet(data.title, data.description, materialsStr),
+      created_by_ai: data.created_by_ai,
+    };
+
+    const saved = repo.saveCustomActivity(record);
+
+    repo.appendAuditLog({
+      actor_user_id: user.id,
+      actor_role: user.role,
+      actor_email: user.email,
+      school_id: schoolId,
+      action: 'CUSTOM_ACTIVITY_SAVED',
+      resource_type: 'custom_activity',
+      resource_id: saved.id,
+      ip_address: req.ip,
+      metadata: {
+        track: saved.track,
+        skill_code: saved.skill_code,
+        created_by_ai: saved.created_by_ai,
+      },
+    });
+
+    return res.status(201).json(saved);
+  }
+);
 
 // ================= LESSON PLANS (PLANOS DE AULAS DA SEMANA) =================
 // GET /api/lesson-plans - Lista planos de aulas com escopo multi-tenant, hidratação relacional e arquivamento automático
@@ -3898,71 +4669,82 @@ Responda EXCLUSIVAMENTE em formato JSON com o schema:
 - Quantidade de Alunos: ${safeAiPayload.studentCount}
 - Instruções adicionais: ${safeAiPayload.sanitizedCustomPrompt || 'Atividade lúdica, prática e interativa'}.`;
 
+    let fallbackReason = '';
     if (process.env.GEMINI_API_KEY) {
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
-        contents: promptText,
-        config: {
-          systemInstruction,
-          responseMimeType: 'application/json',
-          temperature: 0.7,
-        },
-      });
+      try {
+        const response = await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: promptText,
+          config: {
+            systemInstruction,
+            responseMimeType: 'application/json',
+            temperature: 0.7,
+          },
+        });
 
-      const parsed = JSON.parse(response.text || '{}');
-      const activityResult = {
-        id: `gen-m${momentNum}-${Date.now()}`,
-        competency_code: targetComp.code,
-        competency_name: targetComp.name,
-        track: targetComp.track,
-        level: targetComp.level,
-        name: parsed.name || `Atividade de ${targetComp.name}`,
-        moment: momentNum as 1 | 2 | 3 | 4,
-        moment_name: momentNames[momentNum] || `Momento ${momentNum}`,
-        suggested_duration_minutes: parsed.suggested_duration_minutes || duration,
-        target_group_size: parsed.target_group_size || 'Duplas colaborativas',
-        objectives: parsed.objectives || targetComp.objective,
-        materials: parsed.materials || ['Cartelas ATIVA', 'Material concreto'],
-        detailed_description: parsed.detailed_description || targetComp.description,
-        step_by_step: parsed.step_by_step || ['Apresentação da proposta', 'Prática em pares', 'Fechamento'],
-        scaffolding: parsed.scaffolding || 'Pistas visuais e mediação individualizada.',
-        challenge: parsed.challenge || 'Formulação de novos problemas e tutoria.',
-        mascot: targetComp.track === 'Matemática' ? 'Cléo' : targetComp.track === 'Habilidades para a Vida' ? 'Garu' : 'Guima',
-        created_by_ai: true,
-      };
+        const parsed = JSON.parse(response.text || '{}');
+        const activityResult = {
+          id: `gen-m${momentNum}-${Date.now()}`,
+          competency_code: targetComp.code,
+          competency_name: targetComp.name,
+          track: targetComp.track,
+          level: targetComp.level,
+          name: parsed.name || `Atividade de ${targetComp.name}`,
+          moment: momentNum as 1 | 2 | 3 | 4,
+          moment_name: momentNames[momentNum] || `Momento ${momentNum}`,
+          suggested_duration_minutes: parsed.suggested_duration_minutes || duration,
+          target_group_size: parsed.target_group_size || 'Duplas colaborativas',
+          objectives: parsed.objectives || targetComp.objective,
+          materials: parsed.materials || ['Cartelas ATIVA', 'Material concreto'],
+          detailed_description: parsed.detailed_description || targetComp.description,
+          step_by_step: parsed.step_by_step || ['Etapa 1 — Apresentação da proposta', 'Etapa 2 — Prática em pares', 'Etapa 3 — Fechamento'],
+          scaffolding: parsed.scaffolding || 'Pistas visuais e mediação individualizada.',
+          challenge: parsed.challenge || 'Formulação de novos problemas e tutoria.',
+          mascot: targetComp.track === 'Matemática' ? 'Cléo' : targetComp.track === 'Habilidades para a Vida' ? 'Garu' : 'Guima',
+          created_by_ai: true,
+          usedFallback: false,
+        };
 
-      return res.json(activityResult);
+        return res.json(activityResult);
+      } catch (aiErr: any) {
+        console.warn('[Gemini AI /api/planner/generate-moment-activity] Falha na chamada ao Gemini, aplicando fallback explícito:', aiErr);
+        fallbackReason = aiErr?.message || 'Falha na chamada ao modelo Gemini 2.5 Flash';
+      }
     } else {
-      // Fallback robusto
-      const fallbackResult = {
-        id: `gen-fallback-m${momentNum}-${Date.now()}`,
-        competency_code: targetComp.code,
-        competency_name: targetComp.name,
-        track: targetComp.track,
-        level: targetComp.level,
-        name: momentNum === 2 ? `Desafio Disparador: O Segredo de ${targetComp.name}` : `Laboratório Ativo de ${targetComp.name}`,
-        moment: momentNum as 1 | 2 | 3 | 4,
-        moment_name: momentNames[momentNum] || `Momento ${momentNum}`,
-        suggested_duration_minutes: duration,
-        target_group_size: 'Duplas colaborativas de ZDP heterogênea',
-        objectives: `Desenvolver e consolidar a competência ${targetComp.code} de forma prática e colaborativa.`,
-        materials: ['Cartões ilustrados ATIVA', 'Material manipulável concreto', 'Ficha de registro de hipóteses'],
-        detailed_description: `Atividade investigativa elaborada para o Momento ${momentNum}. Os alunos trabalham em duplas articulando hipóteses com mediação do professor e apoio do mascote mediador.`,
-        step_by_step: [
-          'Apresentação do desafio com o mascote mediador.',
-          'Investigação em pares com material manipulativo.',
-          'Validação da solução e registro coletivo.',
-        ],
-        scaffolding: 'Reduzir a complexidade inicial e fornecer apoio com pistas visuais escalonadas.',
-        challenge: 'Desafiar a criar uma variação do problema para a dupla vizinha resolver.',
-        mascot: targetComp.track === 'Matemática' ? 'Cléo' : targetComp.track === 'Habilidades para a Vida' ? 'Garu' : 'Guima',
-        created_by_ai: true,
-      };
-      return res.json(fallbackResult);
+      fallbackReason = 'GEMINI_API_KEY não configurada no ambiente do servidor';
     }
+
+    // Fallback estruturado explícito (nunca finge que foi criado por IA)
+    const fallbackResult = {
+      id: `gen-fallback-m${momentNum}-${Date.now()}`,
+      competency_code: targetComp.code,
+      competency_name: targetComp.name,
+      track: targetComp.track,
+      level: targetComp.level,
+      name: momentNum === 2 ? `Desafio Disparador: O Segredo de ${targetComp.name}` : `Laboratório Ativo de ${targetComp.name}`,
+      moment: momentNum as 1 | 2 | 3 | 4,
+      moment_name: momentNames[momentNum] || `Momento ${momentNum}`,
+      suggested_duration_minutes: duration,
+      target_group_size: 'Duplas colaborativas de ZDP heterogênea',
+      objectives: `Desenvolver e consolidar a competência ${targetComp.code} de forma prática e colaborativa.`,
+      materials: ['Cartões ilustrados ATIVA', 'Material manipulável concreto', 'Ficha de registro de hipóteses'],
+      detailed_description: `Atividade investigativa elaborada para o Momento ${momentNum}. Os alunos trabalham em duplas articulando hipóteses com mediação do professor e apoio do mascote mediador.`,
+      step_by_step: [
+        'Etapa 1 — Apresentação do desafio com o mascote mediador.',
+        'Etapa 2 — Investigação em pares com material manipulativo.',
+        'Etapa 3 — Validação da solução e registro coletivo.',
+      ],
+      scaffolding: 'Reduzir a complexidade inicial e fornecer apoio com pistas visuais escalonadas.',
+      challenge: 'Desafiar a criar uma variação do problema para a dupla vizinha resolver.',
+      mascot: targetComp.track === 'Matemática' ? 'Cléo' : targetComp.track === 'Habilidades para a Vida' ? 'Garu' : 'Guima',
+      created_by_ai: false,
+      usedFallback: true,
+      fallbackReason,
+    };
+    return res.json(fallbackResult);
   } catch (err: any) {
     console.error('Erro ao gerar atividade por momento:', err);
-    res.status(500).json({ error: 'Erro ao gerar atividade com IA.', details: err.message });
+    res.status(500).json({ error: 'Erro ao gerar atividade.', details: err.message });
   }
 });
 
@@ -4115,8 +4897,41 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
   });
 });
 
+// Bloqueio defensivo de arquivos e diretórios sensíveis (dev via Vite middleware e prod)
+function isBlockedSensitivePath(rawPath: string): boolean {
+  let decoded = rawPath;
+  try {
+    decoded = decodeURIComponent(rawPath);
+  } catch {
+    decoded = rawPath;
+  }
+
+  let normalized = decoded.replace(/\\/g, '/').replace(/\/+/g, '/');
+  // Remove eventual prefixo /@fs/<raiz-do-projeto> usado pelo dev server do Vite
+  const fsPrefix = `/@fs${__dirname.replace(/\\/g, '/')}`;
+  if (normalized.toLowerCase().startsWith(fsPrefix.toLowerCase())) {
+    normalized = normalized.slice(fsPrefix.length) || '/';
+  }
+  normalized = path.posix.normalize(normalized);
+
+  return (
+    /(?:^|\/)db_store\.json(?:\/|$)/i.test(normalized) ||
+    /^\/\.cache(?:\/|$)/i.test(normalized) ||
+    /^\/server(?:\.ts|\.js)?(?:\/|$)/i.test(normalized) ||
+    /^\/database(?:\/|$)/i.test(normalized) ||
+    /(?:^|\/)\.env(?:\.[^/]*)?(?:\/|$)/i.test(normalized)
+  );
+}
+
 // Vite middleware mounting in development or static serving in production
 async function startServer() {
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (isBlockedSensitivePath(req.path)) {
+      return res.status(404).type('text/plain').send('Not Found');
+    }
+    next();
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

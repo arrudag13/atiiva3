@@ -15,6 +15,11 @@ import { ODSBadge } from './ODSBadge.tsx';
 import { api } from '../services/api.ts';
 import { authenticateWithRealGoogle } from '../services/firebaseAuth.ts';
 
+// Contatos editáveis do Time Comercial ATIVA
+const COMMERCIAL_TEAM_NAME = 'Time Comercial ATIVA';
+const COMMERCIAL_EMAIL = 'comercial@ativaeducacao.com.br';
+const COMMERCIAL_EMAIL_SUBJECT = 'Liberação de acesso institucional — Plataforma ATIVA';
+
 interface LoginViewProps {
   usersList?: User[];
   onLoginSuccess: (user: User) => void;
@@ -30,6 +35,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
   // Google Sign-In Real Authentication State
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
+  const [unregisteredGoogleEmail, setUnregisteredGoogleEmail] = useState<string | null>(null);
 
   // Standard login via Email or Registration Number + Password
   const handleSubmit = async (e: React.FormEvent) => {
@@ -66,17 +72,18 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
     }
   };
 
-  // Google Real Login Handler - Strictly authentic Google accounts
+  // Google Real Login Handler - Strictly authentic & registered Google accounts
   const handleRealGoogleLogin = async () => {
     setErrorMessage(null);
     setGoogleError(null);
+    setUnregisteredGoogleEmail(null);
     setIsGoogleLoading(true);
 
     try {
       // 1. Authenticate with official Google popup via Firebase Auth (ensures true, authentic Google account)
       const googleUser = await authenticateWithRealGoogle();
 
-      // 2. Authorize verified account on platform backend
+      // 2. Authorize verified & registered account on platform backend
       const result = await api.loginWithGoogle(
         googleUser.email,
         googleUser.displayName || undefined,
@@ -86,10 +93,18 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
 
       onLoginSuccess(result.user);
     } catch (err: any) {
-      setGoogleError(
-        err.message ||
-          'Falha na autenticação com a conta Google. Apenas contas reais e autênticas são permitidas.'
-      );
+      if (err?.code === 'ACCOUNT_NOT_REGISTERED') {
+        setUnregisteredGoogleEmail(err.email || 'conta Google informada');
+        setGoogleError(
+          err.message ||
+            'Sua conta Google ainda não está cadastrada na plataforma ATIVA. Entre em contato com nosso time comercial para liberar o acesso da sua escola.'
+        );
+      } else {
+        setGoogleError(
+          err.message ||
+            'Falha na autenticação com a conta Google. Apenas contas reais e autênticas são permitidas.'
+        );
+      }
     } finally {
       setIsGoogleLoading(false);
     }
@@ -263,11 +278,51 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
               )}
             </button>
 
-            {googleError && (
-              <div className="p-3.5 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-medium flex items-start gap-2.5 animate-fadeIn">
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                <span className="leading-relaxed">{googleError}</span>
+            {unregisteredGoogleEmail ? (
+              <div
+                role="alert"
+                className="p-4 rounded-2xl bg-amber-500/10 border border-amber-400/40 text-amber-100 text-xs space-y-2.5 animate-fadeIn"
+              >
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="font-bold text-amber-200">
+                      Conta Google não cadastrada
+                    </p>
+                    <p className="leading-relaxed text-amber-100/90">
+                      {googleError ||
+                        'Sua conta Google ainda não está cadastrada na plataforma ATIVA. Entre em contato com nosso time comercial para liberar o acesso da sua escola.'}
+                    </p>
+                    <p className="text-[11px] text-amber-200/80 font-mono break-all">
+                      Conta informada: {unregisteredGoogleEmail}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-amber-400/25 flex flex-col gap-1.5">
+                  <span className="text-[11px] font-semibold text-amber-200">
+                    {COMMERCIAL_TEAM_NAME}
+                  </span>
+                  <a
+                    href={`mailto:${COMMERCIAL_EMAIL}?subject=${encodeURIComponent(
+                      COMMERCIAL_EMAIL_SUBJECT
+                    )}&body=${encodeURIComponent(
+                      `Olá ${COMMERCIAL_TEAM_NAME},\n\nGostaria de solicitar o cadastro institucional da conta Google (${unregisteredGoogleEmail}) na plataforma ATIVA.\n`
+                    )}`}
+                    className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/40 text-amber-100 font-bold text-xs transition"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    <span>{COMMERCIAL_EMAIL}</span>
+                  </a>
+                </div>
               </div>
+            ) : (
+              googleError && (
+                <div className="p-3.5 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-medium flex items-start gap-2.5 animate-fadeIn">
+                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <span className="leading-relaxed">{googleError}</span>
+                </div>
+              )
             )}
 
             {/* Aviso de Autenticação Segura */}
@@ -278,7 +333,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                   Autenticação Oficial Google:
                 </p>
                 <p className="text-[10px] text-slate-400">
-                  Apenas contas Google <strong>verdadeiras e autênticas</strong> são aceitas. Contas institucionais cadastradas entram diretamente no respectivo perfil; usuários externos válidos entram como Professor Convidado.
+                  Apenas contas Google <strong>verdadeiras e cadastradas pela sua escola</strong> têm acesso liberado. Caso sua conta ainda não esteja vinculada, entre em contato com nosso time comercial.
                 </p>
               </div>
             </div>

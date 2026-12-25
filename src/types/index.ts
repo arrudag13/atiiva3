@@ -348,6 +348,20 @@ export const LEVEL_METADATA: Record<
   },
 };
 
+export interface ExecutionStep {
+  stepNumber: number;
+  title: string;
+  durationMinutes?: number;
+  instruction: string;
+}
+
+export interface MediaResourceItem {
+  type: 'youtube' | 'drive' | 'link';
+  url: string;
+  youtubeId?: string;
+  label: string;
+}
+
 export interface LessonMomentActivity {
   moment: 1 | 2 | 3 | 4;
   moment_name: string;
@@ -360,9 +374,38 @@ export interface LessonMomentActivity {
   materials?: string | string[];
   description: string;
   step_by_step?: string[];
+  execution_steps?: ExecutionStep[];
   scaffolding?: string;
   challenge?: string;
   requires_printable_sheet?: boolean;
+  links?: string;
+  media_resources?: MediaResourceItem[];
+  created_by_ai?: boolean;
+  used_fallback?: boolean;
+}
+
+export interface CustomActivityRecord {
+  id: string;
+  school_id: string;
+  created_by_user_id: string;
+  created_by_name?: string;
+  created_at: string;
+  track: KnowledgeTrack;
+  skill_code: string;
+  skill_name?: string;
+  title: string;
+  description: string;
+  materials: string;
+  duration_minutes: number;
+  required_level: StudentLevel;
+  target_group_size: string;
+  execution_steps: ExecutionStep[];
+  scaffolding?: string;
+  challenge?: string;
+  links?: string;
+  media_resources: MediaResourceItem[];
+  requires_printable_sheet?: boolean;
+  created_by_ai: boolean;
 }
 
 export interface LessonPlanCheckinRecord {

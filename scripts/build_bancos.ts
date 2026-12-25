@@ -348,10 +348,18 @@ for (let i = 0; i < TOTAL_RECORDS; i++) {
 fs.writeFileSync(path.join(DATA_DIR, 'banco_de_atividades.json'), JSON.stringify(activitiesList, null, 2), 'utf8');
 fs.writeFileSync(path.join(DATA_DIR, 'banco_de_competencia.json'), JSON.stringify(competencyList, null, 2), 'utf8');
 
-// Grava réplica em /public/data para fallback direto no browser
+// Grava réplica estritamente dos bancos pedagógicos públicos em /public/data (NUNCA copiar db_store.json para public/)
+const PUBLIC_FORBIDDEN_FILES = ['db_store.json'];
+for (const forbidden of PUBLIC_FORBIDDEN_FILES) {
+  const forbiddenPath = path.join(PUBLIC_DATA_DIR, forbidden);
+  if (fs.existsSync(forbiddenPath)) {
+    fs.unlinkSync(forbiddenPath);
+    console.warn(`⚠️ Removido arquivo proibido em /public/data: ${forbidden}`);
+  }
+}
 fs.writeFileSync(path.join(PUBLIC_DATA_DIR, 'banco_de_atividades.json'), JSON.stringify(activitiesList, null, 2), 'utf8');
 fs.writeFileSync(path.join(PUBLIC_DATA_DIR, 'banco_de_competencia.json'), JSON.stringify(competencyList, null, 2), 'utf8');
 
 console.log(`✅ Sucesso! Gerados ${activitiesList.length} registros em /data/banco_de_atividades.json`);
 console.log(`✅ Sucesso! Gerados ${competencyList.length} registros em /data/banco_de_competencia.json`);
-console.log(`✅ Réplicas criadas em /public/data/`);
+console.log(`✅ Réplicas pedagógicas criadas em /public/data/ (db_store.json bloqueado)`);

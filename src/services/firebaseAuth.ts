@@ -13,22 +13,21 @@ import firebaseConfig from '../../firebase-applet-config.json';
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
-// Configure Google Auth Provider
+// Configure Google Auth Provider (login básico padrão: email e profile apenas)
 const googleProvider = new GoogleAuthProvider();
-googleProvider.addScope('https://www.googleapis.com/auth/userinfo.email');
-googleProvider.addScope('https://www.googleapis.com/auth/userinfo.profile');
-googleProvider.addScope('openid');
-googleProvider.addScope('https://www.googleapis.com/auth/spreadsheets');
-googleProvider.addScope('https://www.googleapis.com/auth/drive.file');
 googleProvider.setCustomParameters({
   prompt: 'select_account',
 });
 
-// Cache the access token in memory (never localStorage)
-let cachedGoogleAccessToken: string | null = null;
+// Cache em memória apenas para o token autorizado sob demanda para Google Sheets/Drive (nunca localStorage)
+let cachedGoogleSheetsAccessToken: string | null = null;
 
 export function getCachedGoogleAccessToken(): string | null {
-  return cachedGoogleAccessToken;
+  return cachedGoogleSheetsAccessToken;
+}
+
+export function clearCachedGoogleAccessToken(): void {
+  cachedGoogleSheetsAccessToken = null;
 }
 
 export interface AuthenticGoogleUser {
@@ -42,12 +41,11 @@ export interface AuthenticGoogleUser {
 
 /**
  * Autentica o usuário exclusivamente através de uma conta Google verdadeira e legítima
- * utilizando o fluxo oficial do Google Sign-In via Firebase Auth.
+ * utilizando o fluxo oficial do Google Sign-In via Firebase Auth (apenas escopos básicos de login).
  */
 export async function authenticateWithRealGoogle(): Promise<AuthenticGoogleUser> {
   try {
     const result = await signInWithPopup(auth, googleProvider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
     const user: FirebaseUser = result.user;
 
     if (!user.email) {
@@ -57,9 +55,8 @@ export async function authenticateWithRealGoogle(): Promise<AuthenticGoogleUser>
     }
 
     const idToken = await user.getIdToken();
-    if (credential?.accessToken) {
-      cachedGoogleAccessToken = credential.accessToken;
-    }
+    // Limpa eventual token de Sheets anterior ao trocar/renovar login básico
+    cachedGoogleSheetsAccessToken = null;
 
     return {
       email: user.email,
@@ -67,7 +64,6 @@ export async function authenticateWithRealGoogle(): Promise<AuthenticGoogleUser>
       photoURL: user.photoURL,
       uid: user.uid,
       idToken,
-      accessToken: credential?.accessToken,
     };
   } catch (error: any) {
     if (error.code === 'auth/popup-closed-by-user') {
@@ -98,12 +94,72 @@ export async function authenticateWithRealGoogle(): Promise<AuthenticGoogleUser>
 }
 
 /**
+ * Autorização incremental sob demanda para exportação no Google Sheets.
+ * Solicita escopos de Google Sheets / Drive apenas quando o usuário clica explicitamente para exportar.
+ */
+export async function requestGoogleSheetsAccessToken(loginHint?: string): Promise<string> {
+  const sheetsProvider = new GoogleAuthProvider();
+  sheetsProvider.addScope('https://www.googleapis.com/auth/spreadsheets');
+  sheetsProvider.addScope('https://www.googleapis.com/auth/drive.file');
+
+  const customParams: Record<string, string> = {
+    prompt: 'consent',
+    include_granted_scopes: 'true',
+  };
+  const hintEmail = loginHint || auth.currentUser?.email;
+  if (hintEmail) {
+    customParams.login_hint = hintEmail;
+  }
+  sheetsProvider.setCustomParameters(customParams);
+
+  try {
+    const result = await signInWithPopup(auth, sheetsProvider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    const accessToken = credential?.accessToken;
+
+    if (!accessToken) {
+      throw new Error(
+        'Não foi possível obter a autorização do Google Sheets. Tente novamente e conceda a permissão solicitada.'
+      );
+    }
+
+    cachedGoogleSheetsAccessToken = accessToken;
+    return accessToken;
+  } catch (error: any) {
+    if (error.code === 'auth/popup-closed-by-user') {
+      throw new Error(
+        'Autorização cancelada: A janela de permissão do Google Sheets foi fechada antes da confirmação.'
+      );
+    }
+    if (error.code === 'auth/popup-blocked') {
+      throw new Error(
+        'A janela de autorização do Google Sheets foi bloqueada pelo navegador. Permita pop-ups para este site e tente novamente.'
+      );
+    }
+    if (error.code === 'auth/cancelled-popup-request') {
+      throw new Error(
+        'Solicitação de autorização do Google Sheets interrompida. Por favor, tente novamente.'
+      );
+    }
+    if (error.code === 'auth/network-request-failed') {
+      throw new Error(
+        'Falha de rede ao conectar aos servidores do Google. Verifique sua conexão à internet.'
+      );
+    }
+    throw new Error(
+      error.message ||
+        'Não foi possível autorizar o acesso ao Google Sheets. Tente novamente.'
+    );
+  }
+}
+
+/**
  * Encerra a sessão Firebase ativa
  */
 export async function firebaseSignOut(): Promise<void> {
   try {
     await signOut(auth);
-    cachedGoogleAccessToken = null;
+    cachedGoogleSheetsAccessToken = null;
   } catch (err) {
     console.error('Erro ao deslogar do Firebase:', err);
   }

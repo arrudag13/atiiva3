@@ -19,7 +19,7 @@ import {
   AlertTriangle,
   ClipboardList,
 } from 'lucide-react';
-import type { ClassRoom, Student, User, UserRole, ZdpPlannerPrefill } from '../types/index.ts';
+import type { ClassRoom, KnowledgeTrack, Student, User, UserRole, ZdpPlannerPrefill } from '../types/index.ts';
 import { LevelBadge } from './LevelBadge.tsx';
 import { StudentEvolutionChart } from './StudentEvolutionChart.tsx';
 import { StudentTracksList } from './StudentTracksList.tsx';
@@ -83,6 +83,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
   // Adaptive Quiz Modal State
   const [showQuizModal, setShowQuizModal] = useState(false);
+  const [selectedMapaTrack, setSelectedMapaTrack] = useState<KnowledgeTrack>('Leitura');
   const [guestModalOpen, setGuestModalOpen] = useState(false);
 
   // Admin Delete Student Options State
@@ -337,21 +338,37 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                   <span>Acompanhar Aluno</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (currentUser?.isExternalGuest) {
-                      setGuestModalOpen(true);
-                      return;
-                    }
-                    setShowQuizModal(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-xs transition cursor-pointer"
-                  title="Iniciar teste adaptativo com algoritmo de parada"
-                >
-                  <Sparkles className="w-4 h-4 text-amber-300" />
-                  <span>Rodar MAPA ZDP</span>
-                </button>
+                <div className="inline-flex items-center rounded-xl border border-blue-200 bg-blue-50/70 p-0.5 shadow-2xs">
+                  <select
+                    value={selectedMapaTrack}
+                    onChange={(e) => setSelectedMapaTrack(e.target.value as KnowledgeTrack)}
+                    className="text-xs font-bold text-blue-900 bg-transparent px-2.5 py-2 rounded-l-lg focus:outline-none cursor-pointer"
+                    title="Selecionar trilha curricular para avaliação MAPA ZDP"
+                    aria-label="Selecionar trilha do MAPA ZDP"
+                  >
+                    <option value="Leitura">Trilha: Leitura</option>
+                    <option value="Redação">Trilha: Escrita / Redação</option>
+                    <option value="Matemática">Trilha: Matemática</option>
+                    <option value="Inglês">Trilha: Inglês</option>
+                    <option value="Habilidades para a Vida">Trilha: Habilidades para a Vida</option>
+                    <option value="Descoberta">Trilha: Descoberta</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (currentUser?.isExternalGuest) {
+                        setGuestModalOpen(true);
+                        return;
+                      }
+                      setShowQuizModal(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-xs transition cursor-pointer"
+                    title="Iniciar teste adaptativo com algoritmo de parada na trilha selecionada"
+                  >
+                    <Sparkles className="w-4 h-4 text-amber-300" />
+                    <span>Rodar MAPA ZDP</span>
+                  </button>
+                </div>
 
                 {/* Botão Menu 3 Pontinhos para Excluir Matrícula (Exclusivo Administrador Master) */}
                 {role === 'ADMIN' && (
@@ -425,8 +442,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       {showQuizModal && activeStudent && (
         <AdaptiveQuizModal
           student={activeStudent}
-          track="Leitura"
-          assessmentId={`mapa-${activeStudent.id}-Leitura`}
+          track={selectedMapaTrack}
+          assessmentId={`mapa-${activeStudent.id}-${selectedMapaTrack}`}
           onClose={() => setShowQuizModal(false)}
           onTestFinished={(updated) => {
             if (onStudentUpdated) onStudentUpdated(updated);

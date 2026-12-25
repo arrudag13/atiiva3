@@ -46,8 +46,10 @@ import {
 import type {
   Activity,
   ClassRoom,
+  ExecutionStep,
   KnowledgeTrack,
   LessonPlan,
+  MediaResourceItem,
   PedagogicalComment,
   Student,
   StudentLevel,
@@ -79,8 +81,9 @@ import { LevelBadge } from './LevelBadge.tsx';
 import { api } from '../services/api.ts';
 import { GuestRestrictedModal } from './GuestRestrictedModal.tsx';
 import { PrintableSheetModal } from './PrintableSheetModal.tsx';
+import { ActivityMediaBar } from './ActivityMediaBar.tsx';
+import { PrintableLessonPlan } from './PrintableLessonPlan.tsx';
 import { exportLessonPlanToGoogleSheets } from '../services/googleSheetsService.ts';
-import { getCachedGoogleAccessToken } from '../services/firebaseAuth.ts';
 
 import {
   getTodayDateString,
@@ -116,8 +119,13 @@ interface MomentSelection {
   scaffolding?: string;
   challenge?: string;
   step_by_step?: string[];
+  execution_steps?: ExecutionStep[];
+  media_resources?: MediaResourceItem[];
+  links?: string;
   mascot?: string;
   created_by_ai?: boolean;
+  used_fallback?: boolean;
+  fallback_reason?: string;
   articulated_competencies?: ArticulatedCompetency[];
   raw_activity?: BancoDeRecursosAtividadeItem;
 }
@@ -245,6 +253,8 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
   const [aiModalMoment, setAiModalMoment] = useState<1 | 2 | 3 | 4 | null>(null);
   const [aiModalPrompt, setAiModalPrompt] = useState('');
   const [isAiModalGenerating, setIsAiModalGenerating] = useState(false);
+  const [savingCustomActivityId, setSavingCustomActivityId] = useState<string | null>(null);
+  const [savedCustomActivityIds, setSavedCustomActivityIds] = useState<Record<string, boolean>>({});
 
   // Modal de Confirmação do Plano Salvo
   const [planCreatedModalOpen, setPlanCreatedModalOpen] = useState(false);
@@ -662,9 +672,14 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
       'Momento 3 da Atividade': momento3Texto,
       momento_3_atividade: momento3Texto,
       momentos_detalhados: [
-        { title: '1º Momento da Atividade - Retomada Ativa & Roda de Conversa', text: momento1Texto },
-        { title: '2º Momento da Atividade - Dinâmica de Fixação e Memorização', text: momento2Texto },
-        { title: '3º Momento da Atividade - Sistematização Coletiva & Portfólio', text: momento3Texto },
+        { title: 'Etapa 1 - Retomada Ativa & Roda de Conversa', text: momento1Texto },
+        { title: 'Etapa 2 - Dinâmica de Fixação e Memorização', text: momento2Texto },
+        { title: 'Etapa 3 - Sistematização Coletiva & Portfólio', text: momento3Texto },
+      ],
+      execution_steps: [
+        { stepNumber: 1, title: 'Etapa 1 - Retomada Ativa & Roda de Conversa', durationMinutes: 4, instruction: momento1Texto },
+        { stepNumber: 2, title: 'Etapa 2 - Dinâmica de Fixação e Memorização', durationMinutes: 7, instruction: momento2Texto },
+        { stepNumber: 3, title: 'Etapa 3 - Sistematização Coletiva & Portfólio', durationMinutes: 4, instruction: momento3Texto },
       ],
       registro_portfolio: registroPortfolioTexto,
       Registro_no_Portfolio: registroPortfolioTexto,
@@ -672,7 +687,9 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
       scaffolding: `Apoio pedagógico com pistas visuais estruturadas e perguntas mediadoras para estudantes que sentiram dificuldade na atividade "${m3Name}".`,
       Challenge: `Desafio metacognitivo para alunos que dominam o tema: formular nova questão inédita ou criar uma analogia prática sobre "${m3Name}".`,
       challenge: `Desafio metacognitivo para alunos que dominam o tema: formular nova questão inédita ou criar uma analogia prática sobre "${m3Name}".`,
-      created_by_ai: true,
+      created_by_ai: false,
+      usedFallback: true,
+      fallbackReason: 'Modelo local estruturado de revisão',
     };
   };
 
@@ -768,6 +785,9 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
           subject: isDescoberta && selectedDescobertaTheme !== 'Todos' ? selectedDescobertaTheme : undefined,
           skillCodes: !isDescoberta && selectedTargetSkillCodes.length > 0 ? selectedTargetSkillCodes : undefined,
           studentLevels: !isDescoberta && selectedLevels.length > 0 ? selectedLevels : undefined,
+          classId: selectedClassId,
+          studentIds: selectedStudentIds,
+          studentCount: selectedStudentIds.length,
           moment: 3,
           searchQuery: momentSearchQueries[3],
           page: momentPages[3],
@@ -789,7 +809,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
     loadMoment3();
     return () => { isCancelled = true; };
-  }, [selectedTrack, selectedDescobertaTheme, selectedStudentIds, selectedTargetSkillCodes, momentPages[3], momentSearchQueries[3], aiGeneratedByMoment[3]]);
+  }, [selectedTrack, selectedDescobertaTheme, selectedClassId, selectedStudentIds, selectedTargetSkillCodes, momentPages[3], momentSearchQueries[3], aiGeneratedByMoment[3]]);
 
   // Carregamento Assíncrono - Momento 4: Atividade Única de Revisão e Sistematização (Portfólio)
   // Regra Estrita: Gera e fixa UMA ÚNICA atividade de revisão e sistematização rigorosamente de acordo com o Momento 3
@@ -924,16 +944,32 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
         customPrompt = 'Privilegiar Mapa Mental ou Conceitual colaborativo na lousa e no caderno individual sintetizando os pontos-chave e procedimentos do Momento 3.';
       }
 
+      const effectiveStudentIds =
+        selectedStudentIds.length > 0 ? selectedStudentIds : classStudents.map((s) => s.id);
+      const selectedLevels = effectiveStudentIds
+        .map((id) => students.find((s) => s.id === id)?.current_level)
+        .filter(Boolean) as StudentLevel[];
+      const targetSkillsToUse =
+        selectedTargetSkillCodes.length > 0
+          ? selectedTargetSkillCodes
+          : m3.skill_code
+          ? [m3.skill_code]
+          : ['REV-M3'];
+
       const generated = await dataService.generateAiActivity({
         moment: 4,
         track: m3.track || selectedTrack,
-        skill_code: m3.skill_code || 'REV-M3',
+        skill_code: m3.skill_code || targetSkillsToUse[0] || 'REV-M3',
+        target_skills: targetSkillsToUse,
+        class_id: selectedClassId,
+        student_ids: effectiveStudentIds,
+        student_levels: selectedLevels,
         remaining_time: durations[4] || 15,
         moment3_activity: { ...m3, ...(m3.raw_activity || {}) },
         custom_prompt: customPrompt,
       });
 
-      // Se por algum motivo o gerador não trouxe a atividade enriquecida, usamos o builder estruturado
+      // Se por algum motivo o gerador não trouxe a atividade enriquecida, usamos o builder estruturado honesto (created_by_ai: false)
       const enrichedItem = generated?.['Nome da Atividade'] || generated?.Nome_da_Atividade
         ? generated
         : buildSingleReviewActivity(m3, selectedTrack, trackMascot, dynamicStyle);
@@ -949,16 +985,33 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
       setMomentTotals((prev) => ({ ...prev, 4: 1 }));
       setMomentTotalPages((prev) => ({ ...prev, 4: 1 }));
 
-      // Já seleciona e fixa automaticamente a revisão gerada por IA no Momento 4
+      // Já seleciona e fixa automaticamente a revisão no Momento 4 sem duplicar etapas na descrição
       const duration = enrichedItem.suggested_duration_minutes || durations[4] || 15;
       const mats = Array.isArray(enrichedItem.materials)
         ? enrichedItem.materials
         : [enrichedItem.Materiais || 'Caderno de Portfólio, Post-its, Lousa'];
+      const m4Steps: ExecutionStep[] =
+        enrichedItem.execution_steps && enrichedItem.execution_steps.length > 0
+          ? enrichedItem.execution_steps
+          : (enrichedItem.momentos_detalhados || []).map((m, idx) => ({
+              stepNumber: idx + 1,
+              title: m.title.replace(/momento/gi, 'Etapa'),
+              instruction: m.text,
+            }));
+      const cleanM4Description =
+        enrichedItem.Resumo ||
+        enrichedItem.resumo ||
+        enrichedItem.Objetivo ||
+        enrichedItem.objetivo ||
+        enrichedItem.description ||
+        `Revisão e sistematização pedagógica contextualizada para "${m3.activity_name}".`;
+
+      const isGenuineAi = Boolean(enrichedItem.created_by_ai && !enrichedItem.usedFallback);
       const m4Selection: MomentSelection = {
         activity_id: enrichedItem.id || enrichedItem.ID,
         activity_name: enrichedItem.name || enrichedItem.Nome_da_Atividade,
         duration,
-        description: enrichedItem.detailed_description || enrichedItem.Objetivos_da_Atividade || '',
+        description: cleanM4Description,
         materials: mats,
         target_group_size: enrichedItem.target_group_size || enrichedItem.Quantidade_de_alunos || 'Turma inteira com partilha em duplas e registro individual no portfólio',
         skill_code: enrichedItem.skill_code || m3.skill_code || 'REV-M3',
@@ -967,16 +1020,26 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
         scaffolding: enrichedItem.scaffolding || enrichedItem.Scaffolding,
         challenge: enrichedItem.challenge || enrichedItem.Challenge,
         mascot: enrichedItem.Mascote || trackMascot,
-        created_by_ai: true,
+        created_by_ai: isGenuineAi,
+        used_fallback: Boolean(enrichedItem.usedFallback),
+        fallback_reason: enrichedItem.fallbackReason,
+        execution_steps: m4Steps,
+        step_by_step: m4Steps.length > 0 ? m4Steps.map((st) => `${st.title}: ${st.instruction}`) : undefined,
+        media_resources: enrichedItem.mediaResources,
+        links: enrichedItem.Links || enrichedItem.links,
         articulated_competencies: enrichedItem.articulated_competencies,
         raw_activity: enrichedItem,
       };
       setMoment4(m4Selection);
-      setFeedbackMessage(`Atividade única de revisão gerada com IA para "${m3.activity_name}"!`);
+      setFeedbackMessage(
+        isGenuineAi
+          ? `Atividade única de revisão gerada com IA Gemini 2.5 para "${m3.activity_name}"!`
+          : `Revisão estruturada vinculada a "${m3.activity_name}" (modelo local — ${enrichedItem.fallbackReason || 'sem chave IA'}).`
+      );
       setTimeout(() => setFeedbackMessage(null), 4000);
     } catch (err) {
       console.error('Erro na auto-geração do Momento 4 com IA:', err);
-      // Fallback garantido localmente
+      // Fallback garantido localmente com transparência (created_by_ai: false, used_fallback: true)
       const fallbackItem = buildSingleReviewActivity(m3, selectedTrack, trackMascot, dynamicStyle);
       setMomentActivities((prev) => ({ ...prev, 4: [fallbackItem] }));
       setMomentTotals((prev) => ({ ...prev, 4: 1 }));
@@ -985,7 +1048,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
         activity_id: fallbackItem.id,
         activity_name: fallbackItem.name,
         duration: durations[4] || 15,
-        description: fallbackItem.detailed_description,
+        description: fallbackItem.Resumo || fallbackItem.description,
         materials: fallbackItem.materials,
         target_group_size: fallbackItem.target_group_size,
         skill_code: fallbackItem.skill_code,
@@ -994,7 +1057,11 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
         scaffolding: fallbackItem.scaffolding,
         challenge: fallbackItem.challenge,
         mascot: trackMascot,
-        created_by_ai: true,
+        created_by_ai: false,
+        used_fallback: true,
+        fallback_reason: 'Falha na conexão com IA',
+        execution_steps: fallbackItem.execution_steps,
+        step_by_step: fallbackItem.execution_steps?.map((st) => `${st.title}: ${st.instruction}`),
         articulated_competencies: fallbackItem.articulated_competencies,
         raw_activity: fallbackItem,
       });
@@ -1003,7 +1070,67 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     }
   };
 
-  // Selecionar / Fixar atividade em um momento da aula
+  // Salvar atividade criada por IA no Acervo Customizado da Escola
+  const handleSaveToSchoolCollection = async (
+    act: BancoDeRecursosAtividadeItem,
+    moment: 1 | 2 | 3 | 4
+  ) => {
+    if (isExternalGuest) {
+      setGuestActionTitle('Salvar Atividade no Acervo da Escola');
+      setGuestModalOpen(true);
+      return;
+    }
+    const actId = String(act.id || act.ID || `custom-${Date.now()}`);
+    if (savedCustomActivityIds[actId] || savingCustomActivityId === actId) return;
+
+    setSavingCustomActivityId(actId);
+    try {
+      const steps: ExecutionStep[] =
+        act.execution_steps && act.execution_steps.length > 0
+          ? act.execution_steps
+          : (act.momentos_detalhados || []).map((m, idx) => ({
+              stepNumber: idx + 1,
+              title: m.title,
+              instruction: m.text,
+            }));
+
+      const primaryComp =
+        act.skill_code ||
+        act.Skil_ID ||
+        selectedTargetSkillCodes[0] ||
+        (act.competencies && act.competencies[0]) ||
+        'H1';
+
+      await dataService.saveCustomSchoolActivity({
+        id: actId,
+        title: String(act.name || act.Nome_da_Atividade || act['Nome da Atividade'] || 'Atividade ATIVA'),
+        track: (act.track || selectedTrack) as KnowledgeTrack,
+        skill_code: primaryComp,
+        skill_name: act.Descricao_da_competencia || act.competency_name || primaryComp,
+        required_level: (act.required_level || act.Nivel || 'Desbravador') as StudentLevel,
+        duration_minutes: act.suggested_duration_minutes || act.Duracao_sugerida || durations[moment] || 15,
+        target_group_size: String(act.target_group_size || act.Quantidade_de_alunos || 'Pequenos grupos'),
+        description: act.Resumo || act.resumo || act.Objetivo || act.objetivo || act.description || '',
+        materials: Array.isArray(act.materials) ? act.materials.join(', ') : String(act.Materiais || ''),
+        execution_steps: steps,
+        scaffolding: act.scaffolding || act.Scaffolding,
+        challenge: act.challenge || act.Challenge,
+        links: act.Links || act.links,
+        media_resources: act.mediaResources,
+        created_by_ai: Boolean(act.created_by_ai && !act.usedFallback),
+      });
+
+      setSavedCustomActivityIds((prev) => ({ ...prev, [actId]: true }));
+      setFeedbackMessage(`Atividade "${act.name || act.Nome_da_Atividade}" salva no Acervo da Escola!`);
+      setTimeout(() => setFeedbackMessage(null), 4000);
+    } catch (err: any) {
+      alert(err?.message || 'Erro ao salvar atividade no acervo da escola.');
+    } finally {
+      setSavingCustomActivityId(null);
+    }
+  };
+
+  // Selecionar / Fixar atividade em um momento da aula (SEM DUPLICAR ETAPAS NA DESCRIÇÃO)
   const handleSelectActivityForMoment = (
     moment: 1 | 2 | 3 | 4,
     act: BancoDeRecursosAtividadeItem
@@ -1016,7 +1143,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     // Sincroniza a duração do momento com a atividade selecionada
     setDurations((prev) => ({ ...prev, [moment]: duration }));
 
-    // Extrair momentos detalhados da atividade selecionada (suporta colunas dedicadas de Descoberta e Acolhimento)
+    // Extrair etapas de execução padronizadas ("Etapa 1 / Etapa 2 / Etapa 3") sem colar o bloco todo em description
     let actMomentos: ActivityMomentItem[] = [];
     if (act.momentos_detalhados && act.momentos_detalhados.length > 0) {
       actMomentos = act.momentos_detalhados;
@@ -1028,55 +1155,71 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
         if (d1) {
           const match = String(d1).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
           actMomentos.push({
-            title: match ? match[1].trim() : (act['RECEPÇÃO E CONEXÃO NA PORTA'] ? 'Recepção e Conexão na Porta' : '1º Momento da Atividade'),
+            title: match ? match[1].trim() : (act['RECEPÇÃO E CONEXÃO NA PORTA'] ? 'Etapa 1 — Recepção e Conexão na Porta' : 'Etapa 1 da Atividade'),
             text: match ? match[2].trim() : String(d1).trim(),
           });
         }
         if (d2) {
           const match = String(d2).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
           actMomentos.push({
-            title: match ? match[1].trim() : (act['CHAMADA CRIATIVA'] ? 'Chamada Criativa' : '2º Momento da Atividade'),
+            title: match ? match[1].trim() : (act['CHAMADA CRIATIVA'] ? 'Etapa 2 — Chamada Criativa' : 'Etapa 2 da Atividade'),
             text: match ? match[2].trim() : String(d2).trim(),
           });
         }
         if (d3) {
           const match = String(d3).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
           actMomentos.push({
-            title: match ? match[1].trim() : (act['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] ? 'Roteiro de Mindfulness' : '3º Momento da Atividade'),
+            title: match ? match[1].trim() : (act['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] ? 'Etapa 3 — Roteiro de Mindfulness' : 'Etapa 3 da Atividade'),
             text: match ? match[2].trim() : String(d3).trim(),
           });
         }
       }
     }
 
-    let actFullDescription =
+    const executionSteps: ExecutionStep[] =
+      act.execution_steps && act.execution_steps.length > 0
+        ? act.execution_steps
+        : actMomentos.map((m, idx) => ({
+            stepNumber: idx + 1,
+            title: m.title,
+            instruction: m.text,
+          }));
+
+    // description recebe APENAS o resumo/objetivo limpo, sem repetir o step_by_step
+    let cleanDescription = (
+      act.Resumo ||
+      act.resumo ||
+      act.Objetivo ||
+      act.objetivo ||
       act['Descrição da Atividade'] ||
       act.descricao_atividade ||
-      act.detailed_description ||
-      '';
+      act.description ||
+      ''
+    ).trim();
 
-    if (actMomentos.length > 0) {
-      const momentsText = actMomentos.map((m) => `${m.title}:\n${m.text}`).join('\n\n');
-      if (!actFullDescription || actFullDescription === act.Objetivos_da_Atividade) {
-        actFullDescription = momentsText;
-      } else if (!actFullDescription.includes(actMomentos[0].text.slice(0, 25))) {
-        actFullDescription = `${actFullDescription}\n\n${momentsText}`;
-      }
+    if (
+      executionSteps.length > 0 &&
+      cleanDescription.includes(executionSteps[0].instruction.slice(0, 30))
+    ) {
+      cleanDescription = (act.Resumo || act.resumo || act.Objetivo || act.objetivo || '').trim();
     }
 
-    if (!actFullDescription) {
-      actFullDescription = act.Objetivos_da_Atividade || act.description || '';
+    if (!cleanDescription) {
+      cleanDescription = `Atividade prática de ${act.track || selectedTrack} estruturada em ${executionSteps.length || 3} etapas.`;
     }
 
-    const stepByStep = actMomentos.length > 0
-      ? actMomentos.map((m) => `${m.title}: ${m.text}`)
-      : undefined;
+    const stepByStep =
+      executionSteps.length > 0
+        ? executionSteps.map((st) => `${st.title}: ${st.instruction}`)
+        : undefined;
+
+    const isGenuineAi = Boolean(act.created_by_ai && !act.usedFallback);
 
     const selection: MomentSelection = {
       activity_id: act.id || act.ID,
       activity_name: act.name || act.Nome_da_Atividade || act['Nome da Atividade'] || 'Atividade ZDP',
       duration,
-      description: actFullDescription,
+      description: cleanDescription,
       materials: mats,
       target_group_size:
         act.target_group_size ||
@@ -1089,13 +1232,19 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
       scaffolding: act.scaffolding || act.Scaffolding,
       challenge: act.challenge || act.Challenge,
       mascot: act.Mascote || trackMascot,
-      created_by_ai: act.created_by_ai,
+      created_by_ai: isGenuineAi,
+      used_fallback: Boolean(act.usedFallback),
+      fallback_reason: act.fallbackReason,
       articulated_competencies: act.articulated_competencies,
+      execution_steps: executionSteps,
+      media_resources: act.mediaResources || (act as any).media_resources,
+      links: act.Links || act.links,
       raw_activity: {
         ...act,
         momentos_detalhados: actMomentos.length > 0 ? actMomentos : act.momentos_detalhados,
-        detailed_description: actFullDescription,
-        descricao_atividade: actFullDescription,
+        execution_steps: executionSteps,
+        detailed_description: cleanDescription,
+        descricao_atividade: cleanDescription,
       },
       step_by_step: stepByStep,
     };
@@ -1105,7 +1254,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     if (moment === 3) {
       setMoment3(selection);
       setZdpAdaptError(null);
-      // Requisito: O momento 4 deve ser criada sempre com IA levando sempre em consideração a atividade escolhida no momento 3
+      // Requisito: O momento 4 deve ser criado levando sempre em consideração a atividade escolhida no momento 3 e os alunos selecionados
       triggerAutoGenerateMomento4(selection, m4SelectedDynamic);
     }
     if (moment === 4) setMoment4(selection);
@@ -1340,8 +1489,10 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
     setIsAiModalGenerating(true);
     try {
+      const effectiveStudentIds =
+        selectedStudentIds.length > 0 ? selectedStudentIds : classStudents.map((s) => s.id);
       const skillToUse = selectedTargetSkillCodes[0] || 'H1';
-      const selectedLevels = selectedStudentIds
+      const selectedLevels = effectiveStudentIds
         .map((id) => students.find((s) => s.id === id)?.current_level)
         .filter(Boolean) as StudentLevel[];
 
@@ -1349,6 +1500,9 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
         moment: aiModalMoment,
         track: selectedTrack,
         skill_code: skillToUse,
+        target_skills: selectedTargetSkillCodes.length > 0 ? selectedTargetSkillCodes : [skillToUse],
+        class_id: selectedClassId,
+        student_ids: effectiveStudentIds,
         student_levels: selectedLevels,
         remaining_time: durations[aiModalMoment] || remainingMinutes,
         custom_prompt: aiModalPrompt,
@@ -1398,7 +1552,6 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
 
     const targetedStudents = students.filter((s) => selectedStudentIds.includes(s.id));
     const targetStudentNames = targetedStudents.map((s) => s.name);
-    const currentYear = new Date().getFullYear();
 
     const weekRange = getWeekRangeForDate(selectedPlanningDate);
     const dateFormatted = formatDateBR(selectedPlanningDate);
@@ -1420,15 +1573,21 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
         moment1: {
           moment: 1,
           moment_name: 'Momento 1 - Acolhimento e Engajamento (Recepcionar os alunos)',
+          activity_id: moment1?.activity_id,
           activity_name: moment1?.activity_name || 'Acolhida e Roda de Recepção',
           duration_minutes: m1Duration,
           materials: moment1?.materials || ['Cartões ilustrados de boas-vindas', 'Painel das Emoções'],
           description: moment1?.description || 'Acolhimento individualizado dos estudantes na entrada da sala de aula com clima seguro e afetuoso. Organização das estações em círculo/ilhas pedagógicas e apresentação do roteiro dos 4 Momentos da Metodologia ATIVA.',
           step_by_step: moment1?.step_by_step || [
-            'Recepcionar cada estudante calorosamente na entrada da sala com escuta ativa.',
-            'Apresentar a proposta do dia e alinhar expectativas de forma dialógica.',
-            'Realizar dinâmica disparadora para conectar os estudantes à temática central.'
+            'Etapa 1: Recepcionar cada estudante calorosamente na entrada da sala com escuta ativa.',
+            'Etapa 2: Apresentar a proposta do dia e alinhar expectativas de forma dialógica.',
+            'Etapa 3: Realizar dinâmica disparadora para conectar os estudantes à temática central.'
           ],
+          execution_steps: moment1?.execution_steps,
+          media_resources: moment1?.media_resources,
+          links: moment1?.links,
+          created_by_ai: moment1?.created_by_ai,
+          used_fallback: moment1?.used_fallback,
         },
         moment2: {
           moment: 2,
@@ -1441,10 +1600,15 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
           materials: moment2?.materials || ['Mascote Garu / Guima', 'Cartões de Dilemas de Convivência'],
           description: moment2?.description || 'Desenvolvimento intencional de competências socioemocionais (autorregulação, cooperação, comunicação empática e escuta ativa) com dinâmicas mediadas pelo mascote ATIVA.',
           step_by_step: moment2?.step_by_step || [
-            'Apresentar o dilema ou conto disparador trazido pelo mascote.',
-            'Estimular a escuta ativa e o debate empático em pequenos grupos ou duplas.',
-            'Sistematizar atitudes colaborativas para o convívio saudável na sala de aula.'
+            'Etapa 1: Apresentar o dilema ou conto disparador trazido pelo mascote.',
+            'Etapa 2: Estimular a escuta ativa e o debate empático em pequenos grupos ou duplas.',
+            'Etapa 3: Sistematizar atitudes colaborativas para o convívio saudável na sala de aula.'
           ],
+          execution_steps: moment2?.execution_steps,
+          media_resources: moment2?.media_resources,
+          links: moment2?.links,
+          created_by_ai: moment2?.created_by_ai,
+          used_fallback: moment2?.used_fallback,
         },
         moment3: {
           moment: 3,
@@ -1459,24 +1623,35 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
           scaffolding: moment3?.scaffolding || 'Fornecer pistas visuais passo a passo e mediação orientada para consolidação conceitual na ZDP.',
           challenge: moment3?.challenge || 'Propor uma variação investigativa ampliada com maior complexidade de resolução para avanço cognitivo.',
           step_by_step: moment3?.step_by_step || [
-            'Distribuir os materiais concretos para as duplas ou equipes heterogêneas.',
-            'Acompanhar e mediar a investigação na ZDP com base nos níveis de aprendizagem.',
-            'Registrar avanços conceituais e orientar a resolução colaborativa das tarefas.'
+            'Etapa 1: Distribuir os materiais concretos para as duplas ou equipes heterogêneas.',
+            'Etapa 2: Acompanhar e mediar a investigação na ZDP com base nos níveis de aprendizagem.',
+            'Etapa 3: Registrar avanços conceituais e orientar a resolução colaborativa das tarefas.'
           ],
+          execution_steps: moment3?.execution_steps,
+          media_resources: moment3?.media_resources,
+          links: moment3?.links,
+          created_by_ai: moment3?.created_by_ai,
+          used_fallback: moment3?.used_fallback,
           requires_printable_sheet: Boolean(moment3?.raw_activity?.requiresPrintableSheet),
         },
         moment4: {
           moment: 4,
           moment_name: 'Momento 4 - Revisão e Sistematização (Memorizar e registrar no portfólio)',
+          activity_id: moment4?.activity_id,
           activity_name: moment4?.activity_name || 'Síntese Coletiva e Registro no Portfólio',
           duration_minutes: m4Duration,
           materials: moment4?.materials || ['Diário de Bordo', 'Portfólio Autêntico', 'Câmera/tablet'],
           description: moment4?.description || 'Fechamento pedagógico estruturado para consolidação dos aprendizados do dia, autoavaliação formativa e registro autoral fotográfico no portfólio/diário de bordo dos estudantes.',
           step_by_step: moment4?.step_by_step || [
-            'Compartilhar em plenária as principais produções e descobertas do laboratório.',
-            'Sistematizar os conceitos no quadro de forma dialógica com a turma.',
-            'Registrar a produção individual/coletiva no Diário de Bordo e fotografar para o portfólio.'
+            'Etapa 1: Compartilhar em plenária as principais produções e descobertas do laboratório.',
+            'Etapa 2: Sistematizar os conceitos no quadro de forma dialógica com a turma.',
+            'Etapa 3: Registrar a produção individual/coletiva no Diário de Bordo e fotografar para o portfólio.'
           ],
+          execution_steps: moment4?.execution_steps,
+          media_resources: moment4?.media_resources,
+          links: moment4?.links,
+          created_by_ai: moment4?.created_by_ai,
+          used_fallback: moment4?.used_fallback,
         },
       },
     };
@@ -1504,13 +1679,11 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
     setSheetsError(null);
 
     try {
-      const token = getCachedGoogleAccessToken();
-      if (!token) {
-        throw new Error(
-          'Para exportar diretamente para sua conta do Google Sheets, é necessário estar conectado com login Google. Faça login com o Google para autorizar.'
-        );
-      }
-      const result = await exportLessonPlanToGoogleSheets(createdLessonPlan, token);
+      const result = await exportLessonPlanToGoogleSheets(
+        createdLessonPlan,
+        undefined,
+        currentUser?.email
+      );
       if (result.spreadsheetUrl) {
         setSheetsUrl(result.spreadsheetUrl);
       } else {
@@ -1979,24 +2152,19 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
               {item.name || item.Nome_da_Atividade || item['Nome da Atividade']}
             </span>
             <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
-              {moment !== 1 && isPrintableItem(item) && !isStudentUser && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPrintableModalTarget({
-                      activityId: String(item.id || item.ID || item.name || item.Nome_da_Atividade),
-                      activityTitle: String(item.name || item.Nome_da_Atividade || item['Nome da Atividade'] || 'Atividade'),
-                      track: selectedTrack,
-                      activity: item,
-                    });
-                  }}
-                  className="px-2 py-0.5 rounded-lg text-[10px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 inline-flex items-center gap-1 transition cursor-pointer"
-                  title="Gerar Folha Imprimível A4 e Gabarito do Professor"
+              {moment === 3 && typeof item.matchScore === 'number' && (
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-black tabular-nums border ${
+                    item.matchScore >= 80
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : item.matchScore >= 55
+                      ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                      : 'bg-slate-100 text-slate-700 border-slate-200'
+                  }`}
+                  title="Aderência pedagógica calculada para a ZDP e perfil do grupo selecionado"
                 >
-                  <FileText className="w-3 h-3 text-indigo-600" />
-                  <span>Gerar Folha Imprimível</span>
-                </button>
+                  ZDP {item.matchScore}%
+                </span>
               )}
               <button
                 type="button"
@@ -2012,9 +2180,16 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
               </button>
               {moment !== 1 && (
                 <>
-                  {item.created_by_ai ? (
-                    <span className="hidden text-[9px] font-black text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full border border-purple-200">
-                      IA ✨
+                  {item.created_by_ai && !item.usedFallback ? (
+                    <span className="text-[9px] font-black text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full border border-purple-200">
+                      IA Gemini 2.5 ✨
+                    </span>
+                  ) : item.usedFallback ? (
+                    <span
+                      className="text-[9px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300"
+                      title={item.fallbackReason || 'Gerado a partir do modelo pedagógico estruturado local'}
+                    >
+                      Modelo Local
                     </span>
                   ) : (
                     (item.Skil_ID || item.skill_code) && (
@@ -2022,6 +2197,31 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                         {item.Skil_ID || item.skill_code}
                       </span>
                     )
+                  )}
+                  {(item.created_by_ai || item.usedFallback) && !item.is_custom_school_activity && !isStudentUser && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSaveToSchoolCollection(item, moment);
+                      }}
+                      disabled={savingCustomActivityId === String(item.id || item.ID) || savedCustomActivityIds[String(item.id || item.ID)]}
+                      className={`px-2 py-0.5 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer border ${
+                        savedCustomActivityIds[String(item.id || item.ID)]
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+                      }`}
+                      title="Salvar esta atividade no Acervo Customizado da Escola"
+                    >
+                      <Database className="w-2.5 h-2.5" />
+                      <span>
+                        {savedCustomActivityIds[String(item.id || item.ID)]
+                          ? 'No Acervo ✓'
+                          : savingCustomActivityId === String(item.id || item.ID)
+                          ? 'Salvando...'
+                          : 'Salvar no Acervo'}
+                      </span>
+                    </button>
                   )}
                 </>
               )}
@@ -2107,6 +2307,46 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
               </span>
             )}
           </div>
+
+          {/* Tags de Competências ZDP_NEXT atendidas (Momento 3) */}
+          {moment === 3 &&
+            (() => {
+              const pool = new Set(
+                [
+                  ...(item.articulated_skills || []),
+                  ...(item.competencies || []),
+                  item.Competencia,
+                  item.competency_code,
+                  ...(item.zdp_next_skills || []),
+                  ...(item.matchedZdpSkills || []),
+                ]
+                  .filter(Boolean)
+                  .map((c) => normalizeSkillCode(String(c)))
+              );
+              const matchedNext = (
+                item.matchedZdpSkills?.length
+                  ? item.matchedZdpSkills
+                  : selectedTargetSkillCodes.filter((c) => pool.has(normalizeSkillCode(c)))
+              ).slice(0, 4);
+
+              if (matchedNext.length === 0) return null;
+
+              return (
+                <div className="flex flex-wrap items-center gap-1 text-[10px]">
+                  <span className="font-bold text-indigo-900 uppercase tracking-wider text-[9px]">
+                    ZDP_NEXT atendidas:
+                  </span>
+                  {matchedNext.map((code) => (
+                    <span
+                      key={code}
+                      className="px-1.5 py-0.5 rounded bg-indigo-100/90 text-indigo-900 border border-indigo-200 font-bold tabular-nums"
+                    >
+                      {code}
+                    </span>
+                  ))}
+                </div>
+              );
+            })()}
 
           {/* Momento 1: Divisão simplificada sem Resumo e sem Objetivos */}
           {moment === 1 ? (
@@ -2406,7 +2646,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                 <div className="bg-slate-100/90 p-2.5 rounded-xl border border-slate-200/90 space-y-2 text-[10px]">
                   <div className="flex items-center justify-between gap-1">
                     <strong className="text-slate-900 font-bold uppercase tracking-wider text-[10px]">
-                      📋 Descrição da Atividade:
+                      📋 Etapas de Execução da Atividade:
                     </strong>
                     {isDescLong && (
                       <button
@@ -2428,12 +2668,41 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                     )}
                   </div>
 
-                  {momentosList && momentosList.length > 0 ? (
+                  {item.execution_steps && item.execution_steps.length > 0 ? (
+                    <div className="space-y-1.5 pt-0.5">
+                      {item.execution_steps.map((st, idx) => (
+                        <div
+                          key={idx}
+                          className="bg-white/95 p-2 rounded-lg border border-slate-200/80 shadow-2xs space-y-0.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-[10px] text-blue-700 block">
+                              Etapa {st.stepNumber || idx + 1}
+                              {st.title && !/^etapa\s+\d+$/i.test(st.title.trim())
+                                ? ` · ${st.title.replace(/(?:primeiro|1[ºo]?|segundo|2[ºo]?|terceiro|3[ºo]?|quarto|4[ºo]?)\s+momento/gi, '').replace(/^[\s:—\-–]+/, '').trim() || st.title}`
+                                : ''}
+                            </span>
+                            {typeof st.durationMinutes === 'number' && st.durationMinutes > 0 && (
+                              <span className="text-[9px] font-bold text-slate-500 tabular-nums shrink-0">
+                                {st.durationMinutes} min
+                              </span>
+                            )}
+                          </div>
+                          <p className="whitespace-pre-line text-slate-800">{st.instruction}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : momentosList && momentosList.length > 0 ? (
                     <div className="space-y-1.5 pt-0.5">
                       {momentosList.map((m, idx) => {
                         const mKey = `${cardId}-m-${idx}`;
                         const isMExpanded = isCardFullyExpanded || isDescExpanded || !!expandedTextKeys[mKey];
                         const isMLong = m.text.length > 150 || m.text.split('\n').filter(Boolean).length > 2;
+                        const cleanStepTitle = m.title
+                          .replace(/\b(?:primeiro|1[ºo]?)\s+momento(?:\s+da\s+atividade)?\b/gi, 'Etapa 1')
+                          .replace(/\b(?:segundo|2[ºo]?)\s+momento(?:\s+da\s+atividade)?\b/gi, 'Etapa 2')
+                          .replace(/\b(?:terceiro|3[ºo]?)\s+momento(?:\s+da\s+atividade)?\b/gi, 'Etapa 3')
+                          .replace(/\b(?:quarto|4[ºo]?)\s+momento(?:\s+da\s+atividade)?\b/gi, 'Etapa 4');
 
                         return (
                           <div
@@ -2442,7 +2711,7 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                           >
                             <div className="flex items-center justify-between gap-1">
                               <span className="font-bold text-[10px] text-blue-700 block">
-                                {m.title}
+                                {cleanStepTitle}
                               </span>
                               {isMLong && (
                                 <button
@@ -2536,6 +2805,34 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
               )}
             </>
           )}
+
+          {/* Recursos de Mídia, Player YouTube 16:9, Drive e Folha A4 */}
+          <ActivityMediaBar
+            mediaResources={item.mediaResources || item.media_resources}
+            links={item.Links || item.links || (item as any).Link || (item as any).link}
+            extraTexts={[
+              item.Materiais,
+              item.Objetivos_da_Atividade,
+              item.Resumo,
+              item.detailed_description,
+            ]}
+            requiresPrintableSheet={moment !== 1 && isPrintableItem(item)}
+            isStudent={isStudentUser}
+            compact
+            showHeading
+            contextTitle={String(item.name || item.Nome_da_Atividade || item['Nome da Atividade'] || '')}
+            className="pt-1.5 border-t border-slate-200/80"
+            onOpenPrintableSheet={() =>
+              setPrintableModalTarget({
+                activityId: String(item.id || item.ID || item.name || item.Nome_da_Atividade),
+                activityTitle: String(
+                  item.name || item.Nome_da_Atividade || item['Nome da Atividade'] || 'Atividade'
+                ),
+                track: selectedTrack,
+                activity: item,
+              })
+            }
+          />
 
           {/* Competências que aborda (Apenas para Momentos 2, 3 e 4) */}
           {moment !== 1 &&
@@ -2976,14 +3273,26 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
         {/* ======================================================================= */}
         <div className="lg:col-span-8 space-y-6">
           {selectedStudentIds.length === 0 ? (
-            <div className="bg-white rounded-3xl p-12 text-center text-slate-400 space-y-3 border border-slate-200 shadow-xs">
+            <div className="bg-white rounded-3xl p-12 text-center text-slate-400 space-y-4 border border-slate-200 shadow-xs">
               <Compass className="w-12 h-12 mx-auto text-blue-600 animate-pulse" />
               <h3 className="text-base font-bold text-slate-800 font-['Outfit']">
-                Comece Selecionando os Alunos na Barra Lateral
+                Comece Selecionando os Alunos na Barra Lateral ou Planeje para a Turma Toda
               </h3>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                A tela inicial do planejador inicia em branco. Ao marcar os estudantes na lateral, o sistema cruzará as competências da turma e gerará o carrossel de opções de atividades para cada um dos 4 momentos.
+                Ao marcar os estudantes na lateral (ou clicar no botão abaixo para selecionar a turma toda), o sistema calculará as competências na ZDP (N+1) e ordenará o carrossel de atividades para os 4 momentos da aula.
               </p>
+              {classStudents.length > 0 && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={handleSelectAllStudents}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition cursor-pointer"
+                  >
+                    <Users className="w-4 h-4" />
+                    <span>Selecionar Turma Toda ({classStudents.length} estudantes)</span>
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <>
@@ -4744,307 +5053,96 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
       )}
 
       {/* ========================================================================= */}
-      {/* MODAL DE EXPORTAÇÃO / IMPRESSÃO EM PDF DO CRONOGRAMA CONSOLIDADO          */}
+      {/* PORTAL EDITORIAL DE IMPRESSÃO MULTI-PÁGINA DO PLANO DE AULA               */}
       {/* ========================================================================= */}
-      {isPrintModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/70 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white w-full max-w-4xl max-h-[94vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-slate-200">
-            {/* Modal Header (Hidden on print) */}
-            <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50 no-print">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-slate-900 text-amber-300 flex items-center justify-center shadow-xs">
-                  <Printer className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-900 font-['Outfit']">
-                    Exportar / Imprimir Cronograma da Aula (PDF)
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Cronograma consolidado de todos os momentos da aula pronto para impressão A4 ou salvar como PDF
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition cursor-pointer shadow-xs"
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>Imprimir / Salvar PDF</span>
-                </button>
-                <button
-                  onClick={() => setIsPrintModalOpen(false)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:bg-slate-200 text-slate-600 transition cursor-pointer"
-                  title="Fechar"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Modal Scrollable Document Body */}
-            <div className="p-6 sm:p-8 overflow-y-auto text-slate-800 bg-white space-y-6 printable-plan">
-              {/* Document Header */}
-              <div className="border-b-2 border-slate-900 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <span className="text-[11px] font-black uppercase tracking-wider text-blue-600 block">
-                    Plataforma Educacional ATIVA • Gestão Pedagógica ZDP
-                  </span>
-                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 font-['Outfit'] tracking-tight">
-                    CRONOGRAMA CONSOLIDADO DE AULA
-                  </h1>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Fundamentado na Teoria Histórico-Cultural de Lev Vygotsky, BNCC e ODS 4 da ONU
-                  </p>
-                </div>
-
-                <div className="text-right sm:border-l sm:pl-4 border-slate-200">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Data da Sessão</span>
-                  <strong className="text-xs text-slate-900">{new Date().toLocaleDateString('pt-BR')}</strong>
-                  <span className="text-[10px] text-emerald-700 font-bold block mt-1">
-                    {isTimeValid ? '✓ Tempo Regulamentar Válido' : '⚠️ Tempo Excedido'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Informações Gerais da Turma e Planejamento */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
-                <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Turma</span>
-                  <strong className="text-slate-900 font-extrabold">{selectedClass?.name || 'Turma 101'}</strong>
-                  <span className="text-[10px] text-slate-500 block">{selectedClass?.grade_level}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Trilha Principal</span>
-                  <strong className="text-blue-700 font-extrabold">{selectedTrack}</strong>
-                  <span className="text-[10px] text-slate-500 block">Mascote: {trackMascot}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Tempo Total</span>
-                  <strong className="text-slate-900 font-extrabold">{totalAllocatedMinutes} min</strong>
-                  <span className="text-[10px] text-slate-500 block">Máx. 90 min (01:30h)</span>
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Professor(a)</span>
-                  <strong className="text-slate-900 font-extrabold">{currentUser?.name || 'Educador ATIVA'}</strong>
-                  <span className="text-[10px] text-slate-500 block">{currentUser?.schoolName || 'Rede Municipal'}</span>
-                </div>
-              </div>
-
-              {/* Alunos Selecionados e Competências Alvo */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div className="p-3.5 bg-slate-50/70 rounded-2xl border border-slate-200 space-y-1.5">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Alunos Selecionados ({selectedStudentIds.length})
-                  </span>
-                  <p className="text-xs text-slate-800 leading-relaxed font-medium">
-                    {students.filter((s) => selectedStudentIds.includes(s.id)).map((s) => s.name).join(', ') || 'Nenhum aluno selecionado'}
-                  </p>
-                </div>
-
-                <div className="p-3.5 bg-slate-50/70 rounded-2xl border border-slate-200 space-y-1.5">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Competências Alvo da Sessão
-                  </span>
-                  <div className="flex flex-wrap gap-1">
-                    {selectedTargetSkillCodes.length === 0 ? (
-                      <span className="text-slate-400 text-xs">Nenhuma competência selecionada</span>
-                    ) : (
-                      selectedTargetSkillCodes.map((code) => {
-                        const node = ATIVA_COMPETENCY_TREE.find((c) => c.code === code);
-                        return (
-                          <span
-                            key={code}
-                            className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 font-bold text-[11px]"
-                          >
-                            {code} {node ? `• ${node.name}` : ''}
-                          </span>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Cronograma Consolidado dos 4 Momentos da Aula */}
-              <div className="space-y-4">
-                <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2">
-                  Estrutura Cronológica dos 4 Momentos da Metodologia ATIVA
-                </h4>
-
-                {/* Momento 1 */}
-                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/40 space-y-2 text-xs">
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                    <span className="font-black text-blue-900 text-xs uppercase flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px]">
-                        1
-                      </span>
-                      <span>Momento 1: Acolhimento e Engajamento (Recepcionar os Alunos)</span>
-                    </span>
-                    <span className="font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200 text-[11px]">
-                      {m1Duration} minutos
-                    </span>
-                  </div>
-                  <div className="space-y-1">
-                    <strong className="text-xs text-slate-900 block font-bold">
-                      {moment1?.activity_name || 'Acolhida e Roda de Recepção'}
-                    </strong>
-                    <p className="text-slate-700 leading-relaxed text-xs">
-                      {moment1?.description || 'Recepcionar os alunos com segurança psicológica, organizar os materiais e disparar o engajamento inicial.'}
-                    </p>
-                  </div>
-                  {moment1?.materials && moment1.materials.length > 0 && (
-                    <div className="text-[11px] text-slate-500 pt-1">
-                      <strong>Materiais:</strong> {moment1.materials.join(', ')}
-                    </div>
-                  )}
-                </div>
-
-                {/* Momento 2 */}
-                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/40 space-y-2 text-xs">
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                    <span className="font-black text-rose-900 text-xs uppercase flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center text-[10px]">
-                        2
-                      </span>
-                      <span>Momento 2: Habilidades para a Vida (Atividades Socioemocionais)</span>
-                    </span>
-                    <span className="font-extrabold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200 text-[11px]">
-                      {m2Duration} minutos
-                    </span>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <strong className="text-xs text-slate-900 font-bold">
-                        {moment2?.activity_name || 'Dinâmica Socioemocional Coletiva'}
-                      </strong>
-                      {moment2?.skill_code && (
-                        <span className="text-[10px] text-rose-700 bg-rose-100 px-1.5 py-0.2 rounded font-bold">
-                          {moment2.skill_code}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-slate-700 leading-relaxed text-xs">
-                      {moment2?.description || 'Atividade focada no desenvolvimento socioemocional, empatia, escuta ativa e autorregulação com o mascote Garu.'}
-                    </p>
-                  </div>
-                  {moment2?.materials && moment2.materials.length > 0 && (
-                    <div className="text-[11px] text-slate-500 pt-1">
-                      <strong>Materiais:</strong> {moment2.materials.join(', ')}
-                    </div>
-                  )}
-                  {renderCompetenciesBadges(moment2?.articulated_competencies, moment2?.skill_code, moment2?.competency_name)}
-                </div>
-
-                {/* Momento 3 */}
-                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/40 space-y-2 text-xs">
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                    <span className="font-black text-indigo-900 text-xs uppercase flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px]">
-                        3
-                      </span>
-                      <span>Momento 3: Laboratório Prático & Concreto (Demais Competências)</span>
-                    </span>
-                    <span className="font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200 text-[11px]">
-                      {m3Duration} minutos
-                    </span>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <strong className="text-xs text-slate-900 font-bold">
-                        {moment3?.activity_name || 'Laboratório Investigativo ZDP'}
-                      </strong>
-                      {moment3?.skill_code && (
-                        <span className="text-[10px] text-indigo-700 bg-indigo-100 px-1.5 py-0.2 rounded font-bold">
-                          {moment3.skill_code}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-slate-700 leading-relaxed text-xs">
-                      {moment3?.description || 'Trabalho focal prático em pequenos grupos/duplas, com manipulação de materiais concretos e mediação docente na ZDP.'}
-                    </p>
-                  </div>
-                  {moment3?.materials && moment3.materials.length > 0 && (
-                    <div className="text-[11px] text-slate-500 pt-1">
-                      <strong>Materiais:</strong> {moment3.materials.join(', ')}
-                    </div>
-                  )}
-                  {renderCompetenciesBadges(moment3?.articulated_competencies, moment3?.skill_code, moment3?.competency_name)}
-                  {/* Diferenciação Vygotskiana */}
-                  {(moment3?.scaffolding || moment3?.challenge) && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200 text-[11px]">
-                      {moment3.scaffolding && (
-                        <div className="p-2 rounded-lg bg-amber-50/70 border border-amber-200 text-amber-900">
-                          <strong>Apoio (Scaffolding):</strong> {moment3.scaffolding}
-                        </div>
-                      )}
-                      {moment3.challenge && (
-                        <div className="p-2 rounded-lg bg-blue-50/70 border border-blue-200 text-blue-900">
-                          <strong>Desafio Ampliado:</strong> {moment3.challenge}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Momento 4 */}
-                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/40 space-y-2 text-xs">
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                    <span className="font-black text-emerald-900 text-xs uppercase flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]">
-                        4
-                      </span>
-                      <span>Momento 4: Revisão e Sistematização (Memorizar e Registrar no Portfólio)</span>
-                    </span>
-                    <span className="font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 text-[11px]">
-                      {m4Duration} minutos
-                    </span>
-                  </div>
-                  <div className="space-y-1">
-                    <strong className="text-xs text-slate-900 block font-bold">
-                      {moment4?.activity_name || 'Síntese Coletiva e Portfólio'}
-                    </strong>
-                    <p className="text-slate-700 leading-relaxed text-xs">
-                      {moment4?.description || 'Socialização das aprendizagens, fechamento reflexivo no quadro e arquivamento fotográfico no portfólio autêntico do aluno.'}
-                    </p>
-                  </div>
-                  {moment4?.materials && moment4.materials.length > 0 && (
-                    <div className="text-[11px] text-slate-500 pt-1">
-                      <strong>Materiais:</strong> {moment4.materials.join(', ')}
-                    </div>
-                  )}
-                  {renderCompetenciesBadges(moment4?.articulated_competencies, moment4?.skill_code, moment4?.competency_name)}
-                </div>
-              </div>
-
-              {/* Rastreamento de Tempo Consolidado */}
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-700">
-                  Cronômetro: M1 ({m1Duration}m) + M2 ({m2Duration}m) + M3 ({m3Duration}m) + M4 ({m4Duration}m)
-                </span>
-                <span className="font-black text-blue-900 text-sm">
-                  Total: {totalAllocatedMinutes} / 90 minutos (01:30h)
-                </span>
-              </div>
-
-              {/* Assinaturas para Impressão */}
-              <div className="pt-8 border-t border-slate-300 grid grid-cols-2 gap-8 text-center text-xs">
-                <div>
-                  <div className="border-b border-slate-400 w-3/4 mx-auto mb-1"></div>
-                  <span className="font-bold text-slate-900 block">{currentUser?.name || 'Professor(a) Responsável'}</span>
-                  <span className="text-[10px] text-slate-400">Docente Mediador(a) ATIVA</span>
-                </div>
-                <div>
-                  <div className="border-b border-slate-400 w-3/4 mx-auto mb-1"></div>
-                  <span className="font-bold text-slate-900 block">Coordenação Pedagógica</span>
-                  <span className="text-[10px] text-slate-400">Supervisão & Articulação BNCC</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <PrintableLessonPlan
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        plan={{
+          title:
+            createdLessonPlan?.title ||
+            `Plano ZDP (${formatDateBR(selectedPlanningDate)}): ${
+              moment3?.activity_name || moment2?.activity_name || 'Aula Integrada ATIVA'
+            }`,
+          date: selectedPlanningDate,
+          class_name: selectedClass?.name || 'Turma 101',
+          teacher_name: currentUser?.name || 'Educador ATIVA',
+          total_duration_minutes: totalAllocatedMinutes,
+          primary_track: selectedTrack,
+          target_skills: selectedTargetSkillCodes,
+          target_student_names: students
+            .filter((s) => selectedStudentIds.includes(s.id))
+            .map((s) => s.name),
+          moments: {
+            moment1: moment1
+              ? {
+                  moment: 1,
+                  moment_name: 'Momento 1: Acolhimento e Engajamento',
+                  activity_id: moment1.activity_id,
+                  activity_name: moment1.activity_name,
+                  duration_minutes: m1Duration,
+                  materials: moment1.materials,
+                  description: moment1.description,
+                  step_by_step: moment1.step_by_step,
+                  execution_steps: moment1.execution_steps,
+                  media_resources: moment1.media_resources,
+                  links: moment1.links,
+                }
+              : null,
+            moment2: moment2
+              ? {
+                  moment: 2,
+                  moment_name: 'Momento 2: Habilidades para a Vida (Socioemocional)',
+                  activity_id: moment2.activity_id,
+                  activity_name: moment2.activity_name,
+                  skill_code: moment2.skill_code,
+                  track: moment2.track || 'Habilidades para a Vida',
+                  duration_minutes: m2Duration,
+                  materials: moment2.materials,
+                  description: moment2.description,
+                  step_by_step: moment2.step_by_step,
+                  execution_steps: moment2.execution_steps,
+                  media_resources: moment2.media_resources,
+                  links: moment2.links,
+                }
+              : null,
+            moment3: moment3
+              ? {
+                  moment: 3,
+                  moment_name: 'Momento 3: Laboratório Prático & Concreto (ZDP)',
+                  activity_id: moment3.activity_id,
+                  activity_name: moment3.activity_name,
+                  skill_code: moment3.skill_code || selectedTargetSkillCodes[0],
+                  track: selectedTrack,
+                  duration_minutes: m3Duration,
+                  materials: moment3.materials,
+                  description: moment3.description,
+                  scaffolding: moment3.scaffolding,
+                  challenge: moment3.challenge,
+                  step_by_step: moment3.step_by_step,
+                  execution_steps: moment3.execution_steps,
+                  media_resources: moment3.media_resources,
+                  links: moment3.links,
+                }
+              : null,
+            moment4: moment4
+              ? {
+                  moment: 4,
+                  moment_name: 'Momento 4: Revisão e Sistematização (Portfólio)',
+                  activity_id: moment4.activity_id,
+                  activity_name: moment4.activity_name,
+                  duration_minutes: m4Duration,
+                  materials: moment4.materials,
+                  description: moment4.description,
+                  step_by_step: moment4.step_by_step,
+                  execution_steps: moment4.execution_steps,
+                  media_resources: moment4.media_resources,
+                  links: moment4.links,
+                }
+              : null,
+          },
+        }}
+      />
 
       {/* Modal de Detalhes Pedagógicos Completos da Atividade */}
       {activityDetailModalItem && (
@@ -5346,35 +5444,57 @@ export const ActivityPlanner: React.FC<ActivityPlannerProps> = ({
                 </div>
               )}
 
-              {/* Links validados e existentes nos bancos de atividades */}
-              {(() => {
-                const modalRawLink =
+              {/* Mídia, Vídeos YouTube, Links Externos e Folha Imprimível A4 */}
+              <ActivityMediaBar
+                mediaResources={
+                  activityDetailModalItem.item.mediaResources ||
+                  activityDetailModalItem.item.media_resources
+                }
+                links={
                   activityDetailModalItem.item.Links ||
                   activityDetailModalItem.item.links ||
                   (activityDetailModalItem.item as any).Link ||
-                  (activityDetailModalItem.item as any).link;
-                const modalValidLink = isValidExternalLink(modalRawLink) ? String(modalRawLink).trim() : '';
-
-                if (!modalValidLink) return null;
-
-                return (
-                  <div className="p-3.5 bg-blue-50 rounded-xl border border-blue-200 flex items-center justify-between gap-2">
-                    <div>
-                      <strong className="text-blue-950 font-bold block">🔗 Link ou Ficha de Apoio:</strong>
-                      <span className="text-blue-700 truncate block text-xs">{modalValidLink}</span>
-                    </div>
-                    <a
-                      href={modalValidLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-xs flex items-center gap-1 transition shrink-0"
-                    >
-                      <span>Abrir</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                );
-              })()}
+                  (activityDetailModalItem.item as any).link
+                }
+                extraTexts={[
+                  activityDetailModalItem.item.Materiais,
+                  activityDetailModalItem.item.Objetivos_da_Atividade,
+                  activityDetailModalItem.item.Resumo,
+                  activityDetailModalItem.item.detailed_description,
+                ]}
+                requiresPrintableSheet={
+                  activityDetailModalItem.moment !== 1 &&
+                  isPrintableItem(activityDetailModalItem.item)
+                }
+                isStudent={isStudentUser}
+                showHeading
+                contextTitle={String(
+                  activityDetailModalItem.item.name ||
+                    activityDetailModalItem.item.Nome_da_Atividade ||
+                    activityDetailModalItem.item['Nome da Atividade'] ||
+                    ''
+                )}
+                onOpenPrintableSheet={() => {
+                  const targetItem = activityDetailModalItem.item;
+                  setActivityDetailModalItem(null);
+                  setPrintableModalTarget({
+                    activityId: String(
+                      targetItem.id ||
+                        targetItem.ID ||
+                        targetItem.name ||
+                        targetItem.Nome_da_Atividade
+                    ),
+                    activityTitle: String(
+                      targetItem.name ||
+                        targetItem.Nome_da_Atividade ||
+                        targetItem['Nome da Atividade'] ||
+                        'Atividade'
+                    ),
+                    track: selectedTrack,
+                    activity: targetItem,
+                  });
+                }}
+              />
             </div>
 
             {/* Footer do Modal */}

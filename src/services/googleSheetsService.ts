@@ -1,4 +1,9 @@
 import type { LessonPlan } from '../types/index.ts';
+import {
+  clearCachedGoogleAccessToken,
+  getCachedGoogleAccessToken,
+  requestGoogleSheetsAccessToken,
+} from './firebaseAuth.ts';
 
 export interface GoogleSpreadsheetResult {
   spreadsheetId: string;
@@ -7,30 +12,51 @@ export interface GoogleSpreadsheetResult {
 }
 
 /**
+ * Obtém o token de acesso para Google Sheets sob demanda (autorização incremental),
+ * reutilizando o token em memória caso o usuário já tenha concedido permissão nesta sessão.
+ */
+export async function authorizeGoogleSheetsAccess(loginHint?: string): Promise<string> {
+  const cachedToken = getCachedGoogleAccessToken();
+  if (cachedToken) {
+    return cachedToken;
+  }
+  return requestGoogleSheetsAccessToken(loginHint);
+}
+
+/**
  * Cria e exporta um Plano de Aula completo da Metodologia ATIVA diretamente para o Google Sheets,
  * estruturado com os 4 momentos, rastreamento de tempo de até 90 min e competências BNCC/ZDP.
  */
 export async function exportLessonPlanToGoogleSheets(
   plan: LessonPlan,
-  accessToken: string
+  accessToken?: string,
+  loginHint?: string
 ): Promise<GoogleSpreadsheetResult> {
-  if (!accessToken) {
-    throw new Error('Token de acesso do Google não fornecido. Por favor, faça login com sua conta Google.');
-  }
+  let token = accessToken || (await authorizeGoogleSheetsAccess(loginHint));
+
+  const createSpreadsheet = (bearerToken: string) =>
+    fetch('https://sheets.googleapis.com/v4/spreadsheets', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${bearerToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        properties: {
+          title: `Plano de Aula ATIVA - ${plan.title} (${plan.date})`,
+        },
+      }),
+    });
 
   // 1. Criar a nova Planilha no Google Drive do usuário
-  const createRes = await fetch('https://sheets.googleapis.com/v4/spreadsheets', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      properties: {
-        title: `Plano de Aula ATIVA - ${plan.title} (${plan.date})`,
-      },
-    }),
-  });
+  let createRes = await createSpreadsheet(token);
+
+  // Se o token em cache expirou ou perdeu permissão, solicita nova autorização incremental sob demanda
+  if ((createRes.status === 401 || createRes.status === 403) && !accessToken) {
+    clearCachedGoogleAccessToken();
+    token = await requestGoogleSheetsAccessToken(loginHint);
+    createRes = await createSpreadsheet(token);
+  }
 
   if (!createRes.ok) {
     const errData = await createRes.json().catch(() => ({}));
@@ -113,12 +139,12 @@ export async function exportLessonPlanToGoogleSheets(
   ];
 
   // 3. Inserir dados na planilha via Google Sheets API (values.update)
-  await fetch(
+  const updateRes = await fetch(
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/A1:D${values.length}?valueInputOption=USER_ENTERED`,
     {
       method: 'PUT',
       headers: {
-        Authorization: `Bearer ${accessToken}`,
+        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -128,6 +154,14 @@ export async function exportLessonPlanToGoogleSheets(
       }),
     }
   );
+
+  if (!updateRes.ok) {
+    const errData = await updateRes.json().catch(() => ({}));
+    throw new Error(
+      errData.error?.message ||
+        'A planilha foi criada, mas não foi possível preencher os dados no Google Sheets.'
+    );
+  }
 
   return {
     spreadsheetId,

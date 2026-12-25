@@ -1,8 +1,11 @@
 import type {
   Activity,
+  CustomActivityRecord,
+  ExecutionStep,
   KnowledgeTrack,
   LessonPlan,
   LessonPlanCheckinRecord,
+  MediaResourceItem,
   Student,
   StudentLevel,
 } from '../types/index.ts';
@@ -148,11 +151,112 @@ export interface ParsedActivityFields {
   objetivo: string;
   descricao: string;
   momentos: ActivityMomentItem[];
+  execution_steps: ExecutionStep[];
+}
+
+export function normalizeStepTitleToEtapaClient(
+  rawHeader: string,
+  stepNumber: number
+): { title: string; durationMinutes?: number } {
+  const clean = String(rawHeader || '')
+    .replace(/[:—\-–\s]+$/, '')
+    .trim();
+
+  let durationMinutes: number | undefined;
+  const durMatch = clean.match(/\((\d+)\s*min(?:utos?)?\)/i);
+  if (durMatch) {
+    const parsed = parseInt(durMatch[1], 10);
+    if (!isNaN(parsed) && parsed > 0) {
+      durationMinutes = parsed;
+    }
+  }
+
+  const remainder = clean
+    .replace(
+      /^(?:(?:PRIMEIR[OA]|SEGUND[OA]|TERCEIR[OA]|QUART[OA]|QUINT[OA]|SEXT[OA]|S[EÉ]TIM[OA]|[UÚ]LTIM[OA]|\d+[ºo°ªa]?)\s+(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)|(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)\s+(?:\d+|[IVXLCDM]+))/i,
+      ''
+    )
+    .replace(/\(\d+\s*min(?:utos?)?\)/gi, '')
+    .replace(/^[:—\-–\s]+/, '')
+    .trim();
+
+  const baseTitle = remainder ? `Etapa ${stepNumber} — ${remainder}` : `Etapa ${stepNumber}`;
+  return {
+    title: baseTitle,
+    durationMinutes,
+  };
+}
+
+export function extractYoutubeVideoIdClient(url: string): string | undefined {
+  if (!url) return undefined;
+  const match = url.match(
+    /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i
+  );
+  return match ? match[1] : undefined;
+}
+
+export function extractMediaResourcesClient(
+  ...sources: Array<string | undefined | null | { text?: string; labelHint?: string }>
+): MediaResourceItem[] {
+  const seenUrls = new Set<string>();
+  const resources: MediaResourceItem[] = [];
+  const urlRegex = /(https?:\/\/[^\s<>"')\]};,]+|www\.[^\s<>"')\]};,]+)/gi;
+
+  for (const source of sources) {
+    const rawText =
+      typeof source === 'string'
+        ? source
+        : source && typeof source === 'object'
+        ? String(source.text || '')
+        : '';
+    const labelHint =
+      source && typeof source === 'object' && source.labelHint ? source.labelHint : undefined;
+
+    if (!rawText || !rawText.trim()) continue;
+
+    let match: RegExpExecArray | null;
+    while ((match = urlRegex.exec(rawText)) !== null) {
+      let candidate = match[1].trim().replace(/[.,;:!?)]+$/, '');
+      if (/^www\./i.test(candidate)) {
+        candidate = `https://${candidate}`;
+      }
+      if (!isValidExternalLink(candidate)) continue;
+
+      const normalizedKey = candidate.toLowerCase();
+      if (seenUrls.has(normalizedKey)) continue;
+      seenUrls.add(normalizedKey);
+
+      const youtubeId = extractYoutubeVideoIdClient(candidate);
+      if (youtubeId) {
+        resources.push({
+          type: 'youtube',
+          url: candidate,
+          youtubeId,
+          label: labelHint || 'Vídeo de Apoio (YouTube)',
+        });
+      } else if (/(?:drive\.google\.com|docs\.google\.com)/i.test(candidate)) {
+        resources.push({
+          type: 'drive',
+          url: candidate,
+          label: labelHint || 'Material / Folha no Google Drive',
+        });
+      } else {
+        resources.push({
+          type: 'link',
+          url: candidate,
+          label: labelHint || 'Recurso Pedagógico Externo',
+        });
+      }
+    }
+  }
+
+  return resources;
 }
 
 /**
- * Extrai campos reais (Resumo, Preparação, Objetivo, Descrição com momentos)
- * a partir do banco de atividades, evitando resumos inventados.
+ * Extrai campos reais (Resumo, Preparação, Objetivo, Etapas padronizadas)
+ * a partir do banco de atividades, convertendo "PRIMEIRO MOMENTO / SEGUNDO MOMENTO"
+ * em "Etapa 1 / Etapa 2 / Etapa 3" sem duplicar o texto completo no campo de descrição.
  */
 export function parseActivityContent(
   rawText?: string,
@@ -161,7 +265,6 @@ export function parseActivityContent(
   rawObj?: string
 ): ParsedActivityFields {
   let resumo = (rawResumo || '').trim();
-  // Remove string inventada antiga se estiver presente
   if (/Atividade estruturada para o Momento/i.test(resumo)) {
     resumo = '';
   }
@@ -170,10 +273,12 @@ export function parseActivityContent(
   let objetivo = (rawObj || '').trim();
   let descricao = '';
   const momentos: ActivityMomentItem[] = [];
+  const execution_steps: ExecutionStep[] = [];
 
   const text = (rawText || '').trim();
   if (text) {
-    const sectionRegex = /(?:^|[\n.\s])\s*(OBJETIVOS?|RESUMO|PREPARA[ÇC][ÃA]O(?:\s*\([^)]*\))?|DESCRI[ÇC][ÃA]O(?:\s+DA\s+ATIVIDADE)?)(?:\s*:|\s*(?=\n))/gi;
+    const sectionRegex =
+      /(?:^|[\n.\s])\s*(OBJETIVOS?|RESUMO|PREPARA[ÇC][ÃA]O(?:\s*\([^)]*\))?|DESCRI[ÇC][ÃA]O(?:\s+DA\s+ATIVIDADE)?)(?:\s*:|\s*(?=\n))/gi;
     let match: RegExpExecArray | null;
     const sections: Array<{ header: string; start: number; headerEnd: number }> = [];
 
@@ -209,7 +314,8 @@ export function parseActivityContent(
 
   const textToParseMoments = descricao || text;
   if (textToParseMoments) {
-    const momentRegex = /(?:^|\n|(?<=\.\s+))\s*((?:(?:PRIMEIR[OA]|SEGUND[OA]|TERCEIR[OA]|QUART[OA]|QUINT[OA]|SEXT[OA]|S[EÉ]TIM[OA]|[UÚ]LTIM[OA]|1[ºo°ªa]|2[ºo°ªa]|3[ºo°ªa]|4[ºo°ªa]|5[ºo°ªa])\s+(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)|(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)\s+(?:\d+|[IVXLCDM]+)|Primeir[oa]\s+(?:momento|parte|etapa|fase|passo)|Segund[oa]\s+(?:momento|parte|etapa|fase|passo)|Terceir[oa]\s+(?:momento|parte|etapa|fase|passo)|Quart[oa]\s+(?:momento|parte|etapa|fase|passo)|Quint[oa]\s+(?:momento|parte|etapa|fase|passo)|[UÚ]ltim[oa]\s+(?:momento|parte|etapa|fase|passo))(?:(?:\s*[—\-–]\s*revis[ãa]o\s+(?:de|do)\s+conte[úu]do)?[^\n:]*?(?:\([^)]*min[^)]*\)|[:—\-–]))?)/gi;
+    const momentRegex =
+      /(?:^|\n|(?<=\.\s+))\s*((?:(?:PRIMEIR[OA]|SEGUND[OA]|TERCEIR[OA]|QUART[OA]|QUINT[OA]|SEXT[OA]|S[EÉ]TIM[OA]|[UÚ]LTIM[OA]|1[ºo°ªa]|2[ºo°ªa]|3[ºo°ªa]|4[ºo°ªa]|5[ºo°ªa])\s+(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)|(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)\s+(?:\d+|[IVXLCDM]+)|Primeir[oa]\s+(?:momento|parte|etapa|fase|passo)|Segund[oa]\s+(?:momento|parte|etapa|fase|passo)|Terceir[oa]\s+(?:momento|parte|etapa|fase|passo)|Quart[oa]\s+(?:momento|parte|etapa|fase|passo)|Quint[oa]\s+(?:momento|parte|etapa|fase|passo)|[UÚ]ltim[oa]\s+(?:momento|parte|etapa|fase|passo))(?:(?:\s*[—\-–]\s*revis[ãa]o\s+(?:de|do)\s+conte[úu]do)?[^\n:]*?(?:\([^)]*min[^)]*\)|[:—\-–]))?)/gi;
     let mMatch: RegExpExecArray | null;
     const mIndices: Array<{ title: string; index: number; end: number }> = [];
 
@@ -217,14 +323,11 @@ export function parseActivityContent(
       const matchedTitle = mMatch[1].trim();
       const matchIndex = mMatch.index + (mMatch[0].length - mMatch[1].length);
 
-      // Descarta falsos positivos causados por menções narrativas no meio de frases:
-      // Ex: "No segundo momento...", "Neste segundo momento...", "Finalizado o segundo momento..."
       const prefix = textToParseMoments.slice(Math.max(0, matchIndex - 30), matchIndex).toLowerCase();
       if (/\b(no|neste|num|do|da|nesse|durante\s+o|após\s+o|finalizado\s+o|ao\s+final\s+do)\s+$/i.test(prefix)) {
         continue;
       }
 
-      // Descarta menções em prosa que não têm formato de cabeçalho e terminam com pontuação narrativa
       const postChar = textToParseMoments.slice(matchIndex + matchedTitle.length, matchIndex + matchedTitle.length + 5);
       if (!/[:—\-–]|\([^)]*min/i.test(matchedTitle) && /^[,.]/.test(postChar.trim())) {
         continue;
@@ -238,30 +341,62 @@ export function parseActivityContent(
     }
 
     if (mIndices.length > 0) {
+      const introBeforeFirstStep = textToParseMoments.slice(0, mIndices[0].index).trim();
+      if (introBeforeFirstStep && !resumo && introBeforeFirstStep.length >= 15) {
+        resumo = introBeforeFirstStep.replace(/^(?:DESCRI[ÇC][ÃA]O(?:\s+DA\s+ATIVIDADE)?\s*:\s*)/i, '').trim();
+      }
+
       for (let i = 0; i < mIndices.length; i++) {
         const curr = mIndices[i];
         const nextStart = i + 1 < mIndices.length ? mIndices[i + 1].index : textToParseMoments.length;
         let body = textToParseMoments.slice(curr.end, nextStart).trim();
         body = body.replace(/^[:—\-–\s]+/, '');
-        const cleanTitle = curr.title.replace(/[:—\-–\s]+$/, '').trim();
-        momentos.push({ title: cleanTitle, text: body });
+        const stepNumber = i + 1;
+        const norm = normalizeStepTitleToEtapaClient(curr.title, stepNumber);
+        execution_steps.push({
+          stepNumber,
+          title: norm.title,
+          durationMinutes: norm.durationMinutes,
+          instruction: body,
+        });
+        momentos.push({ title: norm.title, text: body });
       }
     } else if (descricao && descricao.length > 20) {
-      // Se não há divisão explícita em sub-momentos, mas há uma descrição estruturada,
-      // transforma a descrição em momento prático para que o professor veja todo o roteiro da atividade
+      execution_steps.push({
+        stepNumber: 1,
+        title: 'Etapa 1 — Desenvolvimento Prático da Atividade',
+        instruction: descricao,
+      });
       momentos.push({
-        title: 'Desenvolvimento Prático da Atividade',
+        title: 'Etapa 1 — Desenvolvimento Prático da Atividade',
         text: descricao,
       });
     }
   }
 
+  let cleanObjective = objetivo || resumo || text;
+  if (execution_steps.length > 0 && cleanObjective === text) {
+    const firstStepMarker = text.search(
+      /(?:PRIMEIR[OA]|1[ºo°ªa]|MOMENTO\s+1|ETAPA\s+1)\s+(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)/i
+    );
+    if (firstStepMarker > 10) {
+      cleanObjective = text.slice(0, firstStepMarker).trim();
+    } else if (resumo) {
+      cleanObjective = resumo;
+    } else {
+      cleanObjective = execution_steps[0].instruction.split(/\.\s+/)[0] + '.';
+    }
+  }
+
+  const cleanDescription = resumo || cleanObjective;
+
   return {
-    resumo,
+    resumo: resumo || cleanObjective,
     preparacao,
-    objetivo,
-    descricao: descricao || (momentos.length > 0 ? '' : text),
+    objetivo: cleanObjective,
+    descricao: cleanDescription,
     momentos,
+    execution_steps,
   };
 }
 
@@ -273,6 +408,7 @@ export interface BancoDeRecursosAtividadeItem {
   competency_code: string;
   Competencia: string;
   competency_name: string;
+  competencies?: string[];
   Descricao_da_competencia: string;
   Nome_da_Atividade: string;
   'Nome da Atividade'?: string;
@@ -290,6 +426,9 @@ export interface BancoDeRecursosAtividadeItem {
   duration_minutes: number;
   Links: string;
   links?: string;
+  mediaResources?: MediaResourceItem[];
+  media_resources?: MediaResourceItem[];
+  execution_steps?: ExecutionStep[];
   Resumo?: string;
   resumo?: string;
   Preparação?: string;
@@ -327,6 +466,12 @@ export interface BancoDeRecursosAtividadeItem {
   Registro_no_Portfolio?: string;
   Mascote?: string;
   created_by_ai?: boolean;
+  usedFallback?: boolean;
+  fallbackReason?: string;
+  matchScore?: number;
+  zdp_next_skills?: string[];
+  matchedZdpSkills?: string[];
+  is_custom_school_activity?: boolean;
   'Assunto Principal'?: string;
   assunto_principal?: string;
   requiresPrintableSheet?: boolean;
@@ -350,6 +495,9 @@ export interface ActivitySearchCriteria {
   skillCodes?: string[];
   skilIds?: string[];
   studentLevels?: StudentLevel[];
+  classId?: string;
+  studentIds?: string[];
+  studentCount?: number;
   moment?: 1 | 2 | 3 | 4;
   maxDuration?: number;
   searchQuery?: string;
@@ -374,12 +522,32 @@ export interface PaginatedActivityResult {
 // NORMALIZADORES E MAPAS DE TAXONOMIA
 // =========================================================================
 
+const PROTECTED_COLLISION_CODES_CLIENT = new Set<string>([
+  'H01',
+  'H1',
+  'H02',
+  'H2',
+  'H06',
+  'H6',
+  'H07',
+  'H7',
+  'MA07',
+  'MA7',
+  'D01',
+  'D1',
+]);
+
 /**
- * Normaliza código de competência retirando zeros à esquerda (ex: L001 -> L1, MA02 -> MA2)
+ * Normaliza código de competência retirando zeros à esquerda (ex: L001 -> L1, MA02 -> MA2),
+ * preservando as 6 colisões semânticas protegidas (H01/H1, H02/H2, H06/H6, H07/H7, MA07/MA7, D01/D1).
  */
 export function normalizeSkillCode(code: string): string {
   if (!code) return '';
   const trimmed = code.trim().toUpperCase();
+  if (!trimmed) return '';
+  if (PROTECTED_COLLISION_CODES_CLIENT.has(trimmed)) {
+    return trimmed;
+  }
   return trimmed.replace(/^([A-Za-z]+)0*(\d+)$/, '$1$2');
 }
 
@@ -552,89 +720,164 @@ export function normalizeActivityItem(
   const m2Raw = raw['Momento 2 da Atividade'] || raw.momento_2_atividade || raw['CHAMADA CRIATIVA'] || raw.m2;
   const m3Raw = raw['Momento 3 da Atividade'] || raw.momento_3_atividade || raw['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] || raw.m3;
 
+  const dedicatedSteps: ExecutionStep[] = [];
   const dedicatedMoments: ActivityMomentItem[] = [];
   if (m1Raw) {
     const match = String(m1Raw).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
-    dedicatedMoments.push({
-      title: match ? match[1].trim() : (raw['RECEPÇÃO E CONEXÃO NA PORTA'] ? 'Recepção e Conexão na Porta' : '1º Momento da Atividade'),
-      text: match ? match[2].trim() : String(m1Raw).trim(),
+    const rawHeader = match
+      ? match[1].trim()
+      : raw['RECEPÇÃO E CONEXÃO NA PORTA']
+      ? 'Recepção e Conexão na Porta'
+      : 'Etapa 1';
+    const norm = raw['RECEPÇÃO E CONEXÃO NA PORTA']
+      ? { title: rawHeader, durationMinutes: undefined }
+      : normalizeStepTitleToEtapaClient(rawHeader, 1);
+    const body = match ? match[2].trim() : String(m1Raw).trim();
+    dedicatedMoments.push({ title: norm.title, text: body });
+    dedicatedSteps.push({
+      stepNumber: 1,
+      title: norm.title,
+      durationMinutes: norm.durationMinutes,
+      instruction: body,
     });
   }
   if (m2Raw) {
     const match = String(m2Raw).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
-    dedicatedMoments.push({
-      title: match ? match[1].trim() : (raw['CHAMADA CRIATIVA'] ? 'Chamada Criativa' : '2º Momento da Atividade'),
-      text: match ? match[2].trim() : String(m2Raw).trim(),
+    const rawHeader = match
+      ? match[1].trim()
+      : raw['CHAMADA CRIATIVA']
+      ? 'Chamada Criativa'
+      : 'Etapa 2';
+    const norm = raw['CHAMADA CRIATIVA']
+      ? { title: rawHeader, durationMinutes: undefined }
+      : normalizeStepTitleToEtapaClient(rawHeader, 2);
+    const body = match ? match[2].trim() : String(m2Raw).trim();
+    dedicatedMoments.push({ title: norm.title, text: body });
+    dedicatedSteps.push({
+      stepNumber: 2,
+      title: norm.title,
+      durationMinutes: norm.durationMinutes,
+      instruction: body,
     });
   }
   if (m3Raw) {
     const match = String(m3Raw).match(/^([^:—\-–(]+(?:\([^)]*min[^)]*\))?)[:—\-–]\s*(.+)$/s);
-    dedicatedMoments.push({
-      title: match ? match[1].trim() : (raw['ROTEIRO DA ATIVIDADE DE MINDFULNESS'] ? 'Roteiro da Atividade de Mindfulness' : '3º Momento da Atividade'),
-      text: match ? match[2].trim() : String(m3Raw).trim(),
+    const rawHeader = match
+      ? match[1].trim()
+      : raw['ROTEIRO DA ATIVIDADE DE MINDFULNESS']
+      ? 'Roteiro da Atividade de Mindfulness'
+      : 'Etapa 3';
+    const norm = raw['ROTEIRO DA ATIVIDADE DE MINDFULNESS']
+      ? { title: rawHeader, durationMinutes: undefined }
+      : normalizeStepTitleToEtapaClient(rawHeader, 3);
+    const body = match ? match[2].trim() : String(m3Raw).trim();
+    dedicatedMoments.push({ title: norm.title, text: body });
+    dedicatedSteps.push({
+      stepNumber: 3,
+      title: norm.title,
+      durationMinutes: norm.durationMinutes,
+      instruction: body,
     });
   }
 
+  const executionSteps: ExecutionStep[] =
+    Array.isArray((raw as any).execution_steps) && (raw as any).execution_steps.length > 0
+      ? (raw as any).execution_steps
+      : dedicatedSteps.length > 0
+      ? dedicatedSteps
+      : parsed.execution_steps;
+
   const realMomentos: ActivityMomentItem[] =
-    dedicatedMoments.length > 0
+    executionSteps.length > 0
+      ? executionSteps.map((st) => ({ title: st.title, text: st.instruction }))
+      : dedicatedMoments.length > 0
       ? dedicatedMoments
       : parsed.momentos;
 
-  const realDesc =
-    parsed.descricao ||
-    (realMomentos.length > 0
-      ? realMomentos.map((m) => `${m.title}: ${m.text}`).join('\n\n')
-      : rawDescText);
+  // Garante que `realDesc` contenha APENAS o resumo/objetivo limpo, sem repetir as etapas concatenadas
+  const realDesc = parsed.descricao || realResumo || realObj || rawDescText;
 
   const m1Parsed =
+    executionSteps[0]?.instruction ||
     m1Raw ||
-    (realMomentos[0] ? `${realMomentos[0].title}: ${realMomentos[0].text}` : '');
+    (realMomentos[0] ? realMomentos[0].text : '');
   const m2Parsed =
+    executionSteps[1]?.instruction ||
     m2Raw ||
-    (realMomentos[1] ? `${realMomentos[1].title}: ${realMomentos[1].text}` : '');
+    (realMomentos[1] ? realMomentos[1].text : '');
   const m3Parsed =
+    executionSteps[2]?.instruction ||
     m3Raw ||
-    (realMomentos[2] ? `${realMomentos[2].title}: ${realMomentos[2].text}` : '');
+    (realMomentos[2] ? realMomentos[2].text : '');
 
   // Duração sugerida (coluna Duração sugerida do JSON como valor inicial)
   const rawDuration = raw['Duração sugerida'] ?? raw.Duracao_sugerida;
   const parsedDuration = Number(rawDuration);
-  const suggestedDuration = !isNaN(parsedDuration) && parsedDuration > 0
-    ? parsedDuration
-    : (raw.Momento_alocado === 1 ? 10 : raw.Momento_alocado === 2 ? 15 : raw.Momento_alocado === 4 ? 15 : 35);
+  const suggestedDuration =
+    !isNaN(parsedDuration) && parsedDuration > 0
+      ? parsedDuration
+      : raw.Momento_alocado === 1
+      ? 10
+      : raw.Momento_alocado === 2
+      ? 15
+      : raw.Momento_alocado === 4
+      ? 15
+      : 35;
 
   // Materiais
   let materialsStr = String(raw.Materiais || raw.materials || '').trim();
   if (!materialsStr) {
-    materialsStr = 'Fichas didáticas ATIVA, Materiais manipuláveis concretos, Caderno de Registro / Portfólio';
+    materialsStr =
+      'Fichas didáticas ATIVA, Materiais manipuláveis concretos, Caderno de Registro / Portfólio';
   }
-  const materialsList = materialsStr.split(',').map((s) => s.trim()).filter(Boolean);
+  const materialsList = materialsStr
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
 
   // Quantidade de alunos
-  const groupSize = String(raw['Quantidade de alunos'] || raw.Quantidade_de_alunos || raw.target_group_size || 'Pequenos grupos e duplas produtivas').trim();
+  const groupSize = String(
+    raw['Quantidade de alunos'] ||
+      raw.Quantidade_de_alunos ||
+      raw.target_group_size ||
+      'Pequenos grupos e duplas produtivas'
+  ).trim();
 
   // Mascote da Trilha
-  const mascot = raw.Mascote || (track === 'Habilidades para a Vida' ? 'Garu' : track === 'Matemática' ? 'Cléo' : 'Guima');
+  const mascot =
+    raw.Mascote ||
+    (track === 'Habilidades para a Vida' ? 'Garu' : track === 'Matemática' ? 'Cléo' : 'Guima');
 
   // Competências articuladas (focal, apoio, desafio)
   const normCode = normalizeSkillCode(compCode);
-  const articulated: ArticulatedCompetency[] = [
-    {
-      code: compCode,
-      name: desc ? `${compCode} - ${desc.slice(0, 45)}...` : compCode,
-      description: desc,
-      track: track as KnowledgeTrack,
-      role: 'focal',
-      differentiation_note: 'Foco central da intervenção pedagógica direta',
-    },
-  ];
+  const groupedCompetencies: string[] =
+    Array.isArray((raw as any).competencies) && (raw as any).competencies.length > 0
+      ? (raw as any).competencies
+      : normCode
+      ? [normCode]
+      : compCode
+      ? [compCode]
+      : [];
 
-  if (dictionaryMap) {
+  const articulated: ArticulatedCompetency[] = groupedCompetencies.map((code, idx) => ({
+    code,
+    name: idx === 0 && desc ? `${code} - ${desc.slice(0, 45)}...` : code,
+    description: desc,
+    track: track as KnowledgeTrack,
+    role: idx === 0 ? 'focal' : 'apoio',
+    differentiation_note:
+      idx === 0
+        ? 'Foco central da intervenção pedagógica direta'
+        : 'Competência articulada da mesma atividade',
+  }));
+
+  if (dictionaryMap && articulated.length === 1) {
     const dictEntry = dictionaryMap.get(normCode) || dictionaryMap.get(compCode);
     if (dictEntry) {
-      // Procura competências de apoio e desafio da mesma trilha
       const trackComps = Array.from(dictionaryMap.values()).filter((c) => c.track === track);
-      const idx = trackComps.findIndex((c) => c.normalizedCode === normCode || c.code === compCode);
+      const idx = trackComps.findIndex(
+        (c) => c.normalizedCode === normCode || c.code === compCode
+      );
       if (idx > 0) {
         const apoio = trackComps[idx - 1];
         articulated.push({
@@ -660,14 +903,24 @@ export function normalizeActivityItem(
     }
   }
 
+  const rawLinkStr = String(raw.Links || raw.links || raw.Link || raw.link || '').trim();
+  const validLinkStr = isValidExternalLink(rawLinkStr) ? rawLinkStr : '';
+  const mediaResources: MediaResourceItem[] =
+    Array.isArray((raw as any).mediaResources) && (raw as any).mediaResources.length > 0
+      ? (raw as any).mediaResources
+      : Array.isArray((raw as any).media_resources) && (raw as any).media_resources.length > 0
+      ? (raw as any).media_resources
+      : extractMediaResourcesClient(rawLinkStr, rawDescText, materialsStr);
+
   return {
     id: raw.ID,
     ID: raw.ID,
     Skil_ID: skilId,
     skill_code: skilId,
-    competency_code: compCode,
-    Competencia: compCode,
-    competency_name: compCode,
+    competency_code: normCode || compCode,
+    Competencia: normCode || compCode,
+    competency_name: normCode || compCode,
+    competencies: groupedCompetencies,
     Descricao_da_competencia: desc,
     Nome_da_Atividade: actName,
     name: actName,
@@ -678,27 +931,54 @@ export function normalizeActivityItem(
     Objetivos_da_Atividade: realObj,
     detailed_description: realDesc || realObj,
     description: realDesc || realObj,
-    Resumo: realResumo,
-    resumo: realResumo,
+    Resumo: realResumo || realDesc,
+    resumo: realResumo || realDesc,
     Preparação: realPrep,
     preparacao: realPrep,
     'Preparação prévia': realPrep,
     'Descrição da Atividade': realDesc,
     descricao_atividade: realDesc,
     momentos_detalhados: realMomentos,
-    'Momento 1 da Atividade': m1Parsed || (raw.Momento_alocado === 1 ? '' : `Contextualização & Problematização com a mascote ${mascot}.`),
-    momento_1_atividade: m1Parsed || (raw.Momento_alocado === 1 ? '' : `Contextualização & Problematização com a mascote ${mascot}.`),
-    'Momento 2 da Atividade': m2Parsed || (raw.Momento_alocado === 1 ? '' : `Investigação Prática Colaborativa em pequenos grupos para ${compCode}.`),
-    momento_2_atividade: m2Parsed || (raw.Momento_alocado === 1 ? '' : `Investigação Prática Colaborativa em pequenos grupos para ${compCode}.`),
-    'Momento 3 da Atividade': m3Parsed || (raw.Momento_alocado === 1 ? '' : `Síntese Coletiva e Registro no Portfólio do Estudante.`),
-    momento_3_atividade: m3Parsed || (raw.Momento_alocado === 1 ? '' : `Síntese Coletiva e Registro no Portfólio do Estudante.`),
+    execution_steps: executionSteps,
+    mediaResources,
+    media_resources: mediaResources,
+    'Momento 1 da Atividade':
+      m1Parsed ||
+      (raw.Momento_alocado === 1
+        ? ''
+        : `Contextualização & Problematização com a mascote ${mascot}.`),
+    momento_1_atividade:
+      m1Parsed ||
+      (raw.Momento_alocado === 1
+        ? ''
+        : `Contextualização & Problematização com a mascote ${mascot}.`),
+    'Momento 2 da Atividade':
+      m2Parsed ||
+      (raw.Momento_alocado === 1
+        ? ''
+        : `Investigação Prática Colaborativa em pequenos grupos para ${compCode}.`),
+    momento_2_atividade:
+      m2Parsed ||
+      (raw.Momento_alocado === 1
+        ? ''
+        : `Investigação Prática Colaborativa em pequenos grupos para ${compCode}.`),
+    'Momento 3 da Atividade':
+      m3Parsed ||
+      (raw.Momento_alocado === 1
+        ? ''
+        : `Síntese Coletiva e Registro no Portfólio do Estudante.`),
+    momento_3_atividade:
+      m3Parsed ||
+      (raw.Momento_alocado === 1
+        ? ''
+        : `Síntese Coletiva e Registro no Portfólio do Estudante.`),
     Materiais: materialsStr,
     materials: materialsList,
     Duracao_sugerida: suggestedDuration,
     suggested_duration_minutes: suggestedDuration,
     duration_minutes: suggestedDuration,
-    Links: isValidExternalLink(raw.Links || raw.links || raw.Link || raw.link) ? String(raw.Links || raw.links || raw.Link || raw.link).trim() : '',
-    links: isValidExternalLink(raw.Links || raw.links || raw.Link || raw.link) ? String(raw.Links || raw.links || raw.Link || raw.link).trim() : '',
+    Links: validLinkStr || (mediaResources[0]?.url ?? ''),
+    links: validLinkStr || (mediaResources[0]?.url ?? ''),
     Nivel: level,
     required_level: level,
     Quantidade_de_alunos: groupSize,
@@ -712,6 +992,16 @@ export function normalizeActivityItem(
     challenge: raw.Challenge || `Desafio de ampliação autônoma e novo contexto para ${compCode}.`,
     Mascote: mascot,
     created_by_ai: !!raw.created_by_ai,
+    usedFallback: typeof (raw as any).usedFallback === 'boolean' ? (raw as any).usedFallback : undefined,
+    fallbackReason: (raw as any).fallbackReason,
+    matchScore: typeof (raw as any).matchScore === 'number' ? (raw as any).matchScore : undefined,
+    zdp_next_skills: Array.isArray((raw as any).zdp_next_skills)
+      ? (raw as any).zdp_next_skills
+      : undefined,
+    matchedZdpSkills: Array.isArray((raw as any).matchedZdpSkills)
+      ? (raw as any).matchedZdpSkills
+      : undefined,
+    is_custom_school_activity: !!(raw as any).is_custom_school_activity,
     'Assunto Principal': raw['Assunto Principal'] || raw.Assunto_Principal || raw.assunto_principal,
     assunto_principal: raw['Assunto Principal'] || raw.Assunto_Principal || raw.assunto_principal,
     requiresPrintableSheet:
@@ -958,13 +1248,37 @@ class DataService {
         } catch {}
       }
 
-      const normalized = rawList.map((item) =>
+      // Deduplica linhas que compartilham o mesmo ID agrupando competencies[], em paridade com sanitizeTrackActivityBank do backend
+      const groupedById = new Map<string, RawBancoDeRecursosItem>();
+      for (const raw of rawList) {
+        const id = String(raw.ID || (raw as any).id || '').trim();
+        if (!id) continue;
+        const normComp = normalizeSkillCode(String(raw['Competência'] || raw.Competencia || ''));
+        const existing = groupedById.get(id);
+        if (existing) {
+          const currentList: string[] = Array.isArray((existing as any).competencies)
+            ? (existing as any).competencies
+            : [];
+          if (normComp && !currentList.includes(normComp)) {
+            currentList.push(normComp);
+          }
+          (existing as any).competencies = currentList;
+        } else {
+          groupedById.set(id, {
+            ...raw,
+            ID: id,
+            competencies: normComp ? [normComp] : [],
+          });
+        }
+      }
+
+      const normalized = Array.from(groupedById.values()).map((item) =>
         normalizeActivityItem(item, this.competencyDictionaryMap)
       );
 
       this.trackCaches.set(cleanTrack, normalized);
       console.log(
-        `[DataService Lazy] Trilha "${cleanTrack}" carregada sob demanda: ${normalized.length} itens de ${filename}.`
+        `[DataService Lazy] Trilha "${cleanTrack}" carregada e deduplicada sob demanda: ${normalized.length} atividades únicas de ${filename} (${rawList.length} linhas brutas).`
       );
       return normalized;
     })();
@@ -1012,8 +1326,32 @@ class DataService {
 
         this.rawActivitiesCache = actData;
 
+        // Deduplica por ID antes de normalizar
+        const groupedById = new Map<string, RawBancoDeRecursosItem>();
+        for (const raw of actData) {
+          const id = String(raw.ID || (raw as any).id || '').trim();
+          if (!id) continue;
+          const normComp = normalizeSkillCode(String(raw['Competência'] || raw.Competencia || ''));
+          const existing = groupedById.get(id);
+          if (existing) {
+            const currentList: string[] = Array.isArray((existing as any).competencies)
+              ? (existing as any).competencies
+              : [];
+            if (normComp && !currentList.includes(normComp)) {
+              currentList.push(normComp);
+            }
+            (existing as any).competencies = currentList;
+          } else {
+            groupedById.set(id, {
+              ...raw,
+              ID: id,
+              competencies: normComp ? [normComp] : [],
+            });
+          }
+        }
+
         // Constrói cache normalizado
-        this.normalizedActivitiesCache = actData.map((item) =>
+        this.normalizedActivitiesCache = Array.from(groupedById.values()).map((item) =>
           normalizeActivityItem(item, this.competencyDictionaryMap)
         );
       } catch (err) {
@@ -1144,6 +1482,15 @@ class DataService {
       if (criteria.studentLevels && criteria.studentLevels.length > 0) {
         params.set('student_levels', criteria.studentLevels.join(','));
       }
+      if (criteria.classId) {
+        params.set('class_id', criteria.classId);
+      }
+      if (criteria.studentIds && criteria.studentIds.length > 0) {
+        params.set('student_ids', criteria.studentIds.join(','));
+      }
+      if (criteria.studentCount && criteria.studentCount > 0) {
+        params.set('student_count', String(criteria.studentCount));
+      }
       if (criteria.subject || criteria.theme) {
         params.set('subject', criteria.subject || criteria.theme || '');
       }
@@ -1153,7 +1500,7 @@ class DataService {
       params.set('page', String(criteria.page || 1));
       params.set('limit', String(criteria.limit || 12));
 
-      const apiRes = await fetch(`/api/activities/search?${params.toString()}`);
+      const apiRes = await authFetch(`/api/activities/search?${params.toString()}`);
       if (apiRes.ok) {
         const data = await apiRes.json();
         if (data && Array.isArray(data.items)) {
@@ -1382,17 +1729,22 @@ class DataService {
   }
 
   /**
-   * TAREFA 4: Gera uma atividade inédita usando IA com rigorosa preservação do schema JSON original
+   * TAREFA 4: Gera uma atividade usando IA com rigorosa preservação do schema JSON original
+   * e transparência explícita sobre fallback (created_by_ai: false, usedFallback: true).
    */
   async generateAiActivity(params: {
     moment: 1 | 2 | 3 | 4;
     track: KnowledgeTrack;
     skill_code: string;
+    target_skills?: string[];
+    class_id?: string;
+    student_ids?: string[];
     student_levels?: StudentLevel[];
     remaining_time: number;
     custom_prompt?: string;
     moment3_activity?: any;
   }): Promise<BancoDeRecursosAtividadeItem> {
+    let clientFallbackReason = 'Falha na comunicação com o servidor de geração.';
     try {
       const res = await authFetch('/api/activities/generate-ai', {
         method: 'POST',
@@ -1400,19 +1752,34 @@ class DataService {
       });
       if (res.ok) {
         const data = await res.json();
-        return normalizeActivityItem(data, this.competencyDictionaryMap);
+        const normalized = normalizeActivityItem(data, this.competencyDictionaryMap);
+        normalized.created_by_ai = Boolean(data.created_by_ai);
+        normalized.usedFallback = Boolean(data.usedFallback);
+        normalized.fallbackReason = data.fallbackReason;
+        if (Array.isArray(data.execution_steps) && data.execution_steps.length > 0) {
+          normalized.execution_steps = data.execution_steps;
+        }
+        return normalized;
+      } else {
+        const errBody = await res.json().catch(() => ({}));
+        clientFallbackReason = errBody?.error || `HTTP ${res.status} ao consultar /api/activities/generate-ai`;
       }
-    } catch {}
+    } catch (err: any) {
+      clientFallbackReason = err?.message || 'Sem conexão com o endpoint /api/activities/generate-ai';
+    }
 
     const isMomento4 = params.moment === 4;
-    const m3Name = params.moment3_activity?.name || params.moment3_activity?.activity_name || params.moment3_activity?.Nome_da_Atividade || 'Oficina Prática Investigativa';
-    const m3Comp = params.moment3_activity?.competency_name || params.moment3_activity?.Competencia || params.skill_code;
+    const m3Name =
+      params.moment3_activity?.name ||
+      params.moment3_activity?.activity_name ||
+      params.moment3_activity?.Nome_da_Atividade ||
+      'Oficina Prática Investigativa';
 
-    // Fallback estruturado que garante exatamente o mesmo schema do banco
+    // Fallback estruturado local explícito (NUNCA finge que foi criado por IA)
     const momentTitles: Record<number, string> = {
       1: 'Ritual de Conexão e Acolhimento Criativo',
       2: 'Círculo de Diálogo e Habilidades para a Vida',
-      3: `Laboratório Prático ZDP: Investigação de ${params.skill_code}`,
+      3: `Oficina Estruturada ZDP: Investigação de ${params.skill_code} (Modelo Local)`,
       4: `Roda de Síntese & Registro no Portfólio: Revisando "${m3Name}"`,
     };
 
@@ -1425,31 +1792,39 @@ class DataService {
     else if (params.track === 'Inglês') mascot = 'Leo';
     else if (params.track === 'Descoberta') mascot = 'Milo';
 
-    const actName = momentTitles[params.moment] || 'Oficina ZDP Inédita';
+    const actName = momentTitles[params.moment] || 'Oficina ZDP Estruturada (Modelo Local)';
     const actDesc = isMomento4
       ? `Atividade de revisão e sistematização pedagógica focada no que foi investigado em "${m3Name}". Os estudantes analisam seus percursos, fixam conceitos por meio de dinâmicas ativas em pares e o professor registra as evidências no Portfólio do Aluno.`
-      : `Proposta gerada para atender a janela de tempo de ${targetDuration} minutos. Momentos: 1) Contextualização lúdica; 2) Desafio prático mediado em pequenos grupos; 3) Conexão final com o portfólio.`;
+      : `Atividade prática estruturada para atender a janela de tempo de ${targetDuration} minutos com foco na competência ${params.skill_code}.`;
 
     const mockGenerated: RawBancoDeRecursosItem = {
-      ID: `ACT-AI-${Date.now()}`,
-      'Skil ID': isMomento4 ? (params.moment3_activity?.skill_code || 'REV-M3') : params.skill_code,
-      Skil_ID: isMomento4 ? (params.moment3_activity?.skill_code || 'REV-M3') : params.skill_code,
-      Competência: isMomento4 ? (params.moment3_activity?.skill_code || 'SISTEMATIZACAO') : params.skill_code,
-      Competencia: isMomento4 ? (params.moment3_activity?.skill_code || 'SISTEMATIZACAO') : params.skill_code,
-      'Descrição da competência': isMomento4 ? `Revisão, sistematização e consolidação das aprendizagens de "${m3Name}".` : `Desenvolvimento e aplicação prática da habilidade ${params.skill_code}.`,
-      Descricao_da_competencia: isMomento4 ? `Revisão, sistematização e consolidação das aprendizagens de "${m3Name}".` : `Desenvolvimento e aplicação prática da habilidade ${params.skill_code}.`,
-      'Nome da Atividade': `${actName} (Criada por IA)`,
-      Nome_da_Atividade: `${actName} (Criada por IA)`,
-      name: `${actName} (Criada por IA)`,
-      title: `${actName} (Criada por IA)`,
-      'Objetivos da Atividade': isMomento4 ? `Revisar e consolidar os conceitos trabalhados em "${m3Name}", promover memorização ativa entre pares e arquivar a produção no Portfólio do Aluno.` : actDesc,
-      Objetivos_da_Atividade: isMomento4 ? `Revisar e consolidar os conceitos trabalhados em "${m3Name}", promover memorização ativa entre pares e arquivar a produção no Portfólio do Aluno.` : actDesc,
+      ID: `ACT-LOCAL-${Date.now()}`,
+      'Skil ID': isMomento4 ? params.moment3_activity?.skill_code || 'REV-M3' : params.skill_code,
+      Skil_ID: isMomento4 ? params.moment3_activity?.skill_code || 'REV-M3' : params.skill_code,
+      Competência: isMomento4 ? params.moment3_activity?.skill_code || 'SISTEMATIZACAO' : params.skill_code,
+      Competencia: isMomento4 ? params.moment3_activity?.skill_code || 'SISTEMATIZACAO' : params.skill_code,
+      'Descrição da competência': isMomento4
+        ? `Revisão, sistematização e consolidação das aprendizagens de "${m3Name}".`
+        : `Desenvolvimento e aplicação prática da habilidade ${params.skill_code}.`,
+      Descricao_da_competencia: isMomento4
+        ? `Revisão, sistematização e consolidação das aprendizagens de "${m3Name}".`
+        : `Desenvolvimento e aplicação prática da habilidade ${params.skill_code}.`,
+      'Nome da Atividade': actName,
+      Nome_da_Atividade: actName,
+      name: actName,
+      title: actName,
+      'Objetivos da Atividade': isMomento4
+        ? `Revisar e consolidar os conceitos trabalhados em "${m3Name}", promover memorização ativa entre pares e arquivar a produção no Portfólio do Aluno.`
+        : actDesc,
+      Objetivos_da_Atividade: isMomento4
+        ? `Revisar e consolidar os conceitos trabalhados em "${m3Name}", promover memorização ativa entre pares e arquivar a produção no Portfólio do Aluno.`
+        : actDesc,
       Resumo: isMomento4
         ? `Revisão e sistematização da atividade "${m3Name}". O professor conduz roda de conversa e dinâmica em pares para fixação, registrando as aprendizagens no Portfólio do Aluno.`
-        : `Atividade estruturada sob medida para o Momento ${params.moment} da aula ATIVA com foco na competência ${params.skill_code}.`,
+        : `Atividade estruturada para o Momento ${params.moment} da aula ATIVA com foco na competência ${params.skill_code}.`,
       resumo: isMomento4
         ? `Revisão e sistematização da atividade "${m3Name}". O professor conduz roda de conversa e dinâmica em pares para fixação, registrando as aprendizagens no Portfólio do Aluno.`
-        : `Atividade estruturada sob medida para o Momento ${params.moment} da aula ATIVA com foco na competência ${params.skill_code}.`,
+        : `Atividade estruturada para o Momento ${params.moment} da aula ATIVA com foco na competência ${params.skill_code}.`,
       Preparação: isMomento4
         ? `Organizar as pastas e fichas do Portfólio do Aluno de cada estudante, disponibilizar post-its ou folhas de registro e preparar na lousa a pergunta disparadora sobre "${m3Name}".`
         : 'Organizar a sala em ilhas colaborativas ZDP, projetar pergunta disparadora e disponibilizar materiais manipuláveis.',
@@ -1459,23 +1834,23 @@ class DataService {
       'Descrição da Atividade': actDesc,
       descricao_atividade: actDesc,
       'Momento 1 da Atividade': isMomento4
-        ? `Primeiro momento - Retomada Ativa (3-5 min): O professor reúne a turma e abre uma roda de conversa reflexiva relembrando a atividade "${m3Name}". Os alunos compartilham oralmente as estratégias e descobertas feitas no Laboratório.`
-        : `Contextualização & Problematização (5-10 min): A mascote ${mascot} apresenta o desafio disparador conectando ${params.skill_code} ao cotidiano.`,
+        ? `Etapa 1 — Retomada Ativa (3-5 min): O professor reúne a turma e abre uma roda de conversa reflexiva relembrando a atividade "${m3Name}".`
+        : `Etapa 1 — Contextualização & Problematização (5-10 min): A mascote ${mascot} apresenta o desafio disparador conectando ${params.skill_code} ao cotidiano.`,
       momento_1_atividade: isMomento4
-        ? `Primeiro momento - Retomada Ativa (3-5 min): O professor reúne a turma e abre uma roda de conversa reflexiva relembrando a atividade "${m3Name}". Os alunos compartilham oralmente as estratégias e descobertas feitas no Laboratório.`
-        : `Contextualização & Problematização (5-10 min): A mascote ${mascot} apresenta o desafio disparador conectando ${params.skill_code} ao cotidiano.`,
+        ? `Etapa 1 — Retomada Ativa (3-5 min): O professor reúne a turma e abre uma roda de conversa reflexiva relembrando a atividade "${m3Name}".`
+        : `Etapa 1 — Contextualização & Problematização (5-10 min): A mascote ${mascot} apresenta o desafio disparador conectando ${params.skill_code} ao cotidiano.`,
       'Momento 2 da Atividade': isMomento4
-        ? `Segundo momento - Dinâmica de Fixação e Memorização (6-8 min): Em duplas, os estudantes realizam a dinâmica "Escrever para o outro responder" ou elaboram um miniquiz com perguntas desafiadoras sobre os pontos-chave de "${m3Name}". O professor circula mediando os diálogos.`
-        : `Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em pequenos grupos com tutoria mediada e manipulação concreta.`,
+        ? `Etapa 2 — Dinâmica de Fixação e Evidências ZDP (6-8 min): Em duplas, os estudantes realizam a dinâmica "Escrever para o outro responder" sobre os pontos-chave de "${m3Name}".`
+        : `Etapa 2 — Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em pequenos grupos com tutoria mediada e manipulação concreta.`,
       momento_2_atividade: isMomento4
-        ? `Segundo momento - Dinâmica de Fixação e Memorização (6-8 min): Em duplas, os estudantes realizam a dinâmica "Escrever para o outro responder" ou elaboram um miniquiz com perguntas desafiadoras sobre os pontos-chave de "${m3Name}". O professor circula mediando os diálogos.`
-        : `Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em pequenos grupos com tutoria mediada e manipulação concreta.`,
+        ? `Etapa 2 — Dinâmica de Fixação e Evidências ZDP (6-8 min): Em duplas, os estudantes realizam a dinâmica "Escrever para o outro responder" sobre os pontos-chave de "${m3Name}".`
+        : `Etapa 2 — Investigação Prática Colaborativa (15-20 min): Alunos exploram o desafio prático em pequenos grupos com tutoria mediada e manipulação concreta.`,
       'Momento 3 da Atividade': isMomento4
-        ? `Terceiro momento - Sistematização & Registro no Portfólio (4-6 min): Cada aluno elabora seu registro autoral (mapa conceitual ou síntese de aprendizado). O professor valida as produções de cada aluno trabalhadas em sala e registra a evidência formal no Portfólio do Aluno.`
-        : `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem no caderno de portfólio.`,
+        ? `Etapa 3 — Sistematização & Registro no Portfólio (4-6 min): Cada aluno elabora seu registro autoral e o professor valida as produções no Portfólio do Aluno.`
+        : `Etapa 3 — Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem no caderno de portfólio.`,
       momento_3_atividade: isMomento4
-        ? `Terceiro momento - Sistematização & Registro no Portfólio (4-6 min): Cada aluno elabora seu registro autoral (mapa conceitual ou síntese de aprendizado). O professor valida as produções de cada aluno trabalhadas em sala e registra a evidência formal no Portfólio do Aluno.`
-        : `Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem no caderno de portfólio.`,
+        ? `Etapa 3 — Sistematização & Registro no Portfólio (4-6 min): Cada aluno elabora seu registro autoral e o professor valida as produções no Portfólio do Aluno.`
+        : `Etapa 3 — Síntese & Autoavaliação (5-10 min): Cada equipe registra sua evidência de aprendizagem no caderno de portfólio.`,
       Materiais: isMomento4
         ? 'Caderno de Portfólio do Aluno, fichas de registro de aprendizagem, post-its, canetas/lápis coloridos, lousa da sala'
         : 'Cartões didáticos ilustrados ATIVA, Fichas de registro do aluno, Materiais manipuláveis',
@@ -1490,9 +1865,15 @@ class DataService {
       'Nível': (params.student_levels && params.student_levels[0]) || 'Desbravador',
       Nivel: (params.student_levels && params.student_levels[0]) || 'Desbravador',
       required_level: (params.student_levels && params.student_levels[0]) || 'Desbravador',
-      'Quantidade de alunos': isMomento4 ? 'Turma inteira com partilha em duplas e registro individual no portfólio' : 'Pequenos grupos e duplas produtivas',
-      Quantidade_de_alunos: isMomento4 ? 'Turma inteira com partilha em duplas e registro individual no portfólio' : 'Pequenos grupos e duplas produtivas',
-      target_group_size: isMomento4 ? 'Turma inteira com partilha em duplas e registro individual no portfólio' : 'Pequenos grupos e duplas produtivas',
+      'Quantidade de alunos': isMomento4
+        ? 'Turma inteira com partilha em duplas e registro individual no portfólio'
+        : 'Pequenos grupos e duplas produtivas',
+      Quantidade_de_alunos: isMomento4
+        ? 'Turma inteira com partilha em duplas e registro individual no portfólio'
+        : 'Pequenos grupos e duplas produtivas',
+      target_group_size: isMomento4
+        ? 'Turma inteira com partilha em duplas e registro individual no portfólio'
+        : 'Pequenos grupos e duplas produtivas',
       Momento_alocado: params.moment,
       Trilha: params.track,
       track: params.track,
@@ -1509,11 +1890,17 @@ class DataService {
         ? `Desafio aos alunos para formularem uma pergunta conceitual inédita ou criarem uma analogia prática sobre o tema investigado em "${m3Name}".`
         : `Desafio de ampliação autônoma e novo contexto para ${params.skill_code}.`,
       Mascote: mascot,
-      created_by_ai: true,
-      articulated_skills: [params.skill_code],
+      created_by_ai: false,
+      usedFallback: true,
+      fallbackReason: clientFallbackReason,
+      articulated_skills: params.target_skills && params.target_skills.length > 0 ? params.target_skills : [params.skill_code],
     };
 
-    return normalizeActivityItem(mockGenerated, this.competencyDictionaryMap);
+    const normalizedFallback = normalizeActivityItem(mockGenerated, this.competencyDictionaryMap);
+    normalizedFallback.created_by_ai = false;
+    normalizedFallback.usedFallback = true;
+    normalizedFallback.fallbackReason = clientFallbackReason;
+    return normalizedFallback;
   }
 
   /**
@@ -1623,6 +2010,58 @@ class DataService {
 
     return (await res.json()) as LessonCheckinResponse;
   }
+  /**
+   * 5. Salva uma atividade personalizada/IA no Acervo da Escola (POST /api/activities/custom)
+   */
+  async saveCustomSchoolActivity(payload: {
+    id?: string;
+    track: KnowledgeTrack;
+    skill_code: string;
+    skill_name?: string;
+    title: string;
+    description: string;
+    materials: string | string[];
+    duration_minutes: number;
+    required_level?: StudentLevel;
+    target_group_size?: string;
+    execution_steps?: ExecutionStep[];
+    step_by_step?: string[];
+    scaffolding?: string;
+    challenge?: string;
+    links?: string;
+    media_resources?: MediaResourceItem[];
+    requires_printable_sheet?: boolean;
+    created_by_ai?: boolean;
+  }): Promise<CustomActivityRecord> {
+    const res = await authFetch('/api/activities/custom', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(
+        errData.error || `Falha ao salvar atividade no acervo da escola (HTTP ${res.status}).`
+      );
+    }
+
+    return (await res.json()) as CustomActivityRecord;
+  }
+
+  /**
+   * 6. Lista atividades do Acervo da Escola (GET /api/activities/custom)
+   */
+  async getCustomSchoolActivities(track?: KnowledgeTrack): Promise<CustomActivityRecord[]> {
+    const params = new URLSearchParams();
+    if (track) params.set('track', track);
+    const res = await authFetch(
+      `/api/activities/custom${params.toString() ? `?${params.toString()}` : ''}`,
+      { method: 'GET' }
+    );
+    if (!res.ok) return [];
+    const data = await res.json().catch(() => ({ items: [] }));
+    return Array.isArray(data.items) ? data.items : [];
+  }
 }
 
 // =========================================================================
@@ -1685,6 +2124,8 @@ export interface RankedSuggestedActivity {
   objective: string;
   materials: string;
   matchScore: number;
+  mediaResources?: MediaResourceItem[];
+  links?: string;
 }
 
 export interface SuggestedProductiveGroup {
@@ -1833,5 +2274,17 @@ export async function submitLessonCheckin(
   payload: LessonCheckinPayload
 ): Promise<LessonCheckinResponse> {
   return dataService.submitLessonCheckin(planId, payload);
+}
+
+export async function saveCustomSchoolActivity(
+  payload: Parameters<DataService['saveCustomSchoolActivity']>[0]
+): Promise<CustomActivityRecord> {
+  return dataService.saveCustomSchoolActivity(payload);
+}
+
+export async function getCustomSchoolActivities(
+  track?: KnowledgeTrack
+): Promise<CustomActivityRecord[]> {
+  return dataService.getCustomSchoolActivities(track);
 }
 

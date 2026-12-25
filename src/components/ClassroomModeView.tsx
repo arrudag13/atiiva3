@@ -10,6 +10,7 @@ import {
   ChevronUp,
   Clock,
   CloudOff,
+  ExternalLink,
   FileText,
   Layers,
   ListChecks,
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react';
 import type {
   ClassRoom,
+  ExecutionStep,
   LessonMomentActivity,
   LessonPlan,
   Student,
@@ -39,6 +41,7 @@ import {
   type LessonCheckinResponse,
 } from '../services/dataService.ts';
 import { PrintableSheetModal } from './PrintableSheetModal.tsx';
+import { ActivityMediaBar } from './ActivityMediaBar.tsx';
 import { formatDateBR } from '../utils/dateUtils.ts';
 
 // =========================================================================
@@ -800,8 +803,21 @@ export const ClassroomModeView: React.FC<ClassroomModeViewProps> = ({
   const currentMomentData = getMomentData(plan, activeMoment);
   const currentMeta = MOMENT_META[activeMoment];
   const materialsList = normalizeMaterialsList(currentMomentData?.materials);
-  const stepsList = Array.isArray(currentMomentData?.step_by_step)
-    ? currentMomentData.step_by_step.filter(Boolean)
+  const executionStepsList = useMemo<ExecutionStep[]>(() => {
+    if (Array.isArray(currentMomentData?.execution_steps) && currentMomentData.execution_steps.length > 0) {
+      return currentMomentData.execution_steps;
+    }
+    if (Array.isArray(currentMomentData?.step_by_step) && currentMomentData.step_by_step.length > 0) {
+      return currentMomentData.step_by_step.filter(Boolean).map((step, idx) => ({
+        stepNumber: idx + 1,
+        title: `Etapa ${idx + 1}`,
+        instruction: step,
+      }));
+    }
+    return [];
+  }, [currentMomentData?.execution_steps, currentMomentData?.step_by_step]);
+  const mediaResourcesList = Array.isArray(currentMomentData?.media_resources)
+    ? currentMomentData.media_resources
     : [];
 
   const moment3Data = getMomentData(plan, 3);
@@ -1266,53 +1282,92 @@ export const ClassroomModeView: React.FC<ClassroomModeViewProps> = ({
                   )}
 
                   <CollapsibleCard
-                    title="Materiais"
+                    title="Materiais & Recursos de Mídia"
                     subtitle={
-                      materialsList.length > 0
-                        ? `${materialsList.length} item(ns) previstos`
+                      materialsList.length > 0 || mediaResourcesList.length > 0
+                        ? `${materialsList.length} material(is) · ${mediaResourcesList.length} link(s)/vídeo(s)`
                         : 'Sem materiais específicos registrados'
                     }
                     icon={<Package className="w-4 h-4" />}
                     isOpen={openCards.materials}
                     onToggle={() => toggleCard('materials')}
                   >
-                    {materialsList.length > 0 ? (
-                      <ul className="space-y-2">
-                        {materialsList.map((mat, idx) => (
-                          <li key={idx} className="flex items-start gap-2.5">
-                            <span className="w-5 h-5 rounded-md bg-slate-100 text-slate-700 text-xs font-mono tabular-nums font-bold flex items-center justify-center shrink-0 mt-0.5">
-                              {idx + 1}
-                            </span>
-                            <span>{mat}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-sm text-slate-600">
-                        Nenhum material extra listado para este momento.
-                      </p>
-                    )}
+                    <div className="space-y-3">
+                      {materialsList.length > 0 ? (
+                        <ul className="space-y-2">
+                          {materialsList.map((mat, idx) => (
+                            <li key={idx} className="flex items-start gap-2.5">
+                              <span className="w-5 h-5 rounded-md bg-slate-100 text-slate-700 text-xs font-mono tabular-nums font-bold flex items-center justify-center shrink-0 mt-0.5">
+                                {idx + 1}
+                              </span>
+                              <span>{mat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-sm text-slate-600">
+                          Nenhum material extra listado para este momento.
+                        </p>
+                      )}
+
+                      {(mediaResourcesList.length > 0 ||
+                        currentMomentData?.links ||
+                        (activeMoment === 3 && moment3HasPrintableSheet)) && (
+                        <div className="pt-2 border-t border-slate-200/70">
+                          <ActivityMediaBar
+                            mediaResources={mediaResourcesList}
+                            links={currentMomentData?.links}
+                            extraTexts={[
+                              currentMomentData?.description,
+                              materialsList.join(', '),
+                              ...executionStepsList.map((s) => `${s.title} ${s.instruction}`),
+                            ]}
+                            requiresPrintableSheet={activeMoment === 3 && moment3HasPrintableSheet}
+                            isStudent={
+                              String(currentUser?.role || '').toUpperCase() === 'ALUNO' ||
+                              String(currentUser?.role || '').toUpperCase() === 'STUDENT'
+                            }
+                            showHeading
+                            headingLabel="Anexos Digitais & Vídeos em Sala"
+                            contextTitle={currentMomentData?.activity_name || plan.title}
+                            onOpenPrintableSheet={
+                              activeMoment === 3 && moment3HasPrintableSheet
+                                ? () => setPrintableModalOpen(true)
+                                : undefined
+                            }
+                          />
+                        </div>
+                      )}
+                    </div>
                   </CollapsibleCard>
 
                   <CollapsibleCard
-                    title="Passo a Passo"
+                    title="Passo a Passo (Etapas da Atividade)"
                     subtitle={
-                      stepsList.length > 0
-                        ? `${stepsList.length} etapa(s) de condução`
+                      executionStepsList.length > 0
+                        ? `${executionStepsList.length} etapa(s) de condução`
                         : 'Sequência livre orientada pelo roteiro'
                     }
                     icon={<ListChecks className="w-4 h-4" />}
                     isOpen={openCards.steps}
                     onToggle={() => toggleCard('steps')}
                   >
-                    {stepsList.length > 0 ? (
+                    {executionStepsList.length > 0 ? (
                       <ol className="space-y-3">
-                        {stepsList.map((step, idx) => (
+                        {executionStepsList.map((step, idx) => (
                           <li key={idx} className="flex items-start gap-3">
                             <span className="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-mono tabular-nums font-bold flex items-center justify-center shrink-0 mt-0.5">
-                              {idx + 1}
+                              {step.stepNumber || idx + 1}
                             </span>
-                            <span className="leading-relaxed">{step}</span>
+                            <div className="space-y-0.5 leading-relaxed">
+                              {step.title && !step.instruction.startsWith(step.title) && (
+                                <strong className="block text-sm font-bold text-slate-950">
+                                  {step.title}
+                                  {step.durationMinutes ? ` (${step.durationMinutes} min)` : ''}
+                                </strong>
+                              )}
+                              <span className="block text-slate-800">{step.instruction}</span>
+                            </div>
                           </li>
                         ))}
                       </ol>

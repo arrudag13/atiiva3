@@ -1,10 +1,13 @@
 import crypto from 'crypto';
-import type { KnowledgeTrack, StudentLevel, User } from '../src/types/index.ts';
+import type {
+  ExecutionStep,
+  KnowledgeTrack,
+  MediaResourceItem,
+  StudentLevel,
+  User,
+} from '../src/types/index.ts';
 
-// =============================================================================
-// 0. PROTEÇÃO DE CREDENCIAIS, HASHING (scryptSync + timingSafeEqual) E SESSÃO
-// =============================================================================
-
+export type { ExecutionStep, MediaResourceItem };
 export type SanitizedUser = Omit<User, 'temporaryPassword'>;
 
 /**
@@ -142,6 +145,7 @@ export interface ParsedActivityObjectives {
   preparation: string;
   description: string;
   moments: ActivityMomentItem[];
+  execution_steps: ExecutionStep[];
   variations: ActivityVariations;
   rawFallback: string;
 }
@@ -213,6 +217,8 @@ export interface SanitizedTrackActivity {
   groupSizes: StudentGroupSize[];
   requiresPrintableSheet: boolean;
   parsedObjectives: ParsedActivityObjectives;
+  execution_steps: ExecutionStep[];
+  mediaResources: MediaResourceItem[];
   track: KnowledgeTrack;
   mergedRowCount: number;
 }
@@ -231,11 +237,14 @@ export interface SanitizedDescobertaActivity {
   'Duração sugerida': number;
   'Quantidade de alunos': string;
   Materiais: string;
+  Links?: string;
   /** Metadados normalizados opcionais (sem exigir competências ou níveis) */
   groupSize: StudentGroupSize;
   groupSizes: StudentGroupSize[];
   requiresPrintableSheet: boolean;
   momentos_detalhados: ActivityMomentItem[];
+  execution_steps: ExecutionStep[];
+  mediaResources: MediaResourceItem[];
   repairedMomento2: boolean;
 }
 
@@ -775,8 +784,132 @@ export function normalizeStudentGroupSize(raw?: string): {
 }
 
 // =============================================================================
-// 3. PARSING ESTRUTURADO DO CAMPO "OBJETIVOS DA ATIVIDADE"
+// 3. PARSING ESTRUTURADO DO CAMPO "OBJETIVOS DA ATIVIDADE" & EXTRAÇÃO DE MÍDIA
 // =============================================================================
+
+/**
+ * Valida se uma string contém uma URL externa real utilizável (YouTube, Google Drive, HTTP/HTTPS),
+ * descartando placeholders como "-", "N/A", "nenhum", etc.
+ */
+export function isValidExternalLink(link: any): boolean {
+  if (!link || typeof link !== 'string') return false;
+  const clean = link.trim();
+  if (!clean || clean === '-' || clean.toLowerCase() === 'n/a' || clean.toLowerCase() === 'nenhum') {
+    return false;
+  }
+  return /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(clean) || /^www\.[^\s/$.?#].[^\s]*$/i.test(clean);
+}
+
+/**
+ * Extrai o ID de vídeo do YouTube de URLs no formato watch?v=, youtu.be/, embed/ ou shorts/.
+ */
+export function extractYoutubeVideoId(url: string): string | undefined {
+  if (!url) return undefined;
+  const match = url.match(
+    /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i
+  );
+  return match ? match[1] : undefined;
+}
+
+/**
+ * Extrai todas as URLs válidas presentes tanto no campo `Links` quanto dentro do texto
+ * de `Objetivos da Atividade` e `Materiais`, classificando em YouTube, Google Drive ou Link externo.
+ */
+export function extractMediaResources(
+  ...sources: Array<string | undefined | null | { text?: string; labelHint?: string }>
+): MediaResourceItem[] {
+  const seenUrls = new Set<string>();
+  const resources: MediaResourceItem[] = [];
+  const urlRegex = /(https?:\/\/[^\s<>"')\]};,]+|www\.[^\s<>"')\]};,]+)/gi;
+
+  for (const source of sources) {
+    const rawText =
+      typeof source === 'string'
+        ? source
+        : source && typeof source === 'object'
+        ? String(source.text || '')
+        : '';
+    const labelHint =
+      source && typeof source === 'object' && source.labelHint ? source.labelHint : undefined;
+
+    if (!rawText || !rawText.trim()) continue;
+
+    let match: RegExpExecArray | null;
+    while ((match = urlRegex.exec(rawText)) !== null) {
+      let candidate = match[1].trim().replace(/[.,;:!?)]+$/, '');
+      if (/^www\./i.test(candidate)) {
+        candidate = `https://${candidate}`;
+      }
+      if (!isValidExternalLink(candidate)) continue;
+
+      const normalizedKey = candidate.toLowerCase();
+      if (seenUrls.has(normalizedKey)) continue;
+      seenUrls.add(normalizedKey);
+
+      const youtubeId = extractYoutubeVideoId(candidate);
+      if (youtubeId) {
+        resources.push({
+          type: 'youtube',
+          url: candidate,
+          youtubeId,
+          label: labelHint || 'Vídeo de Apoio (YouTube)',
+        });
+      } else if (/(?:drive\.google\.com|docs\.google\.com)/i.test(candidate)) {
+        resources.push({
+          type: 'drive',
+          url: candidate,
+          label: labelHint || 'Material / Folha no Google Drive',
+        });
+      } else {
+        resources.push({
+          type: 'link',
+          url: candidate,
+          label: labelHint || 'Recurso Pedagógico Externo',
+        });
+      }
+    }
+  }
+
+  return resources;
+}
+
+/**
+ * Converte marcadores brutos de etapas da atividade ("PRIMEIRO MOMENTO", "1º MOMENTO", "SEGUNDO MOMENTO", etc.)
+ * na terminologia padronizada "Etapa 1", "Etapa 2", "Etapa 3", evitando confusão com os 4 Macro-Momentos da Aula.
+ */
+export function normalizeStepTitleToEtapa(
+  rawHeader: string,
+  stepNumber: number
+): { title: string; durationMinutes?: number } {
+  const clean = String(rawHeader || '')
+    .replace(/[:—\-–\s]+$/, '')
+    .trim();
+
+  let durationMinutes: number | undefined;
+  const durMatch = clean.match(/\((\d+)\s*min(?:utos?)?\)/i);
+  if (durMatch) {
+    const parsed = parseInt(durMatch[1], 10);
+    if (!isNaN(parsed) && parsed > 0) {
+      durationMinutes = parsed;
+    }
+  }
+
+  // Remove o prefixo legado (ex.: "PRIMEIRO MOMENTO", "1º MOMENTO", "2ª ETAPA", "MOMENTO 1")
+  const remainder = clean
+    .replace(
+      /^(?:(?:PRIMEIR[OA]|SEGUND[OA]|TERCEIR[OA]|QUART[OA]|QUINT[OA]|SEXT[OA]|S[EÉ]TIM[OA]|[UÚ]LTIM[OA]|\d+[ºo°ªa]?)\s+(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)|(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)\s+(?:\d+|[IVXLCDM]+))/i,
+      ''
+    )
+    .replace(/\(\d+\s*min(?:utos?)?\)/gi, '')
+    .replace(/^[:—\-–\s]+/, '')
+    .trim();
+
+  const baseTitle = remainder ? `Etapa ${stepNumber} — ${remainder}` : `Etapa ${stepNumber}`;
+  return {
+    title: baseTitle,
+    durationMinutes,
+  };
+}
 
 export function parseStructuredActivityObjectives(
   rawText?: string,
@@ -791,6 +924,7 @@ export function parseStructuredActivityObjectives(
   let objective = sanitizePresentationText(String(extra?.objetivo || '').trim());
   let description = '';
   const moments: ActivityMomentItem[] = [];
+  const execution_steps: ExecutionStep[] = [];
   const variations: ActivityVariations = {};
   const variationNotes: string[] = [];
 
@@ -864,11 +998,10 @@ export function parseStructuredActivityObjectives(
         }
       }
     } else {
-      // Fallback: se não houver marcadores explícitos, preserva o texto original
       if (!objective) objective = sanitizedRaw;
     }
 
-    // 3. Extração de momentos (MOMENTO / PARTE / ETAPA / FASE / PASSO)
+    // 3. Extração de etapas internas da atividade (convertendo "PRIMEIRO MOMENTO / SEGUNDO MOMENTO" em "Etapa 1 / Etapa 2")
     const textForMoments = description || sanitizedRaw;
     const momentRegex =
       /(?:^|\n|(?<=\.\s+))\s*((?:(?:PRIMEIR[OA]|SEGUND[OA]|TERCEIR[OA]|QUART[OA]|QUINT[OA]|SEXT[OA]|S[EÉ]TIM[OA]|[UÚ]LTIM[OA]|1[ºo°ªa]|2[ºo°ªa]|3[ºo°ªa]|4[ºo°ªa]|5[ºo°ªa])\s+(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)|(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)\s+(?:\d+|[IVXLCDM]+)|Primeir[oa]\s+(?:momento|parte|etapa|fase|passo)|Segund[oa]\s+(?:momento|parte|etapa|fase|passo)|Terceir[oa]\s+(?:momento|parte|etapa|fase|passo)|Quart[oa]\s+(?:momento|parte|etapa|fase|passo)|Quint[oa]\s+(?:momento|parte|etapa|fase|passo)|[UÚ]ltim[oa]\s+(?:momento|parte|etapa|fase|passo))(?:(?:\s*[—\-–]\s*revis[ãa]o\s+(?:de|do)\s+conte[úu]do)?[^\n:]*?(?:\([^)]*min[^)]*\)|[:—\-–]))?)/gi;
@@ -898,28 +1031,68 @@ export function parseStructuredActivityObjectives(
     }
 
     if (mIndices.length > 0) {
+      // Se havia texto introdutório antes da Etapa 1 dentro de description/sanitizedRaw, preserva como resumo limpo
+      const introBeforeFirstStep = textForMoments.slice(0, mIndices[0].index).trim();
+      if (introBeforeFirstStep && !summary && introBeforeFirstStep.length >= 15) {
+        summary = introBeforeFirstStep.replace(/^(?:DESCRI[ÇC][ÃA]O(?:\s+DA\s+ATIVIDADE)?\s*:\s*)/i, '').trim();
+      }
+
       for (let i = 0; i < mIndices.length; i++) {
         const curr = mIndices[i];
         const nextStart = i + 1 < mIndices.length ? mIndices[i + 1].index : textForMoments.length;
         let body = textForMoments.slice(curr.end, nextStart).trim();
         body = body.replace(/^[:—\-–\s]+/, '');
-        const cleanTitle = curr.title.replace(/[:—\-–\s]+$/, '').trim();
-        moments.push({ title: cleanTitle, text: body });
+        const stepNumber = i + 1;
+        const normalizedStep = normalizeStepTitleToEtapa(curr.title, stepNumber);
+        execution_steps.push({
+          stepNumber,
+          title: normalizedStep.title,
+          durationMinutes: normalizedStep.durationMinutes,
+          instruction: body,
+        });
+        moments.push({
+          title: normalizedStep.title,
+          text: body,
+        });
       }
     } else if (description && description.length > 20) {
+      execution_steps.push({
+        stepNumber: 1,
+        title: 'Etapa 1 — Desenvolvimento Prático da Atividade',
+        instruction: description,
+      });
       moments.push({
-        title: 'Desenvolvimento Prático da Atividade',
+        title: 'Etapa 1 — Desenvolvimento Prático da Atividade',
         text: description,
       });
     }
   }
 
+  // Garante que `objective` e `description` contenham APENAS o resumo/objetivo limpo,
+  // nunca repetindo o bloco inteiro com as etapas concatenadas.
+  let cleanObjective = objective || summary || sanitizedRaw;
+  if (execution_steps.length > 0 && cleanObjective === sanitizedRaw) {
+    const firstStepMarker = sanitizedRaw.search(
+      /(?:PRIMEIR[OA]|1[ºo°ªa]|MOMENTO\s+1|ETAPA\s+1)\s+(?:MOMENTO|PARTE|ETAPA|FASE|PASSO)/i
+    );
+    if (firstStepMarker > 10) {
+      cleanObjective = sanitizedRaw.slice(0, firstStepMarker).trim();
+    } else if (summary) {
+      cleanObjective = summary;
+    } else {
+      cleanObjective = execution_steps[0].instruction.split(/\.\s+/)[0] + '.';
+    }
+  }
+
+  const cleanDescription = summary || cleanObjective;
+
   return {
-    objective: objective || sanitizedRaw,
-    summary,
+    objective: cleanObjective,
+    summary: summary || cleanObjective,
     preparation,
-    description: description || (moments.length > 0 ? '' : sanitizedRaw),
+    description: cleanDescription,
     moments,
+    execution_steps,
     variations,
     rawFallback: sanitizedRaw,
   };
@@ -1167,9 +1340,48 @@ export function sanitizeDescobertaBank(rawItems: any[]): {
     const duration = !isNaN(rawDur) && rawDur > 0 ? rawDur : 50;
 
     const momentos: ActivityMomentItem[] = [];
-    if (m1) momentos.push(splitDedicatedMoment(m1, '1º Momento: Contextualização e Problematização'));
-    if (m2) momentos.push(splitDedicatedMoment(m2, '2º Momento: Investigação Prática e Colaborativa'));
-    if (m3) momentos.push(splitDedicatedMoment(m3, '3º Momento: Síntese e Compartilhamento'));
+    const execution_steps: ExecutionStep[] = [];
+    if (m1) {
+      const split1 = splitDedicatedMoment(m1, 'Etapa 1 — Contextualização e Problematização');
+      const norm1 = normalizeStepTitleToEtapa(split1.title, 1);
+      momentos.push({ title: norm1.title, text: split1.text });
+      execution_steps.push({
+        stepNumber: 1,
+        title: norm1.title,
+        durationMinutes: norm1.durationMinutes,
+        instruction: split1.text,
+      });
+    }
+    if (m2) {
+      const split2 = splitDedicatedMoment(m2, 'Etapa 2 — Investigação Prática e Colaborativa');
+      const norm2 = normalizeStepTitleToEtapa(split2.title, 2);
+      momentos.push({ title: norm2.title, text: split2.text });
+      execution_steps.push({
+        stepNumber: 2,
+        title: norm2.title,
+        durationMinutes: norm2.durationMinutes,
+        instruction: split2.text,
+      });
+    }
+    if (m3) {
+      const split3 = splitDedicatedMoment(m3, 'Etapa 3 — Síntese e Compartilhamento');
+      const norm3 = normalizeStepTitleToEtapa(split3.title, 3);
+      momentos.push({ title: norm3.title, text: split3.text });
+      execution_steps.push({
+        stepNumber: 3,
+        title: norm3.title,
+        durationMinutes: norm3.durationMinutes,
+        instruction: split3.text,
+      });
+    }
+
+    const rawLinks = String(item.Links || item.links || '').trim();
+    const mediaResources = extractMediaResources(
+      { text: rawLinks, labelHint: 'Link da Atividade' },
+      { text: obj },
+      { text: resumo },
+      { text: materiais }
+    );
 
     return {
       ID: id,
@@ -1185,10 +1397,13 @@ export function sanitizeDescobertaBank(rawItems: any[]): {
       'Duração sugerida': duration,
       'Quantidade de alunos': rawQty,
       Materiais: materiais,
+      Links: rawLinks,
       groupSize: groupNorm.primary,
       groupSizes: groupNorm.all,
       requiresPrintableSheet: detectRequiresPrintableSheet(nome, obj, resumo, prep, m1, m2, m3, materiais),
       momentos_detalhados: momentos,
+      execution_steps,
+      mediaResources,
       repairedMomento2: repairedIds.has(id),
     };
   });
@@ -1263,6 +1478,13 @@ export function sanitizeTrackActivityBank(
       objetivo: raw.Objetivo || raw.objetivo,
     });
 
+    const rawLinks = String(raw.Links || raw.links || '').trim();
+    const mediaResources = extractMediaResources(
+      { text: rawLinks, labelHint: 'Link da Atividade' },
+      { text: sanitizedObjectives },
+      { text: materiais }
+    );
+
     const requiresPrintableSheet = detectRequiresPrintableSheet(nome, sanitizedObjectives, materiais);
 
     grouped.set(id, {
@@ -1278,13 +1500,15 @@ export function sanitizeTrackActivityBank(
       'Objetivos da Atividade': sanitizedObjectives,
       Materiais: materiais,
       'Duração sugerida': raw['Duração sugerida'] ?? raw.Duracao_sugerida ?? '',
-      Links: String(raw.Links || raw.links || '').trim(),
+      Links: rawLinks,
       'Nível': String(raw['Nível'] || raw.Nivel || '').trim(),
       'Quantidade de alunos': rawQty,
       groupSize: groupNorm.primary,
       groupSizes: groupNorm.all,
       requiresPrintableSheet,
       parsedObjectives,
+      execution_steps: parsedObjectives.execution_steps,
+      mediaResources,
       track,
       mergedRowCount: 1,
     });

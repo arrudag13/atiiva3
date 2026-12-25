@@ -10,24 +10,14 @@
 
   nav,
   aside,
-  footer,
-  .no-print {
+  .no-print,
+  .print\:hidden {
     display: none !important;
   }
 
-  .printable-plan {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 16px !important;
-    box-shadow: none !important;
-    border: none !important;
-    background: white !important;
-    color: black !important;
-    z-index: 99999 !important;
+  /* Oculta apenas o footer global do app (#root), preservando o rodapé interno da folha A4 */
+  #root footer {
+    display: none !important;
   }
 
   @page {
@@ -35,31 +25,47 @@
     size: A4 portrait;
   }
 
-  /* When PrintableSheetModal (.printable-a4-modal-root) is open, print cleanly across multiple A4 pages */
-  body:has(.printable-a4-modal-root) header,
-  body:has(.printable-a4-modal-root) main,
-  body:has(.printable-a4-modal-root) .no-print {
+  /* Isolamento unificado A4 (PrintableSheetModal e PrintableLessonPlan via React Portal) */
+  body:has(.printable-a4-modal-root) #root,
+  body:has(.printable-a4-modal-root) .no-print,
+  body:has(.printable-a4-modal-root) .print\:hidden {
     display: none !important;
   }
 
   body:has(.printable-a4-modal-root) .printable-a4-modal-root {
     position: static !important;
     inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
     padding: 0 !important;
     margin: 0 !important;
     background: white !important;
+    backdrop-filter: none !important;
     overflow: visible !important;
     display: block !important;
   }
 
   body:has(.printable-a4-modal-root) .printable-a4-modal-card {
     position: static !important;
+    width: 100% !important;
     max-width: 100% !important;
     max-height: none !important;
     border: none !important;
     box-shadow: none !important;
     border-radius: 0 !important;
+    background: white !important;
     overflow: visible !important;
+    display: block !important;
+  }
+
+  body:has(.printable-a4-modal-root) .printable-a4-scroll-body {
+    position: static !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: white !important;
+    overflow: visible !important;
+    flex: none !important;
+    display: block !important;
   }
 
   .printable-a4-sheet {
@@ -68,9 +74,20 @@
     max-width: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     overflow: visible !important;
     background: white !important;
     color: #0f172a !important;
+  }
+
+  .printable-a4-sheet header {
+    display: block !important;
+  }
+
+  .printable-a4-sheet footer.printable-sheet-footer {
+    display: flex !important;
   }
 
   .printable-answer-key {

@@ -376,16 +376,22 @@ class ApiService {
       } else {
         clearSessionToken();
         const errData = await res.json().catch(() => ({}));
-        if (errData.error) {
-          throw new Error(errData.error);
-        }
+        const errMsg =
+          errData.message ||
+          errData.error ||
+          'Não foi possível autenticar com a conta Google.';
+        const authErr = new Error(errMsg) as Error & { code?: string; email?: string };
+        if (errData.error) authErr.code = errData.error;
+        authErr.email = errData.email || cleanEmail;
+        throw authErr;
       }
     } catch (err: any) {
       if (
-        err?.message &&
-        !err.message.includes('Failed to fetch') &&
-        !err.message.includes('NetworkError') &&
-        err.name !== 'TypeError'
+        err?.code === 'ACCOUNT_NOT_REGISTERED' ||
+        (err?.message &&
+          !err.message.includes('Failed to fetch') &&
+          !err.message.includes('NetworkError') &&
+          err.name !== 'TypeError')
       ) {
         throw err;
       }
@@ -410,30 +416,13 @@ class ApiService {
     }
 
     if (!matchedUser) {
-      const currentYear = new Date().getFullYear();
-      const randomSeq = Math.floor(1000 + Math.random() * 9000);
-      const guestName = name?.trim() || cleanEmail.split('@')[0] || 'Professor(a) Convidado';
-
-      const guestUser: User = {
-        id: `user-guest-${Date.now()}`,
-        name: guestName,
-        email: cleanEmail,
-        googleEmail: cleanEmail,
-        role: 'PROFESSOR',
-        schoolName: 'Escola Municipal de Tempo Integral Futuro Ativo',
-        school_id: 'org-1',
-        avatar: avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(cleanEmail)}`,
-        specialty: 'Professor Convidado (Modo Visualização)',
-        registration_number: `EXT-${currentYear}-${randomSeq}`,
-        allowedTeams: ['*'],
-        status: 'active',
-        isExternalGuest: true,
-        temporaryPassword: 'GoogleGuestPassword',
-        created_at: new Date().toISOString(),
-      };
-
-      matchedUser = guestUser;
-      setStored('users', [guestUser, ...cachedUsers]);
+      clearSessionToken();
+      const notRegisteredErr = new Error(
+        'Sua conta Google ainda não está cadastrada na plataforma ATIVA. Entre em contato com nosso time comercial para liberar o acesso da sua escola.'
+      ) as Error & { code?: string; email?: string };
+      notRegisteredErr.code = 'ACCOUNT_NOT_REGISTERED';
+      notRegisteredErr.email = cleanEmail;
+      throw notRegisteredErr;
     }
 
     if (matchedUser.status === 'blocked') {
