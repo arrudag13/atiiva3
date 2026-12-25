@@ -11,8 +11,8 @@ import type {
   Student,
   User,
   Organization,
-} from '../types/index.ts';
-import { ADDITIONAL_CLASSES, ADDITIONAL_STUDENTS } from './additionalFictionalClasses.ts';
+} from '../types/index.js';
+import { ADDITIONAL_CLASSES, ADDITIONAL_STUDENTS } from './additionalFictionalClasses.js';
 
 export const SEED_ORGANIZATIONS: Organization[] = [
   {

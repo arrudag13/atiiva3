@@ -1,5 +1,5 @@
-import type { AdaptiveQuestion, KnowledgeTrack, StudentLevel } from '../types/index.ts';
-import { ATIVA_COMPETENCY_TREE } from './ativaMatrix.ts';
+import type { AdaptiveQuestion, KnowledgeTrack, StudentLevel } from '../types/index.js';
+import { ATIVA_COMPETENCY_TREE } from './ativaMatrix.js';
 
 // Helper to shuffle array
 function shuffle<T>(array: T[]): T[] {

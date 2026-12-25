@@ -13,7 +13,7 @@ import {
   SEED_RESULTS,
   SEED_STUDENTS,
   SEED_USERS,
-} from '../../src/data/seedData.ts';
+} from '../../src/data/seedData.js';
 import type {
   AdaptiveTestSession,
   AttendanceRecord,
@@ -28,20 +28,20 @@ import type {
   PortfolioItem,
   Student,
   User,
-} from '../../src/types/index.ts';
+} from '../../src/types/index.js';
 import {
   extractMediaResources,
   hashPasswordScrypt,
   isScryptEncoded,
   normalizeSkillCode,
-} from '../dataSanitizer.ts';
+} from '../dataSanitizer.js';
 import type {
   AuditLogFilter,
   DataRepository,
   DbProviderType,
   PersistedDatabaseSnapshot,
   ServerUserRecord,
-} from './DataRepository.ts';
+} from './DataRepository.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

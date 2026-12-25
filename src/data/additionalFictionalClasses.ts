@@ -1,4 +1,4 @@
-import { ClassRoom, Student } from '../types/index.ts';
+import type { ClassRoom, Student } from '../types/index.js';
 
 export const ADDITIONAL_CLASSES: ClassRoom[] = [
   {

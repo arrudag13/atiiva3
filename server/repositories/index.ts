@@ -1,5 +1,5 @@
-import type { DataRepository, DbProviderType } from './DataRepository.ts';
-import { JsonFileRepository } from './JsonFileRepository.ts';
+import type { DataRepository, DbProviderType } from './DataRepository.js';
+import { JsonFileRepository } from './JsonFileRepository.js';
 
 let singletonRepository: DataRepository | null = null;
 
@@ -42,5 +42,5 @@ export type {
   DbProviderType,
   PersistedDatabaseSnapshot,
   ServerUserRecord,
-} from './DataRepository.ts';
-export { JsonFileRepository } from './JsonFileRepository.ts';
+} from './DataRepository.js';
+export { JsonFileRepository } from './JsonFileRepository.js';

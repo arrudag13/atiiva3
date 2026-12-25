@@ -1,4 +1,4 @@
-import type { KnowledgeTrack, StudentLevel } from '../types/index.ts';
+import type { KnowledgeTrack, StudentLevel } from '../types/index.js';
 
 export interface CompetencyNode {
   code: string;

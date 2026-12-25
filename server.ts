@@ -9,8 +9,8 @@ import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import {
   SEED_ACTIVITIES,
-} from './src/data/seedData.ts';
-import { ATIVA_COMPETENCY_TREE, ATIVA_TRACKS } from './src/data/ativaMatrix.ts';
+} from './src/data/seedData.js';
+import { ATIVA_COMPETENCY_TREE, ATIVA_TRACKS } from './src/data/ativaMatrix.js';
 import {
   ALL_COMPETENCY_ACTIVITIES,
   COMPREHENSIVE_QUESTIONS,
@@ -18,11 +18,11 @@ import {
   getOrderedSkillsForTrack,
   getQuestionsForSkill,
   getStartingSkillForStudent,
-} from './src/data/allCompetencyBank.ts';
+} from './src/data/allCompetencyBank.js';
 import {
   initializeAdaptiveSession,
   processAdaptiveAnswer,
-} from './src/data/adaptiveEngine.ts';
+} from './src/data/adaptiveEngine.js';
 import type {
   Activity,
   AdaptiveQuestion,
@@ -43,7 +43,7 @@ import type {
   StudentLevel,
   User,
   KnowledgeTrack,
-} from './src/types/index.ts';
+} from './src/types/index.js';
 import {
   sanitizeCompetencyCatalog,
   sanitizeDescobertaBank,
@@ -59,8 +59,8 @@ import {
   sanitizeUser,
   sanitizeUsers,
   verifyPasswordScrypt,
-} from './server/dataSanitizer.ts';
-import { anonymizeForAI, scrubPiiFromText } from './server/aiPrivacy.ts';
+} from './server/dataSanitizer.js';
+import { anonymizeForAI, scrubPiiFromText } from './server/aiPrivacy.js';
 import {
   ZdpAdaptRequestSchema,
   ZdpRadarQuerySchema,
@@ -68,16 +68,16 @@ import {
   generatePrintableSheetWithRepository,
   generateZdpAdaptationWithRepository,
   normalizeTrackParameter,
-} from './server/pedagogyEngine.ts';
+} from './server/pedagogyEngine.js';
 import {
   getDataRepository,
   type ServerUserRecord,
-} from './server/repositories/index.ts';
+} from './server/repositories/index.js';
 import {
   getFirebaseAdminInitError,
   getFirebaseAdminProjectId,
   verifyFirebaseIdToken,
-} from './server/firebaseAdmin.ts';
+} from './server/firebaseAdmin.js';
 
 dotenv.config();
 

@@ -4,8 +4,8 @@ import type {
   KnowledgeTrack,
   Student,
   StudentLevel,
-} from '../types/index.ts';
-import { ATIVA_COMPETENCY_TREE } from './ativaMatrix.ts';
+} from '../types/index.js';
+import { ATIVA_COMPETENCY_TREE } from './ativaMatrix.js';
 import {
   COMPREHENSIVE_QUESTIONS,
   findQuestionById,
@@ -13,7 +13,7 @@ import {
   getOrderedSkillsForTrack,
   getQuestionsForSkill,
   getStartingSkillForStudent,
-} from './allCompetencyBank.ts';
+} from './allCompetencyBank.js';
 
 export interface AdaptiveStepOutcome {
   session: AdaptiveTestSession;

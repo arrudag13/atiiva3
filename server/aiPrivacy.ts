@@ -1,6 +1,6 @@
-import type { KnowledgeTrack, Student, StudentLevel } from '../src/types/index.ts';
-import { LEVEL_ORDER } from '../src/types/index.ts';
-import { deduceTrackFromSkillCode, normalizeSkillCode } from './dataSanitizer.ts';
+import type { KnowledgeTrack, Student, StudentLevel } from '../src/types/index.js';
+import { LEVEL_ORDER } from '../src/types/index.js';
+import { deduceTrackFromSkillCode, normalizeSkillCode } from './dataSanitizer.js';
 
 export interface AnonymizeForAIInput {
   /** Lista de estudantes (objetos parciais ou completos); PII será integralmente descartado */

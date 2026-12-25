@@ -5,7 +5,7 @@ import type {
   MediaResourceItem,
   StudentLevel,
   User,
-} from '../src/types/index.ts';
+} from '../src/types/index.js';
 
 export type { ExecutionStep, MediaResourceItem };
 export type SanitizedUser = Omit<User, 'temporaryPassword'>;

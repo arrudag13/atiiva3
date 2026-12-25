@@ -12,7 +12,7 @@ import type {
   PortfolioItem,
   Student,
   User,
-} from '../../src/types/index.ts';
+} from '../../src/types/index.js';
 
 export type DbProviderType = 'json' | 'postgres' | 'supabase';
 

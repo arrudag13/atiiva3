@@ -8,8 +8,8 @@ import type {
   KnowledgeTrack,
   Student,
   StudentLevel,
-} from '../src/types/index.ts';
-import { LEVEL_ORDER } from '../src/types/index.ts';
+} from '../src/types/index.js';
+import { LEVEL_ORDER } from '../src/types/index.js';
 import {
   type CanonicalCompetency,
   type SanitizedTrackActivity,
@@ -20,9 +20,9 @@ import {
   normalizeStudentGroupSize,
   parseStructuredActivityObjectives,
   sanitizePresentationText,
-} from './dataSanitizer.ts';
-import { anonymizeForAI, scrubPiiFromText } from './aiPrivacy.ts';
-import type { DataRepository } from './repositories/DataRepository.ts';
+} from './dataSanitizer.js';
+import { anonymizeForAI, scrubPiiFromText } from './aiPrivacy.js';
+import type { DataRepository } from './repositories/DataRepository.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

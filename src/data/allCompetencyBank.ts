@@ -4,12 +4,12 @@ import type {
   KnowledgeTrack,
   Student,
   StudentLevel,
-} from '../types/index.ts';
-import { ATIVA_COMPETENCY_TREE } from './ativaMatrix.ts';
+} from '../types/index.js';
+import { ATIVA_COMPETENCY_TREE } from './ativaMatrix.js';
 import {
   generateDynamicQuestion,
   getTrackSpecificPool,
-} from './questionGenerator.ts';
+} from './questionGenerator.js';
 
 // Helper to get all competency codes ordered by pedagogical progression for a given track
 export function getOrderedSkillsForTrack(track: KnowledgeTrack): string[] {
