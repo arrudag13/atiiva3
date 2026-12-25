@@ -45,10 +45,16 @@ import type {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DEFAULT_STORE_PATH = path.resolve(__dirname, '..', '..', 'data', 'db_store.json');
+const SOURCE_STORE_PATH = path.resolve(__dirname, '..', '..', 'data', 'db_store.json');
+const VERCEL_TMP_STORE_PATH = '/tmp/atiiva_db_store.json';
 const MAX_AUDIT_LOGS = 2000;
 
+const isVercelRuntime = () => process.env.VERCEL === '1';
 const isProductionEnv = () => process.env.NODE_ENV === 'production';
+
+function resolveDefaultStorePath(): string {
+  return isVercelRuntime() ? VERCEL_TMP_STORE_PATH : SOURCE_STORE_PATH;
+}
 
 // Pre-computed scrypt hashes for standard demo credentials (used ONLY outside production)
 const DEMO_SEED_PASSWORD_HASHES: Record<string, string> = {};
@@ -67,7 +73,7 @@ const COMMON_PREVIEW_DEMO_HASHES = isProductionEnv()
     ];
 
 /**
- * Implementação baseada em arquivo JSON (`data/db_store.json`) do DataRepository.
+ * Implementação baseada em arquivo JSON (`data/db_store.json`, ou `/tmp/atiiva_db_store.json` na Vercel) do DataRepository.
  * Utiliza escrita atômica (arquivo temporário no mesmo diretório + `fs.renameSync`)
  * para impedir corrupção de estado em requisições simultâneas.
  */
@@ -90,10 +96,41 @@ export class JsonFileRepository implements DataRepository {
   private comments: PedagogicalComment[] = [...SEED_COMMENTS];
   private customActivities: CustomActivityRecord[] = [];
 
-  constructor(storePath: string = DEFAULT_STORE_PATH) {
-    this.storePath = path.resolve(storePath);
+  constructor(storePath?: string) {
+    const resolvedPath = path.resolve(storePath || resolveDefaultStorePath());
+    this.storePath = resolvedPath;
     this.dataDir = path.dirname(this.storePath);
+
+    // Em ambiente serverless read-only (Vercel), inicializa /tmp/atiiva_db_store.json a partir de data/db_store.json (somente leitura)
+    if (isVercelRuntime() && !storePath) {
+      this.bootstrapVercelTmpStore();
+    }
+
     this.loadFromDisk();
+  }
+
+  private bootstrapVercelTmpStore(): void {
+    try {
+      if (fs.existsSync(this.storePath)) {
+        return;
+      }
+
+      const candidateSourcePaths = [
+        SOURCE_STORE_PATH,
+        path.resolve(process.cwd(), 'data', 'db_store.json'),
+      ];
+
+      for (const candidate of candidateSourcePaths) {
+        if (candidate !== this.storePath && fs.existsSync(candidate)) {
+          const initialRaw = fs.readFileSync(candidate, 'utf-8');
+          this.ensureDataDir();
+          fs.writeFileSync(this.storePath, initialRaw, { encoding: 'utf-8', mode: 0o600 });
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn('[JsonFileRepository] Aviso ao inicializar /tmp/atiiva_db_store.json na Vercel:', err);
+    }
   }
 
   private ensureDataDir(): void {

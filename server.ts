@@ -110,6 +110,17 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 const repo = getDataRepository();
 
+// Safe serverless & runtime health check endpoint (no secrets exposed)
+app.get('/api/health', (_req: Request, res: Response) => {
+  const firebaseAdminProjectId = getFirebaseAdminProjectId();
+  res.json({
+    ok: true,
+    vercel: process.env.VERCEL === '1',
+    firebaseAdminInitialized: Boolean(firebaseAdminProjectId),
+    dbProvider: repo.provider,
+  });
+});
+
 const dbActivities: Activity[] = [
   ...SEED_ACTIVITIES,
   ...ALL_COMPETENCY_ACTIVITIES.filter(

@@ -899,8 +899,13 @@ Retorne um JSON contendo:
 // 6. MOTOR 3: FOLHA IMPRIMÍVEL A4 COM CACHE (.cache/printable-sheets.json)
 // =============================================================================
 
-const PRINTABLE_CACHE_DIR = path.join(PROJECT_ROOT, '.cache');
-const PRINTABLE_CACHE_FILE = path.join(PRINTABLE_CACHE_DIR, 'printable-sheets.json');
+function getPrintableCachePaths(): { dir: string; file: string } {
+  const dir = process.env.VERCEL === '1' ? '/tmp' : path.join(PROJECT_ROOT, '.cache');
+  return {
+    dir,
+    file: path.join(dir, 'printable-sheets.json'),
+  };
+}
 
 const memoryPrintableCache = new Map<string, PrintableSheetDocument>();
 let isDiskCacheLoaded = false;
@@ -909,8 +914,9 @@ function loadPrintableCacheFromDisk(): void {
   if (isDiskCacheLoaded) return;
   isDiskCacheLoaded = true;
   try {
-    if (fs.existsSync(PRINTABLE_CACHE_FILE)) {
-      const raw = fs.readFileSync(PRINTABLE_CACHE_FILE, 'utf-8');
+    const { file } = getPrintableCachePaths();
+    if (fs.existsSync(file)) {
+      const raw = fs.readFileSync(file, 'utf-8');
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
         for (const [actId, doc] of Object.entries(parsed)) {
@@ -921,23 +927,24 @@ function loadPrintableCacheFromDisk(): void {
       }
     }
   } catch (err) {
-    console.warn('[PrintableCache] Falha ao ler .cache/printable-sheets.json, usando fallback em memória:', err);
+    console.warn('[PrintableCache] Falha ao ler cache de folhas imprimíveis, usando fallback em memória:', err);
   }
 }
 
 function savePrintableCacheToDisk(): void {
   let tmpPath: string | null = null;
   try {
-    if (!fs.existsSync(PRINTABLE_CACHE_DIR)) {
-      fs.mkdirSync(PRINTABLE_CACHE_DIR, { recursive: true });
+    const { dir, file } = getPrintableCachePaths();
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
     }
     const serialized: Record<string, PrintableSheetDocument> = {};
     for (const [k, v] of memoryPrintableCache.entries()) {
       serialized[k] = v;
     }
-    tmpPath = path.join(PRINTABLE_CACHE_DIR, `.printable-sheets.${process.pid}.${Date.now()}.tmp`);
+    tmpPath = path.join(dir, `.printable-sheets.${process.pid}.${Date.now()}.tmp`);
     fs.writeFileSync(tmpPath, JSON.stringify(serialized, null, 2), 'utf-8');
-    fs.renameSync(tmpPath, PRINTABLE_CACHE_FILE);
+    fs.renameSync(tmpPath, file);
     tmpPath = null;
   } catch (err) {
     console.warn('[PrintableCache] Não foi possível persistir em disco, mantendo em memória:', err);
