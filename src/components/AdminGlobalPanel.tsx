@@ -36,6 +36,7 @@ import {
   ListPlus,
   ArrowRight,
   MessageSquare,
+  RotateCcw,
 } from 'lucide-react';
 import type {
   BulkStudentCreationResponse,
@@ -45,6 +46,7 @@ import type {
   User,
   UserRole,
 } from '../types/index.ts';
+import { hasAdminAccess } from '../types/index.ts';
 import { api } from '../services/api.ts';
 import { calculateAgeFromBirthDate, parseBirthDateToIso } from '../data/allCompetencyBank.ts';
 
@@ -188,11 +190,14 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
   // Success Card / Modais de Credenciais Emitidas
   const [newlyCreatedUser, setNewlyCreatedUser] = useState<User | null>(null);
   const [credentialsModalUser, setCredentialsModalUser] = useState<User | null>(null);
+  const [credentialsModalMode, setCredentialsModalMode] = useState<'created' | 'reset'>('created');
+  const [resettingUserId, setResettingUserId] = useState<string | null>(null);
   const [bulkResultModal, setBulkResultModal] = useState<BulkStudentCreationResponse | null>(null);
   const [newlyCreatedOrg, setNewlyCreatedOrg] = useState<Organization | null>(null);
   const [newlyCreatedClass, setNewlyCreatedClass] = useState<ClassRoom | null>(null);
   const [showPassword, setShowPassword] = useState(true);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const isCurrentUserMaster = hasAdminAccess(currentUser);
 
   // Audit Tab & Filter States
   const [auditTab, setAuditTab] = useState<'users' | 'organizations' | 'classes'>('users');
@@ -250,25 +255,67 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
     [bulkStudentsText]
   );
 
+  const previewInstitutionalLogin = (fullName: string): string => {
+    const honorifics = new Set(['prof', 'profa', 'professor', 'professora', 'dr', 'dra', 'sr', 'sra']);
+    const rawTokens = fullName
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    const tokens =
+      rawTokens.length > 2 && honorifics.has(rawTokens[0]) ? rawTokens.slice(1) : rawTokens;
+    if (tokens.length === 0) return '';
+    const base = tokens.length === 1 ? tokens[0] : `${tokens[0]}.${tokens[tokens.length - 1]}`;
+    return `${base}@atiiva.com`;
+  };
+
   const buildWhatsAppCredentialMessage = (user: User): string => {
-    const credentialValue = user.issued_credential || user.temporaryPassword || '(definida no cadastro)';
+    const credentialValue = user.issued_credential || user.temporaryPassword || '(solicite ao Administrador Master)';
     const isStudent = String(user.role || '').toUpperCase() === 'ALUNO';
     const lines = [
-      `*Acesso à Plataforma ATIVA*`,
+      `*Acesso Institucional — Plataforma ATIIVA*`,
       `Nome: ${user.name}`,
       `Escola: ${user.schoolName}`,
-      `Matrícula: ${user.registration_number || '—'}`,
     ];
-    if (user.email) {
-      lines.push(`E-mail: ${user.email}`);
+    if (isStudent) {
+      lines.push(`Matrícula: ${user.registration_number || '—'}`);
+      lines.push(`PIN de Acesso (4 dígitos): ${credentialValue}`);
+      lines.push(`Como entrar: informe sua Matrícula e o PIN de 4 dígitos na tela de login da ATIIVA.`);
+    } else {
+      lines.push(`Login Institucional: ${user.email}`);
+      lines.push(`PIN de Acesso (6 dígitos): ${credentialValue}`);
+      if (user.registration_number) {
+        lines.push(`Matrícula: ${user.registration_number}`);
+      }
+      lines.push(`Como entrar: informe seu Login @atiiva.com e o PIN de 6 dígitos na tela de login da ATIIVA.`);
     }
-    lines.push(`${isStudent ? 'PIN de Acesso' : 'Senha Temporária'}: ${credentialValue}`);
-    lines.push(
-      isStudent
-        ? `Como entrar: use a Matrícula e o PIN na tela de login da ATIVA.`
-        : `Como entrar: use seu E-mail ou Matrícula + Senha Temporária na tela de login da ATIVA.`
-    );
     return lines.join('\n');
+  };
+
+  // Master-only: Redefinir PIN (4 dígitos para ALUNO, 6 dígitos para Equipe)
+  const handleResetUserPin = async (userToReset: User) => {
+    if (!isCurrentUserMaster) return;
+    setResettingUserId(userToReset.id);
+    setFormError(null);
+    setActionFeedback(null);
+    try {
+      const res = await api.resetUserCredential(userToReset.id);
+      onUserUpdated(res.user);
+      setCredentialsModalMode('reset');
+      setCredentialsModalUser({
+        ...res.user,
+        issued_credential: res.issued_credential,
+      });
+      setActionFeedback(`Novo PIN gerado com sucesso para ${res.user.name}.`);
+      setTimeout(() => setActionFeedback(null), 4500);
+    } catch (err: any) {
+      setFormError(err.message || 'Erro ao redefinir o PIN do usuário.');
+    } finally {
+      setResettingUserId(null);
+    }
   };
 
   // Toggle user status (Revoke/Block/Unblock)
@@ -544,22 +591,13 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
     }
   };
 
-  // 3. Submit Equipe (Diretor, Coordenador, Professor — aceita qualquer provedor de e-mail)
+  // 3. Submit Equipe (Diretor, Coordenador, Professor — gera login único @atiiva.com + PIN 6 dígitos e salva e-mail em contact_email)
   const handleSubmitStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    if (!staffName.trim() || !staffEmail.trim()) return;
+    if (!staffName.trim()) return;
 
-    const normalizedEmail = staffEmail.trim().toLowerCase();
-    const emailExists = usersList.some(
-      (u) => (u.email || '').trim().toLowerCase() === normalizedEmail
-    );
-    if (emailExists) {
-      setFormError(
-        `O e-mail "${normalizedEmail}" já está cadastrado no sistema. Não é permitido cadastrar o mesmo e-mail duas vezes.`
-      );
-      return;
-    }
+    const normalizedContactEmail = staffEmail.trim().toLowerCase();
 
     setIsSubmitting(true);
     setActionFeedback(null);
@@ -597,7 +635,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
 
       const created = await api.createUser({
         name: staffName.trim(),
-        email: normalizedEmail,
+        contact_email: normalizedContactEmail || undefined,
         password: staffPassword.trim() || undefined,
         schoolName,
         school_id: staffSchoolId,
@@ -615,6 +653,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
 
       onUserCreated(created);
       setNewlyCreatedUser(created);
+      setCredentialsModalMode('created');
       setCredentialsModalUser(created);
       setShowPassword(true);
 
@@ -627,7 +666,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
       setStaffSelectedClasses([]);
       setStaffAllClasses(false);
 
-      setActionFeedback(`Matrícula ${created.registration_number} gerada com sucesso!`);
+      setActionFeedback(`Login ${created.email} e PIN de 6 dígitos gerados com sucesso!`);
       setTimeout(() => setActionFeedback(null), 4500);
     } catch (err: any) {
       setFormError(err.message || 'Erro ao registrar membro da equipe.');
@@ -685,6 +724,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
 
       onUserCreated(created);
       setNewlyCreatedUser(created);
+      setCredentialsModalMode('created');
       setCredentialsModalUser(created);
       setShowPassword(true);
 
@@ -1566,31 +1606,33 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                   onChange={(e) => setStaffName(e.target.value)}
                   placeholder={
                     cadastroTipo === 'diretor'
-                      ? 'Ex: Dra. Maria Helena Guimarães'
+                      ? 'Ex: Maria Helena Guimarães'
                       : cadastroTipo === 'coordenador'
-                      ? 'Ex: Prof. Fernando Rocha'
-                      : 'Ex: Profa. Clarice Lispector'
+                      ? 'Ex: Fernando Rocha'
+                      : 'Ex: Clarice Lispector'
                   }
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
+                {staffName.trim() && (
+                  <p className="text-[11px] text-indigo-700 font-mono">
+                    Login institucional previsto: {previewInstitutionalLogin(staffName)}
+                  </p>
+                )}
               </div>
 
-              {/* Email (Qualquer provedor: Outlook, Hotmail, UOL, institucional, Gmail, etc.) */}
+              {/* E-mail de Contato (salvo em contact_email; login @atiiva.com é gerado automaticamente) */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700 flex items-center justify-between gap-2">
-                  <span>
-                    E-mail de Acesso <span className="text-rose-500">*</span>
-                  </span>
-                  <span className="text-[10px] text-slate-500 font-normal">Qualquer provedor</span>
+                  <span>E-mail de Contato</span>
+                  <span className="text-[10px] text-slate-500 font-normal">Opcional · login @atiiva.com é automático</span>
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
                   <input
                     type="email"
-                    required
                     value={staffEmail}
                     onChange={(e) => setStaffEmail(e.target.value)}
-                    placeholder="professor@outlook.com ou nome@escola.gov.br"
+                    placeholder="contato@outlook.com ou nome@escola.gov.br"
                     className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
@@ -1629,10 +1671,10 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                 />
               </div>
 
-              {/* Senha Inicial (Opcional) */}
+              {/* PIN Inicial de 6 dígitos (Opcional — gerado automaticamente) */}
               <div className="space-y-1.5 md:col-span-2 lg:col-span-1">
                 <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                  <span>Senha de Acesso</span>
+                  <span>PIN Inicial (6 dígitos)</span>
                   <span className="text-[10px] text-slate-400 font-normal">Opcional</span>
                 </label>
                 <div className="relative">
@@ -1641,7 +1683,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                     type="text"
                     value={staffPassword}
                     onChange={(e) => setStaffPassword(e.target.value)}
-                    placeholder="Auto se vazio"
+                    placeholder="PIN 6 dígitos automático"
                     className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
@@ -1722,20 +1764,20 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="submit"
-                disabled={isSubmitting || !staffName.trim() || !staffEmail.trim()}
+                disabled={isSubmitting || !staffName.trim()}
                 className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>
                   {isSubmitting
-                    ? 'Emitindo...'
+                    ? 'Gerando acesso...'
                     : `Cadastrar ${
                         cadastroTipo === 'diretor'
                           ? 'Diretor(a)'
                           : cadastroTipo === 'coordenador'
                           ? 'Coordenador(a)'
                           : 'Professor(a)'
-                      } e Gerar Matrícula`}
+                      } (@atiiva.com + PIN)`}
                 </span>
               </button>
             </div>
@@ -2447,9 +2489,14 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                             />
                             <div>
                               <span className="font-bold text-slate-900 block">{user.name}</span>
-                              <span className="text-[11px] text-slate-500 block">
-                                {user.email || 'Sem e-mail · acesso por Matrícula + PIN'}
+                              <span className="text-[11px] text-slate-600 font-mono block">
+                                {user.email || 'Acesso por Matrícula + PIN'}
                               </span>
+                              {user.contact_email && (
+                                <span className="text-[10px] text-slate-400 block">
+                                  Contato: {user.contact_email}
+                                </span>
+                              )}
                               {user.phone && (
                                 <span className="text-[10px] text-slate-500 font-medium block">
                                   Tel: {user.phone}
@@ -2513,9 +2560,25 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                           )}
                         </td>
 
-                        {/* Ações com 3 Pontinhos e Dropdown */}
+                        {/* Ações com Redefinir PIN (Master) + Bloqueio + 3 Pontinhos */}
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
                           <div className="relative inline-flex items-center gap-1.5 justify-end">
+                            {/* Redefinir PIN — visível EXCLUSIVAMENTE para o Master (ADMIN) */}
+                            {isCurrentUserMaster && (
+                              <button
+                                type="button"
+                                disabled={resettingUserId === user.id}
+                                onClick={() => handleResetUserPin(user)}
+                                title="Gerar novo PIN de acesso (exclusivo Master)"
+                                className="px-2.5 py-1.5 rounded-xl font-bold text-[11px] transition cursor-pointer flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 disabled:opacity-50"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                <span className="hidden sm:inline">
+                                  {resettingUserId === user.id ? 'Gerando...' : 'Redefinir PIN'}
+                                </span>
+                              </button>
+                            )}
+
                             {/* Ação rápida de bloqueio/desbloqueio */}
                             {!isMasterAdmin && (
                               <button
@@ -2589,6 +2652,30 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                                   </div>
                                 </button>
 
+                                {/* Opção Master: Redefinir PIN */}
+                                {isCurrentUserMaster && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveMenuUserId(null);
+                                      handleResetUserPin(user);
+                                    }}
+                                    className="w-full px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 transition flex items-center gap-2.5 cursor-pointer border-t border-slate-100"
+                                  >
+                                    <div className="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                                      <RotateCcw className="w-3.5 h-3.5" />
+                                    </div>
+                                    <div className="text-left">
+                                      <span className="block font-bold">Redefinir PIN</span>
+                                      <span className="text-[10px] text-slate-400 font-normal">
+                                        {String(user.role).toUpperCase() === 'ALUNO'
+                                          ? 'Novo PIN de 4 dígitos'
+                                          : 'Novo PIN de 6 dígitos'}
+                                      </span>
+                                    </div>
+                                  </button>
+                                )}
+
                                 {/* Opção 2: Copiar Credenciais */}
                                 <button
                                   type="button"
@@ -2598,14 +2685,14 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                                     setActionFeedback(`Credenciais de ${user.name} copiadas para a área de transferência!`);
                                     setTimeout(() => setActionFeedback(null), 3500);
                                   }}
-                                  className="w-full px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition flex items-center gap-2.5 cursor-pointer"
+                                  className="w-full px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition flex items-center gap-2.5 cursor-pointer border-t border-slate-100"
                                 >
                                   <div className="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
                                     <Copy className="w-3.5 h-3.5" />
                                   </div>
                                   <div className="text-left">
                                     <span className="block font-bold">Copiar Credenciais</span>
-                                    <span className="text-[10px] text-slate-400 font-normal">Matrícula, e-mail e senha</span>
+                                    <span className="text-[10px] text-slate-400 font-normal">Login/matrícula para envio</span>
                                   </div>
                                 </button>
 
@@ -3266,14 +3353,18 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
                 <p className="text-xs font-semibold text-emerald-700">
-                  Cadastro concluído com sucesso
+                  {credentialsModalMode === 'reset'
+                    ? 'PIN redefinido pelo Administrador Master'
+                    : 'Cadastro concluído com sucesso'}
                 </p>
                 <h3 className="text-lg font-extrabold text-slate-900 font-['Outfit']">
-                  Credenciais Prontas para Envio
+                  {credentialsModalMode === 'reset'
+                    ? 'Novo PIN Pronto para Envio'
+                    : 'Credenciais Institucionais Emitidas'}
                 </h3>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Anote ou copie agora — por segurança, a senha/PIN não fica salva em texto puro
-                  após fechar esta janela.
+                  Copie agora — por segurança, o PIN é exibido uma única vez e armazenado apenas
+                  com hash criptográfico.
                 </p>
               </div>
               <button
@@ -3299,11 +3390,20 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                   {credentialsModalUser.role} · {credentialsModalUser.schoolName}
                 </span>
               </div>
-              {credentialsModalUser.email && (
+              {String(credentialsModalUser.role).toUpperCase() !== 'ALUNO' &&
+                credentialsModalUser.email && (
+                  <div className="px-4 py-3 flex items-center justify-between gap-3 bg-white">
+                    <span className="text-xs font-semibold text-slate-700">Login @atiiva.com</span>
+                    <span className="text-sm font-black text-indigo-900 font-mono truncate max-w-[235px]">
+                      {credentialsModalUser.email}
+                    </span>
+                  </div>
+                )}
+              {credentialsModalUser.contact_email && (
                 <div className="px-4 py-3 flex items-center justify-between gap-3">
-                  <span className="text-xs text-slate-500">E-mail</span>
-                  <span className="text-xs font-medium text-slate-800 font-mono truncate max-w-[230px]">
-                    {credentialsModalUser.email}
+                  <span className="text-xs text-slate-500">E-mail de Contato</span>
+                  <span className="text-xs font-medium text-slate-700 font-mono truncate max-w-[220px]">
+                    {credentialsModalUser.contact_email}
                   </span>
                 </div>
               )}
@@ -3317,7 +3417,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                 <span className="text-xs font-semibold text-slate-700">
                   {String(credentialsModalUser.role).toUpperCase() === 'ALUNO'
                     ? 'PIN de Acesso (4 dígitos)'
-                    : 'Senha Temporária'}
+                    : 'PIN de Acesso (6 dígitos)'}
                 </span>
                 <span className="text-sm font-black text-emerald-700 font-mono tabular-nums tracking-wider">
                   {credentialsModalUser.issued_credential ||
@@ -3348,7 +3448,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                 {copiedField === 'modal-credentials' ? (
                   <>
                     <Check className="w-4 h-4" />
-                    <span>Copiado para WhatsApp!</span>
+                    <span>Credenciais Copiadas!</span>
                   </>
                 ) : (
                   <>

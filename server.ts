@@ -960,26 +960,101 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // ======================== API REST CONTROLLERS ========================
 
-// 1. Auth: POST /api/auth/login (Strict authentication by email, google email, or registration number + scrypt password verification)
+// Proteção contra força bruta no login (5 falhas consecutivas por identificador -> bloqueio de 15 min / HTTP 429)
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOGIN_LOCKOUT_MS = 15 * 60 * 1000;
+interface LoginAttemptState {
+  consecutiveFailures: number;
+  lockedUntil: number;
+  lastAttemptAt: number;
+}
+const loginRateLimitMap = new Map<string, LoginAttemptState>();
+
+function pruneLoginRateLimitMap(now: number): void {
+  if (loginRateLimitMap.size <= 5000) return;
+  for (const [key, state] of loginRateLimitMap.entries()) {
+    if (state.lockedUntil <= now && now - state.lastAttemptAt > LOGIN_LOCKOUT_MS) {
+      loginRateLimitMap.delete(key);
+    }
+  }
+}
+
+function getActiveLoginLockout(term: string, now = Date.now()): { locked: boolean; retryAfterSeconds: number; remainingMinutes: number } {
+  const state = loginRateLimitMap.get(term);
+  if (!state) return { locked: false, retryAfterSeconds: 0, remainingMinutes: 0 };
+  if (state.lockedUntil > now) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((state.lockedUntil - now) / 1000));
+    const remainingMinutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+    return { locked: true, retryAfterSeconds, remainingMinutes };
+  }
+  if (state.lockedUntil > 0 && state.lockedUntil <= now) {
+    loginRateLimitMap.delete(term);
+  }
+  return { locked: false, retryAfterSeconds: 0, remainingMinutes: 0 };
+}
+
+function recordFailedLoginAttempt(term: string, now = Date.now()): { lockedNow: boolean; consecutiveFailures: number; retryAfterSeconds: number } {
+  pruneLoginRateLimitMap(now);
+  const current = loginRateLimitMap.get(term);
+  const prevFailures =
+    current && (current.lockedUntil === 0 || current.lockedUntil > now)
+      ? current.consecutiveFailures
+      : 0;
+  const nextFailures = prevFailures + 1;
+  const lockedNow = nextFailures >= MAX_LOGIN_ATTEMPTS;
+  const lockedUntil = lockedNow ? now + LOGIN_LOCKOUT_MS : 0;
+
+  loginRateLimitMap.set(term, {
+    consecutiveFailures: nextFailures,
+    lockedUntil,
+    lastAttemptAt: now,
+  });
+
+  return {
+    lockedNow,
+    consecutiveFailures: nextFailures,
+    retryAfterSeconds: lockedNow ? Math.ceil(LOGIN_LOCKOUT_MS / 1000) : 0,
+  };
+}
+
+function clearLoginLockoutForUser(identifiers: Array<string | undefined | null>): void {
+  for (const raw of identifiers) {
+    const key = String(raw || '').trim().toLowerCase();
+    if (key) loginRateLimitMap.delete(key);
+  }
+}
+
+// 1. Auth: POST /api/auth/login (Login Institucional @atiiva.com ou Matrícula + PIN/Senha com proteção força bruta)
 app.post('/api/auth/login', async (req: Request, res: Response) => {
   try {
     const { identifier, email, registration_number, password } = req.body;
-    const term = (identifier || email || registration_number || '').trim().toLowerCase();
+    const term = String(identifier || email || registration_number || '').trim().toLowerCase();
 
     if (!term) {
       return res.status(400).json({
-        error: 'Por favor, informe seu e-mail ou número de matrícula.',
+        error: 'Por favor, informe seu login (@atiiva.com) ou matrícula do aluno.',
       });
     }
 
-    const cleanPass = (password || '').trim();
+    const cleanPass = String(password || '').trim();
     if (!cleanPass) {
       return res.status(400).json({
-        error: 'Por favor, informe sua senha ou PIN de acesso.',
+        error: 'Por favor, informe seu PIN ou senha de acesso.',
       });
     }
 
-    // Look up user by email, googleEmail, or registration_number (query pontual sem varredura completa)
+    // Verifica bloqueio por força bruta (HTTP 429) antes de processar a autenticação
+    const lockStatus = getActiveLoginLockout(term);
+    if (lockStatus.locked) {
+      res.setHeader('Retry-After', String(lockStatus.retryAfterSeconds));
+      return res.status(429).json({
+        code: 'TOO_MANY_LOGIN_ATTEMPTS',
+        retryAfterSeconds: lockStatus.retryAfterSeconds,
+        error: `Muitas tentativas de acesso falhas. Por segurança, este identificador foi bloqueado por 15 minutos. Tente novamente em ${lockStatus.remainingMinutes} minuto(s) ou solicite a redefinição ao Administrador Master da ATIIVA.`,
+      });
+    }
+
+    // Look up user by email (@atiiva.com), googleEmail, or registration_number (query pontual sem varredura completa)
     let user = await repo.findUserByIdentifierAsync(term);
 
     // Alias lookup for Luiz Arruda (linking emails to the Master ADMIN account)
@@ -994,27 +1069,48 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
     }
 
     if (!user) {
+      const failure = recordFailedLoginAttempt(term);
+      if (failure.lockedNow) {
+        res.setHeader('Retry-After', String(failure.retryAfterSeconds));
+        return res.status(429).json({
+          code: 'TOO_MANY_LOGIN_ATTEMPTS',
+          retryAfterSeconds: failure.retryAfterSeconds,
+          error:
+            'Você atingiu o limite de 5 tentativas consecutivas sem sucesso. Por segurança, o acesso para este identificador foi bloqueado por 15 minutos. Solicite a redefinição ao Administrador Master da ATIIVA se precisar.',
+        });
+      }
       return res.status(401).json({
-        error: 'Nenhuma conta encontrada com este e-mail ou matrícula. Verifique os dados digitados.',
+        error: 'Nenhuma conta encontrada com este login ou matrícula. Verifique os dados digitados.',
       });
     }
 
     // Security check: RBAC Account Status
     if (user.status === 'blocked') {
       return res.status(403).json({
-        error: 'Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global do Sistema.',
+        error: 'Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Master da ATIIVA.',
       });
     }
 
-    // Cryptographic password verification using crypto.scryptSync and crypto.timingSafeEqual
+    // Cryptographic password/PIN verification using crypto.scryptSync and crypto.timingSafeEqual
     const isMatch = verifyUserPassword(user, cleanPass);
 
     if (!isMatch) {
+      const failure = recordFailedLoginAttempt(term);
+      if (failure.lockedNow) {
+        res.setHeader('Retry-After', String(failure.retryAfterSeconds));
+        return res.status(429).json({
+          code: 'TOO_MANY_LOGIN_ATTEMPTS',
+          retryAfterSeconds: failure.retryAfterSeconds,
+          error:
+            'Você atingiu o limite de 5 tentativas consecutivas com PIN/senha incorretos. Por segurança, o acesso para este identificador foi bloqueado por 15 minutos. Solicite a redefinição ao Administrador Master da ATIIVA se precisar.',
+        });
+      }
       return res.status(401).json({
-        error: 'Senha incorreta para esta conta. Verifique sua senha e tente novamente.',
+        error: 'PIN ou senha incorreto para esta conta. Verifique suas credenciais e tente novamente.',
       });
     }
 
+    clearLoginLockoutForUser([term, user.email, user.registration_number]);
     const token = await issueSessionToken(user.id);
     return res.json({ token, user: sanitizeUser(user) });
   } catch (err: any) {
@@ -1219,6 +1315,93 @@ app.post(
   }
 );
 
+// 1c-bis. Auth: POST /api/auth/change-password (Exclusivo para equipe: ADMIN, DIRETOR, COORDENADOR, PROFESSOR; ALUNO recebe HTTP 403)
+const ChangePasswordSchema = z.object({
+  currentPassword: z.string().trim().min(1, 'Informe seu PIN ou senha atual.').max(128),
+  newPassword: z
+    .string()
+    .trim()
+    .min(6, 'O novo PIN ou senha deve ter pelo menos 6 caracteres.')
+    .max(64, 'O novo PIN ou senha deve ter no máximo 64 caracteres.'),
+});
+
+app.post(
+  '/api/auth/change-password',
+  requireAuth,
+  requireWriteAccess,
+  async (req: Request, res: Response) => {
+    try {
+      const authUser = req.authUser!;
+      const roleUpper = String(authUser.role || '').trim().toUpperCase();
+      const allowedStaffRoles = new Set(['ADMIN', 'DIRETOR', 'COORDENADOR', 'PROFESSOR']);
+
+      if (!allowedStaffRoles.has(roleUpper)) {
+        return res.status(403).json({
+          error:
+            'Acesso negado (HTTP 403): Alunos não podem alterar o próprio PIN. Solicite a redefinição ao Administrador Master da ATIIVA.',
+        });
+      }
+
+      const rawCurrent = req.body?.currentPassword ?? req.body?.currentPin ?? '';
+      const rawNew = req.body?.newPassword ?? req.body?.newPin ?? '';
+      const parsed = ChangePasswordSchema.safeParse({
+        currentPassword: String(rawCurrent),
+        newPassword: String(rawNew),
+      });
+
+      if (!parsed.success) {
+        return res.status(400).json({
+          error: parsed.error.issues[0]?.message || 'Dados inválidos para alteração de PIN/senha.',
+        });
+      }
+
+      const { currentPassword, newPassword } = parsed.data;
+      if (currentPassword === newPassword) {
+        return res.status(400).json({
+          error: 'O novo PIN/senha deve ser diferente do atual.',
+        });
+      }
+
+      const freshUser = (await repo.findUserByIdAsync(authUser.id)) || authUser;
+      const isCurrentValid = verifyUserPassword(freshUser, currentPassword);
+      if (!isCurrentValid) {
+        return res.status(401).json({
+          error: 'O PIN ou senha atual informado está incorreto.',
+        });
+      }
+
+      const updatedUser = repo.migrateUserRecord(
+        {
+          ...freshUser,
+          password: newPassword,
+        },
+        freshUser
+      );
+      repo.saveUser(updatedUser);
+      clearLoginLockoutForUser([updatedUser.email, updatedUser.registration_number]);
+
+      repo.appendAuditLog({
+        actor_user_id: updatedUser.id,
+        actor_role: roleUpper,
+        actor_email: updatedUser.email,
+        school_id: resolveUserSchoolId(updatedUser),
+        action: 'AUTH_CHANGE_PASSWORD',
+        resource_type: 'user',
+        resource_id: updatedUser.id,
+        ip_address: getRequestIp(req),
+      });
+
+      return res.json({
+        success: true,
+        message: 'Seu PIN / senha foi atualizado com sucesso.',
+      });
+    } catch (err: any) {
+      console.error('[Auth/ChangePassword] Erro interno:', err?.message || err);
+      return res.status(500).json({ error: 'Erro interno ao atualizar PIN/senha.' });
+    }
+  }
+);
+
 // 1d. Users Sync: POST /api/users/sync (Restrito estritamente ao ADMIN autenticado)
 app.post('/api/users/sync', requireAuth, requireRole('ADMIN'), (req: Request, res: Response) => {
   const { users } = req.body;
@@ -1304,8 +1487,56 @@ function generateStudentPin(): string {
   return String(crypto.randomInt(1000, 10000));
 }
 
-function generateStaffTempPassword(): string {
-  return `Ativa@${crypto.randomInt(1000, 10000)}`;
+function generateStaffPin(): string {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+function normalizeInstitutionalLoginBase(fullName: string): string {
+  const honorifics = new Set([
+    'prof',
+    'profa',
+    'professor',
+    'professora',
+    'dr',
+    'dra',
+    'sr',
+    'sra',
+  ]);
+  const rawTokens = String(fullName || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const tokens =
+    rawTokens.length > 2 && honorifics.has(rawTokens[0]) ? rawTokens.slice(1) : rawTokens;
+
+  if (tokens.length === 0) return 'equipe';
+  if (tokens.length === 1) return tokens[0];
+  return `${tokens[0]}.${tokens[tokens.length - 1]}`;
+}
+
+async function generateUniqueInstitutionalLogin(
+  fullName: string,
+  existingEmails: Set<string>
+): Promise<string> {
+  const base = normalizeInstitutionalLoginBase(fullName);
+  for (let suffix = 1; suffix <= 9999; suffix++) {
+    const candidate = suffix === 1 ? `${base}@atiiva.com` : `${base}${suffix}@atiiva.com`;
+    if (existingEmails.has(candidate)) continue;
+    const existingRemote = await repo.findUserByIdentifierAsync(candidate);
+    if (!existingRemote) {
+      existingEmails.add(candidate);
+      return candidate;
+    }
+    existingEmails.add(candidate);
+  }
+  const fallback = `${base}.${crypto.randomInt(1000, 9999)}@atiiva.com`;
+  existingEmails.add(fallback);
+  return fallback;
 }
 
 // POST /api/users (Apenas ADMIN e DIRETOR com requireSchoolScope)
@@ -1315,11 +1546,12 @@ app.post(
   requireWriteAccess,
   requireRole('ADMIN', 'DIRETOR'),
   requireSchoolScope,
-  (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const scope = req.schoolScope!;
     const {
       name,
       email,
+      contact_email,
       schoolName,
       school_id,
       role,
@@ -1341,7 +1573,7 @@ app.post(
 
     if (!scope.isGlobalAdmin && requestedRoleUpper === 'ADMIN') {
       return res.status(403).json({
-        error: 'Acesso negado (RBAC): Apenas o Administrador Global pode criar contas com perfil ADMIN.',
+        error: 'Acesso negado (RBAC): Apenas o Administrador Master pode criar contas com perfil ADMIN.',
       });
     }
 
@@ -1361,31 +1593,47 @@ app.post(
       });
     }
 
-    // LGPD Art. 14: e-mail é 100% OPCIONAL para ALUNO; obrigatório (qualquer provedor válido) para equipe escolar
-    const normalizedEmail = String(email || '').trim().toLowerCase();
-    if (!isStudentRole && !normalizedEmail) {
-      return res.status(400).json({ error: 'O e-mail de acesso é obrigatório para cadastrar membros da equipe.' });
-    }
-    if (normalizedEmail && !EMAIL_FORMAT_REGEX.test(normalizedEmail)) {
-      return res.status(400).json({ error: `O e-mail "${normalizedEmail}" não possui um formato válido.` });
-    }
+    const existingUsers = repo.getUsers();
+    const existingEmails = new Set(
+      existingUsers
+        .map((u) => String(u.email || '').trim().toLowerCase())
+        .filter(Boolean)
+    );
 
-    // Unicidade de e-mail verificada APENAS quando um e-mail não vazio for informado
-    if (normalizedEmail) {
-      const emailExists = repo
-        .getUsers()
-        .some((u) => String(u.email || '').trim().toLowerCase() === normalizedEmail);
-      if (emailExists) {
+    let finalLoginEmail = '';
+    let resolvedContactEmail: string | undefined = undefined;
+
+    if (isStudentRole) {
+      // LGPD Art. 14: e-mail é 100% OPCIONAL para ALUNO; acesso exclusivo por Matrícula + PIN de 4 dígitos
+      const studentOptionalEmail = String(email || '').trim().toLowerCase();
+      if (studentOptionalEmail) {
+        if (!EMAIL_FORMAT_REGEX.test(studentOptionalEmail)) {
+          return res.status(400).json({
+            error: `O e-mail "${studentOptionalEmail}" não possui um formato válido.`,
+          });
+        }
+        if (existingEmails.has(studentOptionalEmail)) {
+          return res.status(400).json({
+            error: `O e-mail "${studentOptionalEmail}" já está cadastrado no sistema.`,
+          });
+        }
+      }
+      finalLoginEmail = studentOptionalEmail;
+    } else {
+      // Equipe (DIRETOR, COORDENADOR, PROFESSOR): salva e-mail informado em contact_email e gera login único @atiiva.com
+      const rawContactEmail = String(contact_email ?? email ?? '').trim().toLowerCase();
+      if (rawContactEmail && !EMAIL_FORMAT_REGEX.test(rawContactEmail)) {
         return res.status(400).json({
-          error: `O e-mail "${normalizedEmail}" já está cadastrado no sistema. Não é permitido cadastrar o mesmo e-mail duas vezes.`,
+          error: `O e-mail de contato "${rawContactEmail}" não possui um formato válido.`,
         });
       }
+      resolvedContactEmail = rawContactEmail || undefined;
+      finalLoginEmail = await generateUniqueInstitutionalLogin(cleanName, existingEmails);
     }
 
     const currentYear = new Date().getFullYear();
     const existingRegs = new Set(
-      repo
-        .getUsers()
+      existingUsers
         .map((u) => String(u.registration_number || '').trim().toUpperCase())
         .filter(Boolean)
     );
@@ -1400,7 +1648,7 @@ app.post(
       (typeof req.body.temporaryPassword === 'string' && req.body.temporaryPassword.trim()) ||
       '';
     const rawInitialPassword =
-      explicitPassword || (isStudentRole ? generateStudentPin() : generateStaffTempPassword());
+      explicitPassword || (isStudentRole ? generateStudentPin() : generateStaffPin());
 
     let studentId: string | undefined = undefined;
 
@@ -1464,7 +1712,8 @@ app.post(
     const newUser = repo.migrateUserRecord({
       id: `user-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
       name: cleanName,
-      email: normalizedEmail,
+      email: finalLoginEmail,
+      contact_email: resolvedContactEmail,
       role: userRole,
       schoolName: resolvedSchoolName,
       school_id: effectiveSchoolId,
@@ -1488,7 +1737,7 @@ app.post(
     });
 
     repo.saveUser(newUser, { prepend: true });
-    // Retorna `issued_credential` apenas uma vez na resposta 201 para cópia rápida via WhatsApp (nunca persistida em texto puro)
+    // Retorna `issued_credential` apenas uma vez na resposta 201 (nunca persistida em texto puro)
     res.status(201).json({
       ...sanitizeUser(newUser),
       issued_credential: rawInitialPassword,
@@ -1716,6 +1965,71 @@ app.post(
   }
 );
 
+// POST /api/users/:id/reset-credential — Restrito EXCLUSIVAMENTE ao Master (ADMIN)
+app.post(
+  '/api/users/:id/reset-credential',
+  requireAuth,
+  requireWriteAccess,
+  requireRole('ADMIN'),
+  requireSchoolScope,
+  async (req: Request, res: Response) => {
+    try {
+      const actor = req.authUser!;
+      const actorRoleUpper = String(actor.role || '').trim().toUpperCase();
+      if (actorRoleUpper !== 'ADMIN' && actor.id !== 'user-admin' && actor.email?.toLowerCase() !== 'luiz@atiiva.com') {
+        return res.status(403).json({
+          error:
+            'Acesso negado (HTTP 403): Apenas o Administrador Master (ADMIN) pode redefinir PINs de usuários.',
+        });
+      }
+
+      const { id } = req.params;
+      const targetUser = (await repo.findUserByIdAsync(id)) || repo.findUserById(id);
+      if (!targetUser) {
+        return res.status(404).json({ error: 'Usuário não encontrado.' });
+      }
+
+      const targetRoleUpper = String(targetUser.role || '').trim().toUpperCase();
+      const isTargetStudent = targetRoleUpper === 'ALUNO' || targetRoleUpper === 'STUDENT';
+      const newPin = isTargetStudent ? generateStudentPin() : generateStaffPin();
+
+      const updatedUser = repo.migrateUserRecord(
+        {
+          ...targetUser,
+          password: newPin,
+        },
+        targetUser
+      );
+      repo.saveUser(updatedUser);
+      clearLoginLockoutForUser([updatedUser.email, updatedUser.registration_number]);
+
+      repo.appendAuditLog({
+        actor_user_id: actor.id,
+        actor_role: 'ADMIN',
+        actor_email: actor.email,
+        school_id: resolveUserSchoolId(updatedUser),
+        action: 'ADMIN_RESET_CREDENTIAL',
+        resource_type: 'user',
+        resource_id: updatedUser.id,
+        ip_address: getRequestIp(req),
+        metadata: {
+          targetRole: targetRoleUpper,
+          credentialType: isTargetStudent ? 'student_pin_4' : 'staff_pin_6',
+        },
+      });
+
+      return res.json({
+        user: sanitizeUser(updatedUser),
+        issued_credential: newPin,
+        credential_type: isTargetStudent ? 'student_pin_4' : 'staff_pin_6',
+      });
+    } catch (err: any) {
+      console.error('[Users/ResetCredential] Erro interno:', err?.message || err);
+      return res.status(500).json({ error: 'Erro interno ao redefinir o PIN do usuário.' });
+    }
+  }
+);
+
 // PUT /api/users/:id (Apenas ADMIN e DIRETOR dentro do escopo escolar; bloqueia promoção a ADMIN)
 app.put(
   '/api/users/:id',
@@ -1735,6 +2049,7 @@ app.put(
     const {
       name,
       email,
+      contact_email,
       role,
       schoolName,
       school_id,
@@ -1779,6 +2094,11 @@ app.put(
           error: 'Acesso negado (Escopo Multi-Tenant): Uma ou mais turmas em allowedTeams não pertencem à sua escola.',
         });
       }
+      if ((typeof password === 'string' && password.trim()) || (typeof temporaryPassword === 'string' && temporaryPassword.trim())) {
+        return res.status(403).json({
+          error: 'Acesso negado (RBAC): Apenas o Administrador Master (ADMIN) pode redefinir PIN ou senha de outros usuários.',
+        });
+      }
     }
 
     const targetRoleUpper = String(role !== undefined ? role : existing.role || '').trim().toUpperCase();
@@ -1787,10 +2107,10 @@ app.put(
       email !== undefined ? String(email || '').trim().toLowerCase() : String(existing.email || '').trim().toLowerCase();
 
     if (!isTargetStudent && !nextEmail) {
-      return res.status(400).json({ error: 'O e-mail de acesso é obrigatório para membros da equipe.' });
+      return res.status(400).json({ error: 'O login institucional (@atiiva.com) é obrigatório para membros da equipe.' });
     }
     if (nextEmail && !EMAIL_FORMAT_REGEX.test(nextEmail)) {
-      return res.status(400).json({ error: `O e-mail "${nextEmail}" não possui um formato válido.` });
+      return res.status(400).json({ error: `O login "${nextEmail}" não possui um formato válido.` });
     }
     if (nextEmail) {
       const conflict = repo
@@ -1798,9 +2118,19 @@ app.put(
         .some((u) => u.id !== existing.id && String(u.email || '').trim().toLowerCase() === nextEmail);
       if (conflict) {
         return res.status(400).json({
-          error: `O e-mail "${nextEmail}" já pertence a outro usuário cadastrado.`,
+          error: `O login "${nextEmail}" já pertence a outro usuário cadastrado.`,
         });
       }
+    }
+
+    const nextContactEmail =
+      contact_email !== undefined
+        ? String(contact_email || '').trim().toLowerCase() || undefined
+        : existing.contact_email;
+    if (nextContactEmail && !EMAIL_FORMAT_REGEX.test(nextContactEmail)) {
+      return res.status(400).json({
+        error: `O e-mail de contato "${nextContactEmail}" não possui um formato válido.`,
+      });
     }
 
     const effectiveSchoolId = scope.isGlobalAdmin
@@ -1815,7 +2145,7 @@ app.put(
       if (org) resolvedSchoolName = org.name;
     }
 
-    const chosenPassword = password?.trim() || temporaryPassword?.trim();
+    const chosenPassword = scope.isGlobalAdmin ? password?.trim() || temporaryPassword?.trim() : undefined;
     const nextBirthDate =
       birth_date !== undefined ? parseBirthDateToIso(birth_date) || undefined : existing.birth_date;
     const computedAge = calculateAgeFromBirthDate(nextBirthDate);
@@ -1828,6 +2158,7 @@ app.put(
         ...existing,
         name: name !== undefined ? name : existing.name,
         email: nextEmail,
+        contact_email: nextContactEmail,
         role: role !== undefined ? role : existing.role,
         schoolName: resolvedSchoolName,
         school_id: effectiveSchoolId,

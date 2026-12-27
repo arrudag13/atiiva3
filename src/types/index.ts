@@ -56,6 +56,8 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  /** E-mail pessoal/institucional de contato da equipe (o login de acesso é sempre o @atiiva.com em `email`). */
+  contact_email?: string;
   googleEmail?: string;
   role: UserRole;
   schoolName: string;

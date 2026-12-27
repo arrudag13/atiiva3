@@ -2,23 +2,16 @@ import React, { useState } from 'react';
 import {
   Compass,
   ArrowRight,
-  ShieldCheck,
   Lock,
-  Mail,
   AlertCircle,
   Hash,
   Eye,
   EyeOff,
+  ShieldCheck,
 } from 'lucide-react';
 import type { User } from '../types/index.ts';
 import { ODSBadge } from './ODSBadge.tsx';
 import { api } from '../services/api.ts';
-import { authenticateWithRealGoogle } from '../services/firebaseAuth.ts';
-
-// Contatos editáveis do Time Comercial ATIVA
-const COMMERCIAL_TEAM_NAME = 'Time Comercial ATIVA';
-const COMMERCIAL_EMAIL = 'comercial@ativaeducacao.com.br';
-const COMMERCIAL_EMAIL_SUBJECT = 'Liberação de acesso institucional — Plataforma ATIVA';
 
 interface LoginViewProps {
   usersList?: User[];
@@ -32,12 +25,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Google Sign-In Real Authentication State
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [googleError, setGoogleError] = useState<string | null>(null);
-  const [unregisteredGoogleEmail, setUnregisteredGoogleEmail] = useState<string | null>(null);
-
-  // Standard login via Email or Registration Number + Password
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -46,129 +33,47 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
     const cleanPassword = password.trim();
 
     if (!cleanIdentifier) {
-      setErrorMessage('Por favor, informe seu e-mail cadastrado ou número de matrícula.');
+      setErrorMessage('Por favor, informe seu login (@atiiva.com) ou matrícula do aluno.');
       return;
     }
 
     if (!cleanPassword) {
-      setErrorMessage('Por favor, digite sua senha ou PIN de acesso.');
+      setErrorMessage('Por favor, digite seu PIN ou senha de acesso.');
       return;
     }
 
     setIsLoading(true);
 
     try {
-      // Authenticate via API - NO role parameter is passed!
-      // The backend/API identifies the user strictly by identifier and verifies password.
       const result = await api.login(cleanIdentifier, cleanPassword);
       onLoginSuccess(result.user);
     } catch (err: any) {
       setErrorMessage(
         err.message ||
-          'Falha na autenticação. Verifique seu e-mail/matrícula e senha digitados.'
+          'Falha na autenticação. Verifique seu login ou matrícula e o PIN/senha digitado.'
       );
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Google Real Login Handler - Strictly authentic & registered Google accounts
-  const handleRealGoogleLogin = async () => {
-    setErrorMessage(null);
-    setGoogleError(null);
-    setUnregisteredGoogleEmail(null);
-    setIsGoogleLoading(true);
-
-    try {
-      // 1. Authenticate with official Google popup via Firebase Auth (ensures true, authentic Google account)
-      const googleUser = await authenticateWithRealGoogle();
-
-      // 2. Authorize verified & registered account on platform backend
-      const result = await api.loginWithGoogle(
-        googleUser.email,
-        googleUser.displayName || undefined,
-        googleUser.photoURL || undefined,
-        googleUser.idToken
-      );
-
-      onLoginSuccess(result.user);
-    } catch (err: any) {
-      const code = typeof err?.code === 'string' ? err.code : undefined;
-      const status = typeof err?.status === 'number' ? err.status : undefined;
-      const firebaseErrorCode =
-        typeof err?.firebaseErrorCode === 'string' ? err.firebaseErrorCode : undefined;
-
-      console.error('[LoginView/Google] Falha no login com Google:', {
-        code,
-        status,
-        firebaseErrorCode,
-        message: err?.message,
-        err,
-      });
-
-      if (code === 'ACCOUNT_NOT_REGISTERED') {
-        setUnregisteredGoogleEmail(err.email || 'conta Google informada');
-        setGoogleError(
-          err.message ||
-            'Sua conta Google ainda não está cadastrada na plataforma ATIVA. Entre em contato com nosso time comercial para liberar o acesso da sua escola.'
-        );
-      } else if (
-        code === 'auth/popup-closed-by-user' ||
-        code === 'auth/popup-blocked' ||
-        code === 'auth/cancelled-popup-request'
-      ) {
-        setGoogleError(err.message);
-      } else if (code === 'auth/unauthorized-domain') {
-        setGoogleError(err.message);
-      } else if (
-        code === 'TOKEN_MISSING' ||
-        code === 'TOKEN_EXPIRED' ||
-        code === 'TOKEN_REVOKED' ||
-        code === 'TOKEN_VERIFICATION_FAILED' ||
-        code === 'FIREBASE_ADMIN_NOT_CONFIGURED' ||
-        status === 401
-      ) {
-        const detailTag = firebaseErrorCode || code || (status ? `HTTP ${status}` : '');
-        setGoogleError(
-          `${err.message || 'Falha na validação do token Google no servidor.'}${
-            detailTag ? ` [${detailTag}]` : ''
-          }`
-        );
-      } else {
-        setGoogleError(
-          err.message ||
-            'Falha na autenticação com a conta Google. Apenas contas reais e autênticas são permitidas.'
-        );
-      }
-    } finally {
-      setIsGoogleLoading(false);
-    }
-  };
-
-  // Helper to fill credentials for testing without bypassing authentication
-  const handlePreFill = (emailOrReg: string, pass: string) => {
-    setIdentifier(emailOrReg);
-    setPassword(pass);
-    setErrorMessage(null);
-  };
-
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between p-4 sm:p-6 lg:p-8 relative overflow-hidden font-['Inter',sans-serif]">
-      {/* Dynamic Background subtle glows */}
-      <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between p-4 sm:p-6 lg:p-8 relative overflow-hidden font-['Plus_Jakarta_Sans',sans-serif]">
+      {/* Background subtle atmospheric radial glow */}
+      <div className="absolute top-0 right-1/4 w-[480px] h-[480px] bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 left-1/4 w-[480px] h-[480px] bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Top Bar with Brand & ODS Badge */}
-      <header className="max-w-5xl w-full mx-auto flex items-center justify-between z-10">
+      {/* Top Bar */}
+      <header className="max-w-5xl w-full mx-auto flex items-center justify-between gap-4 z-10">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-blue-500/25 shrink-0">
-            <Compass className="w-6 h-6 animate-pulse" />
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-blue-500/20 shrink-0">
+            <Compass className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="font-black text-2xl tracking-tight text-white font-['Outfit']">
-              ATIVA
+            <h1 className="font-extrabold text-2xl tracking-tight text-white font-['Outfit'] leading-none">
+              ATIIVA
             </h1>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-400 mt-1">
               Aprendizagem ativa e desenvolvimento potencial
             </p>
           </div>
@@ -177,208 +82,114 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
         <ODSBadge />
       </header>
 
-      {/* Main Container Card */}
-      <main className="max-w-md w-full mx-auto my-6 z-10">
-        <div className="bg-slate-900/90 backdrop-blur-md rounded-3xl border border-slate-800 p-6 sm:p-8 shadow-2xl space-y-6">
-          <div className="text-center space-y-1.5">
-            <h2 className="text-2xl font-black text-white font-['Outfit']">
-              Acessar Plataforma
+      {/* Main Institutional Login Card */}
+      <main className="max-w-md w-full mx-auto my-8 z-10">
+        <div className="bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-800 p-6 sm:p-8 shadow-2xl space-y-6">
+          <div className="space-y-1.5">
+            <h2 className="text-2xl font-extrabold text-white font-['Outfit'] tracking-tight">
+              Acesso Institucional
             </h2>
-            <p className="text-xs text-slate-400">
-              Entre com E-mail ou Matrícula + Senha/PIN, ou com sua conta Google
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Entre com seu login institucional <span className="font-mono text-slate-300">@atiiva.com</span> ou com a matrícula do aluno.
             </p>
           </div>
 
-          {/* Feedback error alert */}
           {errorMessage && (
-            <div className="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-medium flex items-start gap-3 animate-fadeIn">
+            <div
+              role="alert"
+              className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-medium flex items-start gap-2.5"
+            >
               <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-              <div className="flex-1 leading-relaxed">
-                <span>{errorMessage}</span>
-              </div>
+              <span className="flex-1 leading-relaxed">{errorMessage}</span>
             </div>
           )}
 
-          {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Input E-mail or Matrícula */}
+            {/* Campo 1: Login (@atiiva.com) ou Matrícula do Aluno */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-300">
-                E-mail ou Matrícula
+              <label
+                htmlFor="login-identifier"
+                className="block text-xs font-semibold text-slate-200"
+              >
+                Login (@atiiva.com) ou Matrícula do Aluno
               </label>
               <div className="relative">
-                <Hash className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                <Hash className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
                 <input
+                  id="login-identifier"
                   type="text"
                   required
                   autoFocus
-                  placeholder="professor@outlook.com ou ATV-2026-XXXX"
+                  autoComplete="username"
+                  placeholder="nome.sobrenome@atiiva.com ou ATV-2026-XXXX"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  className="w-full text-xs pl-10 pr-3.5 py-3 rounded-xl border border-slate-700 bg-slate-950/80 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium transition"
+                  className="w-full text-sm pl-10 pr-3.5 py-3 min-h-[44px] rounded-xl border border-slate-700 bg-slate-950/90 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium transition"
                 />
               </div>
-              <p className="text-[11px] text-slate-400">
-                Aceita qualquer provedor de e-mail ou a matrícula do aluno (sem precisar de e-mail).
-              </p>
             </div>
 
-            {/* Input Senha / PIN */}
+            {/* Campo 2: PIN ou Senha */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold text-slate-300">
-                  Senha ou PIN
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="login-password"
+                  className="block text-xs font-semibold text-slate-200"
+                >
+                  PIN ou Senha
                 </label>
                 <span className="text-[11px] text-slate-400">
-                  Senha temporária ou PIN de 4 dígitos
+                  PIN de 4 ou 6 dígitos
                 </span>
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
                 <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   required
-                  placeholder="Digite sua senha ou PIN de 4 dígitos"
+                  autoComplete="current-password"
+                  placeholder="Digite seu PIN ou senha"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full text-xs pl-10 pr-10 py-3 rounded-xl border border-slate-700 bg-slate-950/80 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                  className="w-full text-sm pl-10 pr-11 py-3 min-h-[44px] rounded-xl border border-slate-700 bg-slate-950/90 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition font-mono"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="p-1.5 text-slate-400 hover:text-slate-200 absolute right-2.5 top-2.5 cursor-pointer rounded-lg hover:bg-slate-800 transition"
-                  title={showPassword ? 'Ocultar senha/PIN' : 'Exibir senha/PIN'}
+                  className="p-2 text-slate-400 hover:text-slate-200 absolute right-2 top-2 cursor-pointer rounded-lg hover:bg-slate-800 transition"
+                  aria-label={showPassword ? 'Ocultar PIN ou senha' : 'Exibir PIN ou senha'}
+                  title={showPassword ? 'Ocultar PIN ou senha' : 'Exibir PIN ou senha'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
-            {/* Botão de Entrada Principal */}
+            {/* Botão Principal */}
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-blue-600/20 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full py-3 px-4 min-h-[44px] bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-600/20 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              <span>{isLoading ? 'Verificando credenciais...' : 'Entrar com E-mail ou Matrícula'}</span>
+              <span>{isLoading ? 'Verificando credenciais...' : 'Entrar'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          {/* Divisor "ou acesse com" */}
-          <div className="relative flex py-1 items-center">
-            <div className="flex-grow border-t border-slate-800" />
-            <span className="shrink mx-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              ou acesse com
-            </span>
-            <div className="flex-grow border-t border-slate-800" />
-          </div>
-
-          {/* Botão de Login com o Google (Autêntico e Verificado) */}
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              onClick={handleRealGoogleLogin}
-              disabled={isGoogleLoading || isLoading}
-              className="w-full py-3.5 px-4 bg-slate-800 hover:bg-slate-750 text-white font-bold text-xs rounded-xl border border-slate-700 hover:border-slate-600 transition cursor-pointer flex items-center justify-center gap-3 shadow-md disabled:opacity-50"
-            >
-              {isGoogleLoading ? (
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin shrink-0" />
-                  <span>Conectando com o Google...</span>
-                </div>
-              ) : (
-                <>
-                  {/* Ícone Oficial Multicolorido do Google */}
-                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                    <path
-                      fill="#4285F4"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                    />
-                  </svg>
-                  <span>Entrar com Google</span>
-                </>
-              )}
-            </button>
-
-            {unregisteredGoogleEmail ? (
-              <div
-                role="alert"
-                className="p-4 rounded-2xl bg-amber-500/10 border border-amber-400/40 text-amber-100 text-xs space-y-2.5 animate-fadeIn"
-              >
-                <div className="flex items-start gap-2.5">
-                  <AlertCircle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-                  <div className="space-y-1">
-                    <p className="font-bold text-amber-200">
-                      Conta Google não cadastrada
-                    </p>
-                    <p className="leading-relaxed text-amber-100/90">
-                      {googleError ||
-                        'Sua conta Google ainda não está cadastrada na plataforma ATIVA. Entre em contato com nosso time comercial para liberar o acesso da sua escola.'}
-                    </p>
-                    <p className="text-[11px] text-amber-200/80 font-mono break-all">
-                      Conta informada: {unregisteredGoogleEmail}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-amber-400/25 flex flex-col gap-1.5">
-                  <span className="text-[11px] font-semibold text-amber-200">
-                    {COMMERCIAL_TEAM_NAME}
-                  </span>
-                  <a
-                    href={`mailto:${COMMERCIAL_EMAIL}?subject=${encodeURIComponent(
-                      COMMERCIAL_EMAIL_SUBJECT
-                    )}&body=${encodeURIComponent(
-                      `Olá ${COMMERCIAL_TEAM_NAME},\n\nGostaria de solicitar o cadastro institucional da conta Google (${unregisteredGoogleEmail}) na plataforma ATIVA.\n`
-                    )}`}
-                    className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/40 text-amber-100 font-bold text-xs transition"
-                  >
-                    <Mail className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                    <span>{COMMERCIAL_EMAIL}</span>
-                  </a>
-                </div>
-              </div>
-            ) : (
-              googleError && (
-                <div className="p-3.5 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-medium flex items-start gap-2.5 animate-fadeIn">
-                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                  <span className="leading-relaxed">{googleError}</span>
-                </div>
-              )
-            )}
-
-            {/* Aviso de Autenticação Segura */}
-            <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 text-[11px] text-slate-300 flex items-start gap-2.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <div className="space-y-0.5 leading-relaxed">
-                <p className="font-bold text-slate-200">
-                  Acesso Híbrido Escolar (LGPD Art. 14):
-                </p>
-                <p className="text-[10px] text-slate-400">
-                  Professores sem Gmail e alunos sem e-mail podem acessar acima com <strong>E-mail ou Matrícula + Senha/PIN</strong>. O login Google exige conta previamente cadastrada pela escola.
-                </p>
-              </div>
-            </div>
+          {/* Aviso discreto de redefinição via Master */}
+          <div className="pt-4 border-t border-slate-800 flex items-start gap-2.5 text-xs text-slate-400 leading-relaxed">
+            <ShieldCheck className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+            <p>
+              Esqueceu seu acesso? Solicite a redefinição ao Administrador Master da ATIIVA.
+            </p>
           </div>
         </div>
       </main>
 
       {/* Footer */}
-      <footer className="text-center text-xs text-slate-400 z-10 py-2">
-        Plataforma ATIVA • Fundamentada em Lev Vygotsky, na BNCC e no ODS 4 da ONU
+      <footer className="text-center text-xs text-slate-500 z-10 py-2">
+        Plataforma ATIIVA · Fundamentada em Lev Vygotsky, na BNCC e no ODS 4 da ONU
       </footer>
     </div>
   );

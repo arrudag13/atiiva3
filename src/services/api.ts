@@ -257,10 +257,10 @@ class ApiService {
     const cleanPass = (password || '').trim();
 
     if (!cleanId) {
-      throw new Error('Por favor, informe seu e-mail ou número de matrícula.');
+      throw new Error('Por favor, informe seu login (@atiiva.com) ou matrícula do aluno.');
     }
     if (!cleanPass) {
-      throw new Error('Por favor, digite sua senha ou PIN de acesso.');
+      throw new Error('Por favor, digite seu PIN ou senha de acesso.');
     }
 
     const cachedUsers = getStored<User[]>('users', SEED_USERS);
@@ -508,6 +508,7 @@ class ApiService {
   async createUser(userData: {
     name: string;
     email?: string;
+    contact_email?: string;
     password?: string;
     schoolName?: string;
     school_id?: string;
@@ -521,16 +522,19 @@ class ApiService {
     const roleUpper = String(userData.role || 'PROFESSOR').trim().toUpperCase();
     const isStudentRole = roleUpper === 'ALUNO' || roleUpper === 'STUDENT';
     const normalizedEmail = (userData.email || '').trim().toLowerCase();
-
-    if (!isStudentRole && !normalizedEmail) {
-      throw new Error('O e-mail de acesso é obrigatório para cadastrar membros da equipe.');
-    }
+    const normalizedContactEmail = (userData.contact_email || (!isStudentRole ? normalizedEmail : '') || '')
+      .trim()
+      .toLowerCase();
 
     try {
       const res = await authFetch('/api/users', {
         method: 'POST',
         headers: this.getHeaders(),
-        body: JSON.stringify({ ...userData, email: normalizedEmail }),
+        body: JSON.stringify({
+          ...userData,
+          email: isStudentRole ? normalizedEmail : undefined,
+          contact_email: !isStudentRole ? normalizedContactEmail || undefined : undefined,
+        }),
       });
       if (res.ok) {
         const created: User = await res.json();
@@ -554,23 +558,45 @@ class ApiService {
       }
     }
 
-    // Fallback local creation with strict email uniqueness enforcement only when email is provided
+    // Fallback local creation
     const stored = getStored<User[]>('users', SEED_USERS);
-    if (
-      normalizedEmail &&
-      stored.some((u) => (u.email || '').trim().toLowerCase() === normalizedEmail)
-    ) {
-      throw new Error(
-        `O e-mail "${normalizedEmail}" já está cadastrado no sistema. Não é permitido cadastrar o mesmo e-mail duas vezes.`
-      );
+    const existingEmails = new Set(
+      stored.map((u) => (u.email || '').trim().toLowerCase()).filter(Boolean)
+    );
+
+    let generatedEmail = normalizedEmail;
+    if (!isStudentRole) {
+      const rawTokens = userData.name
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      const base =
+        rawTokens.length === 0
+          ? 'equipe'
+          : rawTokens.length === 1
+          ? rawTokens[0]
+          : `${rawTokens[0]}.${rawTokens[rawTokens.length - 1]}`;
+      let candidate = `${base}@atiiva.com`;
+      let suffix = 2;
+      while (existingEmails.has(candidate)) {
+        candidate = `${base}${suffix}@atiiva.com`;
+        suffix += 1;
+      }
+      generatedEmail = candidate;
+    } else if (normalizedEmail && existingEmails.has(normalizedEmail)) {
+      throw new Error(`O e-mail "${normalizedEmail}" já está cadastrado no sistema.`);
     }
 
     const currentYear = new Date().getFullYear();
     const randomSeq = Math.floor(1000 + Math.random() * 9000);
-    const pinSeq = Math.floor(1000 + Math.random() * 9000);
+    const pin4 = String(Math.floor(1000 + Math.random() * 9000));
+    const pin6 = String(Math.floor(100000 + Math.random() * 900000));
     const registration_number = `ATV-${currentYear}-${randomSeq}`;
-    const issuedCredential =
-      userData.password?.trim() || (isStudentRole ? String(pinSeq) : `Ativa@${randomSeq}`);
+    const issuedCredential = userData.password?.trim() || (isStudentRole ? pin4 : pin6);
     const isoBirthDate = parseBirthDateToIso(userData.birth_date) || undefined;
     const computedAge =
       calculateAgeFromBirthDate(isoBirthDate) ??
@@ -579,7 +605,8 @@ class ApiService {
     const newUser: User = {
       id: `user-${Date.now()}`,
       name: userData.name,
-      email: normalizedEmail,
+      email: generatedEmail,
+      contact_email: !isStudentRole ? normalizedContactEmail || undefined : undefined,
       role: userData.role,
       schoolName: userData.schoolName || 'Escola Municipal de Tempo Integral Futuro Ativo',
       school_id: userData.school_id || 'org-1',
@@ -607,6 +634,53 @@ class ApiService {
     const { issued_credential: _oneTime, ...storable } = newUser;
     setStored('users', [storable as User, ...stored]);
     return newUser;
+  }
+
+  async resetUserCredential(userId: string): Promise<{
+    user: User;
+    issued_credential: string;
+    credential_type: 'student_pin_4' | 'staff_pin_6';
+  }> {
+    const res = await authFetch(`/api/users/${encodeURIComponent(userId)}/reset-credential`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Não foi possível redefinir o PIN deste usuário.');
+    }
+    if (data.user) {
+      const stored = getStored<User[]>('users', SEED_USERS);
+      const { issued_credential: _ic, temporaryPassword: _tp, ...storable } = data.user;
+      setStored(
+        'users',
+        stored.map((u) => (u.id === data.user.id ? (storable as User) : u))
+      );
+    }
+    return {
+      user: data.user,
+      issued_credential: data.issued_credential,
+      credential_type: data.credential_type,
+    };
+  }
+
+  async changePassword(
+    currentPassword: string,
+    newPassword: string
+  ): Promise<{ success: boolean; message: string }> {
+    const res = await authFetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Não foi possível alterar o PIN/senha.');
+    }
+    return {
+      success: Boolean(data.success),
+      message: data.message || 'Seu PIN / senha foi atualizado com sucesso.',
+    };
   }
 
   async createStudentsBulk(payload: {

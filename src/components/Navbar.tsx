@@ -7,10 +7,15 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  KeyRound,
+  X,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import type { User } from '../types/index.ts';
 import { hasAdminAccess } from '../types/index.ts';
 import { ODSBadge } from './ODSBadge.tsx';
+import { api } from '../services/api.ts';
 
 interface NavbarProps {
   currentUser: User | null;
@@ -134,15 +139,83 @@ export const Navbar: React.FC<NavbarProps> = ({
   isCollapsed = false,
 }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [changePinOpen, setChangePinOpen] = useState(false);
+  const [currentPinInput, setCurrentPinInput] = useState('');
+  const [newPinInput, setNewPinInput] = useState('');
+  const [confirmPinInput, setConfirmPinInput] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [pinSuccess, setPinSuccess] = useState<string | null>(null);
+  const [isSavingPin, setIsSavingPin] = useState(false);
+
+  const normalizedRole = String(currentUser?.role || '').trim().toUpperCase();
+  const canChangeOwnPassword =
+    !currentUser?.isExternalGuest &&
+    (normalizedRole === 'ADMIN' ||
+      normalizedRole === 'DIRETOR' ||
+      normalizedRole === 'COORDENADOR' ||
+      normalizedRole === 'PROFESSOR');
+
+  const handleOpenChangePin = () => {
+    setDropdownOpen(false);
+    setCurrentPinInput('');
+    setNewPinInput('');
+    setConfirmPinInput('');
+    setPinError(null);
+    setPinSuccess(null);
+    setChangePinOpen(true);
+  };
+
+  const handleSubmitChangePin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPinError(null);
+    setPinSuccess(null);
+
+    const cur = currentPinInput.trim();
+    const next = newPinInput.trim();
+    const conf = confirmPinInput.trim();
+
+    if (!cur) {
+      setPinError('Informe seu PIN ou senha atual.');
+      return;
+    }
+    if (next.length < 6) {
+      setPinError('O novo PIN ou senha deve ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (next !== conf) {
+      setPinError('A confirmação não confere com o novo PIN/senha digitado.');
+      return;
+    }
+
+    setIsSavingPin(true);
+    try {
+      const res = await api.changePassword(cur, next);
+      setPinSuccess(res.message || 'PIN / senha atualizado com sucesso!');
+      setCurrentPinInput('');
+      setNewPinInput('');
+      setConfirmPinInput('');
+      setTimeout(() => {
+        setChangePinOpen(false);
+        setPinSuccess(null);
+      }, 1500);
+    } catch (err: any) {
+      setPinError(err.message || 'Não foi possível alterar seu PIN/senha.');
+    } finally {
+      setIsSavingPin(false);
+    }
+  };
 
   useEffect(() => {
-    if (!dropdownOpen) return;
+    if (!dropdownOpen && !changePinOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDropdownOpen(false);
+      if (e.key === 'Escape') {
+        setDropdownOpen(false);
+        setChangePinOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dropdownOpen]);
+  }, [dropdownOpen, changePinOpen]);
 
   const roleStyle =
     (currentUser && (ROLE_BADGE_CONFIG[currentUser.role] || ROLE_BADGE_CONFIG[currentUser.role.toUpperCase()])) ||
@@ -270,9 +343,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-slate-400">E-mail</span>
-                          <span className="truncate max-w-[170px] text-slate-200">
-                            {currentUser.email}
+                          <span className="text-slate-400">
+                            {normalizedRole === 'ALUNO' || normalizedRole === 'STUDENT' ? 'Acesso' : 'Login'}
+                          </span>
+                          <span className="truncate max-w-[175px] text-slate-200 font-mono">
+                            {currentUser.email || 'Matrícula + PIN'}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2">
@@ -350,6 +425,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </div>
                     </div>
 
+                    {/* Alterar PIN / Senha (Exclusivo para Equipe: ADMIN, DIRETOR, COORDENADOR, PROFESSOR; oculto para ALUNO) */}
+                    {canChangeOwnPassword && (
+                      <div className="pt-2 border-t border-slate-700/80">
+                        <button
+                          type="button"
+                          onClick={handleOpenChangePin}
+                          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 min-h-[40px] text-xs font-semibold text-blue-200 hover:text-white hover:bg-blue-500/20 rounded-xl transition cursor-pointer border border-blue-500/30"
+                        >
+                          <KeyRound className="w-4 h-4" />
+                          <span>Alterar meu PIN / Senha</span>
+                        </button>
+                      </div>
+                    )}
+
                     {/* Sair da Sessão */}
                     <div className="pt-2 border-t border-slate-700/80">
                       <button
@@ -382,6 +471,123 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Modal de Alteração de PIN / Senha (Exclusivo para Equipe) */}
+      {changePinOpen && canChangeOwnPassword && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Alterar PIN ou senha"
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 text-slate-900"
+        >
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-2xl space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900 font-['Outfit']">
+                  Alterar meu PIN / Senha
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Conta institucional: <span className="font-mono font-semibold text-slate-700">{currentUser?.email}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setChangePinOpen(false)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                aria-label="Fechar janela"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {pinError && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-start gap-2"
+              >
+                <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                <span>{pinError}</span>
+              </div>
+            )}
+
+            {pinSuccess && (
+              <div
+                role="status"
+                className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-start gap-2"
+              >
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <span>{pinSuccess}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmitChangePin} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700">
+                  PIN ou Senha Atual
+                </label>
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={currentPinInput}
+                  onChange={(e) => setCurrentPinInput(e.target.value)}
+                  placeholder="Digite seu PIN ou senha atual"
+                  className="w-full px-3.5 py-2.5 min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700">
+                  Novo PIN ou Senha (mínimo 6 caracteres)
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={newPinInput}
+                  onChange={(e) => setNewPinInput(e.target.value)}
+                  placeholder="Ex: novo PIN de 6 dígitos ou senha"
+                  className="w-full px-3.5 py-2.5 min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700">
+                  Confirmar Novo PIN ou Senha
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={confirmPinInput}
+                  onChange={(e) => setConfirmPinInput(e.target.value)}
+                  placeholder="Repita o novo PIN ou senha"
+                  className="w-full px-3.5 py-2.5 min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setChangePinOpen(false)}
+                  className="px-4 py-2.5 min-h-[40px] rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingPin}
+                  className="px-5 py-2.5 min-h-[40px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                >
+                  {isSavingPin ? 'Salvando...' : 'Salvar Novo PIN'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </header>
   );
 };
