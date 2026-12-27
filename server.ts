@@ -71,7 +71,9 @@ import {
 } from './server/pedagogyEngine.js';
 import {
   getDataRepository,
+  probeFirestoreConnection,
   type ServerUserRecord,
+  type SessionRecord,
 } from './server/repositories/index.js';
 import {
   getFirebaseAdminInitError,
@@ -110,23 +112,149 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 const repo = getDataRepository();
 
-// Safe serverless & runtime health check endpoint (no secrets exposed)
-app.get('/api/health', (_req: Request, res: Response) => {
+// Safe serverless & runtime health check endpoint (no secrets exposed, 60s cached Firestore probe)
+app.get('/api/health', async (_req: Request, res: Response) => {
   const firebaseAdminProjectId = getFirebaseAdminProjectId();
+  const firestoreConnected =
+    repo.provider === 'firestore'
+      ? await repo.checkConnection()
+      : firebaseAdminProjectId
+        ? await probeFirestoreConnection()
+        : false;
+
   res.json({
     ok: true,
     vercel: process.env.VERCEL === '1',
     firebaseAdminInitialized: Boolean(firebaseAdminProjectId),
+    firestoreConnected,
     dbProvider: repo.provider,
   });
 });
 
-const dbActivities: Activity[] = [
+// Catálogo estático somente-leitura (nunca mutado em RAM; atividades criadas/IA vão para repo.customActivities)
+const dbActivities: readonly Activity[] = [
   ...SEED_ACTIVITIES,
   ...ALL_COMPETENCY_ACTIVITIES.filter(
     (a) => !SEED_ACTIVITIES.some((sa) => sa.skill_code === a.skill_code)
   ),
 ];
+
+function activityToCustomActivityRecord(
+  activity: Activity,
+  user: ServerUserRecord,
+  schoolId: string
+): CustomActivityRecord {
+  const normalizedSkill =
+    normalizeSkillCode(activity.skill_code || activity.target_skill_code || 'L2') || 'L2';
+  const materialsStr = Array.isArray(activity.materials)
+    ? activity.materials.map((m) => String(m || '').trim()).filter(Boolean).join(', ')
+    : String(activity.materials || '').trim();
+
+  const rawGuide = activity.full_guide;
+  const executionSteps: ExecutionStep[] = Array.isArray((activity as any).execution_steps) &&
+    (activity as any).execution_steps.length > 0
+    ? (activity as any).execution_steps
+    : [
+        {
+          stepNumber: 1,
+          title: 'Etapa 1 — Preparação',
+          durationMinutes: 5,
+          instruction:
+            rawGuide?.preparation || 'Preparar materiais e organizar a sala em ilhas colaborativas.',
+        },
+        {
+          stepNumber: 2,
+          title: 'Etapa 2 — Primeiro Momento',
+          durationMinutes: 10,
+          instruction:
+            rawGuide?.first_moment || 'Acolhimento, contextualização e desafio disparador.',
+        },
+        {
+          stepNumber: 3,
+          title: 'Etapa 3 — Prática Colaborativa',
+          durationMinutes: Math.max(15, (Number(activity.duration_minutes) || 45) - 25),
+          instruction:
+            rawGuide?.second_moment || 'Investigação prática em duplas ou pequenos grupos com mediação.',
+        },
+        {
+          stepNumber: 4,
+          title: 'Etapa 4 — Revisão e Síntese',
+          durationMinutes: 10,
+          instruction:
+            rawGuide?.review || 'Roda de partilha e sistematização coletiva dos aprendizados.',
+        },
+      ];
+
+  const title =
+    String(activity.activity_name || activity.title || '').trim() ||
+    `Atividade ${normalizedSkill}`;
+  const description = String(activity.description || '').trim() || title;
+  const links = typeof (activity as any).links === 'string' ? (activity as any).links.trim() : '';
+
+  return {
+    id: activity.id || `custom-act-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+    school_id: schoolId,
+    created_by_user_id: user.id,
+    created_by_name: user.name,
+    created_at: new Date().toISOString(),
+    track: (activity.track || 'Leitura') as KnowledgeTrack,
+    skill_code: normalizedSkill,
+    skill_name: activity.skill_name || normalizedSkill,
+    title,
+    description,
+    materials: materialsStr || 'Papel sulfite, lápis e cartões',
+    duration_minutes: Math.max(5, Math.min(90, Number(activity.duration_minutes) || 45)),
+    required_level: (activity.required_level || 'Desbravador') as StudentLevel,
+    target_group_size: String(activity.suggested_group_size || 'Duplas').trim(),
+    execution_steps: executionSteps,
+    scaffolding: activity.differentiation?.support || undefined,
+    challenge: activity.differentiation?.challenge || undefined,
+    links: links || undefined,
+    media_resources: extractMediaResources(links, description, materialsStr),
+    requires_printable_sheet: detectRequiresPrintableSheet(title, description, materialsStr),
+    created_by_ai: Boolean(activity.created_by_ai),
+  };
+}
+
+function customActivityToActivity(ca: CustomActivityRecord): Activity {
+  const steps = Array.isArray(ca.execution_steps) ? ca.execution_steps : [];
+  return {
+    id: ca.id,
+    skill_code: ca.skill_code,
+    target_skill_code: ca.skill_code,
+    skill_name: ca.skill_name || ca.skill_code,
+    description: ca.description,
+    activity_name: ca.title,
+    title: ca.title,
+    track: ca.track,
+    required_level: ca.required_level,
+    duration_minutes: ca.duration_minutes,
+    age_group: '6 a 14 anos',
+    suggested_group_size: ca.target_group_size || 'Duplas',
+    materials: ca.materials
+      ? ca.materials
+          .split(',')
+          .map((m) => m.trim())
+          .filter(Boolean)
+      : [],
+    character_mascot: ca.created_by_ai ? 'Guima' : 'Ali',
+    created_by_ai: ca.created_by_ai,
+    full_guide: {
+      preparation:
+        steps[0]?.instruction || 'Preparar materiais e organizar a sala em ilhas colaborativas.',
+      first_moment: steps[1]?.instruction || ca.description,
+      second_moment:
+        steps[2]?.instruction || 'Execução prática colaborativa com mediação docente.',
+      review: steps[3]?.instruction || 'Roda de síntese e registro formativo.',
+    },
+    differentiation: {
+      support:
+        ca.scaffolding || 'Fornecer apoio visual e mediação guiada na Zona de Desenvolvimento Proximal.',
+      challenge:
+        ca.challenge || 'Propor ampliação criativa e tutoria colaborativa entre pares.',
+    },
+  };
+}
 
 export interface SchoolScopeContext {
   isGlobalAdmin: boolean;
@@ -180,25 +308,15 @@ function verifyUserPassword(user: ServerUserRecord | undefined, candidatePasswor
   return false;
 }
 
-export interface ActiveSessionRecord {
-  userId: string;
-  createdAt: number;
-  expiresAt: number;
-}
+export type ActiveSessionRecord = SessionRecord;
 
-const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 horas
-export const activeSessions = new Map<string, ActiveSessionRecord>();
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 horas (persistidas no DataRepository + cache 60s)
 
-function issueSessionToken(userId: string): string {
+async function issueSessionToken(userId: string): Promise<string> {
   const now = Date.now();
-  for (const [tok, sess] of activeSessions.entries()) {
-    if (sess.expiresAt <= now) {
-      activeSessions.delete(tok);
-    }
-  }
-
   const token = crypto.randomBytes(32).toString('hex');
-  activeSessions.set(token, {
+  await repo.saveSession({
+    token,
     userId,
     createdAt: now,
     expiresAt: now + SESSION_TTL_MS,
@@ -206,9 +324,9 @@ function issueSessionToken(userId: string): string {
   return token;
 }
 
-function revokeSessionToken(token?: string): boolean {
+async function revokeSessionToken(token?: string): Promise<boolean> {
   if (!token) return false;
-  return activeSessions.delete(token);
+  return repo.deleteSession(token);
 }
 
 function extractBearerToken(req: Request): string | null {
@@ -235,44 +353,141 @@ const ai = new GoogleGenAI({
 });
 
 // =============================================================================
-// 2. MIDDLEWARES EXPRESS DEDICADOS (RBAC + MULTI-TENANT)
+// 2. MIDDLEWARES EXPRESS DEDICADOS (PERSISTÊNCIA SERVERLESS, RBAC + MULTI-TENANT)
 // =============================================================================
 
-function extractUserFromRequest(req: Request): ServerUserRecord | undefined {
+async function extractUserFromRequest(req: Request): Promise<ServerUserRecord | undefined> {
+  if (req.authUser) return req.authUser;
   const token = extractBearerToken(req);
   if (!token) return undefined;
 
-  const session = activeSessions.get(token);
+  const session = await repo.getSession(token);
   if (!session) return undefined;
 
   if (session.expiresAt <= Date.now()) {
-    activeSessions.delete(token);
+    await repo.deleteSession(token);
     return undefined;
   }
 
-  return repo.findUserById(session.userId);
+  return repo.findUserByIdAsync(session.userId);
 }
+
+// Middleware A: Garante durabilidade de escritas pendentes no Firestore ANTES de encerrar
+// a resposta HTTP (crítico em Vercel Serverless Functions para evitar perda de gravações).
+app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+  const originalJson = res.json.bind(res);
+  let jsonSent = false;
+
+  res.json = ((body?: any) => {
+    if (jsonSent) return res;
+    jsonSent = true;
+
+    if (!repo.hasPendingWrites()) {
+      return originalJson(body);
+    }
+
+    repo
+      .flushPendingWrites()
+      .then(() => {
+        if (!res.headersSent) {
+          originalJson(body);
+        }
+      })
+      .catch((err) => {
+        console.error('[PersistenceFlush] Falha ao confirmar gravação no banco de dados:', err);
+        if (!res.headersSent) {
+          res.status(500);
+          originalJson({
+            error: 'Falha ao confirmar a gravação dos dados no banco. Tente novamente.',
+          });
+        }
+      });
+
+    return res;
+  }) as Response['json'];
+
+  next();
+});
+
+// Middleware B: Resolve sessão persistente, aplica barreira de Professor Convidado e
+// hidrata somente as coleções Firestore necessárias para a rota atual (economia Spark).
+app.use('/api', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (req.path === '/health' || req.path.startsWith('/docs')) {
+      return next();
+    }
+
+    const authUser = await extractUserFromRequest(req);
+    if (authUser) {
+      req.authUser = authUser;
+    }
+
+    // Barreira global no servidor para bloquear qualquer POST/PUT/PATCH/DELETE de isExternalGuest: true
+    const isMutationMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method.toUpperCase());
+    if (isMutationMethod) {
+      const openPaths = ['/auth/login', '/auth/google', '/auth/logout', '/activities/search'];
+      const isPrintableSheetRead =
+        /^\/activities\/[^/]+\/printable-sheet$/i.test(req.path) &&
+        String(req.query.forceRegenerate || '').toLowerCase() !== 'true' &&
+        req.body?.forceRegenerate !== true;
+      if (!openPaths.includes(req.path) && !isPrintableSheetRead && authUser?.isExternalGuest) {
+        return res.status(403).json({
+          error:
+            'Acesso negado (HTTP 403 Forbidden — Modo Visualização): Professor Convidado não possui permissão para executar operações de escrita.',
+          isGuestBlocked: true,
+        });
+      }
+    }
+
+    const roleUpper = String(authUser?.role || '').trim().toUpperCase();
+    const isGlobalAdmin = Boolean(
+      authUser &&
+        (roleUpper === 'ADMIN' ||
+          authUser.id === 'user-admin' ||
+          authUser.email?.toLowerCase() === 'luiz@atiiva.com')
+    );
+
+    await repo.ensureReadyForRoute(req.path, {
+      schoolId: authUser?.school_id,
+      isGlobalAdmin,
+      userId: authUser?.id,
+      method: req.method.toUpperCase(),
+    });
+
+    return next();
+  } catch (err: any) {
+    console.error('[ApiHydrationMiddleware] Erro ao preparar contexto de dados:', err?.message || err);
+    return res.status(503).json({
+      error: 'Serviço de dados temporariamente indisponível. Tente novamente em instantes.',
+    });
+  }
+});
 
 /**
  * Middleware `requireAuth`: exige sessão válida via `Authorization: Bearer <token>`
- * validada exclusivamente contra o `Map` em memória no servidor (sem confiar em `x-user-id`/`x-teacher-id`).
+ * validada contra a coleção persistente `sessions` no DataRepository (sem confiar em headers de usuário).
  */
-export function requireAuth(req: Request, res: Response, next: NextFunction) {
-  const user = extractUserFromRequest(req);
-  if (!user) {
-    return res.status(401).json({
-      error: 'Não autenticado: Token de sessão ausente, expirado ou inválido. Faça login novamente.',
-    });
-  }
+export async function requireAuth(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = req.authUser || (await extractUserFromRequest(req));
+    if (!user) {
+      return res.status(401).json({
+        error: 'Não autenticado: Token de sessão ausente, expirado ou inválido. Faça login novamente.',
+      });
+    }
 
-  if (user.status === 'blocked') {
-    return res.status(403).json({
-      error: 'Acesso bloqueado: As credenciais desta conta foram revogadas pelo Administrador Global do Sistema.',
-    });
-  }
+    if (user.status === 'blocked') {
+      return res.status(403).json({
+        error: 'Acesso bloqueado: As credenciais desta conta foram revogadas pelo Administrador Global do Sistema.',
+      });
+    }
 
-  req.authUser = user;
-  next();
+    req.authUser = user;
+    next();
+  } catch (err) {
+    console.error('[requireAuth] Erro ao validar sessão:', err);
+    return res.status(500).json({ error: 'Erro interno ao validar sessão de autenticação.' });
+  }
 }
 
 /**
@@ -280,32 +495,37 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
  * `POST`, `PUT`, `PATCH` ou `DELETE` executada por usuários com `isExternalGuest: true`
  * (Professor Convidado / Modo Visualização) ou `role === 'ALUNO'` em rotas docentes/administrativas.
  */
-export function requireWriteAccess(req: Request, res: Response, next: NextFunction) {
-  const user = req.authUser || extractUserFromRequest(req);
-  if (!user) {
-    return res.status(401).json({
-      error: 'Não autenticado: Faça login para executar esta operação.',
-    });
-  }
+export async function requireWriteAccess(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = req.authUser || (await extractUserFromRequest(req));
+    if (!user) {
+      return res.status(401).json({
+        error: 'Não autenticado: Faça login para executar esta operação.',
+      });
+    }
 
-  if (user.isExternalGuest) {
-    return res.status(403).json({
-      error:
-        'Acesso negado (HTTP 403 Forbidden — Modo Visualização): Contas de Professor Convidado possuem acesso estritamente somente-leitura e não podem criar, editar ou excluir dados.',
-      isGuestBlocked: true,
-    });
-  }
+    if (user.isExternalGuest) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (HTTP 403 Forbidden — Modo Visualização): Contas de Professor Convidado possuem acesso estritamente somente-leitura e não podem criar, editar ou excluir dados.',
+        isGuestBlocked: true,
+      });
+    }
 
-  const roleUpper = String(user.role || '').toUpperCase();
-  if (roleUpper === 'ALUNO' || roleUpper === 'STUDENT') {
-    return res.status(403).json({
-      error:
-        'Acesso negado (HTTP 403 Forbidden — RBAC): Contas com perfil ALUNO não possuem permissão de escrita em rotas docentes ou administrativas.',
-    });
-  }
+    const roleUpper = String(user.role || '').toUpperCase();
+    if (roleUpper === 'ALUNO' || roleUpper === 'STUDENT') {
+      return res.status(403).json({
+        error:
+          'Acesso negado (HTTP 403 Forbidden — RBAC): Contas com perfil ALUNO não possuem permissão de escrita em rotas docentes ou administrativas.',
+      });
+    }
 
-  req.authUser = user;
-  next();
+    req.authUser = user;
+    next();
+  } catch (err) {
+    console.error('[requireWriteAccess] Erro ao validar permissão de escrita:', err);
+    return res.status(500).json({ error: 'Erro interno ao validar permissão de escrita.' });
+  }
 }
 
 /**
@@ -317,29 +537,34 @@ export function requireRole(...allowedRoles: string[]) {
     allowedRoles.map((r) => String(r || '').trim().toUpperCase()).filter(Boolean)
   );
 
-  return (req: Request, res: Response, next: NextFunction) => {
-    const user = req.authUser || extractUserFromRequest(req);
-    if (!user) {
-      return res.status(401).json({
-        error: 'Não autenticado: Faça login para acessar este recurso.',
-      });
+  return async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const user = req.authUser || (await extractUserFromRequest(req));
+      if (!user) {
+        return res.status(401).json({
+          error: 'Não autenticado: Faça login para acessar este recurso.',
+        });
+      }
+
+      const roleUpper = String(user.role || '').trim().toUpperCase();
+      const isMasterAdmin =
+        roleUpper === 'ADMIN' ||
+        user.id === 'user-admin' ||
+        user.email?.toLowerCase() === 'luiz@atiiva.com';
+      const effectiveRole = isMasterAdmin ? 'ADMIN' : roleUpper;
+
+      if (!normalizedAllowed.has(effectiveRole)) {
+        return res.status(403).json({
+          error: `Acesso negado (HTTP 403 Forbidden — RBAC): Esta operação exige um dos perfis autorizados (${Array.from(normalizedAllowed).join(', ')}).`,
+        });
+      }
+
+      req.authUser = user;
+      next();
+    } catch (err) {
+      console.error('[requireRole] Erro ao validar papel do usuário:', err);
+      return res.status(500).json({ error: 'Erro interno ao validar perfil de acesso.' });
     }
-
-    const roleUpper = String(user.role || '').trim().toUpperCase();
-    const isMasterAdmin =
-      roleUpper === 'ADMIN' ||
-      user.id === 'user-admin' ||
-      user.email?.toLowerCase() === 'luiz@atiiva.com';
-    const effectiveRole = isMasterAdmin ? 'ADMIN' : roleUpper;
-
-    if (!normalizedAllowed.has(effectiveRole)) {
-      return res.status(403).json({
-        error: `Acesso negado (HTTP 403 Forbidden — RBAC): Esta operação exige um dos perfis autorizados (${Array.from(normalizedAllowed).join(', ')}).`,
-      });
-    }
-
-    req.authUser = user;
-    next();
   };
 }
 
@@ -347,87 +572,65 @@ export function requireRole(...allowedRoles: string[]) {
  * Middleware `requireSchoolScope`: calcula e impõe o escopo multi-tenant obrigatório por
  * `school_id` e `allowedTeams`, liberando acesso global exclusivamente para `role === 'ADMIN'`.
  */
-export function requireSchoolScope(req: Request, res: Response, next: NextFunction) {
-  const user = req.authUser || extractUserFromRequest(req);
-  if (!user) {
-    return res.status(401).json({
-      error: 'Não autenticado: Faça login para consultar recursos com escopo escolar.',
+export async function requireSchoolScope(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = req.authUser || (await extractUserFromRequest(req));
+    if (!user) {
+      return res.status(401).json({
+        error: 'Não autenticado: Faça login para consultar recursos com escopo escolar.',
+      });
+    }
+
+    const roleUpper = String(user.role || '').toUpperCase();
+    const isGlobalAdmin =
+      roleUpper === 'ADMIN' ||
+      user.id === 'user-admin' ||
+      user.email?.toLowerCase() === 'luiz@atiiva.com';
+
+    const userSchoolId = resolveUserSchoolId(user);
+    const allowedTeams = Array.isArray(user.allowedTeams) ? user.allowedTeams : [];
+
+    const allClasses = repo.getClasses();
+    if (isGlobalAdmin) {
+      req.schoolScope = {
+        isGlobalAdmin: true,
+        schoolId: '*',
+        allowedTeams: ['*'],
+        allowedClassIds: new Set(allClasses.map((c) => c.id)),
+      };
+      return next();
+    }
+
+    // Filtra turmas estritamente pelo school_id da organização do usuário
+    const schoolClasses = allClasses.filter((cls) => {
+      const clsSchoolId =
+        cls.school_id ||
+        repo.findOrganizationByName(cls.school_name || '')?.id ||
+        'org-1';
+      return clsSchoolId === userSchoolId;
     });
-  }
 
-  const roleUpper = String(user.role || '').toUpperCase();
-  const isGlobalAdmin =
-    roleUpper === 'ADMIN' ||
-    user.id === 'user-admin' ||
-    user.email?.toLowerCase() === 'luiz@atiiva.com';
+    // Aplica filtro de allowedTeams dentro da escola do usuário
+    const hasWildcardTeam = allowedTeams.includes('*') || roleUpper === 'DIRETOR';
+    const scopedClasses = hasWildcardTeam
+      ? schoolClasses
+      : schoolClasses.filter(
+          (cls) => allowedTeams.includes(cls.id) || cls.teacher_id === user.id
+        );
 
-  const userSchoolId = resolveUserSchoolId(user);
-  const allowedTeams = Array.isArray(user.allowedTeams) ? user.allowedTeams : [];
-
-  const allClasses = repo.getClasses();
-  if (isGlobalAdmin) {
     req.schoolScope = {
-      isGlobalAdmin: true,
-      schoolId: '*',
-      allowedTeams: ['*'],
-      allowedClassIds: new Set(allClasses.map((c) => c.id)),
+      isGlobalAdmin: false,
+      schoolId: userSchoolId,
+      allowedTeams,
+      allowedClassIds: new Set(scopedClasses.map((c) => c.id)),
     };
-    return next();
+
+    next();
+  } catch (err) {
+    console.error('[requireSchoolScope] Erro ao resolver escopo escolar:', err);
+    return res.status(500).json({ error: 'Erro interno ao resolver escopo escolar.' });
   }
-
-  // Filtra turmas estritamente pelo school_id da organização do usuário
-  const schoolClasses = allClasses.filter((cls) => {
-    const clsSchoolId =
-      cls.school_id ||
-      repo.findOrganizationByName(cls.school_name || '')?.id ||
-      'org-1';
-    return clsSchoolId === userSchoolId;
-  });
-
-  // Aplica filtro de allowedTeams dentro da escola do usuário
-  const hasWildcardTeam = allowedTeams.includes('*') || roleUpper === 'DIRETOR';
-  const scopedClasses = hasWildcardTeam
-    ? schoolClasses
-    : schoolClasses.filter(
-        (cls) => allowedTeams.includes(cls.id) || cls.teacher_id === user.id
-      );
-
-  req.schoolScope = {
-    isGlobalAdmin: false,
-    schoolId: userSchoolId,
-    allowedTeams,
-    allowedClassIds: new Set(scopedClasses.map((c) => c.id)),
-  };
-
-  next();
 }
-
-// Barreira global no servidor para bloquear qualquer POST/PUT/PATCH/DELETE de isExternalGuest: true
-app.use('/api', (req: Request, res: Response, next: NextFunction) => {
-  const isMutationMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method.toUpperCase());
-  if (!isMutationMethod) return next();
-
-  // Exceções públicas de autenticação, logout, busca paginada somente-leitura e consulta de folha A4 sem forceRegenerate
-  const openPaths = ['/auth/login', '/auth/google', '/auth/logout', '/activities/search'];
-  const isPrintableSheetRead =
-    /^\/activities\/[^/]+\/printable-sheet$/i.test(req.path) &&
-    String(req.query.forceRegenerate || '').toLowerCase() !== 'true' &&
-    req.body?.forceRegenerate !== true;
-  if (openPaths.includes(req.path) || isPrintableSheetRead) {
-    return next();
-  }
-
-  const user = extractUserFromRequest(req);
-  if (user?.isExternalGuest) {
-    return res.status(403).json({
-      error:
-        'Acesso negado (HTTP 403 Forbidden — Modo Visualização): Professor Convidado não possui permissão para executar operações de escrita.',
-      isGuestBlocked: true,
-    });
-  }
-
-  next();
-});
 
 // =============================================================================
 // 3. SCHEMAS ZOD DE INTEGRIDADE RELACIONAL E NORMALIZAÇÃO DE COMPETÊNCIAS
@@ -742,61 +945,66 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 // ======================== API REST CONTROLLERS ========================
 
 // 1. Auth: POST /api/auth/login (Strict authentication by email, google email, or registration number + scrypt password verification)
-app.post('/api/auth/login', (req: Request, res: Response) => {
-  const { identifier, email, registration_number, password } = req.body;
-  const term = (identifier || email || registration_number || '').trim().toLowerCase();
+app.post('/api/auth/login', async (req: Request, res: Response) => {
+  try {
+    const { identifier, email, registration_number, password } = req.body;
+    const term = (identifier || email || registration_number || '').trim().toLowerCase();
 
-  if (!term) {
-    return res.status(400).json({
-      error: 'Por favor, informe seu e-mail institucional ou número de matrícula.',
-    });
+    if (!term) {
+      return res.status(400).json({
+        error: 'Por favor, informe seu e-mail institucional ou número de matrícula.',
+      });
+    }
+
+    const cleanPass = (password || '').trim();
+    if (!cleanPass) {
+      return res.status(400).json({
+        error: 'Por favor, informe sua senha de acesso.',
+      });
+    }
+
+    // Look up user by email, googleEmail, or registration_number (query pontual sem varredura completa)
+    let user = await repo.findUserByIdentifierAsync(term);
+
+    // Alias lookup for Luiz Arruda (linking emails to the Master ADMIN account)
+    if (
+      !user &&
+      (term === 'luiz@atiiva.com' ||
+        term === 'luiz@ativa.com' ||
+        term === 'luizarrudag13@gmail.com' ||
+        term === 'luiz.arruda@edu.pbh.gov.br')
+    ) {
+      user = await repo.findMasterAdminAsync();
+    }
+
+    if (!user) {
+      return res.status(401).json({
+        error: 'Nenhuma conta encontrada com este e-mail ou matrícula. Verifique os dados digitados.',
+      });
+    }
+
+    // Security check: RBAC Account Status
+    if (user.status === 'blocked') {
+      return res.status(403).json({
+        error: 'Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global do Sistema.',
+      });
+    }
+
+    // Cryptographic password verification using crypto.scryptSync and crypto.timingSafeEqual
+    const isMatch = verifyUserPassword(user, cleanPass);
+
+    if (!isMatch) {
+      return res.status(401).json({
+        error: 'Senha incorreta para esta conta. Verifique sua senha e tente novamente.',
+      });
+    }
+
+    const token = await issueSessionToken(user.id);
+    return res.json({ token, user: sanitizeUser(user) });
+  } catch (err: any) {
+    console.error('[Auth/Login] Erro interno em POST /api/auth/login:', err?.message || err);
+    return res.status(500).json({ error: 'Erro interno ao concluir o login. Tente novamente.' });
   }
-
-  const cleanPass = (password || '').trim();
-  if (!cleanPass) {
-    return res.status(400).json({
-      error: 'Por favor, informe sua senha de acesso.',
-    });
-  }
-
-  // Look up user by email, googleEmail, or registration_number
-  let user = repo.findUserByIdentifier(term);
-
-  // Alias lookup for Luiz Arruda (linking emails to the Master ADMIN account)
-  if (
-    !user &&
-    (term === 'luiz@atiiva.com' ||
-      term === 'luiz@ativa.com' ||
-      term === 'luizarrudag13@gmail.com' ||
-      term === 'luiz.arruda@edu.pbh.gov.br')
-  ) {
-    user = repo.findMasterAdmin();
-  }
-
-  if (!user) {
-    return res.status(401).json({
-      error: 'Nenhuma conta encontrada com este e-mail ou matrícula. Verifique os dados digitados.',
-    });
-  }
-
-  // Security check: RBAC Account Status
-  if (user.status === 'blocked') {
-    return res.status(403).json({
-      error: 'Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global do Sistema.',
-    });
-  }
-
-  // Cryptographic password verification using crypto.scryptSync and crypto.timingSafeEqual
-  const isMatch = verifyUserPassword(user, cleanPass);
-
-  if (!isMatch) {
-    return res.status(401).json({
-      error: 'Senha incorreta para esta conta. Verifique sua senha e tente novamente.',
-    });
-  }
-
-  const token = issueSessionToken(user.id);
-  res.json({ token, user: sanitizeUser(user) });
 });
 
 // 1b. Auth: POST /api/auth/google (Cryptographic Firebase ID Token Verification via firebase-admin)
@@ -873,7 +1081,7 @@ app.post('/api/auth/google', async (req: Request, res: Response) => {
       });
     }
 
-    let user = repo.findUserByEmail(verifiedEmail);
+    let user = await repo.findUserByEmailAsync(verifiedEmail);
 
     // Alias lookup for Luiz Arruda (linking verified Master ADMIN emails)
     if (
@@ -883,7 +1091,7 @@ app.post('/api/auth/google', async (req: Request, res: Response) => {
         verifiedEmail === 'luiz@ativa.com' ||
         verifiedEmail === 'luiz.arruda@edu.pbh.gov.br')
     ) {
-      user = repo.findMasterAdmin();
+      user = await repo.findMasterAdminAsync();
     }
 
     if (!user) {
@@ -911,7 +1119,7 @@ app.post('/api/auth/google', async (req: Request, res: Response) => {
       repo.saveUser(user);
     }
 
-    const token = issueSessionToken(user.id);
+    const token = await issueSessionToken(user.id);
     return res.json({ token, user: sanitizeUser(user) });
   } catch (err: any) {
     console.error('[Auth/Google] Erro interno inesperado em POST /api/auth/google:', err?.message || err);
@@ -929,66 +1137,71 @@ app.get('/api/auth/me', requireAuth, (req: Request, res: Response) => {
 });
 
 // 1c-bis. Session logout: POST /api/auth/logout
-app.post('/api/auth/logout', (req: Request, res: Response) => {
+app.post('/api/auth/logout', async (req: Request, res: Response) => {
   const token = extractBearerToken(req);
   if (token) {
-    revokeSessionToken(token);
+    await revokeSessionToken(token);
   }
   res.json({ success: true });
 });
 
 // 1c-ter. Authenticated profile switch: POST /api/auth/switch-profile
 // Hardening de Produção: desabilitado em produção e restrito estritamente a ADMIN autenticado em ambiente não-produção.
-app.post('/api/auth/switch-profile', requireAuth, requireRole('ADMIN'), (req: Request, res: Response) => {
-  const currentUser = req.authUser!;
-  const currentRole = String(currentUser.role || '').toUpperCase();
-  const isProduction = process.env.NODE_ENV === 'production';
+app.post(
+  '/api/auth/switch-profile',
+  requireAuth,
+  requireRole('ADMIN'),
+  async (req: Request, res: Response) => {
+    const currentUser = req.authUser!;
+    const currentRole = String(currentUser.role || '').toUpperCase();
+    const isProduction = process.env.NODE_ENV === 'production';
 
-  if (isProduction) {
-    return res.status(403).json({
-      error:
-        'Acesso negado (HTTP 403 Forbidden — Hardening de Produção): A alternância de perfil é desabilitada em produção.',
+    if (isProduction) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (HTTP 403 Forbidden — Hardening de Produção): A alternância de perfil é desabilitada em produção.',
+      });
+    }
+
+    const targetUserId = String(req.body?.userId || '').trim();
+    if (!targetUserId) {
+      return res.status(400).json({ error: 'ID do usuário alvo é obrigatório.' });
+    }
+
+    const targetUser = await repo.findUserByIdAsync(targetUserId);
+    if (!targetUser) {
+      return res.status(404).json({ error: 'Usuário alvo não encontrado.' });
+    }
+    if (targetUser.status === 'blocked') {
+      return res.status(403).json({ error: 'Conta alvo bloqueada pelo Administrador.' });
+    }
+
+    const targetRole = String(targetUser.role || '').toUpperCase();
+
+    const oldToken = extractBearerToken(req);
+    if (oldToken) {
+      await revokeSessionToken(oldToken);
+    }
+    const newToken = await issueSessionToken(targetUser.id);
+
+    repo.appendAuditLog({
+      actor_user_id: currentUser.id,
+      actor_role: currentRole,
+      actor_email: currentUser.email,
+      school_id: resolveUserSchoolId(currentUser),
+      action: 'AUTH_SWITCH_PROFILE',
+      resource_type: 'user',
+      resource_id: targetUser.id,
+      ip_address: getRequestIp(req),
+      metadata: {
+        targetRole,
+        environment: process.env.NODE_ENV || 'development',
+      },
     });
+
+    return res.json({ token: newToken, user: sanitizeUser(targetUser) });
   }
-
-  const targetUserId = String(req.body?.userId || '').trim();
-  if (!targetUserId) {
-    return res.status(400).json({ error: 'ID do usuário alvo é obrigatório.' });
-  }
-
-  const targetUser = repo.findUserById(targetUserId);
-  if (!targetUser) {
-    return res.status(404).json({ error: 'Usuário alvo não encontrado.' });
-  }
-  if (targetUser.status === 'blocked') {
-    return res.status(403).json({ error: 'Conta alvo bloqueada pelo Administrador.' });
-  }
-
-  const targetRole = String(targetUser.role || '').toUpperCase();
-
-  const oldToken = extractBearerToken(req);
-  if (oldToken) {
-    revokeSessionToken(oldToken);
-  }
-  const newToken = issueSessionToken(targetUser.id);
-
-  repo.appendAuditLog({
-    actor_user_id: currentUser.id,
-    actor_role: currentRole,
-    actor_email: currentUser.email,
-    school_id: resolveUserSchoolId(currentUser),
-    action: 'AUTH_SWITCH_PROFILE',
-    resource_type: 'user',
-    resource_id: targetUser.id,
-    ip_address: getRequestIp(req),
-    metadata: {
-      targetRole,
-      environment: process.env.NODE_ENV || 'development',
-    },
-  });
-
-  res.json({ token: newToken, user: sanitizeUser(targetUser) });
-});
+);
 
 // 1d. Users Sync: POST /api/users/sync (Restrito estritamente ao ADMIN autenticado)
 app.post('/api/users/sync', requireAuth, requireRole('ADMIN'), (req: Request, res: Response) => {
@@ -2092,9 +2305,15 @@ app.get('/api/planner/recommend', requireAuth, requireSchoolScope, (req: Request
       (scope.isGlobalAdmin || scope.allowedClassIds.has(s.class_id))
   );
 
-  let matchedActivity = dbActivities.find(
-    (a) => a.skill_code === skillCode || a.target_skill_code === skillCode
-  );
+  const customSchoolActivities = repo
+    .getCustomActivities(scope.isGlobalAdmin ? '*' : scope.schoolId)
+    .map(customActivityToActivity);
+
+  let matchedActivity =
+    customSchoolActivities.find(
+      (a) => a.skill_code === skillCode || a.target_skill_code === skillCode
+    ) ||
+    dbActivities.find((a) => a.skill_code === skillCode || a.target_skill_code === skillCode);
 
   if (!matchedActivity) {
     matchedActivity = dbActivities[0];
@@ -2229,7 +2448,13 @@ Instruções adicionais do professor: ${aiSafe.sanitizedPrompt || 'Atividade lú
             },
           };
 
-          dbActivities.unshift(createdActivity);
+          const currentUser = req.authUser!;
+          const targetSchoolId = scope.isGlobalAdmin
+            ? resolveUserSchoolId(currentUser)
+            : scope.schoolId;
+          repo.saveCustomActivity(
+            activityToCustomActivityRecord(createdActivity, currentUser, targetSchoolId)
+          );
           return res.json(createdActivity);
         } catch (aiErr: any) {
           console.warn('[Gemini AI /api/planner/generate-ai] Falha na chamada ao Gemini, retornando fallback explícito:', aiErr);
@@ -2274,7 +2499,13 @@ Instruções adicionais do professor: ${aiSafe.sanitizedPrompt || 'Atividade lú
         },
       };
 
-      dbActivities.unshift(fallbackActivity);
+      const currentUser = req.authUser!;
+      const targetSchoolId = scope.isGlobalAdmin
+        ? resolveUserSchoolId(currentUser)
+        : scope.schoolId;
+      repo.saveCustomActivity(
+        activityToCustomActivityRecord(fallbackActivity, currentUser, targetSchoolId)
+      );
       return res.json(fallbackActivity);
     } catch (err: any) {
       console.error('Erro no endpoint generate-ai:', err);
@@ -2283,29 +2514,36 @@ Instruções adicionais do professor: ${aiSafe.sanitizedPrompt || 'Atividade lú
   }
 );
 
-// Save Activity to Bank
+// Save Activity to Bank (persiste em customActivities do DataRepository fora da RAM)
 app.post(
   '/api/planner/save-activity',
   requireAuth,
   requireWriteAccess,
+  requireSchoolScope,
   (req: Request, res: Response) => {
+    const currentUser = req.authUser!;
+    const scope = req.schoolScope!;
     const activity: Activity = {
       ...req.body,
+      id: req.body?.id || `act-saved-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
       skill_code: req.body.skill_code ? normalizeSkillCode(req.body.skill_code) : req.body.skill_code,
     };
-    const existingIdx = dbActivities.findIndex((a) => a.id === activity.id);
-    if (existingIdx >= 0) {
-      dbActivities[existingIdx] = activity;
-    } else {
-      dbActivities.unshift(activity);
-    }
+    const targetSchoolId = scope.isGlobalAdmin
+      ? resolveUserSchoolId(currentUser)
+      : scope.schoolId;
+    repo.saveCustomActivity(activityToCustomActivityRecord(activity, currentUser, targetSchoolId));
     res.json(activity);
   }
 );
 
-// GET /api/activities - Returns all programmed and matrix activities
-app.get('/api/activities', (_req: Request, res: Response) => {
-  res.json(dbActivities);
+// GET /api/activities - Returns persisted school custom/AI activities + static seed activities
+app.get('/api/activities', (req: Request, res: Response) => {
+  const authUser = req.authUser;
+  const schoolId = authUser ? resolveUserSchoolId(authUser) : undefined;
+  const persistedCustom = repo.getCustomActivities(schoolId).map(customActivityToActivity);
+  const seenIds = new Set(persistedCustom.map((a) => a.id));
+  const combined = [...persistedCustom, ...dbActivities.filter((a) => !seenIds.has(a.id))];
+  res.json(combined);
 });
 
 // ================= 12K BANCO DE RECURSOS & COMPETÊNCIAS REAL =================
@@ -2920,7 +3158,7 @@ const handleActivitySearch = (req: Request, res: Response) => {
   }
 
   // Inclui atividades personalizadas salvas no acervo da escola do professor
-  const authUser = extractUserFromRequest(req);
+  const authUser = req.authUser;
   const schoolIdForCustom = authUser ? resolveUserSchoolId(authUser) : undefined;
   const customSchoolActivities = repo.getCustomActivities(schoolIdForCustom, track || undefined).map((ca) => ({
     id: ca.id,
@@ -3542,6 +3780,24 @@ function findSanitizedActivityById(
     (item) => String(item.ID || item.id || '').trim().toUpperCase() === cleanId.toUpperCase()
   );
   if (acolhimentoHit) return acolhimentoHit;
+
+  const customHit = repo
+    .getCustomActivities()
+    .find((ca) => String(ca.id || '').trim().toUpperCase() === cleanId.toUpperCase());
+  if (customHit) {
+    return {
+      ID: customHit.id,
+      id: customHit.id,
+      Competência: customHit.skill_code,
+      'Nome da Atividade': customHit.title,
+      'Objetivos da Atividade': customHit.description,
+      Materiais: customHit.materials,
+      'Duração sugerida': customHit.duration_minutes || 35,
+      Nível: customHit.required_level,
+      track: customHit.track,
+      execution_steps: customHit.execution_steps,
+    };
+  }
 
   const seedHit = dbActivities.find(
     (a) =>
@@ -4599,6 +4855,8 @@ app.post(
       completed_at: normalizedCompletedAt,
       created_at: new Date().toISOString(),
     };
+
+    repo.saveCheckin(checkinRecord);
 
     const updatedPlan = repo.saveLessonPlan({
       ...existingPlan,

@@ -21,6 +21,7 @@ import type {
   ClassRoom,
   CustomActivityRecord,
   LessonPlan,
+  LessonPlanCheckinRecord,
   MAPAAssessment,
   MAPAResult,
   Organization,
@@ -40,7 +41,9 @@ import type {
   DataRepository,
   DbProviderType,
   PersistedDatabaseSnapshot,
+  RouteHydrationOptions,
   ServerUserRecord,
+  SessionRecord,
 } from './DataRepository.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -95,6 +98,8 @@ export class JsonFileRepository implements DataRepository {
   private portfolio: PortfolioItem[] = [...SEED_PORTFOLIO];
   private comments: PedagogicalComment[] = [...SEED_COMMENTS];
   private customActivities: CustomActivityRecord[] = [];
+  private checkins: LessonPlanCheckinRecord[] = [];
+  private sessions: Record<string, SessionRecord> = {};
 
   constructor(storePath?: string) {
     const resolvedPath = path.resolve(storePath || resolveDefaultStorePath());
@@ -170,6 +175,8 @@ export class JsonFileRepository implements DataRepository {
         portfolio: this.portfolio,
         comments: this.comments,
         customActivities: this.customActivities,
+        checkins: this.checkins,
+        sessions: this.sessions,
       };
 
       const serialized = JSON.stringify(snapshot, null, 2);
@@ -340,6 +347,21 @@ export class JsonFileRepository implements DataRepository {
 
         if (Array.isArray(data.comments)) {
           this.comments = data.comments;
+        }
+
+        if (Array.isArray(data.checkins)) {
+          this.checkins = data.checkins;
+        }
+
+        if (data.sessions && typeof data.sessions === 'object') {
+          const now = Date.now();
+          const active: Record<string, SessionRecord> = {};
+          for (const [tok, sess] of Object.entries(data.sessions as Record<string, SessionRecord>)) {
+            if (sess && sess.userId && Number(sess.expiresAt) > now) {
+              active[tok] = { ...sess, token: sess.token || tok };
+            }
+          }
+          this.sessions = active;
         }
 
         this.persist();
@@ -536,6 +558,54 @@ export class JsonFileRepository implements DataRepository {
     return this.users.find(
       (u) => u.email?.toLowerCase() === 'luiz@atiiva.com' || u.id === 'user-admin'
     );
+  }
+
+  public async findUserByIdAsync(id: string): Promise<ServerUserRecord | undefined> {
+    return this.findUserById(id);
+  }
+
+  public async findUserByEmailAsync(email: string): Promise<ServerUserRecord | undefined> {
+    return this.findUserByEmail(email);
+  }
+
+  public async findUserByIdentifierAsync(identifier: string): Promise<ServerUserRecord | undefined> {
+    return this.findUserByIdentifier(identifier);
+  }
+
+  public async findMasterAdminAsync(): Promise<ServerUserRecord | undefined> {
+    return this.findMasterAdmin();
+  }
+
+  public async getSession(token: string): Promise<SessionRecord | undefined> {
+    const cleanToken = String(token || '').trim();
+    if (!cleanToken) return undefined;
+    const sess = this.sessions[cleanToken];
+    if (!sess) return undefined;
+    if (sess.expiresAt <= Date.now()) {
+      delete this.sessions[cleanToken];
+      this.persist();
+      return undefined;
+    }
+    return sess;
+  }
+
+  public async saveSession(session: SessionRecord): Promise<void> {
+    const now = Date.now();
+    for (const [tok, existing] of Object.entries(this.sessions)) {
+      if (existing.expiresAt <= now) {
+        delete this.sessions[tok];
+      }
+    }
+    this.sessions[session.token] = session;
+    this.persist();
+  }
+
+  public async deleteSession(token: string): Promise<boolean> {
+    const cleanToken = String(token || '').trim();
+    if (!cleanToken || !this.sessions[cleanToken]) return false;
+    delete this.sessions[cleanToken];
+    this.persist();
+    return true;
   }
 
   public saveUser(
@@ -811,6 +881,24 @@ export class JsonFileRepository implements DataRepository {
     return deleted;
   }
 
+  public getCheckins(planId?: string): LessonPlanCheckinRecord[] {
+    if (planId) {
+      return this.checkins.filter((c) => c.plan_id === planId);
+    }
+    return this.checkins;
+  }
+
+  public saveCheckin(checkin: LessonPlanCheckinRecord): LessonPlanCheckinRecord {
+    const idx = this.checkins.findIndex((c) => c.id === checkin.id);
+    if (idx >= 0) {
+      this.checkins[idx] = checkin;
+    } else {
+      this.checkins.unshift(checkin);
+    }
+    this.persist();
+    return checkin;
+  }
+
   // ===========================================================================
   // CUSTOM ACTIVITIES (ACERVO DA ESCOLA)
   // ===========================================================================
@@ -977,5 +1065,28 @@ export class JsonFileRepository implements DataRepository {
     const deleted = this.comments.splice(idx, 1)[0];
     this.persist();
     return deleted;
+  }
+
+  // ===========================================================================
+  // SERVERLESS LIFECYCLE & HEALTH HOOKS (NO-OP PARA JSON LOCAL)
+  // ===========================================================================
+
+  public async ensureReadyForRoute(
+    _routePath: string,
+    _options?: RouteHydrationOptions
+  ): Promise<void> {
+    // Dados JSON já estão carregados em memória síncrona
+  }
+
+  public hasPendingWrites(): boolean {
+    return false;
+  }
+
+  public async flushPendingWrites(): Promise<void> {
+    // Escrita atômica já concluída sincronamente em persist()
+  }
+
+  public async checkConnection(): Promise<boolean> {
+    return true;
   }
 }

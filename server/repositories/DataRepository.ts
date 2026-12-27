@@ -5,6 +5,7 @@ import type {
   ClassRoom,
   CustomActivityRecord,
   LessonPlan,
+  LessonPlanCheckinRecord,
   MAPAAssessment,
   MAPAResult,
   Organization,
@@ -14,11 +15,18 @@ import type {
   User,
 } from '../../src/types/index.js';
 
-export type DbProviderType = 'json' | 'postgres' | 'supabase';
+export type DbProviderType = 'json' | 'firestore' | 'postgres' | 'supabase';
 
 export interface ServerUserRecord extends User {
   passwordHash?: string;
   demoFallbackHashes?: string[];
+}
+
+export interface SessionRecord {
+  token: string;
+  userId: string;
+  createdAt: number;
+  expiresAt: number;
 }
 
 export interface AuditLogFilter {
@@ -27,6 +35,13 @@ export interface AuditLogFilter {
   action?: string;
   resource_type?: string;
   limit?: number;
+}
+
+export interface RouteHydrationOptions {
+  schoolId?: string;
+  isGlobalAdmin?: boolean;
+  userId?: string;
+  method?: string;
 }
 
 export interface PersistedDatabaseSnapshot {
@@ -43,11 +58,13 @@ export interface PersistedDatabaseSnapshot {
   portfolio?: PortfolioItem[];
   comments?: PedagogicalComment[];
   customActivities?: CustomActivityRecord[];
+  checkins?: LessonPlanCheckinRecord[];
+  sessions?: Record<string, SessionRecord>;
 }
 
 /**
  * Contrato abstrato de persistência (Repository Pattern) do ATIVA.
- * Permite alternar o backend de armazenamento (`DB_PROVIDER=json|postgres|supabase`)
+ * Permite alternar o backend de armazenamento (`DB_PROVIDER=json|firestore|postgres|supabase`)
  * sem alterar controllers Express nem motores pedagógicos.
  */
 export interface DataRepository {
@@ -65,6 +82,10 @@ export interface DataRepository {
   findUserByEmail(email: string): ServerUserRecord | undefined;
   findUserByIdentifier(identifier: string): ServerUserRecord | undefined;
   findMasterAdmin(): ServerUserRecord | undefined;
+  findUserByIdAsync(id: string): Promise<ServerUserRecord | undefined>;
+  findUserByEmailAsync(email: string): Promise<ServerUserRecord | undefined>;
+  findUserByIdentifierAsync(identifier: string): Promise<ServerUserRecord | undefined>;
+  findMasterAdminAsync(): Promise<ServerUserRecord | undefined>;
   migrateUserRecord(
     rawUser: Partial<ServerUserRecord> & Record<string, any>,
     existingRecord?: ServerUserRecord
@@ -77,6 +98,11 @@ export interface DataRepository {
   };
   deleteUser(id: string): ServerUserRecord | undefined;
   deleteUsersByStudentId(studentId: string): number;
+
+  // --- Persistent Auth Sessions (outside RAM) ---
+  getSession(token: string): Promise<SessionRecord | undefined>;
+  saveSession(session: SessionRecord): Promise<void>;
+  deleteSession(token: string): Promise<boolean>;
 
   // --- Classes ---
   getClasses(): ClassRoom[];
@@ -100,14 +126,16 @@ export interface DataRepository {
   getResultsByStudentId(studentId: string): MAPAResult[];
   addResult(result: MAPAResult): MAPAResult;
 
-  // --- Lesson Plans ---
+  // --- Lesson Plans & Check-ins ---
   getLessonPlans(): LessonPlan[];
   findLessonPlanById(id: string): LessonPlan | undefined;
   hydrateLessonPlan(plan: LessonPlan): LessonPlan;
   saveLessonPlan(plan: LessonPlan): LessonPlan;
   deleteLessonPlan(id: string): LessonPlan | undefined;
+  getCheckins(planId?: string): LessonPlanCheckinRecord[];
+  saveCheckin(checkin: LessonPlanCheckinRecord): LessonPlanCheckinRecord;
 
-  // --- Custom Activities (Acervo da Escola) ---
+  // --- Custom Activities (Acervo da Escola + Atividades IA) ---
   getCustomActivities(schoolId?: string, track?: string): CustomActivityRecord[];
   saveCustomActivity(activity: CustomActivityRecord): CustomActivityRecord;
 
@@ -133,6 +161,12 @@ export interface DataRepository {
   getComments(activityId?: string): PedagogicalComment[];
   addComment(comment: PedagogicalComment): PedagogicalComment;
   deleteComment(id: string): PedagogicalComment | undefined;
+
+  // --- Serverless Hydration, Flush & Health ---
+  ensureReadyForRoute(routePath: string, options?: RouteHydrationOptions): Promise<void>;
+  hasPendingWrites(): boolean;
+  flushPendingWrites(): Promise<void>;
+  checkConnection(): Promise<boolean>;
 
   // --- Explicit Persistence Flush ---
   persist(): void;
