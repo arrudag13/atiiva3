@@ -11,7 +11,10 @@ import { MethodologyView } from './components/MethodologyView.tsx';
 import { AdminGlobalPanel } from './components/AdminGlobalPanel.tsx';
 import { Footer } from './components/Footer.tsx';
 import { LoginView } from './components/LoginView.tsx';
-import { AdaptiveQuizModal } from './components/AdaptiveQuizModal.tsx';
+import {
+  AdaptiveQuizModal,
+  type PendingTrackQueueItem,
+} from './components/AdaptiveQuizModal.tsx';
 import {
   ClassroomModeView,
   clearPersistedClassroomSession,
@@ -83,10 +86,11 @@ export default function App() {
   const [plannerSkill, setPlannerSkill] = useState<string | undefined>(undefined);
   const [plannerPrefill, setPlannerPrefill] = useState<ZdpPlannerPrefill | null>(null);
 
-  // Standalone adaptive quiz modal
+  // Standalone adaptive quiz modal (suporta trilha individual ou ciclo completo encadeado)
   const [activeQuizStudent, setActiveQuizStudent] = useState<Student | null>(null);
   const [activeQuizTrack, setActiveQuizTrack] = useState<KnowledgeTrack>('Leitura');
   const [activeQuizAssessmentId, setActiveQuizAssessmentId] = useState<string | undefined>(undefined);
+  const [activeQuizQueue, setActiveQuizQueue] = useState<PendingTrackQueueItem[]>([]);
 
   // Modo Sala de Aula (tela cheia sem sidebar, com recuperação automática após reload)
   const [activeClassroomPlan, setActiveClassroomPlan] = useState<LessonPlan | null>(null);
@@ -602,6 +606,7 @@ export default function App() {
               mapaHistoryRefreshKey={mapaHistoryRefreshKey}
               onStartStudentQuiz={(studentId, track, assessmentId) => {
                 const std = students.find((s) => s.id === studentId) || students[0];
+                setActiveQuizQueue([]);
                 setActiveQuizStudent(std);
                 if (track) setActiveQuizTrack(track);
                 if (assessmentId) {
@@ -609,6 +614,21 @@ export default function App() {
                 } else {
                   setActiveQuizAssessmentId(`mapa-${std.id}-${track || 'Leitura'}`);
                 }
+              }}
+              onStartFullMapaCycle={(studentId, pendingAssessments) => {
+                if (!pendingAssessments || pendingAssessments.length === 0) return;
+                const std = students.find((s) => s.id === studentId) || students[0];
+                const [first, ...rest] = pendingAssessments;
+                setActiveQuizStudent(std);
+                setActiveQuizTrack(first.track);
+                setActiveQuizAssessmentId(first.id);
+                setActiveQuizQueue(
+                  rest.map((item) => ({
+                    assessmentId: item.id,
+                    track: item.track,
+                    title: item.title,
+                  }))
+                );
               }}
             />
           )}
@@ -738,15 +758,48 @@ export default function App() {
       {/* Standalone Adaptive Quiz Modal (when launched for student) */}
       {activeQuizStudent && (
         <AdaptiveQuizModal
+          key={`${activeQuizStudent.id}-${activeQuizTrack}-${activeQuizAssessmentId || 'auto'}`}
           student={activeQuizStudent}
           track={activeQuizTrack}
           assessmentId={activeQuizAssessmentId || `mapa-${activeQuizStudent.id}-${activeQuizTrack}`}
+          nextPendingTrack={activeQuizQueue[0] || null}
+          remainingTracksCount={activeQuizQueue.length}
+          onAdvanceToNextTrack={() => {
+            const [nextItem, ...remaining] = activeQuizQueue;
+            if (!nextItem) {
+              setActiveQuizStudent(null);
+              setActiveQuizQueue([]);
+              setMapaHistoryRefreshKey((k) => k + 1);
+              return;
+            }
+            setActiveQuizQueue(remaining);
+            setActiveQuizTrack(nextItem.track);
+            setActiveQuizAssessmentId(nextItem.assessmentId);
+            setActiveQuizStudent((prev) =>
+              prev ? students.find((s) => s.id === prev.id) || prev : prev
+            );
+          }}
           onClose={() => {
             setActiveQuizStudent(null);
+            setActiveQuizQueue([]);
             setMapaHistoryRefreshKey((k) => k + 1);
           }}
-          onTestFinished={(updated) => {
+          onTestFinished={(updated, _result, updatedAssessment) => {
             handleStudentUpdated(updated);
+            setActiveQuizStudent(updated);
+            if (updatedAssessment) {
+              setAssessments((prev) =>
+                prev.map((a) => (a.id === updatedAssessment.id ? updatedAssessment : a))
+              );
+            }
+            api
+              .getMapaAssessments()
+              .then((fresh) => {
+                if (Array.isArray(fresh) && fresh.length > 0) {
+                  setAssessments(fresh);
+                }
+              })
+              .catch(() => {});
             setMapaHistoryRefreshKey((k) => k + 1);
           }}
         />

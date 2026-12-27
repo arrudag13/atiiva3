@@ -39,10 +39,12 @@ import { ATIVA_COMPETENCY_TREE, ATIVA_TRACKS } from '../data/ativaMatrix.ts';
 import {
   ALL_COMPETENCY_ACTIVITIES,
   calculateAgeFromBirthDate,
+  calculateConsolidatedStudentLevel,
   getNextUnaskedQuestion,
   getOrderedSkillsForTrack,
   parseBirthDateToIso,
   registerModularQuestionBank,
+  type ConsolidatedLevelResult,
   type ModularMapaQuestion,
 } from '../data/allCompetencyBank.ts';
 import mapaLeituraJson from '../../data/mapa_questoes_leitura.json';
@@ -1574,7 +1576,13 @@ class ApiService {
       const errData = await res.json().catch(() => ({}));
       if (errData.error) throw new Error(errData.error);
     } catch (err: any) {
-      if (err.message && (err.message.includes('suporte') || err.message.includes('data determinada') || err.message.includes('Acesso negado'))) {
+      if (
+        err.message &&
+        (err.message.includes('suporte') ||
+          err.message.includes('data determinada') ||
+          err.message.includes('Acesso negado') ||
+          err.message.includes('já foi concluída'))
+      ) {
         throw err;
       }
     }
@@ -1639,7 +1647,15 @@ class ApiService {
       const errData = await res.json().catch(() => ({}));
       if (errData.error) throw new Error(errData.error);
     } catch (err: any) {
-      if (err.message && err.message.includes('suporte')) throw err;
+      if (
+        err.message &&
+        (err.message.includes('suporte') ||
+          err.message.includes('data determinada') ||
+          err.message.includes('Acesso negado') ||
+          err.message.includes('já foi concluída'))
+      ) {
+        throw err;
+      }
     }
 
     // High fidelity adaptive simulation fallback
@@ -1742,6 +1758,8 @@ class ApiService {
       rationale: string;
     };
     updatedStudent?: Student;
+    updatedAssessment?: MAPAAssessment;
+    consolidatedLevelStatus?: ConsolidatedLevelResult;
     transitionNote?: string;
   }> {
     try {
@@ -1755,6 +1773,13 @@ class ApiService {
         if (data.session) {
           setStored(`adaptive_session_${payload.session_id}`, data.session);
           this.invalidateStudentMapaHistory(data.session.student_id || payload.student_id);
+        }
+        if (data.updatedAssessment) {
+          const storedAssessments = getStored<MAPAAssessment[]>('assessments', SEED_ASSESSMENTS);
+          const nextAssessments = storedAssessments.map((a) =>
+            a.id === data.updatedAssessment.id ? data.updatedAssessment : a
+          );
+          setStored('assessments', nextAssessments);
         }
         return data;
       }
@@ -1796,14 +1821,24 @@ class ApiService {
     this.invalidateStudentMapaHistory(session.student_id || payload.student_id);
 
     let updatedStudent = currentStd;
+    let consolidatedLevelStatus: ConsolidatedLevelResult | undefined;
     if (outcome.isFinished && outcome.determinedZdp) {
       const newSkills = outcome.determinedZdp.mastered_skill.startsWith('Partindo')
         ? currentStd.mastered_skills
         : Array.from(new Set([...currentStd.mastered_skills, outcome.determinedZdp.mastered_skill]));
+      const nextTrackLevels: Partial<Record<KnowledgeTrack, StudentLevel>> = {
+        ...(currentStd.track_levels || {}),
+        [session.track]: outcome.determinedZdp.new_level,
+      };
+      consolidatedLevelStatus = calculateConsolidatedStudentLevel(
+        nextTrackLevels,
+        currentStd.current_level
+      );
       updatedStudent = {
         ...currentStd,
         mastered_skills: newSkills,
-        current_level: outcome.determinedZdp.new_level,
+        track_levels: nextTrackLevels,
+        current_level: consolidatedLevelStatus.consolidatedLevel,
         last_assessment_score: outcome.determinedZdp.score,
       };
       await this.updateStudent(updatedStudent);
@@ -1812,6 +1847,7 @@ class ApiService {
     return {
       ...outcome,
       updatedStudent,
+      ...(consolidatedLevelStatus ? { consolidatedLevelStatus } : {}),
     };
   }
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Users,
   School,
@@ -43,7 +43,13 @@ import { ODSBadge } from './ODSBadge.tsx';
 import { ClassAttendanceCard } from './ClassAttendanceCard.tsx';
 import { StudentActivityModal } from './StudentActivityModal.tsx';
 import { StudentMapaHistoryPanel } from './StudentMapaHistoryPanel.tsx';
-import { ALL_COMPETENCY_ACTIVITIES, getActivityForSkill } from '../data/allCompetencyBank.ts';
+import {
+  ALL_COMPETENCY_ACTIVITIES,
+  MAPA_CORE_TRACKS,
+  calculateConsolidatedStudentLevel,
+  getActivityForSkill,
+  isAssessmentCompletedForStudent,
+} from '../data/allCompetencyBank.ts';
 import { api } from '../services/api.ts';
 import {
   getTodayDateString,
@@ -68,6 +74,7 @@ interface DashboardOverviewProps {
   onNavigateToMethodology: () => void;
   mapaHistoryRefreshKey?: number;
   onStartStudentQuiz?: (studentId: string, track?: KnowledgeTrack, assessmentId?: string) => void;
+  onStartFullMapaCycle?: (studentId: string, pendingAssessments: MAPAAssessment[]) => void;
 }
 
 export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
@@ -84,8 +91,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   onNavigateToMethodology,
   mapaHistoryRefreshKey = 0,
   onStartStudentQuiz,
+  onStartFullMapaCycle,
 }) => {
   const role: UserRole = currentUser.role || 'PROFESSOR';
+  const mapaHistorySectionRef = useRef<HTMLDivElement | null>(null);
 
   // Class Filter state (supports 'all' or specific class ID)
   const [currentClassFilter, setCurrentClassFilter] = useState<string>(
@@ -168,26 +177,61 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       })
     : [];
 
-  // 1. Available TODAY and not yet completed
-  const todayAvailableAssessment = studentAssessments.find(
-    (a) => a.scheduled_date === todayStr && a.status !== 'Aplicado'
-  ) || null;
+  const isDoneForStudent = (assessment: MAPAAssessment): boolean =>
+    isAssessmentCompletedForStudent(assessment, currentStudent?.id);
+
+  // 1. Available TODAY and NOT YET completed by this student (ordenadas pelas 4 trilhas canônicas)
+  const todayPendingAssessments = studentAssessments
+    .filter((a) => a.scheduled_date === todayStr && !isDoneForStudent(a))
+    .sort((a, b) => {
+      const idxA = MAPA_CORE_TRACKS.indexOf(a.track);
+      const idxB = MAPA_CORE_TRACKS.indexOf(b.track);
+      return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+    });
+
+  const todayAvailableAssessment = todayPendingAssessments[0] || null;
 
   // 2. Scheduled for FUTURE (Locked until date)
   const futureScheduledAssessments = studentAssessments.filter(
-    (a) => a.scheduled_date && a.scheduled_date > todayStr && a.status !== 'Aplicado'
+    (a) => a.scheduled_date && a.scheduled_date > todayStr && !isDoneForStudent(a)
   );
 
   // 3. Past expired assessments (Date passed and not completed)
   const expiredAssessments = studentAssessments.filter(
-    (a) => a.scheduled_date && a.scheduled_date < todayStr && a.status !== 'Aplicado'
+    (a) => a.scheduled_date && a.scheduled_date < todayStr && !isDoneForStudent(a)
   );
 
-  // 4. Completed assessments
-  const completedAssessments = studentAssessments.filter((a) => a.status === 'Aplicado');
+  // 4. Completed assessments for this student
+  const completedAssessments = studentAssessments.filter((a) => isDoneForStudent(a));
+
+  const isStudentCycleCompleted =
+    todayPendingAssessments.length === 0 &&
+    futureScheduledAssessments.length === 0 &&
+    completedAssessments.length > 0;
+
+  const studentConsolidatedLevel = currentStudent
+    ? calculateConsolidatedStudentLevel(currentStudent.track_levels, currentStudent.current_level)
+    : null;
 
   // Modal notice for locked assessments
   const [lockedNoticeAssessment, setLockedNoticeAssessment] = useState<MAPAAssessment | null>(null);
+
+  const handleLaunchFullCycle = () => {
+    if (!currentStudent || todayPendingAssessments.length === 0) return;
+    if (onStartFullMapaCycle) {
+      onStartFullMapaCycle(currentStudent.id, todayPendingAssessments);
+    } else if (onStartStudentQuiz && todayAvailableAssessment) {
+      onStartStudentQuiz(
+        currentStudent.id,
+        todayAvailableAssessment.track,
+        todayAvailableAssessment.id
+      );
+    }
+  };
+
+  const handleScrollToResults = () => {
+    mapaHistorySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // Check if student already started and has an in-progress session to resume
   const hasInProgressSession = (() => {
@@ -260,34 +304,52 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           {/* Action buttons */}
           <div className="flex flex-wrap md:flex-col gap-2 shrink-0">
             {role === 'ALUNO' && currentStudent ? (
-              todayAvailableAssessment ? (
+              todayPendingAssessments.length > 0 ? (
                 <div className="flex flex-col items-start md:items-end gap-1.5">
                   <button
-                    onClick={() =>
-                      onStartStudentQuiz &&
-                      onStartStudentQuiz(
-                        currentStudent.id,
-                        todayAvailableAssessment.track,
-                        todayAvailableAssessment.id
-                      )
-                    }
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-sm shadow-lg transition cursor-pointer hover:scale-102"
+                    type="button"
+                    onClick={handleLaunchFullCycle}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-sm shadow-lg transition cursor-pointer whitespace-nowrap"
                   >
-                    <Zap className="w-5 h-5 fill-slate-950" />
+                    <Zap className="w-5 h-5 fill-slate-950 shrink-0" />
                     <span>
-                      {hasInProgressSession
-                        ? 'Continuar MAPA de Hoje'
-                        : `Começar MAPA de Hoje (${todayAvailableAssessment.track})`}
+                      Responder MAPA Completo ({todayPendingAssessments.length}{' '}
+                      {todayPendingAssessments.length === 1
+                        ? 'trilha pendente'
+                        : 'trilhas pendentes'}
+                      )
                     </span>
                   </button>
-                  <div className="flex items-center gap-1.5 text-[11px] text-emerald-300 font-semibold bg-emerald-950/60 px-2.5 py-1 rounded-xl border border-emerald-500/30">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Disponível Hoje ({formatDateBR(todayStr)}) • {todayAvailableAssessment.title}</span>
+                  <div className="flex items-center gap-1.5 text-[11px] text-emerald-300 font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>
+                      Liberado hoje ({formatDateBR(todayStr)}) ·{' '}
+                      {todayPendingAssessments.map((a) => a.track).join(', ')}
+                    </span>
                   </div>
+                </div>
+              ) : isStudentCycleCompleted ? (
+                <div className="flex flex-col items-start md:items-end gap-2">
+                  <div className="inline-flex items-center gap-2 text-xs font-bold text-emerald-300">
+                    <Award className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>
+                      Ciclo do MAPA Concluído ({completedAssessments.length}{' '}
+                      {completedAssessments.length === 1 ? 'trilha' : 'trilhas'})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleScrollToResults}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 font-bold text-xs transition cursor-pointer whitespace-nowrap"
+                  >
+                    <BarChart3 className="w-4 h-4 shrink-0" />
+                    <span>Ver Resultados</span>
+                  </button>
                 </div>
               ) : futureScheduledAssessments.length > 0 ? (
                 <div className="flex flex-col items-start md:items-end gap-1.5">
                   <button
+                    type="button"
                     onClick={() => setLockedNoticeAssessment(futureScheduledAssessments[0])}
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-800/90 text-amber-300 border border-amber-500/40 font-bold text-xs shadow-md transition cursor-pointer hover:bg-slate-750"
                   >
@@ -406,54 +468,89 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       {/* VIEW: ALUNO GAMIFICADO */}
       {role === 'ALUNO' && currentStudent && (
         <div className="space-y-6">
-          {/* 1. SEÇÃO DE MAPA DISPONÍVEL HOJE (LIBERADO) */}
-          {todayAvailableAssessment ? (
+          {/* 1. SEÇÃO DE MAPA DISPONÍVEL HOJE (CICLO COMPLETO) OU PARABÉNS QUANDO CONCLUÍDO */}
+          {todayPendingAssessments.length > 0 && todayAvailableAssessment ? (
             <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 rounded-3xl p-6 text-white shadow-md border border-blue-800/60 flex flex-col md:flex-row md:items-center justify-between gap-5 relative overflow-hidden">
               <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
               <div className="space-y-2 max-w-xl relative z-10">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5 shadow-2xs">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Liberado Hoje ({formatDateBR(todayStr)})</span>
-                  </span>
+                <div className="flex items-center gap-2 flex-wrap text-xs text-emerald-300 font-semibold">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>Liberado Hoje ({formatDateBR(todayStr)})</span>
                   {hasInProgressSession && (
-                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
-                      Em Andamento (Retome de onde parou)
-                    </span>
+                    <>
+                      <span className="text-slate-500" aria-hidden="true">·</span>
+                      <span className="text-amber-300">Em andamento (retome de onde parou)</span>
+                    </>
                   )}
-                  <span className="text-[10px] font-semibold text-slate-300">
-                    Aprovado pelo Professor
-                  </span>
+                  <span className="text-slate-500" aria-hidden="true">·</span>
+                  <span className="text-slate-300">Aprovado pelo Professor</span>
                 </div>
                 <h3 className="text-xl font-bold font-['Outfit'] text-white">
-                  {todayAvailableAssessment.title}
+                  {todayPendingAssessments.length > 1
+                    ? 'Ciclo de Avaliações MAPA Disponível Hoje'
+                    : todayAvailableAssessment.title}
                 </h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  Trilha: <strong className="text-white">{todayAvailableAssessment.track}</strong> • {todayAvailableAssessment.skill_codes.length} competências aprovadas: <span className="text-blue-200 font-semibold">{todayAvailableAssessment.skill_codes.join(', ')}</span>
+                  {todayPendingAssessments.length > 1 ? (
+                    <>
+                      Trilhas pendentes neste ciclo:{' '}
+                      <strong className="text-white">
+                        {todayPendingAssessments.map((a) => a.track).join(' · ')}
+                      </strong>
+                      . Você pode responder todas em sequência ou escolher por trilha abaixo.
+                    </>
+                  ) : (
+                    <>
+                      Trilha: <strong className="text-white">{todayAvailableAssessment.track}</strong> ·{' '}
+                      {todayAvailableAssessment.skill_codes.length} competências aprovadas
+                    </>
+                  )}
                 </p>
                 {todayAvailableAssessment.notes && (
-                  <p className="text-[11px] text-amber-200/90 italic bg-white/5 p-2 rounded-xl border border-white/10">
+                  <p className="text-[11px] text-amber-200/90 italic bg-white/5 p-2.5 rounded-xl border border-white/10">
                     Orientações: {todayAvailableAssessment.notes}
                   </p>
                 )}
               </div>
               <button
-                onClick={() =>
-                  onStartStudentQuiz &&
-                  onStartStudentQuiz(
-                    currentStudent.id,
-                    todayAvailableAssessment.track,
-                    todayAvailableAssessment.id
-                  )
-                }
-                className="shrink-0 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer flex items-center justify-center gap-2 hover:scale-102 relative z-10"
+                type="button"
+                onClick={handleLaunchFullCycle}
+                className="shrink-0 px-6 py-3.5 min-h-[48px] rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer flex items-center justify-center gap-2 relative z-10 whitespace-nowrap"
               >
-                <Zap className="w-5 h-5 fill-slate-950" />
+                <Zap className="w-5 h-5 fill-slate-950 shrink-0" />
                 <span>
-                  {hasInProgressSession
-                    ? 'Continuar MAPA de onde parou'
-                    : 'Realizar MAPA Adaptativo Agora'}
+                  Responder MAPA Completo ({todayPendingAssessments.length}{' '}
+                  {todayPendingAssessments.length === 1 ? 'trilha pendente' : 'trilhas pendentes'})
                 </span>
+              </button>
+            </div>
+          ) : isStudentCycleCompleted ? (
+            /* 1b. CARD DE PARABÉNS: TODAS AS TRILHAS DO CICLO FORAM FINALIZADAS */
+            <div className="bg-emerald-50/90 rounded-3xl p-6 border border-emerald-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div className="flex items-start gap-4 max-w-xl">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                  <Award className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-emerald-700">
+                    Ciclo concluído · {completedAssessments.length}{' '}
+                    {completedAssessments.length === 1 ? 'trilha finalizada' : 'trilhas finalizadas'}
+                  </p>
+                  <h3 className="text-lg font-extrabold text-slate-900 font-['Outfit']">
+                    Parabéns! Você finalizou todas as trilhas liberadas do seu MAPA
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Suas respostas e níveis por trilha já foram registrados no seu portfólio. Confira o detalhamento no histórico abaixo.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleScrollToResults}
+                className="shrink-0 px-5 py-3 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                <BarChart3 className="w-4 h-4 shrink-0" />
+                <span>Ver Resultado</span>
               </button>
             </div>
           ) : futureScheduledAssessments.length > 0 ? (
@@ -461,14 +558,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             <div className="bg-white rounded-3xl p-6 border-2 border-amber-200 shadow-sm space-y-4">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1.5 max-w-xl">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1.5">
+                  <div className="flex items-center gap-2 flex-wrap text-xs">
+                    <span className="font-bold text-amber-800 inline-flex items-center gap-1.5">
                       <Lock className="w-3.5 h-3.5 text-amber-700" />
                       <span>Agendado para {formatDateBR(futureScheduledAssessments[0].scheduled_date)}</span>
                     </span>
-                    <span className="text-[11px] font-bold text-slate-500">
-                      Disponível exclusivamente nesta data
-                    </span>
+                    <span className="text-slate-300" aria-hidden="true">·</span>
+                    <span className="text-slate-500">Disponível exclusivamente nesta data</span>
                   </div>
                   <h3 className="text-lg font-bold text-slate-900 font-['Outfit']">
                     {futureScheduledAssessments[0].title}
@@ -478,7 +574,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   </p>
                   <div className="flex items-center gap-2 text-xs text-slate-500">
                     <span>Trilha: <strong className="text-slate-800">{futureScheduledAssessments[0].track}</strong></span>
-                    <span>•</span>
+                    <span aria-hidden="true">·</span>
                     <span>{futureScheduledAssessments[0].skill_codes.length} competências aprovadas</span>
                   </div>
                 </div>
@@ -487,12 +583,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   <button
                     type="button"
                     onClick={() => setLockedNoticeAssessment(futureScheduledAssessments[0])}
-                    className="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center gap-2 border border-slate-300 transition cursor-pointer"
+                    className="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center gap-2 border border-slate-300 transition cursor-pointer whitespace-nowrap"
                   >
                     <Lock className="w-4 h-4 text-amber-600" />
                     <span>Liberado apenas em {formatDateBR(futureScheduledAssessments[0].scheduled_date)}</span>
                   </button>
-                  <span className="text-[10px] text-slate-400 font-medium">
+                  <span className="text-[11px] text-slate-400 font-medium">
                     Clique para ver detalhes do agendamento
                   </span>
                 </div>
@@ -502,11 +598,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             /* 3. NENHUM MAPA LIBERADO */
             <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
               <div className="space-y-1.5 max-w-xl">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Aguardando Agendamento Docente</span>
-                  </span>
+                <div className="flex items-center gap-2 text-xs text-slate-500 font-semibold">
+                  <Clock className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Aguardando Agendamento Docente</span>
                 </div>
                 <h3 className="text-base font-bold text-slate-900 font-['Outfit']">
                   Nenhum teste MAPA liberado para o seu perfil no momento
@@ -515,70 +609,92 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   O MAPA estará disponível para você assim que o professor criar a avaliação, aprovar as competências e estipular a data determinada de aplicação.
                 </p>
               </div>
-              <div className="shrink-0 px-5 py-3 rounded-2xl bg-slate-100 text-slate-400 font-bold text-xs flex items-center gap-2 border border-slate-200 cursor-not-allowed">
+              <div className="shrink-0 px-5 py-3 rounded-2xl bg-slate-100 text-slate-400 font-bold text-xs flex items-center gap-2 border border-slate-200 cursor-not-allowed whitespace-nowrap">
                 <Lock className="w-4 h-4 text-slate-400" />
                 <span>Aguardando Liberação</span>
               </div>
             </div>
           )}
 
-          {/* LISTA COMPLETA DE MAPAS AGENDADOS PARA O ALUNO (SE HOUVER MAIS DE UM) */}
-          {studentAssessments.length > 1 && (
+          {/* LISTA COMPLETA DE MAPAS AGENDADOS PARA O ALUNO (POR TRILHA) */}
+          {studentAssessments.length > 0 && (
             <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-xs space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                  <CalendarDays className="w-4 h-4 text-blue-600" />
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <CalendarDays className="w-4 h-4 text-blue-600 shrink-0" />
                   <span>Histórico & Calendário de MAPAs ({studentAssessments.length})</span>
+                </span>
+                <span className="text-[11px] text-slate-500 tabular-nums">
+                  {completedAssessments.length} de {studentAssessments.length} concluído(s)
                 </span>
               </div>
 
               <div className="divide-y divide-slate-100">
                 {studentAssessments.map((ass) => {
-                  const isToday = ass.scheduled_date === todayStr && ass.status !== 'Aplicado';
-                  const isFuture = ass.scheduled_date && ass.scheduled_date > todayStr && ass.status !== 'Aplicado';
-                  const isDone = ass.status === 'Aplicado';
-                  const isExpired = ass.scheduled_date && ass.scheduled_date < todayStr && ass.status !== 'Aplicado';
+                  const isDone = isDoneForStudent(ass);
+                  const isToday = !isDone && ass.scheduled_date === todayStr;
+                  const isFuture = !isDone && Boolean(ass.scheduled_date && ass.scheduled_date > todayStr);
+                  const isExpired = !isDone && Boolean(ass.scheduled_date && ass.scheduled_date < todayStr);
+                  const obtainedTrackLevel = currentStudent.track_levels?.[ass.track];
 
                   return (
-                    <div key={ass.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                      <div>
+                    <div
+                      key={ass.id}
+                      className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-slate-900">{ass.title}</span>
+                          {isDone && (
+                            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md inline-flex items-center gap-1">
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>Concluído</span>
+                            </span>
+                          )}
                           {isToday && (
-                            <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-                              Disponível Hoje
+                            <span className="text-[11px] font-bold text-blue-700">
+                              · Disponível Hoje
                             </span>
                           )}
                           {isFuture && (
-                            <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
-                              Agendado para {formatDateBR(ass.scheduled_date)}
-                            </span>
-                          )}
-                          {isDone && (
-                            <span className="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">
-                              Concluído
+                            <span className="text-[11px] font-semibold text-amber-800">
+                              · Agendado para {formatDateBR(ass.scheduled_date)}
                             </span>
                           )}
                           {isExpired && (
-                            <span className="text-[10px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded">
-                              Prazo Expirado ({formatDateBR(ass.scheduled_date)})
+                            <span className="text-[11px] font-semibold text-rose-700">
+                              · Prazo expirado ({formatDateBR(ass.scheduled_date)})
                             </span>
                           )}
                         </div>
                         <p className="text-[11px] text-slate-500 mt-0.5">
-                          Trilha: <strong>{ass.track}</strong> • {ass.skill_codes.length} competências aprovadas
+                          Trilha: <strong>{ass.track}</strong> · {ass.skill_codes.length} competências aprovadas
+                          {isDone && obtainedTrackLevel ? (
+                            <>
+                              {' '}· Nível obtido: <strong className="text-slate-700">{obtainedTrackLevel}</strong>
+                            </>
+                          ) : null}
                         </p>
                       </div>
 
-                      <div>
-                        {isToday ? (
+                      <div className="shrink-0">
+                        {isDone ? (
+                          <button
+                            type="button"
+                            onClick={handleScrollToResults}
+                            className="px-3.5 py-2 min-h-[38px] bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl font-semibold text-xs transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+                          >
+                            <BarChart3 className="w-3.5 h-3.5 text-blue-600" />
+                            <span>Ver Resultado</span>
+                          </button>
+                        ) : isToday ? (
                           <button
                             type="button"
                             onClick={() =>
                               onStartStudentQuiz &&
                               onStartStudentQuiz(currentStudent.id, ass.track, ass.id)
                             }
-                            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+                            className="px-3.5 py-2 min-h-[38px] bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-xs transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                           >
                             <Zap className="w-3.5 h-3.5" />
                             <span>Realizar Hoje</span>
@@ -587,14 +703,14 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                           <button
                             type="button"
                             onClick={() => setLockedNoticeAssessment(ass)}
-                            className="px-3 py-1.5 bg-slate-100 text-slate-500 hover:bg-slate-200 rounded-xl font-semibold text-xs transition cursor-pointer flex items-center gap-1"
+                            className="px-3.5 py-2 min-h-[38px] bg-slate-100 text-slate-500 hover:bg-slate-200 rounded-xl font-semibold text-xs transition cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
                           >
                             <Lock className="w-3.5 h-3.5 text-amber-600" />
                             <span>{formatDateBR(ass.scheduled_date)}</span>
                           </button>
                         ) : (
                           <span className="text-[11px] text-slate-400 font-medium">
-                            {isDone ? 'Avaliado' : 'Expirado'}
+                            Expirado
                           </span>
                         )}
                       </div>
@@ -606,44 +722,126 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Level Card */}
+            {/* Level Card (Consolidado pelas 4 trilhas) */}
             <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm flex flex-col justify-between">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-bold text-slate-500">
                   Meu Nível Atual
                 </span>
                 <Flame className="w-5 h-5 text-amber-500" />
               </div>
-              <div className="my-4">
-                <LevelBadge level={currentStudent.current_level} size="lg" />
-                <p className="text-xs text-slate-500 mt-2">
-                  {LEVEL_METADATA[currentStudent.current_level]?.description}
-                </p>
-              </div>
-              {(() => {
-                const currentIdx = Math.max(0, LEVEL_ORDER.indexOf(currentStudent.current_level));
-                const nextLevel = LEVEL_ORDER[currentIdx + 1];
-                const masteredCount = currentStudent.mastered_skills?.length || 0;
-                const progressPct = nextLevel
-                  ? Math.min(95, Math.max(15, Math.round(((masteredCount % 6) / 6) * 100) || 25))
-                  : 100;
-                return (
+
+              {studentConsolidatedLevel &&
+              studentConsolidatedLevel.evaluatedTracksCount > 0 &&
+              !studentConsolidatedLevel.isCompleteCycle ? (
+                <>
+                  <div className="my-3.5 space-y-3">
+                    <div>
+                      <p className="text-sm font-extrabold text-indigo-800 font-['Outfit'] tabular-nums">
+                        Diagnóstico em andamento ({studentConsolidatedLevel.evaluatedTracksCount}/4 trilhas)
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                        O nível geral será consolidado ao finalizar todas as 4 trilhas do ciclo.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {MAPA_CORE_TRACKS.map((trk) => {
+                        const trackLvl = studentConsolidatedLevel.trackLevels[trk];
+                        return (
+                          <div
+                            key={trk}
+                            className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px]"
+                          >
+                            <span className="text-slate-500 block leading-tight">{trk}</span>
+                            <span
+                              className={`font-bold block truncate ${
+                                trackLvl ? 'text-slate-900' : 'text-slate-400'
+                              }`}
+                            >
+                              {trackLvl || 'Pendente'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   <div>
                     <div className="flex justify-between text-xs font-semibold text-slate-600 mb-1.5 tabular-nums">
+                      <span>Progresso do diagnóstico</span>
                       <span>
-                        {nextLevel ? `Próximo nível: ${nextLevel}` : 'Nível máximo atingido'}
+                        {Math.round(
+                          (studentConsolidatedLevel.evaluatedTracksCount /
+                            studentConsolidatedLevel.totalTracks) *
+                            100
+                        )}
+                        %
                       </span>
-                      <span>{progressPct}%</span>
                     </div>
                     <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-blue-600 rounded-full transition-all"
-                        style={{ width: `${progressPct}%` }}
+                        className="h-full bg-indigo-600 rounded-full transition-all"
+                        style={{
+                          width: `${Math.round(
+                            (studentConsolidatedLevel.evaluatedTracksCount /
+                              studentConsolidatedLevel.totalTracks) *
+                              100
+                          )}%`,
+                        }}
                       />
                     </div>
                   </div>
-                );
-              })()}
+                </>
+              ) : (
+                <>
+                  <div className="my-4 space-y-2.5">
+                    <LevelBadge level={currentStudent.current_level} size="lg" />
+                    <p className="text-xs text-slate-500">
+                      {LEVEL_METADATA[currentStudent.current_level]?.description}
+                    </p>
+                    {studentConsolidatedLevel?.isCompleteCycle && (
+                      <div className="grid grid-cols-2 gap-1.5 pt-1">
+                        {MAPA_CORE_TRACKS.map((trk) => (
+                          <div
+                            key={trk}
+                            className="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200/70 text-[11px]"
+                          >
+                            <span className="text-slate-500">{trk}: </span>
+                            <span className="font-bold text-slate-800">
+                              {studentConsolidatedLevel.trackLevels[trk]}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {(() => {
+                    const currentIdx = Math.max(0, LEVEL_ORDER.indexOf(currentStudent.current_level));
+                    const nextLevel = LEVEL_ORDER[currentIdx + 1];
+                    const masteredCount = currentStudent.mastered_skills?.length || 0;
+                    const progressPct = nextLevel
+                      ? Math.min(95, Math.max(15, Math.round(((masteredCount % 6) / 6) * 100) || 25))
+                      : 100;
+                    return (
+                      <div>
+                        <div className="flex justify-between text-xs font-semibold text-slate-600 mb-1.5 tabular-nums">
+                          <span>
+                            {nextLevel ? `Próximo nível: ${nextLevel}` : 'Nível máximo atingido'}
+                          </span>
+                          <span>{progressPct}%</span>
+                        </div>
+                        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-blue-600 rounded-full transition-all"
+                            style={{ width: `${progressPct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </>
+              )}
             </div>
 
             {/* Score & Mastered */}
@@ -720,11 +918,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           </div>
 
           {/* HISTÓRICO DETALHADO DE RESPOSTAS DO ALUNO NO MAPA */}
-          <StudentMapaHistoryPanel
-            student={currentStudent}
-            isStudentView
-            refreshKey={mapaHistoryRefreshKey}
-          />
+          <div ref={mapaHistorySectionRef}>
+            <StudentMapaHistoryPanel
+              student={currentStudent}
+              isStudentView
+              refreshKey={mapaHistoryRefreshKey}
+            />
+          </div>
         </div>
       )}
 

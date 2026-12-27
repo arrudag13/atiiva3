@@ -136,6 +136,8 @@ export interface Student {
   age?: number;
   last_assessment_score?: number;
   mastered_skills: string[];
+  /** Nível obtido por trilha cognitiva do MAPA (Leitura, Matemática, Redação, Inglês). */
+  track_levels?: Partial<Record<KnowledgeTrack, StudentLevel>>;
 }
 
 export interface StudentSkill {
@@ -192,6 +194,10 @@ export interface MAPAAssessment {
   scheduled_date?: string;
   applied_at?: string;
   notes?: string;
+  /** IDs dos alunos que já concluíram esta trilha/avaliação (evita reabertura individual em MAPAs de turma/grupo). */
+  completed_student_ids?: string[];
+  /** Status por estudante nesta avaliação ('completed' | 'in_progress'). */
+  student_statuses?: Record<string, 'completed' | 'in_progress'>;
 }
 
 export interface MAPAResult {

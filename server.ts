@@ -20,11 +20,13 @@ import {
   ALL_COMPETENCY_ACTIVITIES,
   COMPREHENSIVE_QUESTIONS,
   calculateAgeFromBirthDate,
+  calculateConsolidatedStudentLevel,
   findQuestionById,
   getNextUnaskedQuestion,
   getOrderedSkillsForTrack,
   getQuestionsForSkill,
   getStartingSkillForStudent,
+  isAssessmentCompletedForStudent,
   parseBirthDateToIso,
 } from './src/data/allCompetencyBank.js';
 import {
@@ -5917,19 +5919,35 @@ app.post('/api/adaptive-test/start', requireAuth, requireSchoolScope, (req: Requ
   const isStudentAttempt =
     userRole === 'ALUNO' || userRole === 'STUDENT' || req.body.isStudentAttempt;
 
-  if (matchedAssessment && matchedAssessment.scheduled_date && isStudentAttempt) {
-    if (matchedAssessment.scheduled_date !== todayStr) {
+  if (matchedAssessment && isStudentAttempt) {
+    if (targetStudent && isAssessmentCompletedForStudent(matchedAssessment, targetStudent.id)) {
+      return res.status(403).json({
+        error:
+          'Esta trilha do MAPA já foi concluída por você e está bloqueada para nova realização. Consulte seu resultado no painel.',
+        alreadyCompleted: true,
+      });
+    }
+    if (matchedAssessment.scheduled_date && matchedAssessment.scheduled_date !== todayStr) {
       return res.status(403).json({
         error: `Este MAPA foi programado para a data determinada ${matchedAssessment.scheduled_date}. O acesso para realizar a avaliação está disponível apenas nesta data.`,
         isDateRestricted: true,
         scheduled_date: matchedAssessment.scheduled_date,
       });
     }
-    if (!check_only && matchedAssessment.status === 'Agendado') {
-      repo.saveAssessment({
-        ...matchedAssessment,
-        status: 'Em Andamento',
-      });
+    if (!check_only) {
+      const nextStudentStatuses: Record<string, 'completed' | 'in_progress'> = {
+        ...(matchedAssessment.student_statuses || {}),
+      };
+      if (targetStudent && nextStudentStatuses[targetStudent.id] !== 'completed') {
+        nextStudentStatuses[targetStudent.id] = 'in_progress';
+      }
+      if (matchedAssessment.status === 'Agendado' || targetStudent) {
+        repo.saveAssessment({
+          ...matchedAssessment,
+          status: matchedAssessment.status === 'Agendado' ? 'Em Andamento' : matchedAssessment.status,
+          student_statuses: nextStudentStatuses,
+        });
+      }
     }
   }
 
@@ -6131,6 +6149,9 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
   const sanitizedSession = repo.saveAdaptiveSession(outcome.session);
 
   let updatedStudent = targetStudent;
+  let updatedAssessment: MAPAAssessment | undefined;
+  let consolidatedLevelStatus: ReturnType<typeof calculateConsolidatedStudentLevel> | undefined;
+
   if (outcome.isFinished && outcome.determinedZdp && targetStudent) {
     const normalizedMastered =
       normalizeSkillCode(outcome.determinedZdp.mastered_skill) ||
@@ -6139,18 +6160,78 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
       ? targetStudent.mastered_skills
       : Array.from(new Set([...targetStudent.mastered_skills, normalizedMastered]));
 
+    // Salva o nível obtido nesta trilha e só consolida/promove o current_level geral
+    // quando TODAS as 4 trilhas do MAPA estiverem concluídas (média dos índices 0..6)
+    const nextTrackLevels: Partial<Record<KnowledgeTrack, StudentLevel>> = {
+      ...(targetStudent.track_levels || {}),
+      [session.track]: outcome.determinedZdp.new_level,
+    };
+    consolidatedLevelStatus = calculateConsolidatedStudentLevel(
+      nextTrackLevels,
+      targetStudent.current_level
+    );
+
     updatedStudent = repo.saveStudent({
       ...targetStudent,
       mastered_skills: newSkills,
-      current_level: outcome.determinedZdp.new_level,
+      track_levels: nextTrackLevels,
+      current_level: consolidatedLevelStatus.consolidatedLevel,
       last_assessment_score: outcome.determinedZdp.score,
     });
+
+    // Atualiza imediatamente o status da avaliação/trilha do aluno para concluído no repositório
+    const todayStr = new Date().toISOString().split('T')[0];
+    const matchedAssessment =
+      (session.assessment_id ? repo.findAssessmentById(String(session.assessment_id)) : undefined) ||
+      repo.getAssessments().find((a) => {
+        if (a.track !== session.track || a.class_id !== targetStudent.class_id) return false;
+        if (a.scheduled_date && a.scheduled_date !== todayStr) return false;
+        if (isAssessmentCompletedForStudent(a, targetStudent.id)) return false;
+        return (
+          a.target_type === 'class' ||
+          (Array.isArray(a.target_ids) && a.target_ids.includes(targetStudent.id))
+        );
+      });
+
+    if (matchedAssessment) {
+      const nextCompletedIds = Array.from(
+        new Set([...(matchedAssessment.completed_student_ids || []), targetStudent.id])
+      );
+      const nextStudentStatuses: Record<string, 'completed' | 'in_progress'> = {
+        ...(matchedAssessment.student_statuses || {}),
+        [targetStudent.id]: 'completed',
+      };
+
+      const expectedTargetIds =
+        matchedAssessment.target_type === 'class'
+          ? repo.getStudentsByClassId(matchedAssessment.class_id).map((s) => s.id)
+          : Array.isArray(matchedAssessment.target_ids)
+          ? matchedAssessment.target_ids
+          : [];
+
+      const allTargetsCompleted =
+        expectedTargetIds.length > 0
+          ? expectedTargetIds.every((id) => nextCompletedIds.includes(id))
+          : true;
+
+      updatedAssessment = repo.saveAssessment({
+        ...matchedAssessment,
+        completed_student_ids: nextCompletedIds,
+        student_statuses: nextStudentStatuses,
+        status: allTargetsCompleted ? 'Aplicado' : matchedAssessment.status,
+        applied_at: allTargetsCompleted
+          ? matchedAssessment.applied_at || new Date().toISOString()
+          : matchedAssessment.applied_at,
+      });
+    }
   }
 
   res.json({
     ...outcome,
     session: sanitizedSession,
     updatedStudent,
+    ...(updatedAssessment ? { updatedAssessment } : {}),
+    ...(consolidatedLevelStatus ? { consolidatedLevelStatus } : {}),
   });
 });
 

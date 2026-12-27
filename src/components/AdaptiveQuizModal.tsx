@@ -27,6 +27,7 @@ import type {
   AdaptiveQuestion,
   AdaptiveTestSession,
   KnowledgeTrack,
+  MAPAAssessment,
   MapaQuestionFormat,
   SpeechEvaluationResult,
   Student,
@@ -36,6 +37,7 @@ import { LevelBadge } from './LevelBadge.tsx';
 import { api } from '../services/api.ts';
 import {
   VALID_STUDENT_LEVELS,
+  calculateConsolidatedStudentLevel,
   getNextUnaskedQuestion,
   getOrderedSkillsForTrack,
   getStartingSkillForStudent,
@@ -43,12 +45,25 @@ import {
 import { MAPA_COMPETENCY_TREE } from '../data/ativaMatrix.ts';
 import { sanitizeInlineSvg } from '../utils/svgSanitizer.ts';
 
+export interface PendingTrackQueueItem {
+  assessmentId: string;
+  track: KnowledgeTrack;
+  title?: string;
+}
+
 interface AdaptiveQuizModalProps {
   student: Student;
   assessmentId?: string;
   track?: KnowledgeTrack;
+  nextPendingTrack?: PendingTrackQueueItem | null;
+  remainingTracksCount?: number;
+  onAdvanceToNextTrack?: () => void;
   onClose: () => void;
-  onTestFinished: (updatedStudent: Student, result: any) => void;
+  onTestFinished: (
+    updatedStudent: Student,
+    result: any,
+    updatedAssessment?: MAPAAssessment
+  ) => void;
 }
 
 const MAX_SPEECH_RECORD_SECONDS = 15;
@@ -90,6 +105,9 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
   student,
   assessmentId,
   track = 'Leitura',
+  nextPendingTrack = null,
+  remainingTracksCount = 0,
+  onAdvanceToNextTrack,
   onClose,
   onTestFinished,
 }) => {
@@ -97,6 +115,8 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
   const [currentQuestion, setCurrentQuestion] = useState<AdaptiveQuestion | null>(null);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isAnswerCommitted, setIsAnswerCommitted] = useState(false);
+  const [isNextFinalStep, setIsNextFinalStep] = useState(false);
   const [feedback, setFeedback] = useState<{
     isCorrect: boolean;
     explanation: string;
@@ -157,10 +177,10 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
     };
   }, []);
 
-  // Refs for timers & media cleanup
-  const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Refs for pending next question & media cleanup (SEM auto-avanço por timer)
   const nextPendingQuestionRef = useRef<AdaptiveQuestion | null>(null);
   const pendingOutcomeRef = useRef<any>(null);
+  const hasNotifiedFinishRef = useRef<boolean>(false);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -225,13 +245,9 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
     cleanupRecordingHardware();
   };
 
-  // Clean timers & audio hardware on unmount
+  // Clean audio hardware on unmount
   useEffect(() => {
     return () => {
-      if (advanceTimerRef.current) {
-        clearTimeout(advanceTimerRef.current);
-        advanceTimerRef.current = null;
-      }
       stopAudioPlayback();
       abortRecordingWithoutEvaluation();
     };
@@ -247,12 +263,9 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
     setIsEvaluatingSpeech(false);
   }, [currentQuestion?.id]);
 
-  // Immediate progression to next question or diagnosis
-  const handleNextQuestionImmediate = () => {
-    if (advanceTimerRef.current) {
-      clearTimeout(advanceTimerRef.current);
-      advanceTimerRef.current = null;
-    }
+  // Explicit user-triggered progression to next question or track conclusion
+  const handleAdvanceAfterFeedback = () => {
+    if (!isAnswerCommitted || isSubmitting) return;
     stopAudioPlayback();
     abortRecordingWithoutEvaluation();
 
@@ -262,15 +275,26 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
       if (pendingOutcome.determinedZdp) setFinalZdp(pendingOutcome.determinedZdp);
       if (pendingOutcome.updatedStudent) {
         setUpdatedStudent(pendingOutcome.updatedStudent);
-        onTestFinished(pendingOutcome.updatedStudent, pendingOutcome.determinedZdp);
+        if (!hasNotifiedFinishRef.current) {
+          hasNotifiedFinishRef.current = true;
+          onTestFinished(
+            pendingOutcome.updatedStudent,
+            pendingOutcome.determinedZdp,
+            pendingOutcome.updatedAssessment
+          );
+        }
       }
       setIsSubmitting(false);
+      setIsAnswerCommitted(false);
+      setIsNextFinalStep(false);
       return;
     }
 
     // Reset selection and feedback, and load the new question
     setSelectedOptionId(null);
     setFeedback(null);
+    setIsAnswerCommitted(false);
+    setIsNextFinalStep(false);
     setShowPresencialFallback(false);
     setSpeechNotice(null);
     if (nextPendingQuestionRef.current) {
@@ -345,7 +369,7 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
       });
   }, [student.id, track, stableAssessmentId]);
 
-  // Shared helper to commit an adaptive step outcome and schedule transition
+  // Shared helper to commit an adaptive step outcome (SEM auto-avanço — aluno clica em Avançar/Concluir Trilha)
   const commitAdaptiveAnswer = async (params: {
     selectedOptionId: string;
     isCorrect: boolean;
@@ -353,17 +377,11 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
     overrideIsCorrect?: boolean;
     speechScore?: number;
     evaluationMode: 'option' | 'speech_ai' | 'presencial';
-    autoAdvanceMs: number;
   }) => {
     if (!session || !currentQuestion) return;
 
-    setFeedback({
-      isCorrect: params.isCorrect,
-      explanation: params.explanation,
-      correctOptionId: currentQuestion.correct_option_id,
-      speechScore: params.speechScore,
-      evaluationMode: params.evaluationMode,
-    });
+    setIsAnswerCommitted(false);
+    setIsNextFinalStep(false);
 
     const outcome = await api.answerAdaptiveQuestion({
       session_id: session.id,
@@ -402,29 +420,51 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
     nextPendingQuestionRef.current = safeNextQ;
     pendingOutcomeRef.current = outcome;
 
-    if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
-    advanceTimerRef.current = setTimeout(() => {
-      handleNextQuestionImmediate();
-    }, params.autoAdvanceMs);
+    setFeedback({
+      isCorrect: params.isCorrect,
+      explanation: params.explanation,
+      correctOptionId: currentQuestion.correct_option_id,
+      speechScore: params.speechScore,
+      evaluationMode: params.evaluationMode,
+    });
+    setIsNextFinalStep(Boolean(outcome.isFinished));
+    setIsAnswerCommitted(true);
+    setIsSubmitting(false);
+
+    // Se a trilha encerrou nesta resposta, sincroniza imediatamente aluno + status concluído no estado do App
+    if (outcome.isFinished && outcome.updatedStudent && !hasNotifiedFinishRef.current) {
+      hasNotifiedFinishRef.current = true;
+      setUpdatedStudent(outcome.updatedStudent);
+      onTestFinished(
+        outcome.updatedStudent,
+        outcome.determinedZdp,
+        outcome.updatedAssessment
+      );
+    }
   };
 
-  // AUTOMATIC ANSWER HANDLER: Triggered immediately when the user clicks an option
-  const handleAnswerOption = async (optId: string) => {
+  // PASSO 1 (Seleção): aluno seleciona/troca a alternativa livremente antes de confirmar
+  const handleSelectOption = (optId: string) => {
     if (!session || !currentQuestion || isSubmitting || feedback) return;
+    setSelectedOptionId(optId);
+    setErrorMessage(null);
+  };
+
+  // PASSO 2 (Confirmação explícita "Responder"): envia ao backend e exibe feedback visual
+  const handleConfirmSelectedOption = async () => {
+    if (!session || !currentQuestion || !selectedOptionId || isSubmitting || feedback) return;
 
     stopAudioPlayback();
-    setSelectedOptionId(optId);
     setIsSubmitting(true);
     setErrorMessage(null);
 
     try {
-      const isCorrect = currentQuestion.correct_option_id === optId;
+      const isCorrect = currentQuestion.correct_option_id === selectedOptionId;
       await commitAdaptiveAnswer({
-        selectedOptionId: optId,
+        selectedOptionId,
         isCorrect,
         explanation: currentQuestion.explanation,
         evaluationMode: 'option',
-        autoAdvanceMs: 1250,
       });
     } catch (err: any) {
       console.error('Error submitting adaptive answer:', err);
@@ -451,7 +491,6 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
           ? 'Avaliação presencial registrada: estudante demonstrou domínio nesta competência.'
           : 'Avaliação presencial registrada: competência marcada em desenvolvimento para ajuste da ZDP.',
         evaluationMode: 'presencial',
-        autoAdvanceMs: 1400,
       });
     } catch (err: any) {
       console.error('Error submitting live classroom evaluation:', err);
@@ -550,7 +589,6 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
         explanation: evaluation.feedback,
         speechScore: evaluation.score,
         evaluationMode: 'speech_ai',
-        autoAdvanceMs: 2600,
       });
     } catch (err: any) {
       console.error('Speech evaluation error:', err);
@@ -772,36 +810,47 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
             </div>
 
             {/* Diagnostic Details Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Nível Atualizado de Forma 100% Automatizada
-                </span>
-                <div className="flex items-center gap-3">
-                  <LevelBadge level={finalZdp.new_level} size="lg" />
-                </div>
-                <p className="text-[11px] text-slate-500">
-                  Sem necessidade de edição manual. O sistema atualizou a proficiência global na base.
-                </p>
-              </div>
+            {(() => {
+              const effectiveStudent = updatedStudent || student;
+              const consolidated = calculateConsolidatedStudentLevel(
+                effectiveStudent.track_levels,
+                effectiveStudent.current_level
+              );
+              return (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                      Nível Obtido em {track}
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <LevelBadge level={finalZdp.new_level} size="lg" />
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      {consolidated.isCompleteCycle
+                        ? `Ciclo completo (4/4 trilhas)! Seu nível geral consolidado foi atualizado para ${consolidated.consolidatedLevel}.`
+                        : `Diagnóstico em andamento (${consolidated.evaluatedTracksCount}/4 trilhas). Seu nível geral será consolidado ao finalizar todas as 4 trilhas do ciclo.`}
+                    </p>
+                  </div>
 
-              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Fronteira da Aprendizagem
-                </span>
-                <div className="space-y-1">
-                  <p className="text-xs font-bold text-emerald-700">
-                    ✓ Domina com autonomia: <strong>{finalZdp.mastered_skill}</strong>
-                  </p>
-                  <p className="text-xs font-bold text-blue-700">
-                    🎯 Desafio Imediato (ZDP): <strong>{finalZdp.proximal_skill}</strong>
-                  </p>
+                  <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                      Fronteira da Aprendizagem
+                    </span>
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-emerald-700">
+                        Domina com autonomia: <strong>{finalZdp.mastered_skill}</strong>
+                      </p>
+                      <p className="text-xs font-bold text-blue-700">
+                        Desafio Imediato (ZDP): <strong>{finalZdp.proximal_skill}</strong>
+                      </p>
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      Ponto de apoio para o planejamento da próxima aula.
+                    </p>
+                  </div>
                 </div>
-                <p className="text-[11px] text-slate-500">
-                  Ponto de apoio para o planejamento da próxima aula.
-                </p>
-              </div>
-            </div>
+              );
+            })()}
 
             <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/80 text-xs text-blue-900 leading-relaxed">
               <strong>Parecer da Matriz ATIVA:</strong> {finalZdp.rationale}
@@ -870,19 +919,37 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
               </div>
             )}
 
-            <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  if (updatedStudent) {
-                    onTestFinished(updatedStudent, finalZdp);
-                  }
-                  onClose();
-                }}
-                className="w-full sm:w-auto px-6 py-3 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition cursor-pointer"
-              >
-                Concluir e Salvar no Portfólio
-              </button>
+            <div className="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5">
+              {nextPendingTrack && onAdvanceToNextTrack ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="w-full sm:w-auto px-5 py-3 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition cursor-pointer whitespace-nowrap"
+                  >
+                    Voltar ao Painel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onAdvanceToNextTrack}
+                    className="w-full sm:w-auto px-6 py-3 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                  >
+                    <span>
+                      Ir para próxima trilha ({nextPendingTrack.track})
+                      {remainingTracksCount > 1 ? ` · ${remainingTracksCount} restantes` : ''}
+                    </span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-full sm:w-auto px-6 py-3 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition cursor-pointer whitespace-nowrap"
+                >
+                  Concluir e Salvar no Portfólio
+                </button>
+              )}
             </div>
           </div>
         ) : currentQuestion ? (
@@ -1119,8 +1186,10 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
             {/* Instruction Cue for option-based questions */}
             {!feedback && activeFormat !== 'speech_record' && currentQuestion.options.length > 0 && (
               <div className="text-[11px] text-slate-500 font-medium flex items-center gap-1.5 px-1">
-                <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                <span>Clique em uma alternativa para responder. O sistema avança automaticamente.</span>
+                <Sparkles className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <span>
+                  1) Selecione uma alternativa (você pode trocar antes de confirmar) e 2) clique em <strong>Responder</strong>.
+                </span>
               </div>
             )}
 
@@ -1144,19 +1213,21 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
                     }
                   } else if (isSelected) {
                     optionStyle =
-                      'bg-blue-50 border-blue-600 text-blue-900 font-bold ring-2 ring-blue-500/20';
+                      'bg-blue-50 border-blue-600 text-blue-950 font-bold ring-2 ring-blue-500/25';
                   }
 
                   return (
                     <button
                       key={opt.id}
-                      onClick={() => handleAnswerOption(opt.id)}
+                      type="button"
+                      onClick={() => handleSelectOption(opt.id)}
                       disabled={isSubmitting || !!feedback}
-                      className={`w-full p-3.5 sm:p-4 rounded-2xl border text-left text-xs sm:text-sm transition flex items-center justify-between gap-3 cursor-pointer disabled:cursor-default ${optionStyle}`}
+                      aria-pressed={isSelected}
+                      className={`w-full p-3.5 sm:p-4 min-h-[52px] rounded-2xl border text-left text-xs sm:text-sm transition flex items-center justify-between gap-3 cursor-pointer disabled:cursor-default ${optionStyle}`}
                     >
                       <div className="flex items-center gap-3">
                         <span
-                          className={`w-7 h-7 rounded-xl font-bold flex items-center justify-center uppercase text-xs transition ${
+                          className={`w-7 h-7 rounded-xl font-bold flex items-center justify-center uppercase text-xs transition shrink-0 ${
                             feedback && opt.id === feedback.correctOptionId
                               ? 'bg-emerald-600 text-white'
                               : feedback && isSelected && !feedback.isCorrect
@@ -1186,6 +1257,30 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
                     </button>
                   );
                 })}
+
+                {/* PASSO 2: Botão explícito "Responder" (habilitado apenas quando uma alternativa está selecionada) */}
+                {!feedback && (
+                  <div className="pt-2 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => void handleConfirmSelectedOption()}
+                      disabled={!selectedOptionId || isSubmitting}
+                      className="w-full sm:w-auto px-6 py-3 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Enviando resposta...</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>Responder</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1234,10 +1329,10 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
               </div>
             )}
 
-            {/* Live Feedback & Auto-Advance Banner */}
+            {/* PASSO 3: Feedback pedagógico + botão explícito "Avançar" ou "Concluir Trilha" (SEM auto-avanço) */}
             {feedback && (
               <div
-                className={`p-4 rounded-2xl border text-xs leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200 ${
+                className={`p-4 rounded-2xl border text-xs leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-bottom-2 duration-200 ${
                   feedback.isCorrect
                     ? 'bg-emerald-50/95 border-emerald-300 text-emerald-950'
                     : 'bg-amber-50/95 border-amber-300 text-amber-950'
@@ -1261,34 +1356,27 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
                             ? 'Presencial: Domina'
                             : 'Presencial: Em desenvolvimento'
                           : feedback.isCorrect
-                          ? 'Resposta Correta!'
-                          : 'Ajustando fronteira na ZDP...'}
+                          ? 'Acertou!'
+                          : 'Não foi desta vez — veja a explicação'}
                       </p>
                       {typeof feedback.speechScore === 'number' && (
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-white/80 border border-current/20">
-                          Nota oral: {feedback.speechScore}/100
+                        <span className="text-[11px] font-bold text-slate-700 tabular-nums">
+                          · Nota oral: {feedback.speechScore}/100
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] opacity-90">{feedback.explanation}</p>
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 mt-1.5">
-                      <Clock className="w-3 h-3 animate-spin" />
-                      <span>
-                        {pendingOutcomeRef.current?.isFinished
-                          ? 'Mapeamento concluído! Carregando diagnóstico da ZDP...'
-                          : 'Avançando automaticamente para a próxima questão...'}
-                      </span>
-                    </div>
+                    <p className="text-xs opacity-95 leading-relaxed">{feedback.explanation}</p>
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  onClick={handleNextQuestionImmediate}
-                  className="self-end sm:self-center shrink-0 px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white border border-slate-200 text-slate-700 font-bold text-[11px] inline-flex items-center gap-1 transition cursor-pointer"
+                  onClick={handleAdvanceAfterFeedback}
+                  disabled={!isAnswerCommitted || isSubmitting}
+                  className="w-full sm:w-auto shrink-0 px-5 py-3 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold text-xs shadow-sm inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                 >
-                  <span>Avançar</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>{isNextFinalStep ? 'Concluir Trilha' : 'Avançar'}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
                 </button>
               </div>
             )}

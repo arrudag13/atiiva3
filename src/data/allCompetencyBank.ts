@@ -116,8 +116,111 @@ export const VALID_STUDENT_LEVELS: readonly StudentLevel[] = [
   'Astronauta',
 ];
 
+export const MAPA_CORE_TRACKS: readonly KnowledgeTrack[] = [
+  'Leitura',
+  'Matemática',
+  'Redação',
+  'Inglês',
+];
+
 export function isValidStudentLevel(value: unknown): value is StudentLevel {
   return typeof value === 'string' && (VALID_STUDENT_LEVELS as readonly string[]).includes(value);
+}
+
+export interface ConsolidatedLevelResult {
+  /** Nível geral consolidado para persistir em `student.current_level`. */
+  consolidatedLevel: StudentLevel;
+  /** true somente quando TODAS as 4 trilhas do MAPA possuem nível avaliado. */
+  isCompleteCycle: boolean;
+  /** Quantidade de trilhas do MAPA já avaliadas (0 a 4). */
+  evaluatedTracksCount: number;
+  /** Total de trilhas do ciclo (4). */
+  totalTracks: number;
+  /** Níveis válidos registrados por trilha. */
+  trackLevels: Partial<Record<KnowledgeTrack, StudentLevel>>;
+  /** Média arredondada das trilhas avaliadas até o momento (para visualização diagnóstica). */
+  partialAverageLevel: StudentLevel | null;
+}
+
+/**
+ * Calcula o nível geral consolidado do estudante considerando TODAS as 4 trilhas do MAPA
+ * (Desbravador=0 .. Astronauta=6):
+ * - Enquanto houver trilhas pendentes (< 4 avaliadas): NÃO promove `current_level` a partir
+ *   de 1 trilha isolada; mantém o nível consolidado anterior (`fallbackCurrentLevel`).
+ * - Quando TODAS as 4 trilhas estiverem concluídas: calcula e consolida pela média dos índices
+ *   das 4 trilhas (`Math.round(soma / 4)`).
+ */
+export function calculateConsolidatedStudentLevel(
+  rawTrackLevels?: Partial<Record<KnowledgeTrack, StudentLevel>> | null,
+  fallbackCurrentLevel?: StudentLevel | null
+): ConsolidatedLevelResult {
+  const safeFallback: StudentLevel = isValidStudentLevel(fallbackCurrentLevel)
+    ? fallbackCurrentLevel
+    : 'Desbravador';
+
+  const cleanTrackLevels: Partial<Record<KnowledgeTrack, StudentLevel>> = {};
+  const evaluatedIndices: number[] = [];
+
+  for (const track of MAPA_CORE_TRACKS) {
+    const lvl = rawTrackLevels?.[track];
+    if (isValidStudentLevel(lvl)) {
+      cleanTrackLevels[track] = lvl;
+      evaluatedIndices.push(VALID_STUDENT_LEVELS.indexOf(lvl));
+    }
+  }
+
+  const evaluatedTracksCount = evaluatedIndices.length;
+  const totalTracks = MAPA_CORE_TRACKS.length;
+  const isCompleteCycle = evaluatedTracksCount === totalTracks;
+
+  let partialAverageLevel: StudentLevel | null = null;
+  if (evaluatedTracksCount > 0) {
+    const avgIdx = Math.round(
+      evaluatedIndices.reduce((acc, idx) => acc + idx, 0) / evaluatedTracksCount
+    );
+    const clampedIdx = Math.max(0, Math.min(VALID_STUDENT_LEVELS.length - 1, avgIdx));
+    partialAverageLevel = VALID_STUDENT_LEVELS[clampedIdx];
+  }
+
+  const consolidatedLevel: StudentLevel =
+    isCompleteCycle && partialAverageLevel ? partialAverageLevel : safeFallback;
+
+  return {
+    consolidatedLevel,
+    isCompleteCycle,
+    evaluatedTracksCount,
+    totalTracks,
+    trackLevels: cleanTrackLevels,
+    partialAverageLevel,
+  };
+}
+
+/**
+ * Verifica se uma avaliação MAPA já foi concluída por um estudante específico.
+ */
+export function isAssessmentCompletedForStudent(
+  assessment?: {
+    status?: string;
+    completed_student_ids?: string[];
+    student_statuses?: Record<string, string>;
+  } | null,
+  studentId?: string | null
+): boolean {
+  if (!assessment) return false;
+  if (assessment.status === 'Aplicado' || assessment.status === 'completed') {
+    return true;
+  }
+  if (!studentId) return false;
+  if (
+    Array.isArray(assessment.completed_student_ids) &&
+    assessment.completed_student_ids.includes(studentId)
+  ) {
+    return true;
+  }
+  if (assessment.student_statuses?.[studentId] === 'completed') {
+    return true;
+  }
+  return false;
 }
 
 export function getFirstSkillForLevel(
