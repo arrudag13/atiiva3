@@ -35,6 +35,7 @@ import {
   hashPasswordScrypt,
   isScryptEncoded,
   normalizeSkillCode,
+  sanitizeAdaptiveSession,
 } from '../dataSanitizer.js';
 import type {
   AuditLogFilter,
@@ -538,20 +539,22 @@ export class JsonFileRepository implements DataRepository {
   public findUserByEmail(email: string): ServerUserRecord | undefined {
     const lower = String(email || '').trim().toLowerCase();
     if (!lower) return undefined;
-    return this.users.find(
-      (u) => u.email.toLowerCase() === lower || u.googleEmail?.toLowerCase() === lower
-    );
+    return this.users.find((u) => {
+      const uEmail = String(u.email || '').trim().toLowerCase();
+      const uGoogle = String(u.googleEmail || '').trim().toLowerCase();
+      return (uEmail && uEmail === lower) || (uGoogle && uGoogle === lower);
+    });
   }
 
   public findUserByIdentifier(identifier: string): ServerUserRecord | undefined {
     const term = String(identifier || '').trim().toLowerCase();
     if (!term) return undefined;
-    return this.users.find(
-      (u) =>
-        u.email.toLowerCase() === term ||
-        u.googleEmail?.toLowerCase() === term ||
-        (u.registration_number && u.registration_number.toLowerCase() === term)
-    );
+    return this.users.find((u) => {
+      const uEmail = String(u.email || '').trim().toLowerCase();
+      const uGoogle = String(u.googleEmail || '').trim().toLowerCase();
+      const uReg = String(u.registration_number || '').trim().toLowerCase();
+      return (uEmail && uEmail === term) || (uGoogle && uGoogle === term) || (uReg && uReg === term);
+    });
   }
 
   public findMasterAdmin(): ServerUserRecord | undefined {
@@ -939,11 +942,24 @@ export class JsonFileRepository implements DataRepository {
   // ===========================================================================
 
   public getAdaptiveSessions(): Record<string, AdaptiveTestSession> {
-    return this.adaptiveSessions;
+    const out: Record<string, AdaptiveTestSession> = {};
+    for (const [id, session] of Object.entries(this.adaptiveSessions)) {
+      if (session) out[id] = sanitizeAdaptiveSession(session);
+    }
+    return out;
+  }
+
+  public getAdaptiveSessionsByStudent(studentId: string): AdaptiveTestSession[] {
+    const cleanId = String(studentId || '').trim();
+    if (!cleanId) return [];
+    return Object.values(this.adaptiveSessions)
+      .filter((s) => s && s.student_id === cleanId)
+      .map((s) => sanitizeAdaptiveSession(s));
   }
 
   public getAdaptiveSessionById(sessionId: string): AdaptiveTestSession | undefined {
-    return this.adaptiveSessions[sessionId];
+    const session = this.adaptiveSessions[sessionId];
+    return session ? sanitizeAdaptiveSession(session) : undefined;
   }
 
   public findUnfinishedAdaptiveSession(
@@ -951,19 +967,21 @@ export class JsonFileRepository implements DataRepository {
     track: string,
     assessmentId?: string
   ): AdaptiveTestSession | undefined {
-    return Object.values(this.adaptiveSessions).find(
+    const found = Object.values(this.adaptiveSessions).find(
       (s) =>
         s.student_id === studentId &&
         (!assessmentId || s.assessment_id === assessmentId) &&
         s.track === track &&
         !s.is_finished
     );
+    return found ? sanitizeAdaptiveSession(found) : undefined;
   }
 
   public saveAdaptiveSession(session: AdaptiveTestSession): AdaptiveTestSession {
-    this.adaptiveSessions[session.id] = session;
+    const sanitized = sanitizeAdaptiveSession(session);
+    this.adaptiveSessions[sanitized.id] = sanitized;
     this.persist();
-    return session;
+    return sanitized;
   }
 
   // ===========================================================================

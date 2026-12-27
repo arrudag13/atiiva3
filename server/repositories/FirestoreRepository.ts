@@ -22,6 +22,7 @@ import {
   hashPasswordScrypt,
   isScryptEncoded,
   normalizeSkillCode,
+  sanitizeAdaptiveSession,
 } from '../dataSanitizer.js';
 import { getFirebaseAdminApp } from '../firebaseAdmin.js';
 import type {
@@ -542,6 +543,34 @@ export class FirestoreRepository implements DataRepository {
     this.markScopeFresh(collection, scopeKey);
   }
 
+  /**
+   * Busca pontual de sessões adaptativas do MAPA filtrada estritamente por `student_id`
+   * (nunca executa `collection.get()` sem filtro). Usa cache de frescor por estudante.
+   */
+  private async hydrateAdaptiveSessionsForStudent(studentId: string): Promise<void> {
+    const cleanId = String(studentId || '').trim();
+    if (!cleanId) return;
+
+    const scopeKey = `student:${cleanId}`;
+    if (this.isScopeFresh('adaptiveSessions', scopeKey)) return;
+
+    const db = this.getDb();
+    const snap = await db
+      .collection(COLLECTIONS.adaptiveSessions)
+      .where('student_id', '==', cleanId)
+      .get();
+
+    for (const doc of snap.docs) {
+      const raw = doc.data() as AdaptiveTestSession;
+      const sanitized = sanitizeAdaptiveSession({
+        ...raw,
+        id: raw.id || doc.id,
+      });
+      this.adaptiveSessionsMap.set(sanitized.id, sanitized);
+    }
+    this.markScopeFresh('adaptiveSessions', scopeKey);
+  }
+
   private async hydrateCustomActivities(schoolId?: string, isGlobalAdmin = false): Promise<void> {
     const scopeKey = !isGlobalAdmin && schoolId && schoolId !== '*' ? schoolId : '*';
     if (this.isScopeFresh('customActivities', scopeKey)) return;
@@ -681,6 +710,24 @@ export class FirestoreRepository implements DataRepository {
       return;
     }
 
+    const mapaHistoryMatch = cleanPath.match(/^\/students\/([^/]+)\/mapa-history$/);
+    if (mapaHistoryMatch) {
+      const targetStudentId = decodeURIComponent(mapaHistoryMatch[1] || '').trim();
+      await Promise.all([
+        this.hydrateClassScopedCollection('students', this.studentsMap, schoolId, isGlobalAdmin),
+        this.hydrateAdaptiveSessionsForStudent(targetStudentId),
+      ]);
+      return;
+    }
+
+    if (cleanPath === '/students/bulk') {
+      await Promise.all([
+        this.hydrateUsers(schoolId, isGlobalAdmin),
+        this.hydrateClassScopedCollection('students', this.studentsMap, schoolId, isGlobalAdmin),
+      ]);
+      return;
+    }
+
     if (cleanPath.startsWith('/students')) {
       await Promise.all([
         this.hydrateClassScopedCollection('students', this.studentsMap, schoolId, isGlobalAdmin),
@@ -731,7 +778,8 @@ export class FirestoreRepository implements DataRepository {
           'adaptiveSessions',
           this.adaptiveSessionsMap,
           schoolId,
-          isGlobalAdmin
+          isGlobalAdmin,
+          (session) => sanitizeAdaptiveSession(session)
         ),
         this.hydrateStudentScopedCollection('results', this.resultsMap, schoolId, isGlobalAdmin),
       ]);
@@ -1076,7 +1124,9 @@ export class FirestoreRepository implements DataRepository {
     }
 
     for (const u of this.usersMap.values()) {
-      if (u.email.toLowerCase() === lower || u.googleEmail?.toLowerCase() === lower) {
+      const uEmail = String(u.email || '').trim().toLowerCase();
+      const uGoogle = String(u.googleEmail || '').trim().toLowerCase();
+      if ((uEmail && uEmail === lower) || (uGoogle && uGoogle === lower)) {
         return u;
       }
     }
@@ -1087,13 +1137,19 @@ export class FirestoreRepository implements DataRepository {
     const term = String(identifier || '').trim().toLowerCase();
     if (!term) return undefined;
 
-    const byEmail = this.findUserByEmail(term);
-    if (byEmail) return byEmail;
+    if (term.includes('@')) {
+      const byEmail = this.findUserByEmail(term);
+      if (byEmail) return byEmail;
+    }
 
     for (const u of this.usersMap.values()) {
-      if (u.registration_number && u.registration_number.toLowerCase() === term) {
+      if (u.registration_number && u.registration_number.trim().toLowerCase() === term) {
         return u;
       }
+    }
+
+    if (!term.includes('@')) {
+      return this.findUserByEmail(term);
     }
     return undefined;
   }
@@ -1191,8 +1247,19 @@ export class FirestoreRepository implements DataRepository {
     const term = rawTerm.toLowerCase();
     if (!term) return undefined;
 
-    const byEmail = await this.findUserByEmailAsync(term);
-    if (byEmail) return byEmail;
+    if (term.includes('@')) {
+      const byEmail = await this.findUserByEmailAsync(term);
+      if (byEmail) return byEmail;
+    }
+
+    await this.ensureSeeded();
+
+    // Verifica cache em memória antes de consultar Firestore por matrícula
+    for (const u of this.usersMap.values()) {
+      if (u.registration_number && u.registration_number.trim().toLowerCase() === term) {
+        return u;
+      }
+    }
 
     const db = this.getDb();
     const regSnap = await db
@@ -1222,6 +1289,10 @@ export class FirestoreRepository implements DataRepository {
         this.cacheUserRecord(record);
         return record;
       }
+    }
+
+    if (!term.includes('@')) {
+      return this.findUserByEmailAsync(term);
     }
 
     return undefined;
@@ -1621,13 +1692,26 @@ export class FirestoreRepository implements DataRepository {
   public getAdaptiveSessions(): Record<string, AdaptiveTestSession> {
     const out: Record<string, AdaptiveTestSession> = {};
     for (const [id, session] of this.adaptiveSessionsMap.entries()) {
-      out[id] = session;
+      out[id] = sanitizeAdaptiveSession(session);
     }
     return out;
   }
 
+  public getAdaptiveSessionsByStudent(studentId: string): AdaptiveTestSession[] {
+    const cleanId = String(studentId || '').trim();
+    if (!cleanId) return [];
+    const list: AdaptiveTestSession[] = [];
+    for (const session of this.adaptiveSessionsMap.values()) {
+      if (session && session.student_id === cleanId) {
+        list.push(sanitizeAdaptiveSession(session));
+      }
+    }
+    return list;
+  }
+
   public getAdaptiveSessionById(sessionId: string): AdaptiveTestSession | undefined {
-    return this.adaptiveSessionsMap.get(sessionId);
+    const session = this.adaptiveSessionsMap.get(sessionId);
+    return session ? sanitizeAdaptiveSession(session) : undefined;
   }
 
   public findUnfinishedAdaptiveSession(
@@ -1642,22 +1726,23 @@ export class FirestoreRepository implements DataRepository {
         s.track === track &&
         !s.is_finished
       ) {
-        return s;
+        return sanitizeAdaptiveSession(s);
       }
     }
     return undefined;
   }
 
   public saveAdaptiveSession(session: AdaptiveTestSession): AdaptiveTestSession {
-    this.adaptiveSessionsMap.set(session.id, session);
+    const sanitized = sanitizeAdaptiveSession(session);
+    this.adaptiveSessionsMap.set(sanitized.id, sanitized);
     this.invalidateCollectionScope('adaptiveSessions');
-    this.enqueueWrite(`adaptiveSessions/${session.id}`, async (db) => {
+    this.enqueueWrite(`adaptiveSessions/${sanitized.id}`, async (db) => {
       await db
         .collection(COLLECTIONS.adaptiveSessions)
-        .doc(session.id)
-        .set(stripUndefinedDeep(session));
+        .doc(sanitized.id)
+        .set(stripUndefinedDeep(sanitized));
     });
-    return session;
+    return sanitized;
   }
 
   // ===========================================================================

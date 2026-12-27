@@ -19,11 +19,13 @@ import {
 import {
   ALL_COMPETENCY_ACTIVITIES,
   COMPREHENSIVE_QUESTIONS,
+  calculateAgeFromBirthDate,
   findQuestionById,
   getNextUnaskedQuestion,
   getOrderedSkillsForTrack,
   getQuestionsForSkill,
   getStartingSkillForStudent,
+  parseBirthDateToIso,
 } from './src/data/allCompetencyBank.js';
 import {
   initializeAdaptiveSession,
@@ -67,6 +69,9 @@ import {
   sanitizeUser,
   sanitizeUsers,
   verifyPasswordScrypt,
+  containsForbiddenAudioFields,
+  wipeForbiddenAudioFieldsInPlace,
+  sanitizeAdaptiveSession,
 } from './server/dataSanitizer.js';
 import { anonymizeForAI, scrubPiiFromText } from './server/aiPrivacy.js';
 import {
@@ -963,14 +968,14 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
 
     if (!term) {
       return res.status(400).json({
-        error: 'Por favor, informe seu e-mail institucional ou número de matrícula.',
+        error: 'Por favor, informe seu e-mail ou número de matrícula.',
       });
     }
 
     const cleanPass = (password || '').trim();
     if (!cleanPass) {
       return res.status(400).json({
-        error: 'Por favor, informe sua senha de acesso.',
+        error: 'Por favor, informe sua senha ou PIN de acesso.',
       });
     }
 
@@ -1279,6 +1284,30 @@ app.get('/api/users', requireAuth, requireSchoolScope, (req: Request, res: Respo
   res.json(sanitizeUsers(scopedUsers));
 });
 
+const EMAIL_FORMAT_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function generateUniqueRegistrationNumber(existingRegs: Set<string>, year = new Date().getFullYear()): string {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const seq = crypto.randomInt(1000, 10000);
+    const candidate = `ATV-${year}-${seq}`;
+    if (!existingRegs.has(candidate.toUpperCase())) {
+      existingRegs.add(candidate.toUpperCase());
+      return candidate;
+    }
+  }
+  const fallback = `ATV-${year}-${String(Date.now()).slice(-4)}${crypto.randomInt(10, 99)}`;
+  existingRegs.add(fallback.toUpperCase());
+  return fallback;
+}
+
+function generateStudentPin(): string {
+  return String(crypto.randomInt(1000, 10000));
+}
+
+function generateStaffTempPassword(): string {
+  return `Ativa@${crypto.randomInt(1000, 10000)}`;
+}
+
 // POST /api/users (Apenas ADMIN e DIRETOR com requireSchoolScope)
 app.post(
   '/api/users',
@@ -1288,9 +1317,28 @@ app.post(
   requireSchoolScope,
   (req: Request, res: Response) => {
     const scope = req.schoolScope!;
-    const { name, email, schoolName, school_id, role, allowedTeams, specialty, phone, age, password } = req.body;
+    const {
+      name,
+      email,
+      schoolName,
+      school_id,
+      role,
+      allowedTeams,
+      specialty,
+      phone,
+      age,
+      birth_date,
+      password,
+    } = req.body;
+
+    const cleanName = String(name || '').trim();
+    if (!cleanName) {
+      return res.status(400).json({ error: 'O nome completo é obrigatório para cadastrar um usuário.' });
+    }
 
     const requestedRoleUpper = String(role || 'PROFESSOR').trim().toUpperCase();
+    const isStudentRole = requestedRoleUpper === 'ALUNO' || requestedRoleUpper === 'STUDENT';
+
     if (!scope.isGlobalAdmin && requestedRoleUpper === 'ADMIN') {
       return res.status(403).json({
         error: 'Acesso negado (RBAC): Apenas o Administrador Global pode criar contas com perfil ADMIN.',
@@ -1313,24 +1361,46 @@ app.post(
       });
     }
 
-    const normalizedEmail = (email || '').trim().toLowerCase();
-    if (!normalizedEmail) {
-      return res.status(400).json({ error: 'O e-mail institucional é obrigatório para cadastrar um usuário.' });
+    // LGPD Art. 14: e-mail é 100% OPCIONAL para ALUNO; obrigatório (qualquer provedor válido) para equipe escolar
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    if (!isStudentRole && !normalizedEmail) {
+      return res.status(400).json({ error: 'O e-mail de acesso é obrigatório para cadastrar membros da equipe.' });
+    }
+    if (normalizedEmail && !EMAIL_FORMAT_REGEX.test(normalizedEmail)) {
+      return res.status(400).json({ error: `O e-mail "${normalizedEmail}" não possui um formato válido.` });
     }
 
-    // Enforce unique email constraint: an email can NEVER be registered twice!
-    const emailExists = repo.getUsers().some((u) => u.email.trim().toLowerCase() === normalizedEmail);
-    if (emailExists) {
-      return res.status(400).json({
-        error: `O e-mail "${normalizedEmail}" já está cadastrado no sistema. Não é permitido cadastrar o mesmo e-mail duas vezes.`,
-      });
+    // Unicidade de e-mail verificada APENAS quando um e-mail não vazio for informado
+    if (normalizedEmail) {
+      const emailExists = repo
+        .getUsers()
+        .some((u) => String(u.email || '').trim().toLowerCase() === normalizedEmail);
+      if (emailExists) {
+        return res.status(400).json({
+          error: `O e-mail "${normalizedEmail}" já está cadastrado no sistema. Não é permitido cadastrar o mesmo e-mail duas vezes.`,
+        });
+      }
     }
 
     const currentYear = new Date().getFullYear();
-    const randomSeq = Math.floor(1000 + Math.random() * 9000);
-    const registration_number = req.body.registration_number || `ATV-${currentYear}-${randomSeq}`;
+    const existingRegs = new Set(
+      repo
+        .getUsers()
+        .map((u) => String(u.registration_number || '').trim().toUpperCase())
+        .filter(Boolean)
+    );
+    const requestedReg = String(req.body.registration_number || '').trim().toUpperCase();
+    const registration_number =
+      requestedReg && !existingRegs.has(requestedReg)
+        ? requestedReg
+        : generateUniqueRegistrationNumber(existingRegs, currentYear);
+
+    const explicitPassword =
+      (typeof password === 'string' && password.trim()) ||
+      (typeof req.body.temporaryPassword === 'string' && req.body.temporaryPassword.trim()) ||
+      '';
     const rawInitialPassword =
-      password?.trim() || req.body.temporaryPassword?.trim() || `Ativa@${randomSeq}`;
+      explicitPassword || (isStudentRole ? generateStudentPin() : generateStaffTempPassword());
 
     let studentId: string | undefined = undefined;
 
@@ -1349,7 +1419,7 @@ app.post(
       ? repo.getClasses()
       : repo.getClasses().filter((c) => scope.allowedClassIds.has(c.id));
     const firstClassId = scopedClasses[0]?.id || 'class-1';
-    const userRole = requestedRoleUpper === 'ADMIN' ? 'COORDENADOR' : role || 'PROFESSOR';
+    const userRole = requestedRoleUpper === 'ADMIN' ? 'COORDENADOR' : isStudentRole ? 'ALUNO' : role || 'PROFESSOR';
     const defaultAllowedTeams =
       userRole === 'DIRETOR'
         ? ['*']
@@ -1357,50 +1427,260 @@ app.post(
         ? allowedTeams
         : [firstClassId];
 
+    const normalizedBirthDate = parseBirthDateToIso(birth_date) || undefined;
+    const computedAgeFromBirth = calculateAgeFromBirthDate(normalizedBirthDate);
+    const parsedFallbackAge =
+      typeof age === 'number' || (typeof age === 'string' && age.trim() !== '')
+        ? Number(age)
+        : undefined;
+    const resolvedAge =
+      computedAgeFromBirth ??
+      (parsedFallbackAge && Number.isFinite(parsedFallbackAge) && parsedFallbackAge > 0
+        ? Math.round(parsedFallbackAge)
+        : isStudentRole
+        ? 8
+        : undefined);
+
     // If role is ALUNO, create the corresponding student entity
-    if (userRole === 'ALUNO' || userRole === 'student') {
+    if (isStudentRole) {
       const classId = allowedTeams && allowedTeams.length > 0 ? allowedTeams[0] : firstClassId;
-      studentId = `std-${Date.now()}`;
-      const parsedAge = age ? Number(age) : 8;
+      studentId = `std-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
+      const finalStudentAge = resolvedAge ?? 8;
       const newStudent: Student = {
         id: studentId,
-        name: name || 'Novo Estudante',
+        name: cleanName,
         class_id: classId,
         current_level: 'Desbravador',
-        avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name || 'student')}`,
+        avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(cleanName)}`,
         registration_number,
-        birth_date: `${currentYear - parsedAge}-05-10`,
-        age: parsedAge,
-        last_assessment_score: 80,
-        mastered_skills: ['L1'],
+        birth_date: normalizedBirthDate || `${currentYear - finalStudentAge}-05-10`,
+        age: finalStudentAge,
+        last_assessment_score: 0,
+        mastered_skills: [],
       };
       repo.saveStudent(newStudent);
     }
 
     const newUser = repo.migrateUserRecord({
-      id: `user-${Date.now()}`,
-      name: name || 'Novo Usuário ATIVA',
+      id: `user-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      name: cleanName,
       email: normalizedEmail,
       role: userRole,
       schoolName: resolvedSchoolName,
       school_id: effectiveSchoolId,
-      avatar:
-        userRole === 'ALUNO'
-          ? `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name || 'student')}`
-          : `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name || 'user')}`,
-      specialty: specialty || (userRole === 'ALUNO' ? 'Estudante Matriculado' : 'Equipe Pedagógica'),
+      avatar: isStudentRole
+        ? `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(cleanName)}`
+        : `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(cleanName)}`,
+      specialty:
+        specialty ||
+        (isStudentRole
+          ? `Estudante Matriculado • ${resolvedAge ?? 8} anos`
+          : 'Equipe Pedagógica'),
       studentId,
       registration_number,
       allowedTeams: allowedTeams || defaultAllowedTeams,
       status: 'active',
       password: rawInitialPassword,
       phone: phone || '',
-      age: age ? Number(age) : undefined,
+      age: resolvedAge,
+      birth_date: normalizedBirthDate,
       created_at: new Date().toISOString(),
     });
 
     repo.saveUser(newUser, { prepend: true });
-    res.status(201).json(sanitizeUser(newUser));
+    // Retorna `issued_credential` apenas uma vez na resposta 201 para cópia rápida via WhatsApp (nunca persistida em texto puro)
+    res.status(201).json({
+      ...sanitizeUser(newUser),
+      issued_credential: rawInitialPassword,
+    });
+  }
+);
+
+// POST /api/students/bulk — Cadastro Rápido em Lote de Alunos (sem e-mail obrigatório, com Matrícula + PIN de 4 dígitos)
+const BulkStudentRowSchema = z.object({
+  name: z.string().trim().min(2, 'Nome do aluno deve ter ao menos 2 caracteres.').max(140),
+  birth_date: z.string().trim().max(24).optional(),
+  email: z.string().trim().max(180).optional(),
+});
+
+const BulkStudentsCreateSchema = z.object({
+  school_id: z.string().trim().optional(),
+  class_id: z.string().trim().min(1, 'Selecione a turma para vincular os alunos.'),
+  students: z
+    .array(BulkStudentRowSchema)
+    .min(1, 'Informe ao menos 1 aluno na lista para cadastro em lote.')
+    .max(150, 'Limite máximo de 150 alunos por lote.'),
+});
+
+app.post(
+  '/api/students/bulk',
+  requireAuth,
+  requireWriteAccess,
+  requireRole('ADMIN', 'DIRETOR', 'COORDENADOR', 'PROFESSOR'),
+  requireSchoolScope,
+  (req: Request, res: Response) => {
+    const scope = req.schoolScope!;
+    const parsed = BulkStudentsCreateSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: parsed.error.issues[0]?.message || 'Dados inválidos para cadastro em lote de alunos.',
+      });
+    }
+
+    const { class_id, school_id, students: rows } = parsed.data;
+    const targetClass = repo.findClassById(class_id);
+    if (!targetClass) {
+      return res.status(404).json({ error: 'Turma selecionada não encontrada.' });
+    }
+
+    const classSchoolId =
+      targetClass.school_id ||
+      repo.findOrganizationByName(targetClass.school_name || '')?.id ||
+      'org-1';
+
+    if (!scope.isGlobalAdmin) {
+      if (school_id && school_id !== scope.schoolId) {
+        return res.status(403).json({
+          error: 'Acesso negado (Escopo Multi-Tenant): você só pode cadastrar alunos em sua própria escola.',
+        });
+      }
+      if (!scope.allowedClassIds.has(targetClass.id) || classSchoolId !== scope.schoolId) {
+        return res.status(403).json({
+          error: 'Acesso negado (Escopo Multi-Tenant): a turma selecionada não pertence ao seu escopo.',
+        });
+      }
+    }
+
+    const effectiveSchoolId = scope.isGlobalAdmin
+      ? school_id || classSchoolId
+      : scope.schoolId;
+    const org = repo.findOrganizationById(effectiveSchoolId);
+    const resolvedSchoolName =
+      org?.name || targetClass.school_name || 'Escola Municipal de Tempo Integral Futuro Ativo';
+
+    const currentYear = new Date().getFullYear();
+    const existingUsers = repo.getUsers();
+    const existingRegs = new Set(
+      existingUsers
+        .map((u) => String(u.registration_number || '').trim().toUpperCase())
+        .filter(Boolean)
+    );
+    const existingEmails = new Set(
+      existingUsers
+        .map((u) => String(u.email || '').trim().toLowerCase())
+        .filter(Boolean)
+    );
+
+    const created: Array<{
+      user: ReturnType<typeof sanitizeUser>;
+      student: Student;
+      registration_number: string;
+      pin: string;
+      birth_date?: string;
+      age: number;
+    }> = [];
+    const errors: Array<{ line: number; name?: string; error: string }> = [];
+
+    rows.forEach((row, index) => {
+      const lineNum = index + 1;
+      const cleanName = row.name.trim();
+      const normalizedEmail = String(row.email || '').trim().toLowerCase();
+
+      if (normalizedEmail) {
+        if (!EMAIL_FORMAT_REGEX.test(normalizedEmail)) {
+          errors.push({ line: lineNum, name: cleanName, error: `E-mail inválido: "${normalizedEmail}".` });
+          return;
+        }
+        if (existingEmails.has(normalizedEmail)) {
+          errors.push({ line: lineNum, name: cleanName, error: `E-mail já cadastrado: "${normalizedEmail}".` });
+          return;
+        }
+      }
+
+      let isoBirthDate: string | undefined = undefined;
+      if (row.birth_date && row.birth_date.trim()) {
+        const parsedDate = parseBirthDateToIso(row.birth_date);
+        if (!parsedDate) {
+          errors.push({
+            line: lineNum,
+            name: cleanName,
+            error: `Data de nascimento inválida: "${row.birth_date}". Use DD/MM/AAAA.`,
+          });
+          return;
+        }
+        isoBirthDate = parsedDate;
+      }
+
+      const computedAge = calculateAgeFromBirthDate(isoBirthDate) ?? 8;
+      const registration_number = generateUniqueRegistrationNumber(existingRegs, currentYear);
+      const pin = generateStudentPin();
+      const uidSuffix = `${Date.now()}-${index}-${crypto.randomBytes(2).toString('hex')}`;
+      const studentId = `std-${uidSuffix}`;
+      const userId = `user-${uidSuffix}`;
+
+      const newStudent: Student = {
+        id: studentId,
+        name: cleanName,
+        class_id: targetClass.id,
+        current_level: 'Desbravador',
+        avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(cleanName)}`,
+        registration_number,
+        birth_date: isoBirthDate || `${currentYear - computedAge}-05-10`,
+        age: computedAge,
+        last_assessment_score: 0,
+        mastered_skills: [],
+      };
+      repo.saveStudent(newStudent);
+
+      const newUser = repo.migrateUserRecord({
+        id: userId,
+        name: cleanName,
+        email: normalizedEmail,
+        role: 'ALUNO',
+        schoolName: resolvedSchoolName,
+        school_id: effectiveSchoolId,
+        avatar: newStudent.avatar,
+        specialty: `Estudante Matriculado • ${computedAge} anos`,
+        studentId,
+        registration_number,
+        allowedTeams: [targetClass.id],
+        status: 'active',
+        password: pin,
+        phone: '',
+        age: computedAge,
+        birth_date: isoBirthDate,
+        created_at: new Date().toISOString(),
+      });
+      repo.saveUser(newUser, { prepend: true });
+      if (normalizedEmail) existingEmails.add(normalizedEmail);
+
+      created.push({
+        user: sanitizeUser(newUser),
+        student: newStudent,
+        registration_number,
+        pin,
+        birth_date: newStudent.birth_date,
+        age: computedAge,
+      });
+    });
+
+    if (created.length === 0 && errors.length > 0) {
+      return res.status(400).json({
+        error: errors[0].error,
+        errors,
+      });
+    }
+
+    res.status(201).json({
+      count: created.length,
+      school_id: effectiveSchoolId,
+      school_name: resolvedSchoolName,
+      class_id: targetClass.id,
+      class_name: targetClass.name,
+      created,
+      errors,
+    });
   }
 );
 
@@ -1462,6 +1742,7 @@ app.put(
       specialty,
       phone,
       age,
+      birth_date,
       temporaryPassword,
       password,
       status,
@@ -1500,6 +1781,28 @@ app.put(
       }
     }
 
+    const targetRoleUpper = String(role !== undefined ? role : existing.role || '').trim().toUpperCase();
+    const isTargetStudent = targetRoleUpper === 'ALUNO' || targetRoleUpper === 'STUDENT';
+    const nextEmail =
+      email !== undefined ? String(email || '').trim().toLowerCase() : String(existing.email || '').trim().toLowerCase();
+
+    if (!isTargetStudent && !nextEmail) {
+      return res.status(400).json({ error: 'O e-mail de acesso é obrigatório para membros da equipe.' });
+    }
+    if (nextEmail && !EMAIL_FORMAT_REGEX.test(nextEmail)) {
+      return res.status(400).json({ error: `O e-mail "${nextEmail}" não possui um formato válido.` });
+    }
+    if (nextEmail) {
+      const conflict = repo
+        .getUsers()
+        .some((u) => u.id !== existing.id && String(u.email || '').trim().toLowerCase() === nextEmail);
+      if (conflict) {
+        return res.status(400).json({
+          error: `O e-mail "${nextEmail}" já pertence a outro usuário cadastrado.`,
+        });
+      }
+    }
+
     const effectiveSchoolId = scope.isGlobalAdmin
       ? school_id !== undefined
         ? school_id
@@ -1513,19 +1816,26 @@ app.put(
     }
 
     const chosenPassword = password?.trim() || temporaryPassword?.trim();
+    const nextBirthDate =
+      birth_date !== undefined ? parseBirthDateToIso(birth_date) || undefined : existing.birth_date;
+    const computedAge = calculateAgeFromBirthDate(nextBirthDate);
+    const nextAge =
+      computedAge ??
+      (age !== undefined ? (age ? Number(age) : undefined) : existing.age);
 
     const updatedUser = repo.migrateUserRecord(
       {
         ...existing,
         name: name !== undefined ? name : existing.name,
-        email: email !== undefined ? email.trim().toLowerCase() : existing.email,
+        email: nextEmail,
         role: role !== undefined ? role : existing.role,
         schoolName: resolvedSchoolName,
         school_id: effectiveSchoolId,
         allowedTeams: allowedTeams !== undefined ? allowedTeams : existing.allowedTeams,
         specialty: specialty !== undefined ? specialty : existing.specialty,
         phone: phone !== undefined ? phone : existing.phone,
-        age: age !== undefined ? (age ? Number(age) : undefined) : existing.age,
+        age: nextAge,
+        birth_date: nextBirthDate,
         password: chosenPassword || undefined,
         status: status !== undefined ? status : existing.status,
         registration_number:
@@ -1553,6 +1863,7 @@ app.put(
             updatedUser.allowedTeams[0] !== '*'
               ? updatedUser.allowedTeams[0]
               : existingStd.class_id,
+          birth_date: updatedUser.birth_date || existingStd.birth_date,
           age: updatedUser.age || existingStd.age,
         });
       }
@@ -5359,6 +5670,15 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
     });
   }
 
+  // LGPD Art. 14: rejeita explicitamente qualquer campo de áudio no endpoint de gravação de resposta
+  if (containsForbiddenAudioFields(req.body)) {
+    wipeForbiddenAudioFieldsInPlace(req.body);
+    return res.status(400).json({
+      error:
+        'LGPD Art. 14: gravações ou arquivos de áudio (audioBase64, audioBlob, audioUrl) não podem ser enviados ou armazenados no histórico de respostas do MAPA.',
+    });
+  }
+
   ensureServerMapaBankLoaded();
 
   const {
@@ -5372,13 +5692,23 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
     speech_score,
     speech_feedback,
   } = req.body;
+  const userRoleUpper = String(currentUser.role || '').trim().toUpperCase();
+  const isStudentActor = userRoleUpper === 'ALUNO' || userRoleUpper === 'STUDENT';
+  const isEducatorOrAdmin = !isStudentActor;
+
   let session = session_id ? repo.getAdaptiveSessionById(String(session_id)) : undefined;
 
   if (!session) {
     const allStudents = repo.getStudents();
     const targetStudent =
       (student_id ? repo.findStudentById(String(student_id)) : undefined) || allStudents[0];
-    if (targetStudent && !scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
+    if (isStudentActor) {
+      if (!targetStudent || !currentUser.studentId || currentUser.studentId !== targetStudent.id) {
+        return res.status(403).json({
+          error: 'Acesso negado (403 Forbidden): estudantes podem responder apenas às próprias sessões do MAPA.',
+        });
+      }
+    } else if (targetStudent && !scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
       return res.status(403).json({
         error: 'Acesso negado (403 Forbidden): este estudante não pertence ao seu escopo de escola ou turma.',
       });
@@ -5405,7 +5735,13 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
   }
 
   const targetStudent = repo.findStudentById(session.student_id);
-  if (targetStudent && !scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
+  if (isStudentActor) {
+    if (!targetStudent || !currentUser.studentId || currentUser.studentId !== targetStudent.id) {
+      return res.status(403).json({
+        error: 'Acesso negado (403 Forbidden): estudantes podem responder apenas às próprias sessões do MAPA.',
+      });
+    }
+  } else if (targetStudent && !scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
     return res.status(403).json({
       error: 'Acesso negado (403 Forbidden): este estudante não pertence ao seu escopo de escola ou turma.',
     });
@@ -5414,8 +5750,6 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
   // Permite override booleano apenas para questões de fala/áudio ou avaliação presencial pelo educador
   const answeredQuestion = question_id ? findQuestionById(String(question_id)) : undefined;
   const questionFormat = answeredQuestion?.format || 'multiple_choice';
-  const userRoleUpper = String(currentUser.role || '').trim().toUpperCase();
-  const isEducatorOrAdmin = userRoleUpper !== 'ALUNO' && userRoleUpper !== 'STUDENT';
   const safeOverrideIsCorrect =
     typeof override_is_correct === 'boolean' &&
     (questionFormat === 'speech_record' ||
@@ -5452,7 +5786,7 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
     }
   );
 
-  repo.saveAdaptiveSession(outcome.session);
+  const sanitizedSession = repo.saveAdaptiveSession(outcome.session);
 
   let updatedStudent = targetStudent;
   if (outcome.isFinished && outcome.determinedZdp && targetStudent) {
@@ -5473,6 +5807,7 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
 
   res.json({
     ...outcome,
+    session: sanitizedSession,
     updatedStudent,
   });
 });
@@ -5496,7 +5831,8 @@ app.get('/api/students/:id/mapa-history', requireAuth, requireSchoolScope, (req:
   const isStudentActor = roleUpper === 'ALUNO' || roleUpper === 'STUDENT';
 
   if (isStudentActor) {
-    if (currentUser.studentId && currentUser.studentId !== targetStudent.id) {
+    // Fail-closed: exige studentId explicitamente vinculado e igual ao estudante consultado
+    if (!currentUser.studentId || currentUser.studentId !== targetStudent.id) {
       return res.status(403).json({
         error: 'Acesso negado (403 Forbidden): estudantes podem visualizar apenas o próprio histórico do MAPA.',
       });
@@ -5509,8 +5845,8 @@ app.get('/api/students/:id/mapa-history', requireAuth, requireSchoolScope, (req:
 
   ensureServerMapaBankLoaded();
 
-  const allSessions = Object.values(repo.getAdaptiveSessions() || {});
-  const studentSessions = allSessions
+  const studentRawSessions = repo.getAdaptiveSessionsByStudent(targetStudent.id);
+  const studentSessions = studentRawSessions
     .filter((s) => s && s.student_id === targetStudent.id && Array.isArray(s.history) && s.history.length > 0)
     .map((session) => {
       const enrichedHistory = session.history.map((item) => {
@@ -5543,12 +5879,12 @@ app.get('/api/students/:id/mapa-history', requireAuth, requireSchoolScope, (req:
         session.started_at ||
         '';
 
-      return {
+      return sanitizeAdaptiveSession({
         ...session,
         started_at: session.started_at || enrichedHistory[0]?.timestamp,
         finished_at: session.finished_at || (session.is_finished ? lastTimestamp : undefined),
         history: enrichedHistory,
-      };
+      });
     })
     .sort((a, b) => {
       const timeA = Date.parse(

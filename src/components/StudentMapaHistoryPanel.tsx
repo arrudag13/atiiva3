@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   XCircle,
@@ -101,10 +101,12 @@ export const StudentMapaHistoryPanel: React.FC<StudentMapaHistoryPanelProps> = (
   const [resultFilter, setResultFilter] = useState<'all' | 'correct' | 'wrong'>('all');
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
 
-  const loadHistory = async () => {
+  const prevRefreshKeyRef = useRef(refreshKey);
+
+  const loadHistory = async (forceRefresh = false) => {
     setIsLoading(true);
     try {
-      const fetched = await api.getStudentMapaHistory(student.id);
+      const fetched = await api.getStudentMapaHistory(student.id, { forceRefresh });
       const enriched = fetched.map((s) => ({
         ...s,
         history: (s.history || []).map(enrichItemLocally),
@@ -122,7 +124,9 @@ export const StudentMapaHistoryPanel: React.FC<StudentMapaHistoryPanelProps> = (
   };
 
   useEffect(() => {
-    void loadHistory();
+    const refreshTriggered = prevRefreshKeyRef.current !== refreshKey;
+    prevRefreshKeyRef.current = refreshKey;
+    void loadHistory(refreshTriggered);
   }, [student.id, refreshKey]);
 
   const filteredSessions = useMemo(() => {
@@ -176,7 +180,7 @@ export const StudentMapaHistoryPanel: React.FC<StudentMapaHistoryPanelProps> = (
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => void loadHistory()}
+            onClick={() => void loadHistory(true)}
             className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition cursor-pointer whitespace-nowrap"
             title="Atualizar histórico do MAPA"
           >

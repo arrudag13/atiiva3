@@ -33,9 +33,20 @@ import {
   Edit3,
   Save,
   Trash2,
+  ListPlus,
+  ArrowRight,
+  MessageSquare,
 } from 'lucide-react';
-import type { ClassRoom, Organization, User, UserRole } from '../types/index.ts';
+import type {
+  BulkStudentCreationResponse,
+  BulkStudentInputRow,
+  ClassRoom,
+  Organization,
+  User,
+  UserRole,
+} from '../types/index.ts';
 import { api } from '../services/api.ts';
+import { calculateAgeFromBirthDate, parseBirthDateToIso } from '../data/allCompetencyBank.ts';
 
 export type CadastroTipo =
   | 'organizacao'
@@ -51,10 +62,67 @@ interface AdminGlobalPanelProps {
   classes: ClassRoom[];
   organizations: Organization[];
   onUserCreated: (user: User) => void;
+  onStudentsBulkCreated?: (result: BulkStudentCreationResponse) => void;
   onUserUpdated: (user: User) => void;
   onUserDeleted?: (userId: string) => void;
   onClassCreated?: (newClass: ClassRoom) => void;
   onOrganizationCreated?: (newOrg: Organization) => void;
+}
+
+function formatBirthDateBR(iso?: string): string {
+  if (!iso) return '—';
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return iso;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+function parseBulkStudentsText(rawText: string): {
+  validRows: BulkStudentInputRow[];
+  invalidLines: Array<{ line: number; raw: string; reason: string }>;
+} {
+  const lines = rawText.split(/\r?\n/);
+  const validRows: BulkStudentInputRow[] = [];
+  const invalidLines: Array<{ line: number; raw: string; reason: string }> = [];
+
+  lines.forEach((rawLine, idx) => {
+    const trimmed = rawLine.trim();
+    if (!trimmed) return;
+
+    const parts = trimmed
+      .split(/[,;\t]/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    const name = parts[0] || '';
+    const datePart = parts[1] || '';
+
+    if (name.length < 2) {
+      invalidLines.push({
+        line: idx + 1,
+        raw: trimmed,
+        reason: 'Nome do aluno muito curto.',
+      });
+      return;
+    }
+
+    if (datePart) {
+      const iso = parseBirthDateToIso(datePart);
+      if (!iso) {
+        invalidLines.push({
+          line: idx + 1,
+          raw: trimmed,
+          reason: `Data inválida ("${datePart}"). Use DD/MM/AAAA.`,
+        });
+        return;
+      }
+      validRows.push({ name, birth_date: iso });
+      return;
+    }
+
+    validRows.push({ name });
+  });
+
+  return { validRows, invalidLines };
 }
 
 export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
@@ -63,6 +131,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
   classes,
   organizations,
   onUserCreated,
+  onStudentsBulkCreated,
   onUserUpdated,
   onUserDeleted,
   onClassCreated,
@@ -101,23 +170,28 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
   const [staffAllClasses, setStaffAllClasses] = useState(false);
   const [staffSelectedClasses, setStaffSelectedClasses] = useState<string[]>([]);
 
-  // FORM 4: Aluno
+  // FORM 4: Aluno (Individual & Lote)
+  const [alunoMode, setAlunoMode] = useState<'single' | 'bulk'>('single');
   const [alunoSchoolId, setAlunoSchoolId] = useState<string>(organizations[0]?.id || 'org-1');
   const [alunoName, setAlunoName] = useState('');
   const [alunoEmail, setAlunoEmail] = useState('');
-  const [alunoAge, setAlunoAge] = useState<number>(8);
+  const [alunoBirthDate, setAlunoBirthDate] = useState<string>('');
   const [alunoClassId, setAlunoClassId] = useState<string>('');
   const [alunoPassword, setAlunoPassword] = useState('');
+  const [bulkStudentsText, setBulkStudentsText] = useState('');
 
   // Submission & Feedback State
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  // Success Card / Credentials State
+  // Success Card / Modais de Credenciais Emitidas
   const [newlyCreatedUser, setNewlyCreatedUser] = useState<User | null>(null);
+  const [credentialsModalUser, setCredentialsModalUser] = useState<User | null>(null);
+  const [bulkResultModal, setBulkResultModal] = useState<BulkStudentCreationResponse | null>(null);
   const [newlyCreatedOrg, setNewlyCreatedOrg] = useState<Organization | null>(null);
   const [newlyCreatedClass, setNewlyCreatedClass] = useState<ClassRoom | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
+  const [showPassword, setShowPassword] = useState(true);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   // Audit Tab & Filter States
@@ -153,9 +227,48 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
 
   // Copy helper
   const handleCopyText = (text: string, fieldKey: string) => {
-    navigator.clipboard.writeText(text);
+    navigator.clipboard?.writeText(text).catch(() => {});
     setCopiedField(fieldKey);
     setTimeout(() => setCopiedField(null), 2500);
+  };
+
+  // Atalho direto para aba Turma já com a escola selecionada (fricção zero)
+  const handleGoToCreateTurma = (schoolId: string) => {
+    setFormError(null);
+    setTurmaSchoolId(schoolId);
+    setCadastroTipo('turma');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const alunoComputedAge = useMemo(
+    () => calculateAgeFromBirthDate(alunoBirthDate),
+    [alunoBirthDate]
+  );
+
+  const bulkParsedPreview = useMemo(
+    () => parseBulkStudentsText(bulkStudentsText),
+    [bulkStudentsText]
+  );
+
+  const buildWhatsAppCredentialMessage = (user: User): string => {
+    const credentialValue = user.issued_credential || user.temporaryPassword || '(definida no cadastro)';
+    const isStudent = String(user.role || '').toUpperCase() === 'ALUNO';
+    const lines = [
+      `*Acesso à Plataforma ATIVA*`,
+      `Nome: ${user.name}`,
+      `Escola: ${user.schoolName}`,
+      `Matrícula: ${user.registration_number || '—'}`,
+    ];
+    if (user.email) {
+      lines.push(`E-mail: ${user.email}`);
+    }
+    lines.push(`${isStudent ? 'PIN de Acesso' : 'Senha Temporária'}: ${credentialValue}`);
+    lines.push(
+      isStudent
+        ? `Como entrar: use a Matrícula e o PIN na tela de login da ATIVA.`
+        : `Como entrar: use seu E-mail ou Matrícula + Senha Temporária na tela de login da ATIVA.`
+    );
+    return lines.join('\n');
   };
 
   // Toggle user status (Revoke/Block/Unblock)
@@ -276,18 +389,27 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
   const handleSaveUserEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingUser) return;
-    if (!editName.trim() || !editEmail.trim()) {
-      alert('Nome e E-mail são campos obrigatórios.');
+    const isEditingStudent = String(editRole || '').toUpperCase() === 'ALUNO';
+    if (!editName.trim() || (!isEditingStudent && !editEmail.trim())) {
+      setFormError(
+        isEditingStudent
+          ? 'O nome do aluno é obrigatório.'
+          : 'Nome e E-mail são campos obrigatórios para membros da equipe.'
+      );
       return;
     }
 
     const normalizedEmail = editEmail.trim().toLowerCase();
-    const emailConflict = usersList.some(
-      (u) => u.id !== editingUser.id && u.email.trim().toLowerCase() === normalizedEmail
-    );
-    if (emailConflict) {
-      alert(`O e-mail "${normalizedEmail}" já pertence a outro usuário cadastrado no sistema. Não é permitido duplicar e-mails.`);
-      return;
+    if (normalizedEmail) {
+      const emailConflict = usersList.some(
+        (u) => u.id !== editingUser.id && (u.email || '').trim().toLowerCase() === normalizedEmail
+      );
+      if (emailConflict) {
+        setFormError(
+          `O e-mail "${normalizedEmail}" já pertence a outro usuário cadastrado no sistema.`
+        );
+        return;
+      }
     }
 
     setIsUpdatingUser(true);
@@ -422,15 +544,20 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
     }
   };
 
-  // 3. Submit Equipe (Diretor, Coordenador, Professor)
+  // 3. Submit Equipe (Diretor, Coordenador, Professor — aceita qualquer provedor de e-mail)
   const handleSubmitStaff = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     if (!staffName.trim() || !staffEmail.trim()) return;
 
     const normalizedEmail = staffEmail.trim().toLowerCase();
-    const emailExists = usersList.some((u) => u.email.trim().toLowerCase() === normalizedEmail);
+    const emailExists = usersList.some(
+      (u) => (u.email || '').trim().toLowerCase() === normalizedEmail
+    );
     if (emailExists) {
-      alert(`O e-mail "${normalizedEmail}" já está cadastrado no sistema. Não é permitido cadastrar o mesmo e-mail duas vezes.`);
+      setFormError(
+        `O e-mail "${normalizedEmail}" já está cadastrado no sistema. Não é permitido cadastrar o mesmo e-mail duas vezes.`
+      );
       return;
     }
 
@@ -470,7 +597,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
 
       const created = await api.createUser({
         name: staffName.trim(),
-        email: staffEmail.trim().toLowerCase(),
+        email: normalizedEmail,
         password: staffPassword.trim() || undefined,
         schoolName,
         school_id: staffSchoolId,
@@ -488,7 +615,8 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
 
       onUserCreated(created);
       setNewlyCreatedUser(created);
-      setShowPassword(false);
+      setCredentialsModalUser(created);
+      setShowPassword(true);
 
       // Reset
       setStaffName('');
@@ -500,24 +628,31 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
       setStaffAllClasses(false);
 
       setActionFeedback(`Matrícula ${created.registration_number} gerada com sucesso!`);
-      setTimeout(() => setActionFeedback(null), 4000);
+      setTimeout(() => setActionFeedback(null), 4500);
     } catch (err: any) {
-      alert(err.message || 'Erro ao registrar membro da equipe.');
+      setFormError(err.message || 'Erro ao registrar membro da equipe.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // 4. Submit Aluno
+  // 4. Submit Aluno Individual (E-mail 100% opcional, Data de Nascimento e PIN 4 dígitos automático)
   const handleSubmitAluno = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!alunoName.trim() || !alunoEmail.trim()) return;
+    setFormError(null);
+    if (!alunoName.trim()) return;
 
     const normalizedEmail = alunoEmail.trim().toLowerCase();
-    const emailExists = usersList.some((u) => u.email.trim().toLowerCase() === normalizedEmail);
-    if (emailExists) {
-      alert(`O e-mail "${normalizedEmail}" já está cadastrado no sistema. Não é permitido cadastrar o mesmo e-mail duas vezes.`);
-      return;
+    if (normalizedEmail) {
+      const emailExists = usersList.some(
+        (u) => (u.email || '').trim().toLowerCase() === normalizedEmail
+      );
+      if (emailExists) {
+        setFormError(
+          `O e-mail "${normalizedEmail}" já está cadastrado no sistema. Deixe em branco para gerar acesso apenas por Matrícula + PIN.`
+        );
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -533,31 +668,92 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
         alunoClassId ||
         (turmasAlunoFiltered.length > 0 ? turmasAlunoFiltered[0].id : classes[0]?.id || 'class-1');
 
+      const computedAge = calculateAgeFromBirthDate(alunoBirthDate) ?? 8;
+
       const created = await api.createUser({
         name: alunoName.trim(),
-        email: alunoEmail.trim().toLowerCase(),
+        email: normalizedEmail || undefined,
         password: alunoPassword.trim() || undefined,
         schoolName,
         school_id: alunoSchoolId,
         role: 'ALUNO',
         allowedTeams: [resolvedClassId],
-        age: alunoAge,
-        specialty: `Nível Desbravador • Idade: ${alunoAge} anos`,
+        birth_date: alunoBirthDate || undefined,
+        age: computedAge,
+        specialty: `Estudante Matriculado • ${computedAge} anos`,
       });
 
       onUserCreated(created);
       setNewlyCreatedUser(created);
-      setShowPassword(false);
+      setCredentialsModalUser(created);
+      setShowPassword(true);
 
       setAlunoName('');
       setAlunoEmail('');
       setAlunoPassword('');
-      setAlunoAge(8);
+      setAlunoBirthDate('');
 
-      setActionFeedback(`Matrícula de aluno ${created.registration_number} gerada com sucesso!`);
-      setTimeout(() => setActionFeedback(null), 4000);
+      setActionFeedback(
+        `Aluno cadastrado! Matrícula ${created.registration_number} e PIN gerados com sucesso.`
+      );
+      setTimeout(() => setActionFeedback(null), 4500);
     } catch (err: any) {
-      alert(err.message || 'Erro ao registrar aluno.');
+      setFormError(err.message || 'Erro ao registrar aluno.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // 4b. Submit Cadastro Rápido em Lote de Alunos (POST /api/students/bulk)
+  const handleSubmitBulkAlunos = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    const resolvedClassId = alunoClassId || turmasAlunoFiltered[0]?.id || '';
+    if (!resolvedClassId) {
+      setFormError('Selecione ou crie uma turma para a escola antes de cadastrar alunos em lote.');
+      return;
+    }
+
+    const { validRows, invalidLines } = parseBulkStudentsText(bulkStudentsText);
+    if (invalidLines.length > 0) {
+      const first = invalidLines[0];
+      setFormError(`Linha ${first.line}: ${first.reason} ("${first.raw}")`);
+      return;
+    }
+    if (validRows.length === 0) {
+      setFormError('Cole ao menos 1 aluno no formato "Nome Completo, DD/MM/AAAA".');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setActionFeedback(null);
+    setNewlyCreatedOrg(null);
+    setNewlyCreatedClass(null);
+
+    try {
+      const result = await api.createStudentsBulk({
+        school_id: alunoSchoolId,
+        class_id: resolvedClassId,
+        students: validRows,
+      });
+
+      if (onStudentsBulkCreated) {
+        onStudentsBulkCreated(result);
+      } else {
+        for (const item of result.created) {
+          onUserCreated(item.user);
+        }
+      }
+
+      setBulkResultModal(result);
+      setBulkStudentsText('');
+      setActionFeedback(
+        `${result.count} aluno(s) matriculado(s) na turma ${result.class_name} com PINs gerados!`
+      );
+      setTimeout(() => setActionFeedback(null), 5000);
+    } catch (err: any) {
+      setFormError(err.message || 'Erro ao processar cadastro em lote de alunos.');
     } finally {
       setIsSubmitting(false);
     }
@@ -568,7 +764,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
     const q = searchQuery.toLowerCase();
     const matchesSearch =
       u.name.toLowerCase().includes(q) ||
-      u.email.toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q) ||
       (u.registration_number && u.registration_number.toLowerCase().includes(q)) ||
       (u.schoolName && u.schoolName.toLowerCase().includes(q));
 
@@ -1310,6 +1506,23 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
               )}
             </div>
 
+            {formError && (
+              <div
+                role="alert"
+                className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-start justify-between gap-3"
+              >
+                <span>{formError}</span>
+                <button
+                  type="button"
+                  onClick={() => setFormError(null)}
+                  className="text-rose-500 hover:text-rose-700 cursor-pointer shrink-0"
+                  aria-label="Fechar aviso"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
             {/* SELEÇÃO DA ORGANIZAÇÃO PRIMEIRO (REGRA FUNDAMENTAL) */}
             <div className="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-200 space-y-2">
               <div className="flex items-center justify-between">
@@ -1362,10 +1575,13 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                 />
               </div>
 
-              {/* Email */}
+              {/* Email (Qualquer provedor: Outlook, Hotmail, UOL, institucional, Gmail, etc.) */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700">
-                  E-mail Institucional <span className="text-rose-500">*</span>
+                <label className="text-xs font-bold text-slate-700 flex items-center justify-between gap-2">
+                  <span>
+                    E-mail de Acesso <span className="text-rose-500">*</span>
+                  </span>
+                  <span className="text-[10px] text-slate-500 font-normal">Qualquer provedor</span>
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
@@ -1374,7 +1590,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                     required
                     value={staffEmail}
                     onChange={(e) => setStaffEmail(e.target.value)}
-                    placeholder="usuario@ativa.edu.br"
+                    placeholder="professor@outlook.com ou nome@escola.gov.br"
                     className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
@@ -1455,10 +1671,18 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
               {!staffAllClasses && (
                 <div>
                   {turmasStaffFiltered.length === 0 ? (
-                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
                       Nenhuma turma cadastrada para esta organização ainda. Você pode marcar{' '}
-                      <strong>"Acesso a Todas as Turmas"</strong> ou cadastrar uma turma na aba{' '}
-                      <strong>"Turma"</strong>.
+                      <strong>"Acesso a Todas as Turmas"</strong> ou cadastrar uma turma na{' '}
+                      <button
+                        type="button"
+                        onClick={() => handleGoToCreateTurma(staffSchoolId)}
+                        className="inline-flex items-center gap-1 font-bold text-amber-950 underline decoration-amber-600 underline-offset-2 hover:text-indigo-700 cursor-pointer"
+                      >
+                        <span>aba Turma</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                      .
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 mt-2">
@@ -1519,25 +1743,85 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
         )}
 
         {/* ----------------------------------------------------------------- */}
-        {/* FORM 4: ALUNO                                                    */}
+        {/* FORM 4: ALUNO (INDIVIDUAL OU CADASTRO RÁPIDO EM LOTE)             */}
         {/* ----------------------------------------------------------------- */}
         {cadastroTipo === 'aluno' && (
-          <form onSubmit={handleSubmitAluno} className="space-y-6 pt-3 border-t border-slate-100">
-            <div className="flex items-center gap-2 text-emerald-900 font-bold text-sm">
-              <GraduationCap className="w-4 h-4 text-emerald-600" />
-              <span>Cadastro de Aluno & Emissão de Matrícula Institucional</span>
+          <div className="space-y-6 pt-3 border-t border-slate-100">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-emerald-900 font-bold text-sm">
+                <GraduationCap className="w-4 h-4 text-emerald-600" />
+                <span>Cadastro de Aluno · Matrícula & PIN de 4 dígitos (LGPD Art. 14)</span>
+              </div>
+
+              {/* Segmented Toggle: Individual vs Lote */}
+              <div
+                className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl self-start sm:self-auto"
+                role="tablist"
+                aria-label="Modo de cadastro de aluno"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={alunoMode === 'single'}
+                  onClick={() => {
+                    setAlunoMode('single');
+                    setFormError(null);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                    alunoMode === 'single'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Cadastro Individual
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={alunoMode === 'bulk'}
+                  onClick={() => {
+                    setAlunoMode('bulk');
+                    setFormError(null);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                    alunoMode === 'bulk'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <ListPlus className="w-3.5 h-3.5" />
+                  <span>Cadastro Rápido em Lote</span>
+                </button>
+              </div>
             </div>
 
-            {/* SELEÇÃO DA ESCOLA PRIMEIRO (REGRA FUNDAMENTAL) */}
+            {formError && (
+              <div
+                role="alert"
+                className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-start justify-between gap-3"
+              >
+                <span>{formError}</span>
+                <button
+                  type="button"
+                  onClick={() => setFormError(null)}
+                  className="text-rose-500 hover:text-rose-700 cursor-pointer shrink-0"
+                  aria-label="Fechar aviso"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            {/* SELEÇÃO DA ESCOLA PRIMEIRO (COMPARTILHADA ENTRE INDIVIDUAL E LOTE) */}
             <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200 space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-2">
                 <label className="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
                   <Building2 className="w-4 h-4 text-emerald-600" />
                   <span>1. Seleção da Organização / Escola</span>
                   <span className="text-rose-500">*</span>
                 </label>
                 <span className="text-[11px] text-emerald-700 font-semibold">
-                  (Carrega somente as turmas desta escola)
+                  Carrega somente as turmas desta escola
                 </span>
               </div>
 
@@ -1546,6 +1830,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                 onChange={(e) => {
                   setAlunoSchoolId(e.target.value);
                   setAlunoClassId('');
+                  setFormError(null);
                 }}
                 className="w-full px-3.5 py-2.5 bg-white border border-emerald-300 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
@@ -1557,123 +1842,221 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
               </select>
             </div>
 
-            {/* CAMPOS DO ALUNO: Nome, Email, Idade, Turma */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Nome */}
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-bold text-slate-700">
-                  Nome Completo do Aluno <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={alunoName}
-                  onChange={(e) => setAlunoName(e.target.value)}
-                  placeholder="Ex: Sofia Mendes"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              {/* Email */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700">
-                  E-mail do Aluno / Responsável <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                  <input
-                    type="email"
-                    required
-                    value={alunoEmail}
-                    onChange={(e) => setAlunoEmail(e.target.value)}
-                    placeholder="aluno@escola.gov.br"
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-              {/* Idade */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700">Idade (Anos)</label>
-                <input
-                  type="number"
-                  min="4"
-                  max="18"
-                  value={alunoAge}
-                  onChange={(e) => setAlunoAge(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              {/* Senha Inicial do Aluno (Opcional) */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                  <span>Senha de Acesso</span>
-                  <span className="text-[10px] text-slate-400 font-normal">Opcional</span>
-                </label>
-                <div className="relative">
-                  <Key className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                  <input
-                    type="text"
-                    value={alunoPassword}
-                    onChange={(e) => setAlunoPassword(e.target.value)}
-                    placeholder="Auto se vazio"
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-              {/* Seleção de Turma da Escola */}
-              <div className="space-y-1.5 md:col-span-2 lg:col-span-4">
-                <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                  <span>
-                    Turma do Aluno na Escola Selecionada <span className="text-rose-500">*</span>
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-normal">
-                    {turmasAlunoFiltered.length} turmas cadastradas nesta escola
-                  </span>
-                </label>
-
-                {turmasAlunoFiltered.length === 0 ? (
-                  <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
-                    Esta escola ainda não possui turmas cadastradas. Por favor, acesse a aba{' '}
-                    <strong>"Turma"</strong> acima e crie uma turma vinculada a esta escola antes de
-                    matricular alunos.
-                  </div>
-                ) : (
-                  <select
-                    value={alunoClassId || turmasAlunoFiltered[0]?.id || ''}
-                    onChange={(e) => setAlunoClassId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    {turmasAlunoFiltered.map((cls) => (
-                      <option key={cls.id} value={cls.id}>
-                        {cls.name} — {cls.grade_level} (Turno: {cls.shift})
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="submit"
-                disabled={
-                  isSubmitting ||
-                  !alunoName.trim() ||
-                  !alunoEmail.trim() ||
-                  turmasAlunoFiltered.length === 0
-                }
-                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                <GraduationCap className="w-4 h-4" />
+            {/* SELEÇÃO DE TURMA COM ATALHO CLICÁVEL QUANDO NÃO HOUVER TURMA */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 flex items-center justify-between gap-2">
                 <span>
-                  {isSubmitting ? 'Emitindo...' : 'Cadastrar Aluno e Gerar Matrícula'}
+                  2. Turma na Escola Selecionada <span className="text-rose-500">*</span>
                 </span>
-              </button>
+                <span className="text-[11px] text-slate-500 font-normal tabular-nums">
+                  {turmasAlunoFiltered.length} turma(s) disponível(is)
+                </span>
+              </label>
+
+              {turmasAlunoFiltered.length === 0 ? (
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    Esta escola ainda não possui turmas cadastradas. Por favor, acesse a{' '}
+                    <button
+                      type="button"
+                      onClick={() => handleGoToCreateTurma(alunoSchoolId)}
+                      className="inline-flex items-center gap-1 font-bold text-amber-950 underline decoration-amber-600 underline-offset-2 hover:text-emerald-800 cursor-pointer"
+                    >
+                      <span>aba Turma</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>{' '}
+                    para criar uma turma vinculada a esta escola antes de matricular alunos.
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleGoToCreateTurma(alunoSchoolId)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span>Criar Turma Agora</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <select
+                  value={alunoClassId || turmasAlunoFiltered[0]?.id || ''}
+                  onChange={(e) => setAlunoClassId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  {turmasAlunoFiltered.map((cls) => (
+                    <option key={cls.id} value={cls.id}>
+                      {cls.name} — {cls.grade_level} (Turno: {cls.shift})
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
-          </form>
+
+            {alunoMode === 'single' ? (
+              <form onSubmit={handleSubmitAluno} className="space-y-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {/* Nome */}
+                  <div className="space-y-1.5 md:col-span-2">
+                    <label className="text-xs font-bold text-slate-700">
+                      Nome Completo do Aluno <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={alunoName}
+                      onChange={(e) => setAlunoName(e.target.value)}
+                      placeholder="Ex: Sofia Mendes"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+
+                  {/* Data de Nascimento (substitui Idade estática) */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 flex items-center justify-between gap-2">
+                      <span>Data de Nascimento</span>
+                      {alunoComputedAge !== null && (
+                        <span className="text-[11px] font-semibold text-emerald-700 tabular-nums">
+                          {alunoComputedAge} anos
+                        </span>
+                      )}
+                    </label>
+                    <div className="relative">
+                      <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 pointer-events-none" />
+                      <input
+                        type="date"
+                        value={alunoBirthDate}
+                        onChange={(e) => setAlunoBirthDate(e.target.value)}
+                        max={new Date().toISOString().split('T')[0]}
+                        className="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* PIN / Senha Opcional */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
+                      <span>PIN / Senha</span>
+                      <span className="text-[10px] text-slate-500 font-normal">Opcional</span>
+                    </label>
+                    <div className="relative">
+                      <Key className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                      <input
+                        type="text"
+                        value={alunoPassword}
+                        onChange={(e) => setAlunoPassword(e.target.value)}
+                        placeholder="PIN 4 dígitos automático"
+                        className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* E-mail 100% Opcional */}
+                  <div className="space-y-1.5 md:col-span-2 lg:col-span-4">
+                    <label className="text-xs font-bold text-slate-700 flex items-center justify-between gap-2">
+                      <span>E-mail do Aluno / Responsável</span>
+                      <span className="text-[11px] text-emerald-700 font-medium">
+                        100% Opcional · O aluno entra com Matrícula + PIN
+                      </span>
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                      <input
+                        type="email"
+                        value={alunoEmail}
+                        onChange={(e) => setAlunoEmail(e.target.value)}
+                        placeholder="Deixe vazio se o aluno não tiver e-mail (LGPD Art. 14)"
+                        className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-2">
+                  <button
+                    type="submit"
+                    disabled={
+                      isSubmitting || !alunoName.trim() || turmasAlunoFiltered.length === 0
+                    }
+                    className="px-6 py-2.5 min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <GraduationCap className="w-4 h-4" />
+                    <span>
+                      {isSubmitting ? 'Emitindo...' : 'Cadastrar Aluno e Gerar Matrícula + PIN'}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              /* MODO CADASTRO RÁPIDO EM LOTE */
+              <form onSubmit={handleSubmitBulkAlunos} className="space-y-4">
+                <div className="space-y-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <label
+                      htmlFor="bulk-students-textarea"
+                      className="text-xs font-bold text-slate-700"
+                    >
+                      Cole 1 aluno por linha no formato{' '}
+                      <span className="font-mono text-emerald-800">Nome Completo, DD/MM/AAAA</span>
+                    </label>
+                    <span className="text-[11px] text-slate-500 tabular-nums">
+                      {bulkParsedPreview.validRows.length} aluno(s) pronto(s)
+                      {bulkParsedPreview.invalidLines.length > 0 &&
+                        ` · ${bulkParsedPreview.invalidLines.length} linha(s) com aviso`}
+                    </span>
+                  </div>
+
+                  <textarea
+                    id="bulk-students-textarea"
+                    rows={7}
+                    value={bulkStudentsText}
+                    onChange={(e) => {
+                      setBulkStudentsText(e.target.value);
+                      if (formError) setFormError(null);
+                    }}
+                    placeholder={`Ana Clara Silva, 14/03/2016\nLucas Gabriel Santos, 22/08/2015\nSofia Oliveira, 05/11/2016`}
+                    className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono leading-relaxed text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Todas as matrículas (<span className="font-mono">ATV-2026-XXXX</span>) e PINs
+                    numéricos de 4 dígitos serão gerados de uma só vez, sem exigir e-mail dos
+                    estudantes. A idade é calculada automaticamente pela data de nascimento para o
+                    ponto de partida do MAPA.
+                  </p>
+
+                  {bulkParsedPreview.invalidLines.length > 0 && (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                      <p className="font-bold">Verifique antes de enviar:</p>
+                      {bulkParsedPreview.invalidLines.slice(0, 3).map((err) => (
+                        <p key={err.line} className="text-[11px]">
+                          Linha {err.line}: {err.reason}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-1">
+                  <button
+                    type="submit"
+                    disabled={
+                      isSubmitting ||
+                      turmasAlunoFiltered.length === 0 ||
+                      bulkParsedPreview.validRows.length === 0 ||
+                      bulkParsedPreview.invalidLines.length > 0
+                    }
+                    className="px-6 py-2.5 min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <ListPlus className="w-4 h-4" />
+                    <span>
+                      {isSubmitting
+                        ? 'Gerando Matrículas e PINs...'
+                        : `Cadastrar ${bulkParsedPreview.validRows.length || ''} Aluno(s) em Lote`}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         )}
       </div>
 
@@ -1750,50 +2133,63 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                 E-mail de Acesso
               </span>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-800 truncate">
-                  {newlyCreatedUser.email}
+                  {newlyCreatedUser.email || 'Sem e-mail (Matrícula + PIN)'}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => handleCopyText(newlyCreatedUser.email, 'email')}
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"
-                  title="Copiar E-mail"
-                >
-                  {copiedField === 'email' ? (
-                    <Check className="w-4 h-4 text-emerald-600" />
-                  ) : (
-                    <Copy className="w-4 h-4" />
-                  )}
-                </button>
+                {newlyCreatedUser.email && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopyText(newlyCreatedUser.email, 'email')}
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer shrink-0"
+                    title="Copiar E-mail"
+                  >
+                    {copiedField === 'email' ? (
+                      <Check className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </button>
+                )}
               </div>
             </div>
 
-            {/* Senha Temporária */}
+            {/* Senha Temporária / PIN */}
             <div className="bg-white p-4 rounded-2xl border border-emerald-200 space-y-1 shadow-2xs">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                Senha Provisória Gerada
+                {String(newlyCreatedUser.role).toUpperCase() === 'ALUNO'
+                  ? 'PIN de Acesso (4 dígitos)'
+                  : 'Senha Provisória Gerada'}
               </span>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold text-slate-900">
-                  {showPassword ? newlyCreatedUser.temporaryPassword : '••••••••••••'}
+                <span className="text-xs font-mono font-bold text-slate-900 tabular-nums">
+                  {showPassword
+                    ? newlyCreatedUser.issued_credential ||
+                      newlyCreatedUser.temporaryPassword ||
+                      '—'
+                    : '••••••••'}
                 </span>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"
-                    title={showPassword ? 'Ocultar Senha' : 'Ver Senha'}
+                    title={showPassword ? 'Ocultar Senha/PIN' : 'Ver Senha/PIN'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                   <button
                     type="button"
                     onClick={() =>
-                      handleCopyText(newlyCreatedUser.temporaryPassword || '', 'senha')
+                      handleCopyText(
+                        newlyCreatedUser.issued_credential ||
+                          newlyCreatedUser.temporaryPassword ||
+                          '',
+                        'senha'
+                      )
                     }
                     className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"
-                    title="Copiar Senha"
+                    title="Copiar Senha/PIN"
                   >
                     {copiedField === 'senha' ? (
                       <Check className="w-4 h-4 text-emerald-600" />
@@ -1813,21 +2209,20 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
 
             <button
               type="button"
-              onClick={() => {
-                const fullCard = `CREDENCIAIS ATIVA:\nNome: ${newlyCreatedUser.name}\nMatrícula: ${newlyCreatedUser.registration_number}\nE-mail: ${newlyCreatedUser.email}\nSenha: ${newlyCreatedUser.temporaryPassword}\nPerfil: ${newlyCreatedUser.role}\nEscola: ${newlyCreatedUser.schoolName}`;
-                handleCopyText(fullCard, 'all');
-              }}
+              onClick={() =>
+                handleCopyText(buildWhatsAppCredentialMessage(newlyCreatedUser), 'all')
+              }
               className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-xs"
             >
               {copiedField === 'all' ? (
                 <>
                   <Check className="w-4 h-4" />
-                  <span>Copiado com Sucesso!</span>
+                  <span>Credenciais Copiadas!</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-4 h-4" />
-                  <span>Copiar Todas as Credenciais</span>
+                  <span>Copiar Credenciais (WhatsApp)</span>
                 </>
               )}
             </button>
@@ -2052,7 +2447,9 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                             />
                             <div>
                               <span className="font-bold text-slate-900 block">{user.name}</span>
-                              <span className="text-[11px] text-slate-400 block">{user.email}</span>
+                              <span className="text-[11px] text-slate-500 block">
+                                {user.email || 'Sem e-mail · acesso por Matrícula + PIN'}
+                              </span>
                               {user.phone && (
                                 <span className="text-[10px] text-slate-500 font-medium block">
                                   Tel: {user.phone}
@@ -2197,8 +2594,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                                   type="button"
                                   onClick={() => {
                                     setActiveMenuUserId(null);
-                                    const card = `CREDENCIAIS ATIVA:\nNome: ${user.name}\nMatrícula: ${user.registration_number}\nE-mail: ${user.email}\nSenha: ${user.temporaryPassword}\nPerfil: ${user.role}\nEscola: ${user.schoolName}`;
-                                    handleCopyText(card, 'all');
+                                    handleCopyText(buildWhatsAppCredentialMessage(user), 'all');
                                     setActionFeedback(`Credenciais de ${user.name} copiadas para a área de transferência!`);
                                     setTimeout(() => setActionFeedback(null), 3500);
                                   }}
@@ -2432,6 +2828,22 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
 
             {/* Modal Form */}
             <form onSubmit={handleSaveUserEdit} className="space-y-5">
+              {formError && (
+                <div
+                  role="alert"
+                  className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-start justify-between gap-3"
+                >
+                  <span>{formError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setFormError(null)}
+                    className="text-rose-500 hover:text-rose-700 cursor-pointer shrink-0"
+                    aria-label="Fechar aviso"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* 1. Nome Completo */}
                 <div className="space-y-1 md:col-span-2">
@@ -2480,15 +2892,26 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                   />
                 </div>
 
-                {/* 4. E-mail Institucional */}
+                {/* 4. E-mail de Acesso (opcional para Aluno) */}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">E-mail Institucional *</label>
+                  <label className="text-xs font-bold text-slate-700">
+                    E-mail de Acesso{' '}
+                    {String(editRole || '').toUpperCase() === 'ALUNO' ? (
+                      <span className="text-[10px] text-slate-400 font-normal">(Opcional)</span>
+                    ) : (
+                      <span className="text-rose-500">*</span>
+                    )}
+                  </label>
                   <input
                     type="email"
-                    required
+                    required={String(editRole || '').toUpperCase() !== 'ALUNO'}
                     value={editEmail}
                     onChange={(e) => setEditEmail(e.target.value)}
-                    placeholder="email@escola.gov.br"
+                    placeholder={
+                      String(editRole || '').toUpperCase() === 'ALUNO'
+                        ? 'Opcional (acesso via Matrícula + PIN)'
+                        : 'professor@outlook.com ou nome@escola.gov.br'
+                    }
                     className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
                   />
                 </div>
@@ -2742,7 +3165,7 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-600 font-mono truncate">
-                  {userToDelete.email}
+                  {userToDelete.email || 'Sem e-mail · acesso por Matrícula + PIN'}
                 </p>
                 <div className="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5">
                   <span>Matrícula: {userToDelete.registration_number || 'Sem matrícula'}</span>
@@ -2825,6 +3248,248 @@ export const AdminGlobalPanel: React.FC<AdminGlobalPanelProps> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL DE CONFIRMAÇÃO DE CREDENCIAIS (WHATSAPP — EQUIPE & ALUNO)           */}
+      {/* ========================================================================= */}
+      {credentialsModalUser && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Credenciais emitidas"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-2xl space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-emerald-700">
+                  Cadastro concluído com sucesso
+                </p>
+                <h3 className="text-lg font-extrabold text-slate-900 font-['Outfit']">
+                  Credenciais Prontas para Envio
+                </h3>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  Anote ou copie agora — por segurança, a senha/PIN não fica salva em texto puro
+                  após fechar esta janela.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCredentialsModalUser(null)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                aria-label="Fechar modal de credenciais"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl bg-slate-50/70">
+              <div className="px-4 py-3 flex items-center justify-between gap-3">
+                <span className="text-xs text-slate-500">Nome</span>
+                <span className="text-xs font-bold text-slate-900 text-right">
+                  {credentialsModalUser.name}
+                </span>
+              </div>
+              <div className="px-4 py-3 flex items-center justify-between gap-3">
+                <span className="text-xs text-slate-500">Perfil</span>
+                <span className="text-xs font-semibold text-slate-800">
+                  {credentialsModalUser.role} · {credentialsModalUser.schoolName}
+                </span>
+              </div>
+              {credentialsModalUser.email && (
+                <div className="px-4 py-3 flex items-center justify-between gap-3">
+                  <span className="text-xs text-slate-500">E-mail</span>
+                  <span className="text-xs font-medium text-slate-800 font-mono truncate max-w-[230px]">
+                    {credentialsModalUser.email}
+                  </span>
+                </div>
+              )}
+              <div className="px-4 py-3 flex items-center justify-between gap-3 bg-white">
+                <span className="text-xs font-semibold text-slate-700">Matrícula</span>
+                <span className="text-sm font-black text-indigo-900 font-mono tabular-nums tracking-wide">
+                  {credentialsModalUser.registration_number}
+                </span>
+              </div>
+              <div className="px-4 py-3 flex items-center justify-between gap-3 bg-white rounded-b-xl">
+                <span className="text-xs font-semibold text-slate-700">
+                  {String(credentialsModalUser.role).toUpperCase() === 'ALUNO'
+                    ? 'PIN de Acesso (4 dígitos)'
+                    : 'Senha Temporária'}
+                </span>
+                <span className="text-sm font-black text-emerald-700 font-mono tabular-nums tracking-wider">
+                  {credentialsModalUser.issued_credential ||
+                    credentialsModalUser.temporaryPassword ||
+                    '—'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setCredentialsModalUser(null)}
+                className="px-4 py-2.5 min-h-[42px] rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+              >
+                Fechar
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleCopyText(
+                    buildWhatsAppCredentialMessage(credentialsModalUser),
+                    'modal-credentials'
+                  )
+                }
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+              >
+                {copiedField === 'modal-credentials' ? (
+                  <>
+                    <Check className="w-4 h-4" />
+                    <span>Copiado para WhatsApp!</span>
+                  </>
+                ) : (
+                  <>
+                    <MessageSquare className="w-4 h-4" />
+                    <span>Copiar Credenciais</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL DE RESULTADO: CADASTRO RÁPIDO EM LOTE DE ALUNOS                     */}
+      {/* ========================================================================= */}
+      {bulkResultModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Matrículas e PINs gerados em lote"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-emerald-700">
+                  {bulkResultModal.count} aluno(s) matriculado(s) · {bulkResultModal.class_name}
+                </p>
+                <h3 className="text-lg font-extrabold text-slate-900 font-['Outfit']">
+                  Matrículas e PINs Gerados em Lote
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Copie a lista abaixo para entregar aos alunos ou enviar no grupo da turma. Os PINs
+                  ficam visíveis apenas neste momento.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBulkResultModal(null)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                aria-label="Fechar lista de lote"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto flex-1">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-slate-50 border-b border-slate-200 sticky top-0">
+                  <tr className="text-[11px] font-bold text-slate-500">
+                    <th className="py-2.5 px-4">Aluno(a)</th>
+                    <th className="py-2.5 px-4">Nascimento / Idade</th>
+                    <th className="py-2.5 px-4">Matrícula</th>
+                    <th className="py-2.5 px-4 text-right">PIN</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {bulkResultModal.created.map((row) => (
+                    <tr key={row.student.id} className="hover:bg-slate-50/70">
+                      <td className="py-2.5 px-4 font-semibold text-slate-900">
+                        {row.student.name}
+                      </td>
+                      <td className="py-2.5 px-4 text-slate-600 tabular-nums">
+                        {formatBirthDateBR(row.birth_date)} · {row.age} anos
+                      </td>
+                      <td className="py-2.5 px-4 font-mono font-bold text-indigo-900 tabular-nums">
+                        {row.registration_number}
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-mono font-black text-emerald-700 tabular-nums">
+                        {row.pin}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const csvHeader = 'Nome,Nascimento,Idade,Matricula,PIN';
+                  const csvRows = bulkResultModal.created.map(
+                    (r) =>
+                      `"${r.student.name.replace(/"/g, '""')}",${formatBirthDateBR(r.birth_date)},${r.age},${r.registration_number},${r.pin}`
+                  );
+                  handleCopyText([csvHeader, ...csvRows].join('\n'), 'bulk-csv');
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer"
+              >
+                {copiedField === 'bulk-csv' ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>CSV Copiado!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copiar CSV</span>
+                  </>
+                )}
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBulkResultModal(null)}
+                  className="px-4 py-2 min-h-[40px] rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  Fechar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const msgLines = [
+                      `*Credenciais ATIVA — Turma ${bulkResultModal.class_name}*`,
+                      `Escola: ${bulkResultModal.school_name}`,
+                      '',
+                      ...bulkResultModal.created.map(
+                        (r) => `• ${r.student.name} | Matrícula: ${r.registration_number} | PIN: ${r.pin}`
+                      ),
+                    ];
+                    handleCopyText(msgLines.join('\n'), 'bulk-whatsapp');
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                >
+                  {copiedField === 'bulk-whatsapp' ? (
+                    <>
+                      <Check className="w-4 h-4" />
+                      <span>Lista Copiada!</span>
+                    </>
+                  ) : (
+                    <>
+                      <MessageSquare className="w-4 h-4" />
+                      <span>Copiar Credenciais</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

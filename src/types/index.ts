@@ -67,10 +67,38 @@ export interface User {
   allowedTeams?: string[]; // Array of class_ids ('*' for all)
   status?: 'active' | 'blocked';
   temporaryPassword?: string;
+  /** Credencial emitida apenas uma vez na resposta de criação (nunca persistida em texto puro). */
+  issued_credential?: string;
   phone?: string;
   age?: number;
+  birth_date?: string; // Formato ISO YYYY-MM-DD (usado para cálculo automático de idade no MAPA)
   isExternalGuest?: boolean; // Unregistered Google login in read-only teacher demo mode
   created_at?: string;
+}
+
+export interface BulkStudentInputRow {
+  name: string;
+  birth_date?: string;
+  email?: string;
+}
+
+export interface BulkStudentCreatedRecord {
+  user: User;
+  student: Student;
+  registration_number: string;
+  pin: string;
+  birth_date?: string;
+  age: number;
+}
+
+export interface BulkStudentCreationResponse {
+  count: number;
+  school_id: string;
+  school_name: string;
+  class_id: string;
+  class_name: string;
+  created: BulkStudentCreatedRecord[];
+  errors: Array<{ line: number; name?: string; error: string }>;
 }
 
 export interface PedagogicalComment {

@@ -141,6 +141,7 @@ export interface DataRepository {
 
   // --- Adaptive Sessions ---
   getAdaptiveSessions(): Record<string, AdaptiveTestSession>;
+  getAdaptiveSessionsByStudent(studentId: string): AdaptiveTestSession[];
   getAdaptiveSessionById(sessionId: string): AdaptiveTestSession | undefined;
   findUnfinishedAdaptiveSession(
     studentId: string,

@@ -38,6 +38,7 @@ import {
 import { firebaseSignOut } from './services/firebaseAuth.ts';
 import type {
   Activity,
+  BulkStudentCreationResponse,
   ClassRoom,
   KnowledgeTrack,
   LessonPlan,
@@ -90,6 +91,20 @@ export default function App() {
   // Modo Sala de Aula (tela cheia sem sidebar, com recuperação automática após reload)
   const [activeClassroomPlan, setActiveClassroomPlan] = useState<LessonPlan | null>(null);
   const [mapaHistoryRefreshKey, setMapaHistoryRefreshKey] = useState(0);
+  const [isAdaptiveQuizOpen, setIsAdaptiveQuizOpen] = useState<boolean>(
+    () => typeof document !== 'undefined' && document.body.dataset.adaptiveQuizOpen === 'true'
+  );
+
+  useEffect(() => {
+    const handleQuizVisibility = (event: Event) => {
+      const customEvent = event as CustomEvent<{ open?: boolean }>;
+      setIsAdaptiveQuizOpen(Boolean(customEvent.detail?.open));
+    };
+    window.addEventListener('ativa:adaptive-quiz-visibility', handleQuizVisibility);
+    return () => {
+      window.removeEventListener('ativa:adaptive-quiz-visibility', handleQuizVisibility);
+    };
+  }, []);
 
   const [isLoadingInitial, setIsLoadingInitial] = useState(true);
 
@@ -265,23 +280,43 @@ export default function App() {
   };
 
   const handleUserCreated = (newUser: User) => {
-    setUsersList((prev) => [newUser, ...prev]);
+    const { issued_credential: _ic, ...cleanUser } = newUser;
+    setUsersList((prev) => [cleanUser, ...prev.filter((u) => u.id !== cleanUser.id)]);
 
-    // If new user is a student, automatically populate into students list
-    if (newUser.role === 'ALUNO') {
+    // If new user is a student, automatically populate into students list with real birth_date and age
+    if (cleanUser.role === 'ALUNO') {
+      const resolvedAge =
+        typeof cleanUser.age === 'number' && Number.isFinite(cleanUser.age) && cleanUser.age > 0
+          ? cleanUser.age
+          : 8;
       const newStudent: Student = {
-        id: newUser.studentId || `std-${Date.now()}`,
-        name: newUser.name,
-        registration_number: newUser.registration_number || 'ATV-2026-0000',
-        class_id: newUser.allowedTeams?.[0] || classes[0]?.id || 'class-1',
-        avatar: newUser.avatar,
+        id: cleanUser.studentId || `std-${Date.now()}`,
+        name: cleanUser.name,
+        registration_number: cleanUser.registration_number || 'ATV-2026-0000',
+        class_id: cleanUser.allowedTeams?.[0] || classes[0]?.id || 'class-1',
+        avatar: cleanUser.avatar,
         current_level: 'Desbravador',
-        mastered_skills: ['L1', 'L2'],
-        age: 7,
-        last_assessment_score: 85,
+        mastered_skills: [],
+        birth_date: cleanUser.birth_date,
+        age: resolvedAge,
+        last_assessment_score: 0,
       };
-      setStudents((prev) => [newStudent, ...prev]);
+      setStudents((prev) => [newStudent, ...prev.filter((s) => s.id !== newStudent.id)]);
     }
+  };
+
+  const handleStudentsBulkCreated = (result: BulkStudentCreationResponse) => {
+    if (!result?.created?.length) return;
+    const newUsers = result.created.map((item) => {
+      const { issued_credential: _ic, ...cleanUser } = item.user;
+      return cleanUser;
+    });
+    const newUserIds = new Set(newUsers.map((u) => u.id));
+    setUsersList((prev) => [...newUsers, ...prev.filter((u) => !newUserIds.has(u.id))]);
+
+    const newStudents = result.created.map((item) => item.student);
+    const newStdIds = new Set(newStudents.map((s) => s.id));
+    setStudents((prev) => [...newStudents, ...prev.filter((s) => !newStdIds.has(s.id))]);
   };
 
   const handleUserUpdated = (updatedUser: User) => {
@@ -507,6 +542,7 @@ export default function App() {
                 classes={classes}
                 organizations={organizations}
                 onUserCreated={handleUserCreated}
+                onStudentsBulkCreated={handleStudentsBulkCreated}
                 onUserUpdated={handleUserUpdated}
                 onUserDeleted={handleUserDeleted}
                 onClassCreated={handleClassCreated}
@@ -715,39 +751,41 @@ export default function App() {
         />
       )}
 
-      {/* Mobile Bottom Navigation Bar (1-tap access, compact height) */}
-      <nav
-        aria-label="Navegação rápida mobile"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-2 flex items-center justify-around print:hidden"
-      >
-        {mobileNavItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = item.id !== 'more' && activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                if (item.id === 'more') {
-                  setMobileSidebarOpen(true);
-                  return;
-                }
-                setActiveTab(item.id);
-                setStepperInitialStudents([]);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className={`flex flex-col items-center justify-center gap-0.5 min-w-[60px] min-h-[44px] px-2 rounded-xl transition cursor-pointer ${
-                isActive
-                  ? 'text-blue-700 font-semibold'
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              <Icon className={`w-5 h-5 ${isActive ? 'text-blue-600' : ''}`} />
-              <span className="text-[11px] leading-none whitespace-nowrap">{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      {/* Mobile Bottom Navigation Bar (1-tap access, oculta durante MAPA, Modo Sala de Aula e impressão A4) */}
+      {!isAdaptiveQuizOpen && !activeQuizStudent && !activeClassroomPlan && (
+        <nav
+          aria-label="Navegação rápida mobile"
+          className="mobile-bottom-nav lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-2 flex items-center justify-around print:hidden"
+        >
+          {mobileNavItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.id !== 'more' && activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  if (item.id === 'more') {
+                    setMobileSidebarOpen(true);
+                    return;
+                  }
+                  setActiveTab(item.id);
+                  setStepperInitialStudents([]);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`flex flex-col items-center justify-center gap-0.5 min-w-[60px] min-h-[44px] px-2 rounded-xl transition cursor-pointer ${
+                  isActive
+                    ? 'text-blue-700 font-semibold'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <Icon className={`w-5 h-5 ${isActive ? 'text-blue-600' : ''}`} />
+                <span className="text-[11px] leading-none whitespace-nowrap">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
 
       {/* Global Footer - Visible on all screens */}
       <Footer />

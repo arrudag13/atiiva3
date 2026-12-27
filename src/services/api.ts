@@ -3,6 +3,8 @@ import type {
   AdaptiveQuestion,
   AdaptiveTestSession,
   AttendanceRecord,
+  BulkStudentCreationResponse,
+  BulkStudentInputRow,
   ClassRoom,
   KnowledgeTrack,
   LessonPlan,
@@ -36,8 +38,10 @@ import {
 import { ATIVA_COMPETENCY_TREE, ATIVA_TRACKS } from '../data/ativaMatrix.ts';
 import {
   ALL_COMPETENCY_ACTIVITIES,
+  calculateAgeFromBirthDate,
   getNextUnaskedQuestion,
   getOrderedSkillsForTrack,
+  parseBirthDateToIso,
   registerModularQuestionBank,
   type ModularMapaQuestion,
 } from '../data/allCompetencyBank.ts';
@@ -88,6 +92,16 @@ const setStored = <T>(key: string, val: T): void => {
 };
 
 class ApiService {
+  private mapaHistoryCache = new Map<string, AdaptiveTestSession[]>();
+
+  invalidateStudentMapaHistory(studentId?: string): void {
+    if (studentId) {
+      this.mapaHistoryCache.delete(studentId);
+    } else {
+      this.mapaHistoryCache.clear();
+    }
+  }
+
   isCurrentUserExternalGuest(): boolean {
     try {
       const userJson = localStorage.getItem('ativa_user');
@@ -127,6 +141,7 @@ class ApiService {
     try {
       await authFetch('/api/auth/logout', { method: 'POST' });
     } catch {}
+    this.invalidateStudentMapaHistory();
     clearSessionToken();
   }
 
@@ -140,6 +155,7 @@ class ApiService {
       throw new Error(errData.error || 'Não foi possível alternar o perfil de sessão.');
     }
     const data = await res.json();
+    this.invalidateStudentMapaHistory();
     setSessionToken(data.token, data.user);
     return data;
   }
@@ -241,10 +257,10 @@ class ApiService {
     const cleanPass = (password || '').trim();
 
     if (!cleanId) {
-      throw new Error('Por favor, informe seu e-mail institucional ou número de matrícula.');
+      throw new Error('Por favor, informe seu e-mail ou número de matrícula.');
     }
     if (!cleanPass) {
-      throw new Error('Por favor, digite sua senha de acesso.');
+      throw new Error('Por favor, digite sua senha ou PIN de acesso.');
     }
 
     const cachedUsers = getStored<User[]>('users', SEED_USERS);
@@ -256,7 +272,6 @@ class ApiService {
         body: JSON.stringify({
           identifier: cleanId,
           password: cleanPass,
-          cachedUsers,
         }),
       });
 
@@ -286,12 +301,12 @@ class ApiService {
 
     // Client-side verification fallback
     const term = cleanId.toLowerCase();
-    let matchedUser = cachedUsers.find(
-      (u) =>
-        u.email.toLowerCase() === term ||
-        u.googleEmail?.toLowerCase() === term ||
-        (u.registration_number && u.registration_number.toLowerCase() === term)
-    );
+    let matchedUser = cachedUsers.find((u) => {
+      const uEmail = (u.email || '').trim().toLowerCase();
+      const uGoogle = (u.googleEmail || '').trim().toLowerCase();
+      const uReg = (u.registration_number || '').trim().toLowerCase();
+      return (uEmail && uEmail === term) || (uGoogle && uGoogle === term) || (uReg && uReg === term);
+    });
 
     // Alias fallback for Luiz Arruda (Master ADMIN)
     if (
@@ -492,7 +507,7 @@ class ApiService {
 
   async createUser(userData: {
     name: string;
-    email: string;
+    email?: string;
     password?: string;
     schoolName?: string;
     school_id?: string;
@@ -501,10 +516,14 @@ class ApiService {
     specialty?: string;
     phone?: string;
     age?: number;
+    birth_date?: string;
   }): Promise<User> {
+    const roleUpper = String(userData.role || 'PROFESSOR').trim().toUpperCase();
+    const isStudentRole = roleUpper === 'ALUNO' || roleUpper === 'STUDENT';
     const normalizedEmail = (userData.email || '').trim().toLowerCase();
-    if (!normalizedEmail) {
-      throw new Error('O e-mail institucional é obrigatório para cadastrar um usuário.');
+
+    if (!isStudentRole && !normalizedEmail) {
+      throw new Error('O e-mail de acesso é obrigatório para cadastrar membros da equipe.');
     }
 
     try {
@@ -515,30 +534,47 @@ class ApiService {
       });
       if (res.ok) {
         const created: User = await res.json();
+        const { issued_credential: _oneTime, temporaryPassword: _tp, ...storable } = created;
         const stored = getStored<User[]>('users', SEED_USERS);
-        const filtered = stored.filter((u) => u.email.toLowerCase() !== created.email.toLowerCase());
-        setStored('users', [created, ...filtered]);
+        const filtered = stored.filter((u) => u.id !== created.id);
+        setStored('users', [storable as User, ...filtered]);
         return created;
       } else {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || 'Erro ao cadastrar usuário.');
       }
     } catch (err: any) {
-      if (err.message && err.message.includes('já está cadastrado')) {
+      if (
+        err?.message &&
+        !err.message.includes('Failed to fetch') &&
+        !err.message.includes('NetworkError') &&
+        err.name !== 'TypeError'
+      ) {
         throw err;
       }
     }
 
-    // Fallback local creation with strict email uniqueness enforcement
+    // Fallback local creation with strict email uniqueness enforcement only when email is provided
     const stored = getStored<User[]>('users', SEED_USERS);
-    if (stored.some((u) => u.email.trim().toLowerCase() === normalizedEmail)) {
-      throw new Error(`O e-mail "${normalizedEmail}" já está cadastrado no sistema. Não é permitido cadastrar o mesmo e-mail duas vezes.`);
+    if (
+      normalizedEmail &&
+      stored.some((u) => (u.email || '').trim().toLowerCase() === normalizedEmail)
+    ) {
+      throw new Error(
+        `O e-mail "${normalizedEmail}" já está cadastrado no sistema. Não é permitido cadastrar o mesmo e-mail duas vezes.`
+      );
     }
 
     const currentYear = new Date().getFullYear();
     const randomSeq = Math.floor(1000 + Math.random() * 9000);
+    const pinSeq = Math.floor(1000 + Math.random() * 9000);
     const registration_number = `ATV-${currentYear}-${randomSeq}`;
-    const temporaryPassword = userData.password?.trim() || `Ativa@${randomSeq}`;
+    const issuedCredential =
+      userData.password?.trim() || (isStudentRole ? String(pinSeq) : `Ativa@${randomSeq}`);
+    const isoBirthDate = parseBirthDateToIso(userData.birth_date) || undefined;
+    const computedAge =
+      calculateAgeFromBirthDate(isoBirthDate) ??
+      (userData.age ? Number(userData.age) : isStudentRole ? 8 : undefined);
 
     const newUser: User = {
       id: `user-${Date.now()}`,
@@ -547,27 +583,68 @@ class ApiService {
       role: userData.role,
       schoolName: userData.schoolName || 'Escola Municipal de Tempo Integral Futuro Ativo',
       school_id: userData.school_id || 'org-1',
-      avatar:
-        userData.role === 'ALUNO'
-          ? `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(userData.name)}`
-          : `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(userData.name)}`,
+      avatar: isStudentRole
+        ? `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(userData.name)}`
+        : `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(userData.name)}`,
       specialty:
         userData.specialty ||
-        (userData.role === 'ALUNO' ? 'Estudante Matriculado' : 'Equipe Pedagógica'),
+        (isStudentRole
+          ? `Estudante Matriculado • ${computedAge ?? 8} anos`
+          : 'Equipe Pedagógica'),
+      studentId: isStudentRole ? `std-${Date.now()}` : undefined,
       registration_number,
       allowedTeams:
         userData.allowedTeams ||
         (userData.role === 'DIRETOR' || userData.role === 'ADMIN' ? ['*'] : ['class-1']),
       status: 'active',
-      temporaryPassword,
+      issued_credential: issuedCredential,
       phone: userData.phone,
-      age: userData.age,
+      age: computedAge,
+      birth_date: isoBirthDate,
       created_at: new Date().toISOString(),
     };
 
-    const filtered = stored.filter((u) => u.email.toLowerCase() !== newUser.email.toLowerCase());
-    setStored('users', [newUser, ...filtered]);
+    const { issued_credential: _oneTime, ...storable } = newUser;
+    setStored('users', [storable as User, ...stored]);
     return newUser;
+  }
+
+  async createStudentsBulk(payload: {
+    school_id?: string;
+    class_id: string;
+    students: BulkStudentInputRow[];
+  }): Promise<BulkStudentCreationResponse> {
+    const res = await authFetch('/api/students/bulk', {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Erro ao cadastrar alunos em lote.');
+    }
+
+    const result = data as BulkStudentCreationResponse;
+    if (Array.isArray(result.created) && result.created.length > 0) {
+      const storedUsers = getStored<User[]>('users', SEED_USERS);
+      const createdIds = new Set(result.created.map((item) => item.user.id));
+      const cleanUsers = result.created.map((item) => {
+        const { issued_credential: _ic, temporaryPassword: _tp, ...rest } = item.user;
+        return rest as User;
+      });
+      setStored('users', [...cleanUsers, ...storedUsers.filter((u) => !createdIds.has(u.id))]);
+
+      const storedStudents = getStored<Student[]>('students', SEED_STUDENTS);
+      const createdStdIds = new Set(result.created.map((item) => item.student.id));
+      const newStudents = result.created.map((item) => item.student);
+      setStored('students', [
+        ...newStudents,
+        ...storedStudents.filter((s) => !createdStdIds.has(s.id)),
+      ]);
+    }
+
+    return result;
   }
 
   async toggleUserStatus(userId: string): Promise<User> {
@@ -1481,6 +1558,7 @@ class ApiService {
         const data = await res.json();
         if (data.session) {
           setStored(`adaptive_session_${data.session.id}`, data.session);
+          this.invalidateStudentMapaHistory(data.session.student_id || payload.student_id);
         }
         return data;
       }
@@ -1602,6 +1680,7 @@ class ApiService {
         const data = await res.json();
         if (data.session) {
           setStored(`adaptive_session_${payload.session_id}`, data.session);
+          this.invalidateStudentMapaHistory(data.session.student_id || payload.student_id);
         }
         return data;
       }
@@ -1640,6 +1719,7 @@ class ApiService {
       }
     );
     setStored(`adaptive_session_${session.id}`, outcome.session);
+    this.invalidateStudentMapaHistory(session.student_id || payload.student_id);
 
     let updatedStudent = currentStd;
     if (outcome.isFinished && outcome.determinedZdp) {
@@ -1661,11 +1741,21 @@ class ApiService {
     };
   }
 
-  async getStudentMapaHistory(studentId: string): Promise<AdaptiveTestSession[]> {
+  async getStudentMapaHistory(
+    studentId: string,
+    options?: { forceRefresh?: boolean }
+  ): Promise<AdaptiveTestSession[]> {
+    const cleanId = String(studentId || '').trim();
+    if (!cleanId) return [];
+
+    if (!options?.forceRefresh && this.mapaHistoryCache.has(cleanId)) {
+      return this.mapaHistoryCache.get(cleanId) || [];
+    }
+
     const byId = new Map<string, AdaptiveTestSession>();
 
     try {
-      const res = await authFetch(`/api/students/${encodeURIComponent(studentId)}/mapa-history`, {
+      const res = await authFetch(`/api/students/${encodeURIComponent(cleanId)}/mapa-history`, {
         headers: this.getHeaders(),
       });
       if (res.ok) {
@@ -1680,7 +1770,7 @@ class ApiService {
       }
     } catch {}
 
-    // Merge local sessions stored on this browser (offline/fallback continuity)
+    // Merge local sessions stored on this browser (offline/fallback continuity, sem campos de áudio)
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
@@ -1691,7 +1781,7 @@ class ApiService {
         if (
           parsed &&
           parsed.id &&
-          parsed.student_id === studentId &&
+          parsed.student_id === cleanId &&
           Array.isArray(parsed.history) &&
           parsed.history.length > 0
         ) {
@@ -1703,7 +1793,7 @@ class ApiService {
       }
     } catch {}
 
-    return Array.from(byId.values()).sort((a, b) => {
+    const sorted = Array.from(byId.values()).sort((a, b) => {
       const tA =
         Date.parse(
           a.finished_at || a.history[a.history.length - 1]?.timestamp || a.started_at || ''
@@ -1714,6 +1804,9 @@ class ApiService {
         ) || 0;
       return tB - tA;
     });
+
+    this.mapaHistoryCache.set(cleanId, sorted);
+    return sorted;
   }
 }
 

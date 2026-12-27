@@ -130,10 +130,71 @@ export function getFirstSkillForLevel(
   return node?.code;
 }
 
+export function parseBirthDateToIso(input?: string | null): string | null {
+  const raw = String(input || '').trim();
+  if (!raw) return null;
+
+  let year: number;
+  let month: number;
+  let day: number;
+
+  const isoMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  const brMatch = raw.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+
+  if (isoMatch) {
+    year = Number(isoMatch[1]);
+    month = Number(isoMatch[2]);
+    day = Number(isoMatch[3]);
+  } else if (brMatch) {
+    day = Number(brMatch[1]);
+    month = Number(brMatch[2]);
+    year = Number(brMatch[3]);
+  } else {
+    return null;
+  }
+
+  if (year < 1920 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  if (
+    probe.getUTCFullYear() !== year ||
+    probe.getUTCMonth() !== month - 1 ||
+    probe.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  const mm = String(month).padStart(2, '0');
+  const dd = String(day).padStart(2, '0');
+  return `${year}-${mm}-${dd}`;
+}
+
+export function calculateAgeFromBirthDate(
+  birthDate?: string | null,
+  referenceDate: Date = new Date()
+): number | null {
+  const iso = parseBirthDateToIso(birthDate);
+  if (!iso) return null;
+
+  const [y, m, d] = iso.split('-').map(Number);
+  let age = referenceDate.getFullYear() - y;
+  const monthDiff = referenceDate.getMonth() + 1 - m;
+  if (monthDiff < 0 || (monthDiff === 0 && referenceDate.getDate() < d)) {
+    age -= 1;
+  }
+
+  if (!Number.isFinite(age) || age < 1 || age > 100) {
+    return null;
+  }
+  return age;
+}
+
 // Determines starting competency for a student based on:
 // 1. Optional manual startingLevel override chosen by the educator
 // 2. Previous results / mastered skills in this track (MAPA 2+ resumption)
-// 3. Student's age as primary criterion for first MAPA (falling back to current_level only when age is absent)
+// 3. Student's age (calculated automatically from birth_date, with fallback to legacy age) as primary criterion for first MAPA
 export function getStartingSkillForStudent(
   student: Student | null | undefined,
   track: KnowledgeTrack,
@@ -168,11 +229,16 @@ export function getStartingSkillForStudent(
   }
 
   // Prioridade 3: 1º MAPA do aluno na trilha
-  // Usa idade como critério primário (sem sobrescrever pela flag padrão current_level === 'Desbravador').
-  // Usa current_level apenas quando a idade estiver ausente/inválida.
-  const rawAge = student?.age;
+  // Calcula idade automaticamente via birth_date, mantendo fallback para age em registros legados.
+  // Usa current_level apenas quando ambos estiverem ausentes/inválidos.
+  const computedAge = calculateAgeFromBirthDate(student?.birth_date);
+  const legacyAge =
+    typeof student?.age === 'number' && Number.isFinite(student.age) && student.age > 0
+      ? student.age
+      : null;
+  const effectiveAge = computedAge ?? legacyAge;
 
-  if (typeof rawAge !== 'number' || !Number.isFinite(rawAge) || rawAge <= 0) {
+  if (effectiveAge === null) {
     const fallbackLevel = student?.current_level;
     if (isValidStudentLevel(fallbackLevel)) {
       const levelSkill = getFirstSkillForLevel(track, fallbackLevel);
@@ -181,7 +247,7 @@ export function getStartingSkillForStudent(
     return orderedSkills[0];
   }
 
-  const age: number = rawAge;
+  const age: number = effectiveAge;
 
   if (track === 'Leitura') {
     if (age <= 7) return 'L2';

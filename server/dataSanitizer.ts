@@ -1,5 +1,7 @@
 import crypto from 'crypto';
 import type {
+  AdaptiveHistoryItem,
+  AdaptiveTestSession,
   ExecutionStep,
   KnowledgeTrack,
   MediaResourceItem,
@@ -2099,3 +2101,188 @@ export function sanitizeAcolhimentoBank(rawItems: any[]): SanitizedAcolhimentoAc
     ),
   }));
 }
+
+// =============================================================================
+// 7. LGPD ART. 14 — PROTEÇÃO CONTRA PERSISTÊNCIA DE ÁUDIO NO HISTÓRICO DO MAPA
+// =============================================================================
+
+export const FORBIDDEN_AUDIO_KEYS = new Set<string>([
+  'audiobase64',
+  'audio_base64',
+  'audioblob',
+  'audio_blob',
+  'audiourl',
+  'audio_url',
+  'audiodata',
+  'audio_data',
+  'recordingurl',
+  'recording_url',
+  'recordingbase64',
+  'recording_base64',
+  'recordingblob',
+  'recording_blob',
+  'voiceblob',
+  'voice_blob',
+  'voicebase64',
+  'voice_base64',
+  'voiceurl',
+  'voice_url',
+  'rawaudio',
+  'raw_audio',
+]);
+
+function isForbiddenAudioKey(key: string): boolean {
+  return FORBIDDEN_AUDIO_KEYS.has(String(key || '').trim().toLowerCase());
+}
+
+/**
+ * Verifica recursivamente se um payload contém qualquer campo proibido de áudio/voz.
+ */
+export function containsForbiddenAudioFields(input: unknown, depth = 0): boolean {
+  if (!input || typeof input !== 'object' || depth > 8) return false;
+  if (Array.isArray(input)) {
+    return input.some((item) => containsForbiddenAudioFields(item, depth + 1));
+  }
+  const obj = input as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (isForbiddenAudioKey(key) && obj[key] !== undefined && obj[key] !== null && obj[key] !== '') {
+      return true;
+    }
+    if (obj[key] && typeof obj[key] === 'object') {
+      if (containsForbiddenAudioFields(obj[key], depth + 1)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Limpa em RAM (in-place) quaisquer campos de áudio recebidos indevidamente em payloads.
+ */
+export function wipeForbiddenAudioFieldsInPlace(input: unknown, depth = 0): void {
+  if (!input || typeof input !== 'object' || depth > 8) return;
+  if (Array.isArray(input)) {
+    for (const item of input) {
+      wipeForbiddenAudioFieldsInPlace(item, depth + 1);
+    }
+    return;
+  }
+  const obj = input as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (isForbiddenAudioKey(key)) {
+      obj[key] = '';
+      delete obj[key];
+    } else if (obj[key] && typeof obj[key] === 'object') {
+      wipeForbiddenAudioFieldsInPlace(obj[key], depth + 1);
+    }
+  }
+}
+
+/**
+ * Allowlist estrita para cada item de histórico do MAPA (LGPD Art. 14).
+ * Garante que apenas dados pedagógicos textuais/numéricos trafeguem ou sejam salvos —
+ * nunca blobs, URLs ou Base64 de voz infantil.
+ */
+export function sanitizeAdaptiveHistoryItem(raw: Partial<AdaptiveHistoryItem> | null | undefined): AdaptiveHistoryItem {
+  const item = (raw || {}) as Partial<AdaptiveHistoryItem>;
+  const safeMode =
+    item.evaluation_mode === 'option' ||
+    item.evaluation_mode === 'speech_ai' ||
+    item.evaluation_mode === 'presencial'
+      ? item.evaluation_mode
+      : undefined;
+  const safeFormat =
+    item.format === 'multiple_choice' ||
+    item.format === 'visual_svg' ||
+    item.format === 'audio_listen' ||
+    item.format === 'speech_record'
+      ? item.format
+      : undefined;
+
+  const clean: AdaptiveHistoryItem = {
+    question_id: String(item.question_id || '').trim(),
+    skill_code: String(item.skill_code || '').trim(),
+    is_correct: Boolean(item.is_correct),
+    timestamp: typeof item.timestamp === 'string' ? item.timestamp : new Date().toISOString(),
+  };
+
+  if (typeof item.selected_option_id === 'string') clean.selected_option_id = item.selected_option_id;
+  if (typeof item.selected_option_text === 'string') clean.selected_option_text = item.selected_option_text;
+  if (typeof item.correct_option_id === 'string') clean.correct_option_id = item.correct_option_id;
+  if (typeof item.correct_option_text === 'string') clean.correct_option_text = item.correct_option_text;
+  if (typeof item.statement === 'string') clean.statement = item.statement;
+  if (typeof item.skill_name === 'string') clean.skill_name = item.skill_name;
+  if (typeof item.level === 'string') clean.level = item.level as StudentLevel;
+  if (safeFormat) clean.format = safeFormat;
+  if (typeof item.explanation === 'string') clean.explanation = item.explanation;
+  if (typeof item.visual_svg === 'string') clean.visual_svg = item.visual_svg;
+  if (safeMode) clean.evaluation_mode = safeMode;
+  if (typeof item.speech_score === 'number' && Number.isFinite(item.speech_score)) {
+    clean.speech_score = Math.max(0, Math.min(100, Math.round(item.speech_score)));
+  }
+  if (typeof item.speech_feedback === 'string' && item.speech_feedback.trim().length > 0) {
+    clean.speech_feedback = item.speech_feedback.trim().slice(0, 600);
+  }
+
+  return clean;
+}
+
+/**
+ * Allowlist estrita para objetos `AdaptiveTestSession` (persistência e resposta HTTP).
+ * Descarta automaticamente qualquer propriedade extra (como `audioBase64`, `audioBlob`, `audioUrl`).
+ */
+export function sanitizeAdaptiveSession(session: AdaptiveTestSession): AdaptiveTestSession {
+  const safeHits: Record<string, number> = {};
+  if (session.skill_consecutive_hits && typeof session.skill_consecutive_hits === 'object') {
+    for (const [k, v] of Object.entries(session.skill_consecutive_hits)) {
+      if (typeof v === 'number' && Number.isFinite(v)) safeHits[k] = v;
+    }
+  }
+
+  const safeMisses: Record<string, number> = {};
+  if (session.skill_consecutive_misses && typeof session.skill_consecutive_misses === 'object') {
+    for (const [k, v] of Object.entries(session.skill_consecutive_misses)) {
+      if (typeof v === 'number' && Number.isFinite(v)) safeMisses[k] = v;
+    }
+  }
+
+  const clean: AdaptiveTestSession = {
+    id: String(session.id || '').trim(),
+    assessment_id: String(session.assessment_id || '').trim(),
+    student_id: String(session.student_id || '').trim(),
+    track: session.track,
+    current_skill_index:
+      typeof session.current_skill_index === 'number' && Number.isFinite(session.current_skill_index)
+        ? session.current_skill_index
+        : 0,
+    tested_skills: Array.isArray(session.tested_skills)
+      ? session.tested_skills.map((s) => String(s))
+      : [],
+    skill_consecutive_hits: safeHits,
+    skill_consecutive_misses: safeMisses,
+    is_finished: Boolean(session.is_finished),
+    history: Array.isArray(session.history)
+      ? session.history.map((h) => sanitizeAdaptiveHistoryItem(h))
+      : [],
+  };
+
+  if (typeof session.started_at === 'string') clean.started_at = session.started_at;
+  if (typeof session.finished_at === 'string') clean.finished_at = session.finished_at;
+
+  if (session.detected_zdp && typeof session.detected_zdp === 'object') {
+    clean.detected_zdp = {
+      mastered_skill: String(session.detected_zdp.mastered_skill || ''),
+      proximal_skill: String(session.detected_zdp.proximal_skill || ''),
+      new_level: session.detected_zdp.new_level,
+      score:
+        typeof session.detected_zdp.score === 'number' && Number.isFinite(session.detected_zdp.score)
+          ? session.detected_zdp.score
+          : 0,
+      rationale: String(session.detected_zdp.rationale || ''),
+    };
+  }
+
+  return clean;
+}
+

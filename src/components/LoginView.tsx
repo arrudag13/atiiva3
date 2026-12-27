@@ -51,7 +51,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
     }
 
     if (!cleanPassword) {
-      setErrorMessage('Por favor, digite sua senha de acesso.');
+      setErrorMessage('Por favor, digite sua senha ou PIN de acesso.');
       return;
     }
 
@@ -185,7 +185,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
               Acessar Plataforma
             </h2>
             <p className="text-xs text-slate-400">
-              Identificação automática por E-mail Institucional ou Matrícula
+              Entre com E-mail ou Matrícula + Senha/PIN, ou com sua conta Google
             </p>
           </div>
 
@@ -204,7 +204,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
             {/* Input E-mail or Matrícula */}
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-slate-300">
-                E-mail Institucional ou Matrícula
+                E-mail ou Matrícula
               </label>
               <div className="relative">
                 <Hash className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
@@ -212,25 +212,25 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                   type="text"
                   required
                   autoFocus
-                  placeholder="aluno@escola.gov.br ou ATV-2026-XXXX"
+                  placeholder="professor@outlook.com ou ATV-2026-XXXX"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   className="w-full text-xs pl-10 pr-3.5 py-3 rounded-xl border border-slate-700 bg-slate-950/80 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium transition"
                 />
               </div>
               <p className="text-[11px] text-slate-400">
-                O sistema localiza sua conta automaticamente sem necessidade de selecionar cargo.
+                Aceita qualquer provedor de e-mail ou a matrícula do aluno (sem precisar de e-mail).
               </p>
             </div>
 
-            {/* Input Senha */}
+            {/* Input Senha / PIN */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="block text-xs font-bold text-slate-300">
-                  Senha de Acesso
+                  Senha ou PIN
                 </label>
                 <span className="text-[11px] text-slate-400">
-                  Senha cadastrada ou provisória
+                  Senha temporária ou PIN de 4 dígitos
                 </span>
               </div>
               <div className="relative">
@@ -238,7 +238,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
-                  placeholder="Digite sua senha de acesso"
+                  placeholder="Digite sua senha ou PIN de 4 dígitos"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full text-xs pl-10 pr-10 py-3 rounded-xl border border-slate-700 bg-slate-950/80 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
@@ -247,7 +247,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="p-1.5 text-slate-400 hover:text-slate-200 absolute right-2.5 top-2.5 cursor-pointer rounded-lg hover:bg-slate-800 transition"
-                  title={showPassword ? 'Ocultar senha' : 'Exibir senha'}
+                  title={showPassword ? 'Ocultar senha/PIN' : 'Exibir senha/PIN'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -260,7 +260,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
               disabled={isLoading}
               className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-blue-600/20 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              <span>{isLoading ? 'Verificando credenciais...' : 'Entrar no Sistema'}</span>
+              <span>{isLoading ? 'Verificando credenciais...' : 'Entrar com E-mail ou Matrícula'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
@@ -308,7 +308,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                       d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                     />
                   </svg>
-                  <span>Continuar com o Google (Conta Autêntica)</span>
+                  <span>Entrar com Google</span>
                 </>
               )}
             </button>
@@ -365,10 +365,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               <div className="space-y-0.5 leading-relaxed">
                 <p className="font-bold text-slate-200">
-                  Autenticação Oficial Google:
+                  Acesso Híbrido Escolar (LGPD Art. 14):
                 </p>
                 <p className="text-[10px] text-slate-400">
-                  Apenas contas Google <strong>verdadeiras e cadastradas pela sua escola</strong> têm acesso liberado. Caso sua conta ainda não esteja vinculada, entre em contato com nosso time comercial.
+                  Professores sem Gmail e alunos sem e-mail podem acessar acima com <strong>E-mail ou Matrícula + Senha/PIN</strong>. O login Google exige conta previamente cadastrada pela escola.
                 </p>
               </div>
             </div>

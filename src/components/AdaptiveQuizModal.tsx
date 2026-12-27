@@ -52,6 +52,7 @@ interface AdaptiveQuizModalProps {
 }
 
 const MAX_SPEECH_RECORD_SECONDS = 15;
+let activeAdaptiveQuizMounts = 0;
 
 function pickPreferredRecordingMimeType(): string {
   if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
@@ -136,6 +137,25 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
   } | null>(null);
   const [updatedStudent, setUpdatedStudent] = useState<Student | null>(null);
   const [showSessionReview, setShowSessionReview] = useState(false);
+
+  // Isolamento da barra inferior mobile: oculta a navegação fixa enquanto o MAPA estiver aberto em qualquer tela
+  useEffect(() => {
+    activeAdaptiveQuizMounts += 1;
+    document.body.dataset.adaptiveQuizOpen = 'true';
+    window.dispatchEvent(
+      new CustomEvent('ativa:adaptive-quiz-visibility', { detail: { open: true } })
+    );
+    return () => {
+      activeAdaptiveQuizMounts = Math.max(0, activeAdaptiveQuizMounts - 1);
+      const stillOpen = activeAdaptiveQuizMounts > 0;
+      if (!stillOpen) {
+        delete document.body.dataset.adaptiveQuizOpen;
+      }
+      window.dispatchEvent(
+        new CustomEvent('ativa:adaptive-quiz-visibility', { detail: { open: stillOpen } })
+      );
+    };
+  }, []);
 
   // Refs for timers & media cleanup
   const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
