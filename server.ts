@@ -68,6 +68,8 @@ import {
   normalizeStepTitleToEtapa,
   sanitizeUser,
   sanitizeUsers,
+  normalizeLoginIdentifier,
+  normalizeRegistrationNumber,
   verifyPasswordScrypt,
   containsForbiddenAudioFields,
   wipeForbiddenAudioFieldsInPlace,
@@ -1019,7 +1021,7 @@ function recordFailedLoginAttempt(term: string, now = Date.now()): { lockedNow: 
 
 function clearLoginLockoutForUser(identifiers: Array<string | undefined | null>): void {
   for (const raw of identifiers) {
-    const key = String(raw || '').trim().toLowerCase();
+    const key = normalizeLoginIdentifier(raw).normalized.toLowerCase();
     if (key) loginRateLimitMap.delete(key);
   }
 }
@@ -1028,9 +1030,11 @@ function clearLoginLockoutForUser(identifiers: Array<string | undefined | null>)
 app.post('/api/auth/login', async (req: Request, res: Response) => {
   try {
     const { identifier, email, registration_number, password } = req.body;
-    const term = String(identifier || email || registration_number || '').trim().toLowerCase();
+    const idInfo = normalizeLoginIdentifier(identifier || email || registration_number || '');
+    const lookupTerm = idInfo.normalized;
+    const rateLimitKey = lookupTerm.toLowerCase();
 
-    if (!term) {
+    if (!lookupTerm) {
       return res.status(400).json({
         error: 'Por favor, informe seu login (@atiiva.com) ou matrícula do aluno.',
       });
@@ -1044,7 +1048,7 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
     }
 
     // Verifica bloqueio por força bruta (HTTP 429) antes de processar a autenticação
-    const lockStatus = getActiveLoginLockout(term);
+    const lockStatus = getActiveLoginLockout(rateLimitKey);
     if (lockStatus.locked) {
       res.setHeader('Retry-After', String(lockStatus.retryAfterSeconds));
       return res.status(429).json({
@@ -1054,22 +1058,24 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
       });
     }
 
-    // Look up user by email (@atiiva.com), googleEmail, or registration_number (query pontual sem varredura completa)
-    let user = await repo.findUserByIdentifierAsync(term);
+    // Look up user by email (@atiiva.com), googleEmail, or normalized registration_number (query pontual sem varredura completa)
+    let user = await repo.findUserByIdentifierAsync(lookupTerm);
 
-    // Alias lookup for Luiz Arruda (linking emails to the Master ADMIN account)
+    // Alias lookup for Luiz Arruda (Master ADMIN: e-mail ou matrícula ATV-2026-0000 / ATV-2026-0001)
     if (
       !user &&
-      (term === 'luiz@atiiva.com' ||
-        term === 'luiz@ativa.com' ||
-        term === 'luizarrudag13@gmail.com' ||
-        term === 'luiz.arruda@edu.pbh.gov.br')
+      (idInfo.emailLookup === 'luiz@atiiva.com' ||
+        idInfo.emailLookup === 'luiz@ativa.com' ||
+        idInfo.emailLookup === 'luizarrudag13@gmail.com' ||
+        idInfo.emailLookup === 'luiz.arruda@edu.pbh.gov.br' ||
+        idInfo.registrationLookup === 'ATV-2026-0000' ||
+        idInfo.registrationLookup === 'ATV-2026-0001')
     ) {
       user = await repo.findMasterAdminAsync();
     }
 
     if (!user) {
-      const failure = recordFailedLoginAttempt(term);
+      const failure = recordFailedLoginAttempt(rateLimitKey);
       if (failure.lockedNow) {
         res.setHeader('Retry-After', String(failure.retryAfterSeconds));
         return res.status(429).json({
@@ -1095,7 +1101,7 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
     const isMatch = verifyUserPassword(user, cleanPass);
 
     if (!isMatch) {
-      const failure = recordFailedLoginAttempt(term);
+      const failure = recordFailedLoginAttempt(rateLimitKey);
       if (failure.lockedNow) {
         res.setHeader('Retry-After', String(failure.retryAfterSeconds));
         return res.status(429).json({
@@ -1110,7 +1116,7 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
       });
     }
 
-    clearLoginLockoutForUser([term, user.email, user.registration_number]);
+    clearLoginLockoutForUser([lookupTerm, user.email, user.registration_number]);
     const token = await issueSessionToken(user.id);
     return res.json({ token, user: sanitizeUser(user) });
   } catch (err: any) {
@@ -1634,10 +1640,10 @@ app.post(
     const currentYear = new Date().getFullYear();
     const existingRegs = new Set(
       existingUsers
-        .map((u) => String(u.registration_number || '').trim().toUpperCase())
+        .map((u) => normalizeRegistrationNumber(u.registration_number))
         .filter(Boolean)
     );
-    const requestedReg = String(req.body.registration_number || '').trim().toUpperCase();
+    const requestedReg = normalizeRegistrationNumber(req.body.registration_number);
     const registration_number =
       requestedReg && !existingRegs.has(requestedReg)
         ? requestedReg
@@ -2170,7 +2176,9 @@ app.put(
         password: chosenPassword || undefined,
         status: status !== undefined ? status : existing.status,
         registration_number:
-          registration_number !== undefined ? registration_number : existing.registration_number,
+          registration_number !== undefined
+            ? normalizeRegistrationNumber(registration_number) || undefined
+            : existing.registration_number,
         googleEmail:
           googleEmail !== undefined
             ? googleEmail
@@ -2196,6 +2204,7 @@ app.put(
               : existingStd.class_id,
           birth_date: updatedUser.birth_date || existingStd.birth_date,
           age: updatedUser.age || existingStd.age,
+          registration_number: updatedUser.registration_number || existingStd.registration_number,
         });
       }
     }
@@ -2540,7 +2549,9 @@ app.post(
       current_level: current_level || 'Desbravador',
       avatar:
         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-      registration_number: registration_number || `2026-${Math.floor(100 + Math.random() * 900)}`,
+      registration_number:
+        normalizeRegistrationNumber(registration_number) ||
+        `ATV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
       birth_date: birth_date || '2018-05-10',
       age: age || 8,
       last_assessment_score: 80,

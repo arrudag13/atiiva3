@@ -47,6 +47,47 @@ export function sanitizeUsers(users: User[]): SanitizedUser[] {
   return (users || []).map((u) => sanitizeUser(u));
 }
 
+const TYPOGRAPHIC_DASH_REGEX = /[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE58\uFE63\uFF0D]/g;
+
+/**
+ * Normaliza matrículas (`ATV-YYYY-XXXX`):
+ * remove espaços nas pontas/internos, converte traços tipográficos (–, —, −, etc.)
+ * em hífen ASCII padrão (`-`) e padroniza em MAIÚSCULAS.
+ */
+export function normalizeRegistrationNumber(value?: string | null): string {
+  return String(value || '')
+    .replace(TYPOGRAPHIC_DASH_REGEX, '-')
+    .replace(/\s+/g, '')
+    .toUpperCase();
+}
+
+/**
+ * Normaliza identificadores de login (e-mail institucional `@atiiva.com` ou matrícula `ATV-YYYY-XXXX`).
+ * - E-mails: lowercase sem espaços
+ * - Matrículas: UPPERCASE sem espaços e com hífen ASCII padrão (`-`)
+ */
+export function normalizeLoginIdentifier(raw?: string | null): {
+  raw: string;
+  normalized: string;
+  isEmail: boolean;
+  emailLookup: string;
+  registrationLookup: string;
+} {
+  const cleaned = String(raw || '')
+    .replace(TYPOGRAPHIC_DASH_REGEX, '-')
+    .replace(/\s+/g, '');
+  const isEmail = cleaned.includes('@');
+  const emailLookup = cleaned.toLowerCase();
+  const registrationLookup = cleaned.toUpperCase();
+  return {
+    raw: String(raw || ''),
+    normalized: isEmail ? emailLookup : registrationLookup,
+    isEmail,
+    emailLookup,
+    registrationLookup,
+  };
+}
+
 const SCRYPT_KEYLEN = 64;
 const SCRYPT_PREFIX = 'scrypt$';
 

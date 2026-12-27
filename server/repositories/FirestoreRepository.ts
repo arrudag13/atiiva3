@@ -21,8 +21,11 @@ import {
   extractMediaResources,
   hashPasswordScrypt,
   isScryptEncoded,
+  normalizeLoginIdentifier,
+  normalizeRegistrationNumber,
   normalizeSkillCode,
   sanitizeAdaptiveSession,
+  verifyPasswordScrypt,
 } from '../dataSanitizer.js';
 import { getFirebaseAdminApp } from '../firebaseAdmin.js';
 import type {
@@ -272,6 +275,58 @@ export class FirestoreRepository implements DataRepository {
       // Verifica se a coleção `users` está vazia (custo: no máximo 1 leitura)
       const usersProbe = await db.collection(COLLECTIONS.users).limit(1).get();
       if (!usersProbe.empty) {
+        // Se MASTER_ADMIN_PASSWORD estiver configurada no ambiente (.env / Vercel), garante/atualiza o hash scrypt do Master Admin (1 leitura pontual)
+        const envMasterPass = process.env.MASTER_ADMIN_PASSWORD?.trim();
+        if (envMasterPass) {
+          let masterDocSnap = await db.collection(COLLECTIONS.users).doc('user-admin').get();
+          if (!masterDocSnap.exists) {
+            const byEmailSnap = await db
+              .collection(COLLECTIONS.users)
+              .where('email', '==', 'luiz@atiiva.com')
+              .limit(1)
+              .get();
+            if (!byEmailSnap.empty) {
+              masterDocSnap = byEmailSnap.docs[0];
+            }
+          }
+
+          if (masterDocSnap.exists) {
+            const rawMaster = masterDocSnap.data() as ServerUserRecord;
+            const currentMaster: ServerUserRecord = {
+              ...rawMaster,
+              id: rawMaster.id || masterDocSnap.id,
+            };
+            const alreadyMatches =
+              currentMaster.passwordHash &&
+              verifyPasswordScrypt(envMasterPass, currentMaster.passwordHash);
+            const hasReg = Boolean(currentMaster.registration_number);
+
+            if (!alreadyMatches || !hasReg) {
+              const updatedMaster: ServerUserRecord = {
+                ...currentMaster,
+                email: 'luiz@atiiva.com',
+                role: 'ADMIN',
+                status: 'active',
+                registration_number: normalizeRegistrationNumber(
+                  currentMaster.registration_number || 'ATV-2026-0000'
+                ),
+                passwordHash: alreadyMatches
+                  ? currentMaster.passwordHash
+                  : hashPasswordScrypt(envMasterPass).encoded,
+                demoFallbackHashes: isProductionEnv() ? [] : currentMaster.demoFallbackHashes,
+              };
+              await db
+                .collection(COLLECTIONS.users)
+                .doc(updatedMaster.id)
+                .set(sanitizeUserForFirestore(updatedMaster));
+              this.cacheUserRecord(updatedMaster);
+              console.log(
+                '[FirestoreRepository] Hash scrypt do Administrador Master (luiz@atiiva.com) sincronizado via MASTER_ADMIN_PASSWORD.'
+              );
+            }
+          }
+        }
+
         this.seeded = true;
         return;
       }
@@ -290,15 +345,19 @@ export class FirestoreRepository implements DataRepository {
       }
       this.organizationsMap.set(initialOrg.id, initialOrg);
 
-      // Cria exclusivamente o Master Admin usando ADMIN_INITIAL_PASSWORD (sem hashes demo em produção)
-      const envAdminPass = process.env.ADMIN_INITIAL_PASSWORD?.trim();
+      // Cria exclusivamente o Master Admin usando MASTER_ADMIN_PASSWORD ou ADMIN_INITIAL_PASSWORD (sem hashes demo em produção)
+      const envAdminPass = (
+        process.env.MASTER_ADMIN_PASSWORD ||
+        process.env.ADMIN_INITIAL_PASSWORD ||
+        ''
+      ).trim();
       let passwordHash: string;
       if (envAdminPass) {
         passwordHash = hashPasswordScrypt(envAdminPass).encoded;
       } else if (isProductionEnv()) {
         const lockSecret = crypto.randomBytes(24).toString('hex');
         console.warn(
-          '[FirestoreRepository] AVISO DE SEGURANÇA: ADMIN_INITIAL_PASSWORD não definida em produção. Gerado hash aleatório de bloqueio para o Master Admin.'
+          '[FirestoreRepository] AVISO DE SEGURANÇA: MASTER_ADMIN_PASSWORD/ADMIN_INITIAL_PASSWORD não definida em produção. Gerado hash aleatório de bloqueio para o Master Admin.'
         );
         passwordHash = hashPasswordScrypt(lockSecret).encoded;
       } else {
@@ -310,6 +369,7 @@ export class FirestoreRepository implements DataRepository {
         name: 'Luiz Arruda',
         email: 'luiz@atiiva.com',
         googleEmail: 'luizarrudag13@gmail.com',
+        registration_number: 'ATV-2026-0000',
         role: 'ADMIN',
         school_id: initialOrg.id,
         schoolName: initialOrg.name,
@@ -1040,7 +1100,11 @@ export class FirestoreRepository implements DataRepository {
 
     if (!passwordHash) {
       if (isMasterAdmin) {
-        const envAdminPass = process.env.ADMIN_INITIAL_PASSWORD?.trim();
+        const envAdminPass = (
+          process.env.MASTER_ADMIN_PASSWORD ||
+          process.env.ADMIN_INITIAL_PASSWORD ||
+          ''
+        ).trim();
         if (envAdminPass) {
           passwordHash = hashPasswordScrypt(envAdminPass).encoded;
         } else if (isProductionEnv()) {
@@ -1134,22 +1198,23 @@ export class FirestoreRepository implements DataRepository {
   }
 
   public findUserByIdentifier(identifier: string): ServerUserRecord | undefined {
-    const term = String(identifier || '').trim().toLowerCase();
-    if (!term) return undefined;
+    const idInfo = normalizeLoginIdentifier(identifier);
+    if (!idInfo.normalized) return undefined;
 
-    if (term.includes('@')) {
-      const byEmail = this.findUserByEmail(term);
+    if (idInfo.isEmail) {
+      const byEmail = this.findUserByEmail(idInfo.emailLookup);
       if (byEmail) return byEmail;
     }
 
     for (const u of this.usersMap.values()) {
-      if (u.registration_number && u.registration_number.trim().toLowerCase() === term) {
+      const uReg = normalizeRegistrationNumber(u.registration_number);
+      if (uReg && uReg === idInfo.registrationLookup) {
         return u;
       }
     }
 
-    if (!term.includes('@')) {
-      return this.findUserByEmail(term);
+    if (!idInfo.isEmail) {
+      return this.findUserByEmail(idInfo.emailLookup);
     }
     return undefined;
   }
@@ -1243,20 +1308,20 @@ export class FirestoreRepository implements DataRepository {
   }
 
   public async findUserByIdentifierAsync(identifier: string): Promise<ServerUserRecord | undefined> {
-    const rawTerm = String(identifier || '').trim();
-    const term = rawTerm.toLowerCase();
-    if (!term) return undefined;
+    const idInfo = normalizeLoginIdentifier(identifier);
+    if (!idInfo.normalized) return undefined;
 
-    if (term.includes('@')) {
-      const byEmail = await this.findUserByEmailAsync(term);
+    if (idInfo.isEmail) {
+      const byEmail = await this.findUserByEmailAsync(idInfo.emailLookup);
       if (byEmail) return byEmail;
     }
 
     await this.ensureSeeded();
 
-    // Verifica cache em memória antes de consultar Firestore por matrícula
+    // Verifica cache em memória antes de consultar Firestore por matrícula normalizada (UPPERCASE + hífen ASCII)
     for (const u of this.usersMap.values()) {
-      if (u.registration_number && u.registration_number.trim().toLowerCase() === term) {
+      const uReg = normalizeRegistrationNumber(u.registration_number);
+      if (uReg && uReg === idInfo.registrationLookup) {
         return u;
       }
     }
@@ -1264,35 +1329,54 @@ export class FirestoreRepository implements DataRepository {
     const db = this.getDb();
     const regSnap = await db
       .collection(COLLECTIONS.users)
-      .where('registration_number', '==', rawTerm.toUpperCase())
+      .where('registration_number', '==', idInfo.registrationLookup)
       .limit(1)
       .get();
 
     if (!regSnap.empty) {
       const doc = regSnap.docs[0];
       const raw = doc.data() as ServerUserRecord;
-      const record: ServerUserRecord = { ...raw, id: raw.id || doc.id };
+      const record: ServerUserRecord = {
+        ...raw,
+        id: raw.id || doc.id,
+        registration_number: raw.registration_number
+          ? normalizeRegistrationNumber(raw.registration_number)
+          : raw.registration_number,
+      };
       this.cacheUserRecord(record);
       return record;
     }
 
-    if (rawTerm !== rawTerm.toUpperCase()) {
-      const exactRegSnap = await db
-        .collection(COLLECTIONS.users)
-        .where('registration_number', '==', rawTerm)
+    // Fallback pontual: se a matrícula existir na coleção `students` e estiver vinculada por `studentId` em `users`
+    if (!idInfo.isEmail) {
+      const studentSnap = await db
+        .collection(COLLECTIONS.students)
+        .where('registration_number', '==', idInfo.registrationLookup)
         .limit(1)
         .get();
-      if (!exactRegSnap.empty) {
-        const doc = exactRegSnap.docs[0];
-        const raw = doc.data() as ServerUserRecord;
-        const record: ServerUserRecord = { ...raw, id: raw.id || doc.id };
-        this.cacheUserRecord(record);
-        return record;
+      if (!studentSnap.empty) {
+        const studentId = studentSnap.docs[0].id;
+        const linkedUserSnap = await db
+          .collection(COLLECTIONS.users)
+          .where('studentId', '==', studentId)
+          .limit(1)
+          .get();
+        if (!linkedUserSnap.empty) {
+          const doc = linkedUserSnap.docs[0];
+          const raw = doc.data() as ServerUserRecord;
+          const record: ServerUserRecord = {
+            ...raw,
+            id: raw.id || doc.id,
+            registration_number: normalizeRegistrationNumber(
+              raw.registration_number || idInfo.registrationLookup
+            ),
+          };
+          this.cacheUserRecord(record);
+          return record;
+        }
       }
-    }
 
-    if (!term.includes('@')) {
-      return this.findUserByEmailAsync(term);
+      return this.findUserByEmailAsync(idInfo.emailLookup);
     }
 
     return undefined;
@@ -1313,6 +1397,9 @@ export class FirestoreRepository implements DataRepository {
       ...user,
       email: String(user.email || '').trim().toLowerCase(),
       googleEmail: user.googleEmail ? String(user.googleEmail).trim().toLowerCase() : undefined,
+      registration_number: user.registration_number
+        ? normalizeRegistrationNumber(user.registration_number)
+        : user.registration_number,
     };
     delete (normalized as any).temporaryPassword;
     delete (normalized as any).password;

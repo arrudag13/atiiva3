@@ -34,8 +34,11 @@ import {
   extractMediaResources,
   hashPasswordScrypt,
   isScryptEncoded,
+  normalizeLoginIdentifier,
+  normalizeRegistrationNumber,
   normalizeSkillCode,
   sanitizeAdaptiveSession,
+  verifyPasswordScrypt,
 } from '../dataSanitizer.js';
 import type {
   AuditLogFilter,
@@ -254,13 +257,16 @@ export class JsonFileRepository implements DataRepository {
           const seenIds = new Set<string>();
 
           for (const u of data.users) {
+            if (!u?.id || seenIds.has(u.id)) continue;
             const emailKey = (u?.email || '').trim().toLowerCase();
-            if (emailKey && !seenEmails.has(emailKey) && !seenIds.has(u.id)) {
-              const migrated = this.migrateUserRecord(u);
+            // Preserva alunos sem e-mail (LGPD Art. 14), deduplicando e-mail apenas quando preenchido
+            if (emailKey && seenEmails.has(emailKey)) continue;
+            const migrated = this.migrateUserRecord(u);
+            if (migrated.email) {
               seenEmails.add(migrated.email.toLowerCase());
-              seenIds.add(migrated.id);
-              dedupedUsers.push(migrated);
             }
+            seenIds.add(migrated.id);
+            dedupedUsers.push(migrated);
           }
           for (const su of SEED_USERS) {
             const suEmailKey = su.email.trim().toLowerCase();
@@ -365,6 +371,7 @@ export class JsonFileRepository implements DataRepository {
           this.sessions = active;
         }
 
+        this.applyMasterAdminPasswordFromEnv();
         this.persist();
         return;
       }
@@ -373,7 +380,29 @@ export class JsonFileRepository implements DataRepository {
     }
 
     this.lessonPlans = this.lessonPlans.map((sp) => this.hydrateLessonPlan(sp));
+    this.applyMasterAdminPasswordFromEnv();
     this.persist();
+  }
+
+  private applyMasterAdminPasswordFromEnv(): void {
+    const envMasterPass = process.env.MASTER_ADMIN_PASSWORD?.trim();
+    if (!envMasterPass) return;
+
+    const masterIdx = this.users.findIndex(
+      (u) => u.id === 'user-admin' || String(u.email || '').trim().toLowerCase() === 'luiz@atiiva.com'
+    );
+    if (masterIdx < 0) return;
+
+    const currentMaster = this.users[masterIdx];
+    const alreadyMatches =
+      currentMaster.passwordHash && verifyPasswordScrypt(envMasterPass, currentMaster.passwordHash);
+    if (!alreadyMatches) {
+      this.users[masterIdx] = {
+        ...currentMaster,
+        passwordHash: hashPasswordScrypt(envMasterPass).encoded,
+        demoFallbackHashes: isProductionEnv() ? [] : currentMaster.demoFallbackHashes,
+      };
+    }
   }
 
   // ===========================================================================
@@ -450,13 +479,17 @@ export class JsonFileRepository implements DataRepository {
 
     if (!passwordHash) {
       if (isMasterAdmin) {
-        const envAdminPass = process.env.ADMIN_INITIAL_PASSWORD?.trim();
+        const envAdminPass = (
+          process.env.MASTER_ADMIN_PASSWORD ||
+          process.env.ADMIN_INITIAL_PASSWORD ||
+          ''
+        ).trim();
         if (envAdminPass) {
           passwordHash = hashPasswordScrypt(envAdminPass).encoded;
         } else if (isProductionEnv()) {
           const ephemeralSecret = crypto.randomBytes(24).toString('hex');
           console.warn(
-            '[JsonFileRepository] AVISO DE SEGURANÇA: ADMIN_INITIAL_PASSWORD não definida em produção. Gerado hash aleatório de bloqueio para o Master Admin.'
+            '[JsonFileRepository] AVISO DE SEGURANÇA: MASTER_ADMIN_PASSWORD/ADMIN_INITIAL_PASSWORD não definida em produção. Gerado hash aleatório de bloqueio para o Master Admin.'
           );
           passwordHash = hashPasswordScrypt(ephemeralSecret).encoded;
         } else {
@@ -547,14 +580,24 @@ export class JsonFileRepository implements DataRepository {
   }
 
   public findUserByIdentifier(identifier: string): ServerUserRecord | undefined {
-    const term = String(identifier || '').trim().toLowerCase();
-    if (!term) return undefined;
-    return this.users.find((u) => {
-      const uEmail = String(u.email || '').trim().toLowerCase();
-      const uGoogle = String(u.googleEmail || '').trim().toLowerCase();
-      const uReg = String(u.registration_number || '').trim().toLowerCase();
-      return (uEmail && uEmail === term) || (uGoogle && uGoogle === term) || (uReg && uReg === term);
+    const idInfo = normalizeLoginIdentifier(identifier);
+    if (!idInfo.normalized) return undefined;
+
+    if (idInfo.isEmail) {
+      const byEmail = this.findUserByEmail(idInfo.emailLookup);
+      if (byEmail) return byEmail;
+    }
+
+    const byReg = this.users.find((u) => {
+      const uReg = normalizeRegistrationNumber(u.registration_number);
+      return Boolean(uReg) && uReg === idInfo.registrationLookup;
     });
+    if (byReg) return byReg;
+
+    if (!idInfo.isEmail) {
+      return this.findUserByEmail(idInfo.emailLookup);
+    }
+    return undefined;
   }
 
   public findMasterAdmin(): ServerUserRecord | undefined {
@@ -615,16 +658,23 @@ export class JsonFileRepository implements DataRepository {
     user: ServerUserRecord,
     options?: { prepend?: boolean }
   ): ServerUserRecord {
-    const idx = this.users.findIndex((u) => u.id === user.id);
+    const normalizedUser: ServerUserRecord = {
+      ...user,
+      email: String(user.email || '').trim().toLowerCase(),
+      registration_number: user.registration_number
+        ? normalizeRegistrationNumber(user.registration_number)
+        : user.registration_number,
+    };
+    const idx = this.users.findIndex((u) => u.id === normalizedUser.id);
     if (idx >= 0) {
-      this.users[idx] = user;
+      this.users[idx] = normalizedUser;
     } else if (options?.prepend) {
-      this.users.unshift(user);
+      this.users.unshift(normalizedUser);
     } else {
-      this.users.push(user);
+      this.users.push(normalizedUser);
     }
     this.persist();
-    return user;
+    return normalizedUser;
   }
 
   public upsertUsers(
