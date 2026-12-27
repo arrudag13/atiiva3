@@ -86,6 +86,33 @@ function resolveExecutionSteps(moment?: LessonMomentActivity | null): ExecutionS
       })
       .filter((x): x is ExecutionStep => Boolean(x));
   }
+  const desc = String(moment.description || '').trim();
+  if (desc && desc !== 'Atividade não selecionada.') {
+    const sentences = desc
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const intro =
+      sentences.length > 1
+        ? sentences[0]
+        : `Apresentar a proposta "${moment.activity_name || 'da atividade'}", ativar conhecimentos prévios dos estudantes e combinar os objetivos da etapa.`;
+    const practice =
+      sentences.length > 1
+        ? sentences.slice(1).join(' ')
+        : desc;
+    return [
+      {
+        stepNumber: 1,
+        title: 'Etapa 1 — Mediação e Contextualização',
+        instruction: intro,
+      },
+      {
+        stepNumber: 2,
+        title: 'Etapa 2 — Execução Prática',
+        instruction: practice,
+      },
+    ];
+  }
   return [];
 }
 

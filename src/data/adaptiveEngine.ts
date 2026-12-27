@@ -5,7 +5,7 @@ import type {
   Student,
   StudentLevel,
 } from '../types/index.js';
-import { ATIVA_COMPETENCY_TREE } from './ativaMatrix.js';
+import { MAPA_COMPETENCY_TREE, isMapaEvaluatedTrack } from './ativaMatrix.js';
 import {
   COMPREHENSIVE_QUESTIONS,
   findQuestionById,
@@ -31,6 +31,7 @@ export interface AdaptiveStepOutcome {
 
 /**
  * Starts an adaptive MAPA test session for a student.
+ * Restrito exclusivamente às 4 trilhas cognitivas mensuráveis: Leitura, Matemática, Redação e Inglês.
  * - If student has prior results, begins at next candidate competency.
  * - If first MAPA, sets initial competency based on student's age and expected level.
  */
@@ -41,14 +42,18 @@ export function initializeAdaptiveSession(params: {
   track: KnowledgeTrack;
 }): { session: AdaptiveTestSession; question: AdaptiveQuestion } {
   const track = params.track || 'Leitura';
+  if (!isMapaEvaluatedTrack(track)) {
+    throw new Error(
+      `A trilha "${track}" não participa da prova adaptativa de múltipla escolha do MAPA. Trilhas avaliadas: Leitura, Matemática, Redação e Inglês.`
+    );
+  }
   const orderedSkills = getOrderedSkillsForTrack(track);
   const startingSkillCode = getStartingSkillForStudent(params.student, track);
 
   const initialSkillIndex = Math.max(0, orderedSkills.indexOf(startingSkillCode));
   const activeSkillCode = orderedSkills[initialSkillIndex] || orderedSkills[0];
 
-  const skillQuestions = getQuestionsForSkill(activeSkillCode);
-  const initialQuestion = skillQuestions[0] || COMPREHENSIVE_QUESTIONS[0];
+  const initialQuestion = getNextUnaskedQuestion(activeSkillCode, [], 0);
 
   const session: AdaptiveTestSession = {
     id: params.sessionId,
@@ -79,9 +84,15 @@ export function processAdaptiveAnswer(
   session: AdaptiveTestSession,
   questionId: string,
   selectedOptionId: string,
-  student?: Student | null
+  student?: Student | null,
+  overrideIsCorrect?: boolean
 ): AdaptiveStepOutcome {
   const track = session.track || 'Leitura';
+  if (!isMapaEvaluatedTrack(track)) {
+    throw new Error(
+      `A trilha "${track}" não participa da prova adaptativa de múltipla escolha do MAPA. Trilhas avaliadas: Leitura, Matemática, Redação e Inglês.`
+    );
+  }
   const orderedSkills = getOrderedSkillsForTrack(track);
 
   // Find question in bank using comprehensive search
@@ -91,11 +102,14 @@ export function processAdaptiveAnswer(
     getQuestionsForSkill(orderedSkills[session.current_skill_index] || 'L1')[0];
 
   const currentSkillCode = question?.skill_code || orderedSkills[session.current_skill_index] || 'L1';
-  const isCorrect = question
-    ? question.correct_option_id === selectedOptionId ||
-      question.options.find((o) => o.id === selectedOptionId)?.text ===
-        question.options.find((o) => o.id === question.correct_option_id)?.text
-    : false;
+  const isCorrect =
+    typeof overrideIsCorrect === 'boolean'
+      ? overrideIsCorrect
+      : question
+      ? question.correct_option_id === selectedOptionId ||
+        question.options.find((o) => o.id === selectedOptionId)?.text ===
+          question.options.find((o) => o.id === question.correct_option_id)?.text
+      : false;
 
   // Record in history
   session.history.push({
@@ -134,8 +148,8 @@ export function processAdaptiveAnswer(
 
     if (hitsK >= 2 && missesKNext >= 2) {
       session.is_finished = true;
-      const nodeMastered = ATIVA_COMPETENCY_TREE.find((n) => n.code === k);
-      const nodeProximal = ATIVA_COMPETENCY_TREE.find((n) => n.code === kNext);
+      const nodeMastered = MAPA_COMPETENCY_TREE.find((n) => n.code === k);
+      const nodeProximal = MAPA_COMPETENCY_TREE.find((n) => n.code === kNext);
 
       const determinedZdp = {
         mastered_skill: k,
@@ -154,7 +168,7 @@ export function processAdaptiveAnswer(
   if (currentIdx === 0 && currentMisses >= 2) {
     session.is_finished = true;
     const baseCode = orderedSkills[0];
-    const baseNode = ATIVA_COMPETENCY_TREE.find((n) => n.code === baseCode);
+    const baseNode = MAPA_COMPETENCY_TREE.find((n) => n.code === baseCode);
 
     const determinedZdp = {
       mastered_skill: 'Partindo do Absoluto Zero',
@@ -177,7 +191,7 @@ export function processAdaptiveAnswer(
   if (currentIdx === orderedSkills.length - 1 && currentHits >= 2) {
     session.is_finished = true;
     const topCode = orderedSkills[orderedSkills.length - 1];
-    const topNode = ATIVA_COMPETENCY_TREE.find((n) => n.code === topCode);
+    const topNode = MAPA_COMPETENCY_TREE.find((n) => n.code === topCode);
 
     const determinedZdp = {
       mastered_skill: topCode,

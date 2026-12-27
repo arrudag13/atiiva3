@@ -1,0 +1,2853 @@
+[
+  {
+    "id": "q-il2-v2-1",
+    "competencyCode": "IL2",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Teacher. Listen again: Teacher.",
+    "stem": "Ouça com atenção a palavra falada no áudio. A qual idioma ela pertence e o que ela representa no ambiente escolar?",
+    "options": [
+      "Português — caderno",
+      "Inglês — professor ou professora",
+      "Espanhol — janela",
+      "Francês — mochila"
+    ],
+    "correctIndex": 1,
+    "explanation": "A palavra falada no áudio ('Teacher') pertence à língua inglesa e significa professor(a)."
+  },
+  {
+    "id": "q-il2-v2-2",
+    "competencyCode": "IL2",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Water. Listen carefully: Water.",
+    "stem": "Escute a palavra no áudio. Qual alternativa identifica corretamente a língua e o significado dessa palavra?",
+    "options": [
+      "Língua inglesa — água",
+      "Língua espanhola — vento",
+      "Língua portuguesa — porta",
+      "Língua francesa — livro"
+    ],
+    "correctIndex": 0,
+    "explanation": "A palavra escutada ('Water') é da língua inglesa e significa água."
+  },
+  {
+    "id": "q-il2-v2-3",
+    "competencyCode": "IL2",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "School. Listen again: School.",
+    "stem": "Ouça atentamente a palavra falada no áudio. Qual alternativa corresponde à palavra da língua inglesa que você acabou de ouvir?",
+    "options": [
+      "Casa (português)",
+      "Perro (espanhol)",
+      "Bonjour (francês)",
+      "School (inglês — escola)"
+    ],
+    "correctIndex": 3,
+    "explanation": "O áudio pronuncia 'School', palavra da língua inglesa que significa escola."
+  },
+  {
+    "id": "q-il2-v2-4",
+    "competencyCode": "IL2",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Happy. Listen again: Happy.",
+    "stem": "Escute a palavra no áudio com atenção. Qual alternativa indica corretamente a palavra em inglês que você ouviu e seu sentido?",
+    "options": [
+      "Triste (português)",
+      "Amigo (espanhol)",
+      "Happy (inglês — feliz)",
+      "Merci (francês — obrigado)"
+    ],
+    "correctIndex": 2,
+    "explanation": "A palavra pronunciada ('Happy') pertence à língua inglesa e significa feliz."
+  },
+  {
+    "id": "q-il3-v2-1",
+    "competencyCode": "IL3",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Good morning! Listen again: Good morning!",
+    "stem": "Ouça o cumprimento falado no áudio. Em qual momento do dia usamos essa saudação em inglês?",
+    "options": [
+      "Ao cumprimentar alguém pela manhã (Bom dia)",
+      "Ao ir dormir à noite (Boa noite)",
+      "Ao se despedir no fim da aula (Tchau)",
+      "Ao agradecer um presente (Obrigado)"
+    ],
+    "correctIndex": 0,
+    "explanation": "'Good morning!' é o cumprimento usado em inglês para dizer 'Bom dia'."
+  },
+  {
+    "id": "q-il3-v2-2",
+    "competencyCode": "IL3",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Goodbye! See you tomorrow! Listen again: Goodbye!",
+    "stem": "Escute o áudio com atenção. Para qual situação cotidiana esse cumprimento em inglês é utilizado?",
+    "options": [
+      "Para se apresentar pela primeira vez",
+      "Para pedir desculpas a um colega",
+      "Para se despedir de alguém (Tchau / Adeus)",
+      "Para dar parabéns no aniversário"
+    ],
+    "correctIndex": 2,
+    "explanation": "'Goodbye!' (e 'See you tomorrow!') expressam despedida em inglês."
+  },
+  {
+    "id": "q-il3-v2-3",
+    "competencyCode": "IL3",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Hello! How are you? Listen again: Hello!",
+    "stem": "Ouça a saudação no áudio. Qual alternativa traduz corretamente o cumprimento inicial que você escutou?",
+    "options": [
+      "Boa noite",
+      "Olá",
+      "Por favor",
+      "Desculpe"
+    ],
+    "correctIndex": 1,
+    "explanation": "'Hello!' é a saudação cotidiana em inglês equivalente a 'Olá!'."
+  },
+  {
+    "id": "q-il3-v2-4",
+    "competencyCode": "IL3",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Good night! Sleep well! Listen again: Good night!",
+    "stem": "Escute atentamente a expressão em inglês no áudio. Quando costumamos usar essa saudação?",
+    "options": [
+      "Ao chegar à escola pela manhã",
+      "Ao almoçar ao meio-dia",
+      "Ao pedir um lápis emprestado",
+      "Ao se despedir para dormir à noite (Boa noite)"
+    ],
+    "correctIndex": 3,
+    "explanation": "'Good night!' é a expressão em inglês usada ao se despedir à noite ou desejar boa noite antes de dormir."
+  },
+  {
+    "id": "q-il7-v2-1",
+    "competencyCode": "IL7",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Red. Listen carefully to the first sound: Red.",
+    "stem": "Ouça com atenção o som inicial da palavra no áudio, diferenciando o 'r' enrolado (retroflexo) do 'h' soprado em inglês. Qual palavra você ouviu?",
+    "options": [
+      "Red (vermelho)",
+      "Head (cabeça)",
+      "Bed (cama)",
+      "Fed (alimentado)"
+    ],
+    "correctIndex": 0,
+    "explanation": "O áudio inicia com o 'r' retroflexo do inglês (/ɹ/), formando a palavra 'Red' (vermelho), diferente do 'h' aspirado de 'Head'."
+  },
+  {
+    "id": "q-il7-v2-2",
+    "competencyCode": "IL7",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Hat. Listen carefully to the first sound: Hat.",
+    "stem": "Escute atentamente o som que inicia a palavra no áudio. Qual palavra em inglês foi pronunciada?",
+    "options": [
+      "Rat (rato)",
+      "Cat (gato)",
+      "Hat (chapéu)",
+      "Bat (morcego)"
+    ],
+    "correctIndex": 2,
+    "explanation": "A palavra pronunciada inicia com o 'h' aspirado (/h/), formando 'Hat' (chapéu), e não o 'r' de 'Rat'."
+  },
+  {
+    "id": "q-il7-v2-3",
+    "competencyCode": "IL7",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "House. Listen carefully: House.",
+    "stem": "Ouça o primeiro som da palavra falada no áudio. Qual das palavras em inglês abaixo você escutou?",
+    "options": [
+      "Mouse (camundongo)",
+      "House (casa)",
+      "Rouse (despertar)",
+      "Round (redondo)"
+    ],
+    "correctIndex": 1,
+    "explanation": "'House' começa com o fonema aspirado /h/ (sopro suave), contrastando com o 'r' retroflexo de 'Rouse' e 'Round'."
+  },
+  {
+    "id": "q-il7-v2-4",
+    "competencyCode": "IL7",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Read. Listen carefully to the initial sound: Read.",
+    "stem": "Escute o som inicial no áudio com muita atenção. Qual palavra em inglês corresponde ao que você ouviu?",
+    "options": [
+      "Heed (dar atenção)",
+      "Heat (calor)",
+      "Head (cabeça)",
+      "Read (ler)"
+    ],
+    "correctIndex": 3,
+    "explanation": "O áudio pronuncia 'Read' (/ɹiːd/), iniciado pelo 'r' retroflexo do inglês, distinto das palavras iniciadas por 'h' aspirado."
+  },
+  {
+    "id": "q-il8-v2-1",
+    "competencyCode": "IL8",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Sun. Listen carefully to the final sound: Sun.",
+    "stem": "Ouça com atenção o som nasal no FINAL da palavra em inglês (diferenciando o [m] de lábios fechados do [n]). Qual palavra você ouviu?",
+    "options": [
+      "Sum (soma)",
+      "Sun (sol)",
+      "Some (alguns)",
+      "Same (mesmo)"
+    ],
+    "correctIndex": 1,
+    "explanation": "'Sun' termina no fonema nasal alveolar /n/, diferenciando-se do final bilabial /m/ de 'Sum' e 'Some'."
+  },
+  {
+    "id": "q-il8-v2-2",
+    "competencyCode": "IL8",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Sum. Listen carefully to the final sound: Sum.",
+    "stem": "Escute atentamente o som nasal que encerra a palavra no áudio. Qual palavra em inglês foi pronunciada?",
+    "options": [
+      "Sun (sol)",
+      "Son (filho)",
+      "Run (correr)",
+      "Sum (soma)"
+    ],
+    "correctIndex": 3,
+    "explanation": "'Sum' encerra com fechamento bilabial dos lábios (/m/), distinguindo-se de 'Sun' e 'Run' (terminadas em /n/)."
+  },
+  {
+    "id": "q-il8-v2-3",
+    "competencyCode": "IL8",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Line. Listen carefully to the ending: Line.",
+    "stem": "Observe o som nasal final pronunciado no áudio. Qual palavra em inglês corresponde ao que você ouviu?",
+    "options": [
+      "Line (linha)",
+      "Lime (limão)",
+      "Time (tempo)",
+      "Dime (moeda)"
+    ],
+    "correctIndex": 0,
+    "explanation": "'Line' termina com a consoante nasal /n/, ao contrário de 'Lime', 'Time' e 'Dime' (terminadas em /m/)."
+  },
+  {
+    "id": "q-il8-v2-4",
+    "competencyCode": "IL8",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Team. Listen carefully to the final sound: Team.",
+    "stem": "Escute o som nasal no fim da palavra no áudio. Qual das alternativas foi falada?",
+    "options": [
+      "Teen (adolescente)",
+      "Ten (dez)",
+      "Team (equipe)",
+      "Tin (lata)"
+    ],
+    "correctIndex": 2,
+    "explanation": "'Team' termina no fonema nasal bilabial /m/, diferente do /n/ final de 'Teen', 'Ten' e 'Tin'."
+  },
+  {
+    "id": "q-il9-v2-1",
+    "competencyCode": "IL9",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Jeep. Listen carefully to the first sound: Jeep.",
+    "stem": "Ouça atentamente o som inicial da palavra no áudio, diferenciando o som seco [d] do som africado [dʒ]. Qual palavra você escutou?",
+    "options": [
+      "Deep (profundo)",
+      "Deer (cervo)",
+      "Jeep (jipe)",
+      "Door (porta)"
+    ],
+    "correctIndex": 2,
+    "explanation": "'Jeep' inicia com o fonema africado /dʒ/, contrastando com a oclusiva /d/ de 'Deep', 'Deer' e 'Door'."
+  },
+  {
+    "id": "q-il9-v2-2",
+    "competencyCode": "IL9",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Deep. Listen carefully to the initial sound: Deep.",
+    "stem": "Escute com atenção o primeiro som da palavra no áudio. Qual palavra em inglês foi pronunciada?",
+    "options": [
+      "Deep (profundo)",
+      "Jeep (jipe)",
+      "Jump (pular)",
+      "Juice (suco)"
+    ],
+    "correctIndex": 0,
+    "explanation": "'Deep' começa com o som plosivo alveolar /d/ (sem chiado africado), ao contrário de 'Jeep', 'Jump' e 'Juice'."
+  },
+  {
+    "id": "q-il9-v2-3",
+    "competencyCode": "IL9",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Jump. Listen carefully to the first sound: Jump.",
+    "stem": "Ouça o som inicial no áudio para distinguir [d] de [dʒ]. Qual palavra em inglês você ouviu?",
+    "options": [
+      "Dump (despejar)",
+      "Duck (pato)",
+      "Dog (cachorro)",
+      "Jump (pular)"
+    ],
+    "correctIndex": 3,
+    "explanation": "'Jump' inicia com o fonema africado /dʒ/, distinguindo-se do /d/ seco de 'Dump', 'Duck' e 'Dog'."
+  },
+  {
+    "id": "q-il9-v2-4",
+    "competencyCode": "IL9",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Day. Listen carefully to the initial sound: Day.",
+    "stem": "Escute o som no começo da palavra em inglês no áudio. Qual palavra corresponde ao som ouvido?",
+    "options": [
+      "Jay (ave gaio)",
+      "Day (dia)",
+      "Jam (geleia)",
+      "Jar (pote)"
+    ],
+    "correctIndex": 1,
+    "explanation": "'Day' começa com a consoante plosiva /d/, contrastando com o som africado /dʒ/ de 'Jay', 'Jam' e 'Jar'."
+  },
+  {
+    "id": "q-ir1-v2-1",
+    "competencyCode": "IR1",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Na lista de materiais escolares em inglês aparece a palavra NOTEBOOK. Qual item escolar ela nomeia?",
+    "options": [
+      "Borracha",
+      "Caderno",
+      "Régua",
+      "Apontador"
+    ],
+    "correctIndex": 1,
+    "explanation": "No vocabulário escolar em inglês, 'notebook' significa caderno (também usado em português para computador portátil, mas seu sentido primário escolar é caderno)."
+  },
+  {
+    "id": "q-ir1-v2-2",
+    "competencyCode": "IR1",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "No rótulo de um suco natural em inglês está escrita a palavra APPLE. Qual fruta é essa?",
+    "options": [
+      "Uva",
+      "Laranja",
+      "Banana",
+      "Maçã"
+    ],
+    "correctIndex": 3,
+    "explanation": "'Apple' significa maçã em inglês."
+  },
+  {
+    "id": "q-ir1-v2-3",
+    "competencyCode": "IR1",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Em um álbum de fotos da família em inglês, a legenda traz a palavra BROTHER. A qual parente ela se refere?",
+    "options": [
+      "Irmão",
+      "Tio",
+      "Avô",
+      "Primo"
+    ],
+    "correctIndex": 0,
+    "explanation": "'Brother' significa irmão em inglês."
+  },
+  {
+    "id": "q-ir1-v2-4",
+    "competencyCode": "IR1",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Na placa de um parque ecológico aparece a palavra BIRD. Qual animal está indicado?",
+    "options": [
+      "Peixe",
+      "Cachorro",
+      "Pássaro",
+      "Cavalo"
+    ],
+    "correctIndex": 2,
+    "explanation": "'Bird' significa pássaro / ave em inglês."
+  },
+  {
+    "id": "q-ir7-v2-1",
+    "competencyCode": "IR7",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 144\" role=\"img\" aria-label=\"Placa verde luminosa com a palavra EXIT e uma seta apontando para a direita\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"136\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><rect x=\"52\" y=\"24\" width=\"256\" height=\"96\" rx=\"12\" fill=\"#15803d\" stroke=\"#14532d\" stroke-width=\"3\"/><rect x=\"60\" y=\"32\" width=\"240\" height=\"80\" rx=\"8\" fill=\"none\" stroke=\"#bbf7d0\" stroke-width=\"2\"/><text x=\"148\" y=\"88\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"44\" font-weight=\"900\" fill=\"#ffffff\" letter-spacing=\"3\">EXIT</text><line x1=\"226\" y1=\"72\" x2=\"270\" y2=\"72\" stroke=\"#ffffff\" stroke-width=\"7\" stroke-linecap=\"round\"/><polygon points=\"282,72 262,56 262,88\" fill=\"#ffffff\"/></svg>",
+    "stem": "Observe a placa ilustrada acima, muito comum em escolas, cinemas e aeroportos. O que ela indica?",
+    "options": [
+      "Entrada principal",
+      "Proibido correr",
+      "Saída (siga na direção da seta)",
+      "Banheiro"
+    ],
+    "correctIndex": 2,
+    "explanation": "A placa 'EXIT' com seta indica a direção da saída do local."
+  },
+  {
+    "id": "q-ir7-v2-2",
+    "competencyCode": "IR7",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 162\" role=\"img\" aria-label=\"Placa de proibição vermelha e branca com silhueta de cachorro riscada e o texto NO PETS\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"154\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><rect x=\"86\" y=\"16\" width=\"188\" height=\"130\" rx=\"12\" fill=\"#ffffff\" stroke=\"#1e293b\" stroke-width=\"2.5\"/><circle cx=\"180\" cy=\"64\" r=\"34\" fill=\"#fef2f2\" stroke=\"#dc2626\" stroke-width=\"6\"/><ellipse cx=\"180\" cy=\"72\" rx=\"11\" ry=\"9\" fill=\"#1e293b\"/><circle cx=\"166\" cy=\"57\" r=\"4.5\" fill=\"#1e293b\"/><circle cx=\"175\" cy=\"51\" r=\"4.5\" fill=\"#1e293b\"/><circle cx=\"185\" cy=\"51\" r=\"4.5\" fill=\"#1e293b\"/><circle cx=\"194\" cy=\"57\" r=\"4.5\" fill=\"#1e293b\"/><line x1=\"156\" y1=\"40\" x2=\"204\" y2=\"88\" stroke=\"#dc2626\" stroke-width=\"6\"/><rect x=\"102\" y=\"108\" width=\"156\" height=\"28\" rx=\"6\" fill=\"#dc2626\"/><text x=\"180\" y=\"128\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"18\" font-weight=\"900\" fill=\"#ffffff\" letter-spacing=\"2\">NO PETS</text></svg>",
+    "stem": "Observe a placa ilustrada na entrada de um museu. Qual regra ela comunica aos visitantes?",
+    "options": [
+      "Não é permitida a entrada de animais de estimação",
+      "Animais de estimação são bem-vindos no interior",
+      "Loja de ração e banho para cachorros",
+      "Área exclusiva para passear com cães"
+    ],
+    "correctIndex": 0,
+    "explanation": "'NO PETS' acompanhado do símbolo de proibição significa que não é permitida a entrada de animais de estimação."
+  },
+  {
+    "id": "q-ir7-v2-3",
+    "competencyCode": "IR7",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 166\" role=\"img\" aria-label=\"Placa amarela de trânsito com o texto SCHOOL ZONE e SLOW\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"158\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><polygon points=\"180,18 256,56 244,148 116,148 104,56\" fill=\"#facc15\" stroke=\"#0f172a\" stroke-width=\"3.5\"/><polygon points=\"180,26 248,60 238,140 122,140 112,60\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.5\"/><text x=\"180\" y=\"76\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"20\" font-weight=\"900\" fill=\"#0f172a\">SCHOOL</text><text x=\"180\" y=\"100\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"20\" font-weight=\"900\" fill=\"#0f172a\">ZONE</text><rect x=\"136\" y=\"110\" width=\"88\" height=\"22\" rx=\"4\" fill=\"#0f172a\"/><text x=\"180\" y=\"126\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"13\" font-weight=\"900\" fill=\"#facc15\" letter-spacing=\"2\">SLOW</text></svg>",
+    "stem": "Observe a placa de trânsito ilustrada acima. O que ela orienta aos motoristas?",
+    "options": [
+      "Estacionamento gratuito para carros",
+      "Rua fechada para eventos",
+      "Aumente a velocidade na avenida",
+      "Área escolar — dirija devagar"
+    ],
+    "correctIndex": 3,
+    "explanation": "'SCHOOL ZONE' indica área escolar e 'SLOW' orienta os motoristas a reduzirem a velocidade."
+  },
+  {
+    "id": "q-ir7-v2-4",
+    "competencyCode": "IR7",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Na porta de uma livraria há o aviso curto: 'WE ARE OPEN! Please come in.' O que essa mensagem informa?",
+    "options": [
+      "A livraria está fechada hoje",
+      "A livraria está aberta e convida os visitantes a entrarem",
+      "É proibido entrar com mochilas",
+      "A livraria só funciona aos domingos"
+    ],
+    "correctIndex": 1,
+    "explanation": "'We are open!' significa 'Estamos abertos!' e 'Please come in.' significa 'Por favor, entre.'."
+  },
+  {
+    "id": "q-is1-v2-1",
+    "competencyCode": "IS1",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e cumprimente sua professora em inglês pela manhã dizendo em voz alta: 'Hello! Good morning!'",
+    "expectedSpeech": "Hello! Good morning!",
+    "speechRubric": "Avaliar se o estudante pronuncia claramente a saudação 'Hello! Good morning!' em inglês de forma compreensível, com aspiração audível em 'Hello' e articulação reconhecível de 'Good morning'.",
+    "explanation": "Avalia a comunicação oral inicial com cumprimentos cotidianos em língua inglesa."
+  },
+  {
+    "id": "q-is1-v2-2",
+    "competencyCode": "IS1",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e pratique duas expressões de cortesia em inglês dizendo em voz alta: 'Please, thank you'.",
+    "expectedSpeech": "Please, thank you",
+    "speechRubric": "Avaliar se o estudante pronuncia de forma inteligível as expressões de polidez 'Please' e 'thank you' em inglês, tolerando sotaque iniciante desde que ambas sejam claramente reconhecíveis.",
+    "explanation": "Avalia o uso oral de palavras básicas de cortesia em inglês no convívio escolar."
+  },
+  {
+    "id": "q-is1-v2-3",
+    "competencyCode": "IS1",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e despeça-se de um colega em inglês dizendo em voz alta: 'Goodbye! See you!'",
+    "expectedSpeech": "Goodbye! See you!",
+    "speechRubric": "Avaliar se o aluno pronuncia de maneira clara e compreensível a despedida 'Goodbye! See you!' em inglês.",
+    "explanation": "Avalia a produção oral espontânea de fórmulas de despedida em inglês."
+  },
+  {
+    "id": "q-is1-v2-4",
+    "competencyCode": "IS1",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e cumprimente um novo colega em inglês dizendo em voz alta: 'Hi! Nice to meet you!'",
+    "expectedSpeech": "Hi! Nice to meet you!",
+    "speechRubric": "Avaliar se o estudante pronuncia de modo compreensível a saudação 'Hi! Nice to meet you!' em inglês, com aspiração audível em 'Hi'.",
+    "explanation": "Avalia a comunicação oral básica em apresentações e saudações iniciais em inglês."
+  },
+  {
+    "id": "q-is3-v2-1",
+    "competencyCode": "IS3",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e pronuncie a palavra em inglês 'book' (livro), cuidando para encerrar no som seco do 'k' sem acrescentar som de 'i' no final.",
+    "expectedSpeech": "book",
+    "speechRubric": "Avaliar se o estudante pronuncia 'book' (/bʊk/) terminando no som consonantal /k/ sem acrescentar vogal epentética ao final (reprovar se pronunciar claramente 'booki' ou 'buqui').",
+    "explanation": "Avalia o controle articulatório de consoante final oclusiva em inglês sem inserção de vogal epentética típica do português."
+  },
+  {
+    "id": "q-is3-v2-2",
+    "competencyCode": "IS3",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e fale em voz alta a palavra em inglês 'stop' (pare), encerrando no som do 'p' sem adicionar som de 'i' no final.",
+    "expectedSpeech": "stop",
+    "speechRubric": "Avaliar se o aluno pronuncia 'stop' (/stɑːp/) sem acrescentar vogal epentética /i/ no final (evitando 'stopi' / 'istópi').",
+    "explanation": "Avalia a pronúncia adequada de coda bilabial /p/ em inglês sem epêntese vocálica."
+  },
+  {
+    "id": "q-is3-v2-3",
+    "competencyCode": "IS3",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e pronuncie a palavra em inglês 'cat' (gato), finalizando no som breve do 't' sem acrescentar 'i' depois.",
+    "expectedSpeech": "cat",
+    "speechRubric": "Avaliar se o aluno pronuncia 'cat' (/kæt/) encerrando na consoante alveolar /t/ sem acrescentar som de 'i' ou 'tchi' no final ('cati'/'quéti').",
+    "explanation": "Avalia a pronúncia correta da consoante final /t/ em inglês sem vogal de apoio."
+  },
+  {
+    "id": "q-is3-v2-4",
+    "competencyCode": "IS3",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e diga em voz alta a palavra em inglês 'map' (mapa), fechando os lábios no 'p' final sem dizer 'i' depois.",
+    "expectedSpeech": "map",
+    "speechRubric": "Avaliar se o estudante pronuncia 'map' (/mæp/) encerrando no fonema bilabial /p/ sem acrescentar vogal epentética ('mapi' ou 'mépi').",
+    "explanation": "Avalia a pronúncia limpa de palavras monossilábicas terminadas em /p/ em inglês."
+  },
+  {
+    "id": "q-is6-v2-1",
+    "competencyCode": "IS6",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e pronuncie em sequência o par de palavras 'chair, share', destacando o som africado inicial [tʃ] em 'chair' diferente do som [ʃ] em 'share'.",
+    "expectedSpeech": "chair, share",
+    "speechRubric": "Avaliar se o estudante diferencia claramente o fonema africado /tʃ/ em 'chair' do fonema fricativo /ʃ/ em 'share', sem pronunciar as duas palavras de forma idêntica.",
+    "explanation": "Avalia a distinção articulatória entre o fonema africado /tʃ/ e o fricativo /ʃ/ em inglês."
+  },
+  {
+    "id": "q-is6-v2-2",
+    "competencyCode": "IS6",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e fale o par de palavras 'deep, jeep', marcando com clareza a diferença entre o som plosivo [d] de 'deep' e o som africado [dʒ] de 'jeep'.",
+    "expectedSpeech": "deep, jeep",
+    "speechRubric": "Avaliar se o estudante produz o fonema plosivo alveolar /d/ em 'deep' (sem palatalizar para 'djip') contrastando nitidamente com o africado /dʒ/ em 'jeep'.",
+    "explanation": "Avalia o contraste oral entre o fonema plosivo /d/ antes de /iː/ e o africado /dʒ/ em inglês."
+  },
+  {
+    "id": "q-is6-v2-3",
+    "competencyCode": "IS6",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e pronuncie em voz alta 'two, chew', diferenciando o som plosivo [t] em 'two' do som africado [tʃ] em 'chew'.",
+    "expectedSpeech": "two, chew",
+    "speechRubric": "Avaliar se o estudante diferencia o som plosivo alveolar /t/ em 'two' do som africado /tʃ/ em 'chew', com contraste audível entre as duas palavras.",
+    "explanation": "Avalia a diferenciação na fala entre a consoante plosiva /t/ e a africada /tʃ/."
+  },
+  {
+    "id": "q-is6-v2-4",
+    "competencyCode": "IS6",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e pronuncie claramente as palavras 'teacher, juice', articulando o [t] e o [tʃ] em 'teacher' e o som africado [dʒ] inicial em 'juice'.",
+    "expectedSpeech": "teacher, juice",
+    "speechRubric": "Avaliar se o estudante pronuncia 'teacher' distinguindo /t/ inicial (sem palatalização) e /tʃ/ medial, e pronuncia 'juice' iniciando com o som africado /dʒ/.",
+    "explanation": "Avalia a clareza articulatória de fonemas plosivos e africados em vocabulário frequente do cotidiano escolar."
+  },
+  {
+    "id": "q-iw1-v2-1",
+    "competencyCode": "IW1",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual alternativa mostra a escrita correta em inglês do nome do objeto escolar usado para escrever com grafite (lápis)?",
+    "options": [
+      "PENCIL",
+      "PENSIL",
+      "PENCEL",
+      "PANSIL"
+    ],
+    "correctIndex": 0,
+    "explanation": "A grafia correta de lápis em inglês é 'PENCIL'."
+  },
+  {
+    "id": "q-iw1-v2-2",
+    "competencyCode": "IW1",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Como se escreve corretamente em inglês a palavra que significa CADEIRA?",
+    "options": [
+      "SHAIR",
+      "CHARE",
+      "CHAIR",
+      "CHER"
+    ],
+    "correctIndex": 2,
+    "explanation": "Cadeira em inglês escreve-se 'CHAIR' (com dígrafo CH e vogais AI)."
+  },
+  {
+    "id": "q-iw1-v2-3",
+    "competencyCode": "IW1",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual alternativa apresenta a escrita correta em inglês da palavra JANELA?",
+    "options": [
+      "UINDOU",
+      "WINDOW",
+      "WINDON",
+      "WENDOW"
+    ],
+    "correctIndex": 1,
+    "explanation": "Janela em inglês escreve-se 'WINDOW'."
+  },
+  {
+    "id": "q-iw1-v2-4",
+    "competencyCode": "IW1",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Como se escreve corretamente em inglês o nome da cor AMARELO?",
+    "options": [
+      "IELOU",
+      "YELOW",
+      "YALLOW",
+      "YELLOW"
+    ],
+    "correctIndex": 3,
+    "explanation": "A cor amarelo escreve-se 'YELLOW' (com Y inicial e dois L)."
+  },
+  {
+    "id": "q-iw2-v2-1",
+    "competencyCode": "IW2",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Para se apresentar em um cartão escolar em inglês dizendo 'Eu tenho oito anos e gosto de música', qual opção usa orações simples corretas?",
+    "options": [
+      "I have eight years and I like music.",
+      "I am eight years old and I like music.",
+      "I is eight years old and likes music.",
+      "Me am eight and like music."
+    ],
+    "correctIndex": 1,
+    "explanation": "Em inglês, expressamos idade com o verbo 'to be' ('I am eight years old'), e não com 'have'."
+  },
+  {
+    "id": "q-iw2-v2-2",
+    "competencyCode": "IW2",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual minitexto em inglês descreve corretamente um cachorro com orações simples bem estruturadas?",
+    "options": [
+      "This are my dog. He have brown.",
+      "This is my dog. She are small and happy.",
+      "This is my dog. It have big ears and am playful.",
+      "This is my dog. It is small and friendly."
+    ],
+    "correctIndex": 3,
+    "explanation": "'This is my dog. It is small and friendly.' usa corretamente o demonstrativo singular, o pronome 'It' e o verbo 'is'."
+  },
+  {
+    "id": "q-iw2-v2-3",
+    "competencyCode": "IW2",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual bilhete curto em inglês comunica corretamente 'Eu sou estudante. Eu moro no Brasil.'?",
+    "options": [
+      "I am a student. I live in Brazil.",
+      "I are a student. I lives in Brazil.",
+      "I am student. Me live on Brazil.",
+      "Am a student. Lives in Brazil."
+    ],
+    "correctIndex": 0,
+    "explanation": "Em inglês, o sujeito 'I' é obrigatório, profissões/ocupações no singular usam artigo ('a student') e países usam a preposição 'in' ('in Brazil')."
+  },
+  {
+    "id": "q-iw2-v2-4",
+    "competencyCode": "IW2",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Para escrever uma legenda simples sobre sua família em inglês ('Minha mãe é médica. Meu pai é professor.'), qual alternativa está correta?",
+    "options": [
+      "My mother are a doctor. My father are a teacher.",
+      "My mother is doctor. My father am teacher.",
+      "My mother is a doctor. My father is a teacher.",
+      "Mine mother is a doctor. Mine father is a teacher."
+    ],
+    "correctIndex": 2,
+    "explanation": "Com sujeitos no singular ('My mother', 'My father'), usa-se 'is' seguido do artigo indefinido 'a' antes da profissão."
+  },
+  {
+    "id": "q-iw3-v2-1",
+    "competencyCode": "IW3",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Em inglês, substantivos terminados em -x, -s, -sh ou -ch recebem '-es' no plural. Qual alternativa mostra o plural correto de BOX e BUS?",
+    "options": [
+      "boxs e buss",
+      "boxies e busies",
+      "boxes e buses",
+      "box e bus"
+    ],
+    "correctIndex": 2,
+    "explanation": "Palavras terminadas em -x ('box') e -s ('bus') formam o plural regular acrescentando '-es': 'boxes' e 'buses'."
+  },
+  {
+    "id": "q-iw3-v2-2",
+    "competencyCode": "IW3",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual alternativa aplica corretamente a regra do plural em inglês para substantivos terminados em consoante + y (BABY e CITY)?",
+    "options": [
+      "babies e cities",
+      "babys e citys",
+      "babyes e cityes",
+      "babis e citis"
+    ],
+    "correctIndex": 0,
+    "explanation": "Quando a palavra termina em consoante + y, trocamos o 'y' por '-ies': 'babies' e 'cities'."
+  },
+  {
+    "id": "q-iw3-v2-3",
+    "competencyCode": "IW3",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Quando o substantivo termina em VOGAL + Y (como BOY e TOY), qual é a forma correta do plural regular em inglês?",
+    "options": [
+      "boies e toies",
+      "boyes e toyes",
+      "bois e tois",
+      "boys e toys"
+    ],
+    "correctIndex": 3,
+    "explanation": "Quando o 'y' vem precedido de vogal, mantemos o 'y' e apenas acrescentamos '-s': 'boys' e 'toys'."
+  },
+  {
+    "id": "q-iw3-v2-4",
+    "competencyCode": "IW3",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Assinale a alternativa em que os dois plurais regulares de BOOK (livro) e WATCH (relógio) estão grafados corretamente em inglês.",
+    "options": [
+      "bookes e watchs",
+      "books e watches",
+      "books e watchs",
+      "bookies e watches"
+    ],
+    "correctIndex": 1,
+    "explanation": "'Book' segue a regra geral (+s → 'books') e 'watch' termina em -ch (+es → 'watches')."
+  },
+  {
+    "id": "q-iw4-v2-1",
+    "competencyCode": "IW4",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Organize as palavras soltas [red / a / I / bike / have] para formar uma sentença estruturada corretamente em inglês.",
+    "options": [
+      "I have a red bike.",
+      "I have a bike red.",
+      "Have I a red bike.",
+      "A red bike have I."
+    ],
+    "correctIndex": 0,
+    "explanation": "Em inglês, seguimos a ordem Sujeito + Verbo + Objeto e posicionamos o adjetivo ANTES do substantivo: 'I have a red bike.'."
+  },
+  {
+    "id": "q-iw4-v2-2",
+    "competencyCode": "IW4",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Complete a sentença usando o conectivo adequado para somar duas preferências (maçãs E bananas): 'I like apples ________ bananas.'",
+    "options": [
+      "but",
+      "because",
+      "and",
+      "or"
+    ],
+    "correctIndex": 2,
+    "explanation": "O conectivo 'and' (e) soma elementos ou ideias em uma mesma sentença."
+  },
+  {
+    "id": "q-iw4-v2-3",
+    "competencyCode": "IW4",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual conectivo completa corretamente a ideia de contraste na frase: 'It is raining today, ________ I have my umbrella.' (Está chovendo hoje, MAS eu tenho meu guarda-chuva)?",
+    "options": [
+      "and",
+      "or",
+      "because",
+      "but"
+    ],
+    "correctIndex": 3,
+    "explanation": "O conectivo 'but' (mas) liga duas orações expressando contraste ou oposição."
+  },
+  {
+    "id": "q-iw4-v2-4",
+    "competencyCode": "IW4",
+    "track": "Inglês",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual sentença conecta corretamente uma afirmação e seu motivo em inglês ('Eu estou feliz porque hoje é sábado')?",
+    "options": [
+      "I am happy but today is Saturday.",
+      "I am happy because today is Saturday.",
+      "I am happy or today is Saturday.",
+      "Because I am happy today is Saturday."
+    ],
+    "correctIndex": 1,
+    "explanation": "O conectivo 'because' (porque) introduz a causa/motivo da primeira oração: 'I am happy because today is Saturday.'."
+  },
+  {
+    "id": "q-ir10-v2-1",
+    "competencyCode": "IR10",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia a frase em inglês: 'The soup is very HOT, so wait a minute before eating.' O que o adjetivo destacado informa sobre a sopa?",
+    "options": [
+      "A sopa está muito fria",
+      "A sopa está muito quente",
+      "A sopa está muito salgada",
+      "A sopa está muito pequena"
+    ],
+    "correctIndex": 1,
+    "explanation": "'Hot' significa quente; o contexto ('wait a minute before eating' — espere um minuto antes de comer) confirma esse sentido."
+  },
+  {
+    "id": "q-ir10-v2-2",
+    "competencyCode": "IR10",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia a oração em inglês: 'An elephant is BIG, but a mouse is SMALL.' Qual par de adjetivos em português traduz corretamente BIG e SMALL?",
+    "options": [
+      "Grande e pequeno",
+      "Rápido e lento",
+      "Feliz e triste",
+      "Alto e pesado"
+    ],
+    "correctIndex": 0,
+    "explanation": "'Big' significa grande e seu antônimo 'small' significa pequeno."
+  },
+  {
+    "id": "q-ir10-v2-3",
+    "competencyCode": "IR10",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia a frase: 'Lucas feels HAPPY today because it is his birthday!' Como Lucas está se sentindo?",
+    "options": [
+      "Cansado",
+      "Bravo",
+      "Feliz",
+      "Com sono"
+    ],
+    "correctIndex": 2,
+    "explanation": "'Happy' significa feliz/alegre, coerente com o motivo apresentado ('it is his birthday' — é o aniversário dele)."
+  },
+  {
+    "id": "q-ir10-v2-4",
+    "competencyCode": "IR10",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia a frase: 'Please be QUIET in the library so everyone can read.' Qual comportamento o adjetivo QUIET pede aos estudantes?",
+    "options": [
+      "Falar mais alto",
+      "Correr pelos corredores",
+      "Arrumar as cadeiras",
+      "Fazer silêncio / ficar quieto"
+    ],
+    "correctIndex": 3,
+    "explanation": "'Quiet' significa silencioso/quieto, comportamento esperado em uma biblioteca."
+  },
+  {
+    "id": "q-is8-v2-1",
+    "competencyCode": "IS8",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e apresente-se em inglês dizendo seu nome e sua idade. Você pode seguir o modelo: 'Hello! My name is [seu nome] and I am [sua idade] years old.'",
+    "expectedSpeech": "Hello! My name is Lucas and I am ten years old.",
+    "speechRubric": "Avaliar se o estudante se apresenta em inglês informando nome ('My name is...' ou 'I am...') e idade usando o verbo to be ('I am ... years old' ou 'I'm ...'). Aceitar qualquer nome e idade reais ditos pelo aluno; penalizar apenas se usar 'I have ... years' sem estrutura inteligível ou omitir nome/idade.",
+    "explanation": "Avalia a apresentação oral elementar em inglês com nome e idade utilizando estrutura adequada."
+  },
+  {
+    "id": "q-is8-v2-2",
+    "competencyCode": "IS8",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e diga em inglês onde você mora e qual é a sua cor favorita. Modelo: 'I live in Brazil and my favorite color is blue.'",
+    "expectedSpeech": "I live in Brazil and my favorite color is blue.",
+    "speechRubric": "Avaliar se o estudante informa oralmente em inglês onde mora ('I live in...') e sua cor favorita ('My favorite color is...'). Aceitar qualquer cidade/país e qualquer cor válida em inglês desde que a pronúncia seja compreensível.",
+    "explanation": "Avalia a comunicação oral de dados pessoais elementares (residência e preferência) em inglês."
+  },
+  {
+    "id": "q-is8-v2-3",
+    "competencyCode": "IS8",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e conte em inglês dois gostos pessoais seus (esporte, música, comida ou animal). Modelo: 'I like soccer and I love pizza.'",
+    "expectedSpeech": "I like soccer and I love pizza.",
+    "speechRubric": "Avaliar se o estudante expressa oralmente em inglês ao menos duas preferências pessoais utilizando 'I like...' ou 'I love...' com vocabulário reconhecível em inglês.",
+    "explanation": "Avalia a expressão oral de preferências pessoais simples em língua inglesa."
+  },
+  {
+    "id": "q-is8-v2-4",
+    "competencyCode": "IS8",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e fale em inglês que você é estudante e conte qual é a sua matéria ou atividade favorita na escola. Modelo: 'I am a student. My favorite subject is math.'",
+    "expectedSpeech": "I am a student. My favorite subject is math.",
+    "speechRubric": "Avaliar se o estudante diz que é estudante ('I am a student' / 'I'm a student') e menciona uma matéria ou atividade escolar favorita em inglês ('My favorite subject is...' / 'I like...'). Aceitar qualquer matéria/atividade real dita em inglês.",
+    "explanation": "Avalia a capacidade de fornecer informações pessoais básicas sobre a vida escolar em inglês."
+  },
+  {
+    "id": "q-is10-v2-1",
+    "competencyCode": "IS10",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e leia em voz alta, com clareza e ritmo natural, as duas orações simples sobre rotina matinal: 'I wake up early. Then I go to school.'",
+    "expectedSpeech": "I wake up early. Then I go to school.",
+    "speechRubric": "Avaliar se o estudante pronuncia as duas orações encadeadas 'I wake up early. Then I go to school.' de forma inteligível, mantendo a sequência e o vocabulário em inglês.",
+    "explanation": "Avalia o encadeamento oral de orações simples sobre rotina cotidiana em inglês."
+  },
+  {
+    "id": "q-is10-v2-2",
+    "competencyCode": "IS10",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e fale em voz alta estas duas orações simples sobre um animal de estimação: 'I have a small dog. It plays in the park.'",
+    "expectedSpeech": "I have a small dog. It plays in the park.",
+    "speechRubric": "Avaliar se o estudante articula de maneira clara e contínua as duas frases 'I have a small dog. It plays in the park.', com vocabulário correto e compreensível.",
+    "explanation": "Avalia a fluência inicial ao encadear duas orações descritivas simples em inglês."
+  },
+  {
+    "id": "q-is10-v2-3",
+    "competencyCode": "IS10",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e diga em voz alta estas orações simples sobre o tempo hoje: 'Today is sunny. The sky is very blue.'",
+    "expectedSpeech": "Today is sunny. The sky is very blue.",
+    "speechRubric": "Avaliar se o estudante pronuncia com clareza 'Today is sunny. The sky is very blue.' sem omitir palavras essenciais e com ritmo compreensível.",
+    "explanation": "Avalia o uso oral de adjetivos e estruturas simples encadeadas em inglês."
+  },
+  {
+    "id": "q-is10-v2-4",
+    "competencyCode": "IS10",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e fale em voz alta as duas orações simples: 'My friends study with me. We read books together.'",
+    "expectedSpeech": "My friends study with me. We read books together.",
+    "speechRubric": "Avaliar se o aluno pronuncia de forma inteligível 'My friends study with me. We read books together.', mantendo vocabulário preciso e encadeamento claro entre as duas orações.",
+    "explanation": "Avalia a produção oral encadeada de sentenças simples com vocabulário do cotidiano escolar."
+  },
+  {
+    "id": "q-iw10-v2-1",
+    "competencyCode": "IW10",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Qual trecho descreve corretamente a rotina diária de Pedro na 3ª pessoa do singular em inglês ('Ele acorda às 7h e vai à escola de ônibus')?",
+    "options": [
+      "He wake up at 7 a.m. and go to school by bus.",
+      "He wakes up at 7 a.m. and goes to school by bus.",
+      "He waking up at 7 a.m. and going to school by bus.",
+      "He is wake up at 7 a.m. and go to school by bus."
+    ],
+    "correctIndex": 1,
+    "explanation": "No Simple Present com 'he/she/it', verbos recebem '-s' ou '-es': 'wakes up' e 'goes'."
+  },
+  {
+    "id": "q-iw10-v2-2",
+    "competencyCode": "IW10",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Qual parágrafo curto em inglês expressa corretamente uma rotina semanal e uma preferência pessoal?",
+    "options": [
+      "I always play basketball on Fridays. I really like sports with my friends.",
+      "I play always basketball in Fridays. I like really sports with my friends.",
+      "I am always play basketball at Fridays. Me really likes sports.",
+      "Always I plays basketball on Fridays. I really liking sports."
+    ],
+    "correctIndex": 0,
+    "explanation": "O advérbio de frequência 'always' vem antes do verbo principal ('I always play'), dias da semana usam 'on' ('on Fridays') e 'I really like' está corretamente estruturado."
+  },
+  {
+    "id": "q-iw10-v2-3",
+    "competencyCode": "IW10",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Para escrever em inglês que você NÃO gosta de café, mas prefere suco de laranja no café da manhã, qual opção está gramaticalmente correta?",
+    "options": [
+      "I no like coffee, but I prefers orange juice for breakfast.",
+      "I doesn't like coffee, but I prefer orange juice for breakfast.",
+      "I don't like coffee, but I prefer orange juice for breakfast.",
+      "I not liking coffee, but I am prefer orange juice for breakfast."
+    ],
+    "correctIndex": 2,
+    "explanation": "A forma negativa no Simple Present para o sujeito 'I' usa o auxiliar 'don't' + verbo na forma base ('I don't like')."
+  },
+  {
+    "id": "q-iw10-v2-4",
+    "competencyCode": "IW10",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Complete a descrição de rotina em inglês: 'Every evening, my sister ________ her homework and ________ music in her bedroom.'",
+    "options": [
+      "do / listen",
+      "does / listen",
+      "doing / listening",
+      "does / listens to"
+    ],
+    "correctIndex": 3,
+    "explanation": "Com 'my sister' (she), usamos 'does' e 'listens to' (o verbo 'listen' exige a preposição 'to' antes do objeto)."
+  },
+  {
+    "id": "q-iw14-v2-1",
+    "competencyCode": "IW14",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Qual frase usa corretamente o Present Continuous para descrever uma ação acontecendo AGORA ('Ela está lendo um livro na biblioteca')?",
+    "options": [
+      "She reading a book in the library right now.",
+      "She is read a book in the library right now.",
+      "She is reading a book in the library right now.",
+      "She are reading a book in the library right now."
+    ],
+    "correctIndex": 2,
+    "explanation": "O Present Continuous é formado por verbo to be conjugado ('is' para 'she') + verbo principal com '-ing' ('reading')."
+  },
+  {
+    "id": "q-iw14-v2-2",
+    "competencyCode": "IW14",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Observe a situação: os alunos estão jogando vôlei na quadra neste exato momento. Como escrevemos isso em inglês usando o Present Continuous?",
+    "options": [
+      "The students are playing volleyball on the court now.",
+      "The students is playing volleyball on the court now.",
+      "The students playing volleyball on the court now.",
+      "The students are play volleyball on the court now."
+    ],
+    "correctIndex": 0,
+    "explanation": "O sujeito plural 'The students' exige 'are' + verbo com '-ing' ('are playing')."
+  },
+  {
+    "id": "q-iw14-v2-3",
+    "competencyCode": "IW14",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Qual alternativa apresenta a forma INTERROGATIVA correta no Present Continuous para perguntar 'O que você está fazendo agora?'?",
+    "options": [
+      "What you are doing now?",
+      "What are you doing now?",
+      "What do you doing now?",
+      "What is you doing now?"
+    ],
+    "correctIndex": 1,
+    "explanation": "Na interrogativa do Present Continuous, o verbo to be ('are') posiciona-se antes do sujeito ('you'): 'What are you doing now?'."
+  },
+  {
+    "id": "q-iw14-v2-4",
+    "competencyCode": "IW14",
+    "track": "Inglês",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Complete a frase negativa no Present Continuous: 'Look outside! It ________ right now, so we can play in the garden.' (Não está chovendo agora)",
+    "options": [
+      "not raining",
+      "doesn't raining",
+      "aren't raining",
+      "isn't raining"
+    ],
+    "correctIndex": 3,
+    "explanation": "Com o sujeito 'It', a negativa do Present Continuous usa 'is not' / 'isn't' + verbo com '-ing': 'It isn't raining'."
+  },
+  {
+    "id": "q-il21-v2-1",
+    "competencyCode": "IL21",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Are you coming to the science fair tomorrow?",
+    "stem": "Ouça com atenção a entonação (melodia da voz) no final da frase em inglês no áudio. Qual intenção comunicativa ela expressa?",
+    "options": [
+      "Uma ordem direta para sair da sala",
+      "Uma pergunta de resposta sim ou não (entonação ascendente no final)",
+      "Uma afirmação neutra sobre o passado",
+      "Um pedido de desculpas"
+    ],
+    "correctIndex": 1,
+    "explanation": "Em inglês, perguntas do tipo Yes/No ('Are you coming...?') apresentam entonação ascendente (rising intonation) no final da frase."
+  },
+  {
+    "id": "q-il21-v2-2",
+    "competencyCode": "IL21",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Wow! What an amazing robot you built!",
+    "stem": "Escute a entonação expressiva da frase em inglês no áudio. Qual sentimento ou atitude a entonação do falante comunica?",
+    "options": [
+      "Admiração e entusiasmo (exclamação)",
+      "Dúvida sobre um endereço",
+      "Recusa formal e fria",
+      "Aviso de silêncio obrigatório"
+    ],
+    "correctIndex": 0,
+    "explanation": "A entonação enfática em 'Wow! What an amazing robot you built!' expressa admiração e entusiasmo."
+  },
+  {
+    "id": "q-il21-v2-3",
+    "competencyCode": "IL21",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Banana. Listen carefully to the strongest syllable: Banana.",
+    "stem": "Ouça a palavra de três sílabas falada em inglês no áudio, observando qual sílaba recebe a ênfase principal (word stress). Qual alternativa marca corretamente a sílaba tônica?",
+    "options": [
+      "Primeira sílaba (BA-na-na)",
+      "Última sílaba (ba-na-NA)",
+      "Sílaba do meio (ba-NA-na)",
+      "Nenhuma sílaba recebe destaque"
+    ],
+    "correctIndex": 2,
+    "explanation": "Em inglês, a tonicidade (word stress) de 'banana' recai fortemente na segunda sílaba (/bəˈnænə/), enquanto as demais são reduzidas."
+  },
+  {
+    "id": "q-il21-v2-4",
+    "competencyCode": "IL21",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Computer. Listen carefully to the rhythm and strongest syllable: Computer.",
+    "stem": "Escute atentamente o ritmo e a tonicidade (word stress) da palavra em inglês pronunciada no áudio. Em qual sílaba está o acento tônico principal?",
+    "options": [
+      "Na primeira sílaba (COM-pu-ter)",
+      "Na última sílaba (com-pu-TER)",
+      "Em todas as sílabas com igual força",
+      "Na segunda sílaba (com-PU-ter)"
+    ],
+    "correctIndex": 3,
+    "explanation": "Em 'computer' (/kəmˈpjuːtər/), a sílaba tônica principal é a segunda ('PU'), enquanto a primeira e a terceira são átonas."
+  },
+  {
+    "id": "q-ir21-v2-1",
+    "competencyCode": "IR21",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia a frase em inglês e deduza o sentido da palavra destacada pelo contexto: 'After running five kilometers in the hot sun, Daniel was EXHAUSTED and fell asleep immediately.' O que significa EXHAUSTED?",
+    "options": [
+      "Cheio de energia",
+      "Exausto / extremamente cansado",
+      "Assustado com o escuro",
+      "Atrasado para a corrida"
+    ],
+    "correctIndex": 1,
+    "explanation": "As pistas contextuais ('running five kilometers in the hot sun' e 'fell asleep immediately') permitem inferir que 'exhausted' significa muito cansado/exausto."
+  },
+  {
+    "id": "q-ir21-v2-2",
+    "competencyCode": "IR21",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia a frase em inglês: 'Be very careful with that glass vase because it is FRAGILE and can break easily.' Pelo contexto, o que significa FRAGILE?",
+    "options": [
+      "Frágil / fácil de quebrar",
+      "Muito pesado para carregar",
+      "Feito de metal resistente",
+      "Barato e descartável"
+    ],
+    "correctIndex": 0,
+    "explanation": "As pistas 'Be very careful', 'glass vase' e 'can break easily' indicam que 'fragile' significa frágil/quebradiço."
+  },
+  {
+    "id": "q-ir21-v2-3",
+    "competencyCode": "IR21",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia a frase em inglês: 'Maya forgot her umbrella during the heavy storm, so her jacket was completely SOAKED when she arrived home.' O que a palavra SOAKED indica sobre a jaqueta?",
+    "options": [
+      "Estava seca e limpa",
+      "Estava perdida na escola",
+      "Estava encharcada / totalmente molhada",
+      "Estava apertada demais"
+    ],
+    "correctIndex": 2,
+    "explanation": "Esquecer o guarda-chuva durante uma tempestade forte ('heavy storm') permite deduzir que 'soaked' significa encharcada."
+  },
+  {
+    "id": "q-ir21-v2-4",
+    "competencyCode": "IR21",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia o contexto em inglês: 'Our neighbor is very GENEROUS: she always shares fresh fruit from her garden with every family on our street.' O que significa GENEROUS?",
+    "options": [
+      "Egoísta e reservada",
+      "Impaciente com crianças",
+      "Esquecida e distraída",
+      "Generosa / disposta a compartilhar"
+    ],
+    "correctIndex": 3,
+    "explanation": "A ação descrita ('always shares fresh fruit... with every family') revela o significado de 'generous' (generosa)."
+  },
+  {
+    "id": "q-ir24-v2-1",
+    "competencyCode": "IR24",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia a mini-biografia em inglês: 'Mae Jemison was born in 1956 in the United States. She studied engineering and medicine. In 1992, she flew aboard the space shuttle Endeavour and became the first Black woman to travel into space.' De acordo com o texto, qual marco histórico Mae Jemison alcançou em 1992?",
+    "options": [
+      "Tornou-se a primeira mulher negra a viajar ao espaço.",
+      "Fundou uma escola de medicina na Europa.",
+      "Nasceu nos Estados Unidos em 1992.",
+      "Construiu sozinha o ônibus espacial Endeavour."
+    ],
+    "correctIndex": 0,
+    "explanation": "O texto informa explicitamente que, em 1992, ela voou no ônibus espacial Endeavour e tornou-se a primeira mulher negra a viajar ao espaço."
+  },
+  {
+    "id": "q-ir24-v2-2",
+    "competencyCode": "IR24",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia as instruções de um experimento escolar em inglês: 'Step 1: Fill a clear glass halfway with warm water. Step 2: Add two spoons of salt and stir slowly until the salt disappears. Step 3: Place an egg gently in the glass and observe if it floats.' Segundo as instruções, o que deve ser feito ANTES de colocar o ovo no copo?",
+    "options": [
+      "Fritar o ovo em água fria.",
+      "Dissolver duas colheres de sal em meio copo de água morna, mexendo devagar.",
+      "Esvaziar completamente o copo de vidro.",
+      "Misturar açúcar e gelo dentro do copo."
+    ],
+    "correctIndex": 1,
+    "explanation": "Os passos 1 e 2 instruem encher meio copo com água morna e mexer duas colheres de sal até dissolver ('until the salt disappears') antes do passo 3."
+  },
+  {
+    "id": "q-ir24-v2-3",
+    "competencyCode": "IR24",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia a mini-notícia escolar em inglês: 'Green School News — Last Friday, students from grades 4 and 5 collected 150 plastic bottles around the neighborhood park. A local workshop will recycle the plastic into new benches for the school garden next month.' O que será feito com as garrafas coletadas pelos estudantes?",
+    "options": [
+      "Elas serão vendidas no parque no próximo sábado.",
+      "Elas serão usadas para encher a piscina da escola.",
+      "Uma oficina local vai reciclá-las para produzir novos bancos para o jardim da escola.",
+      "Elas serão guardadas em casa pelos alunos do 4º ano."
+    ],
+    "correctIndex": 2,
+    "explanation": "A notícia afirma que 'A local workshop will recycle the plastic into new benches for the school garden next month'."
+  },
+  {
+    "id": "q-ir24-v2-4",
+    "competencyCode": "IR24",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia o aviso em inglês na entrada de um planetário: 'CITY PLANETARIUM — Open Tuesday to Sunday, 9 a.m. to 5 p.m. Closed on Mondays for maintenance. Free tickets for students with a school ID.' Em qual situação um estudante NÃO conseguirá visitar o planetário?",
+    "options": [
+      "Na terça-feira às 10h com carteirinha escolar.",
+      "No sábado às 14h com a turma.",
+      "No domingo às 11h com a família.",
+      "Na segunda-feira à tarde, pois o local fecha para manutenção."
+    ],
+    "correctIndex": 3,
+    "explanation": "O aviso especifica claramente 'Closed on Mondays for maintenance' (fechado às segundas-feiras para manutenção)."
+  },
+  {
+    "id": "q-is15-v2-1",
+    "competencyCode": "IS15",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e leia em voz alta a sentença abaixo, mantendo ritmo fluente e ligando naturalmente as ideias com 'and' e 'but': 'I like playing soccer and riding my bike, but I don't like waking up early.'",
+    "expectedSpeech": "I like playing soccer and riding my bike, but I don't like waking up early.",
+    "speechRubric": "Avaliar se o estudante pronuncia a sentença completa com encadeamento rítmico compreensível e articulação clara dos conectores 'and' e 'but', sem pausas excessivas que quebrem o sentido.",
+    "explanation": "Avalia a fluência e o encadeamento oral com conectivos de adição e contraste em inglês."
+  },
+  {
+    "id": "q-is15-v2-2",
+    "competencyCode": "IS15",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e pronuncie com ritmo natural esta sentença usando 'because': 'I brought my umbrella today because the sky is very cloudy.'",
+    "expectedSpeech": "I brought my umbrella today because the sky is very cloudy.",
+    "speechRubric": "Avaliar se o estudante articula de forma contínua e compreensível a frase 'I brought my umbrella today because the sky is very cloudy.', usando o conector 'because' naturalmente na ligação entre causa e ação.",
+    "explanation": "Avalia o ritmo e a conexão natural de causa e efeito na fala em inglês."
+  },
+  {
+    "id": "q-is15-v2-3",
+    "competencyCode": "IS15",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e fale em voz alta a frase abaixo, dando fluidez à sequência com 'so': 'We finished our homework early, so we went to the park together.'",
+    "expectedSpeech": "We finished our homework early, so we went to the park together.",
+    "speechRubric": "Avaliar se o estudante pronuncia a oração encadeada com 'so' de maneira fluida e inteligível em inglês, articulando corretamente o passado 'finished' e 'went'.",
+    "explanation": "Avalia a produção oral encadeada com conector de consequência ('so') em inglês."
+  },
+  {
+    "id": "q-is15-v2-4",
+    "competencyCode": "IS15",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Toque no microfone e leia com entonação e ritmo natural estas duas ideias conectadas: 'First, we visited the museum, and then we ate sandwiches near the lake.'",
+    "expectedSpeech": "First, we visited the museum, and then we ate sandwiches near the lake.",
+    "speechRubric": "Avaliar se o estudante encadeia com ritmo compreensível os marcadores 'First' e 'and then' ao longo da frase completa em inglês.",
+    "explanation": "Avalia o ritmo e a coesão oral em relatos curtos com conectores sequenciais."
+  },
+  {
+    "id": "q-iw15-v2-1",
+    "competencyCode": "IW15",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Em uma cafeteria em viagem, você quer pedir educadamente um sanduíche de queijo e um copo de água. Qual frase usa vocabulário situacional apropriado em inglês?",
+    "options": [
+      "Give me cheese bread and water right now.",
+      "I would like a cheese sandwich and a glass of water, please.",
+      "I am wanting one sandwich cheese with bottle glass.",
+      "Can you take my water and eat the cheese?"
+    ],
+    "correctIndex": 1,
+    "explanation": "'I would like ..., please.' é a fórmula polida padrão em inglês para fazer pedidos em restaurantes e cafeterias."
+  },
+  {
+    "id": "q-iw15-v2-2",
+    "competencyCode": "IW15",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Você está visitando uma nova cidade e precisa perguntar a alguém na rua onde fica a estação de trem. Qual abordagem situacional em inglês é a mais adequada?",
+    "options": [
+      "Excuse me, could you tell me how to get to the train station?",
+      "Hey you, train station where is it?",
+      "Sorry, I am a train station now.",
+      "Good night, how much is the train street?"
+    ],
+    "correctIndex": 0,
+    "explanation": "Iniciar com 'Excuse me' e usar 'could you tell me how to get to...' é a forma natural e educada de pedir direções em inglês."
+  },
+  {
+    "id": "q-iw15-v2-3",
+    "competencyCode": "IW15",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Você está escrevendo uma mensagem convidando um amigo intercambista para sua festa de aniversário no sábado às 15h. Qual texto em inglês está claro e completo?",
+    "options": [
+      "Birthday my house Saturday three clock.",
+      "You must come my party in Saturday on 3 p.m.",
+      "Hi Sam! Would you like to come to my birthday party this Saturday at 3 p.m.?",
+      "Hello Sam, my birthday was yesterday at 3 p.m., see you!"
+    ],
+    "correctIndex": 2,
+    "explanation": "'Would you like to come to...?' formula um convite educado, com preposição correta para horários ('at 3 p.m.')."
+  },
+  {
+    "id": "q-iw15-v2-4",
+    "competencyCode": "IW15",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Em um cartão-postal escrito durante as férias na praia, qual trecho em inglês descreve a situação de viagem com vocabulário e estrutura corretos?",
+    "options": [
+      "Dear Grandma, I am at the beach. The weather is sunny and the ocean is very warm. Wish you were here!",
+      "Dear Grandma, I on beach. Weather are sun and water is hotness.",
+      "Dear Grandma, I was go to beach tomorrow and swimmed yesterday.",
+      "Dear Grandma, this beach have many rains sunny and no sand."
+    ],
+    "correctIndex": 0,
+    "explanation": "A primeira alternativa emprega corretamente preposição de lugar ('at the beach'), vocabulário climático ('sunny', 'warm') e fechamento autêntico de cartão-postal ('Wish you were here!')."
+  },
+  {
+    "id": "q-iw17-v2-1",
+    "competencyCode": "IW17",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Complete a frase no passado simples (Past Simple) com as formas corretas dos verbos irregulares GO e SEE: 'Yesterday, we ________ to the zoo and ________ two giraffes.'",
+    "options": [
+      "goed / seed",
+      "go / saw",
+      "went / seed",
+      "went / saw"
+    ],
+    "correctIndex": 3,
+    "explanation": "Os verbos irregulares 'go' e 'see' não recebem '-ed'; suas formas no Past Simple são 'went' e 'saw'."
+  },
+  {
+    "id": "q-iw17-v2-2",
+    "competencyCode": "IW17",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Complete a frase no Past Simple usando os verbos irregulares BUY (comprar) e EAT (comer): 'Last weekend, my father ________ fresh strawberries and we ________ them for dessert.'",
+    "options": [
+      "buyed / eated",
+      "bought / ate",
+      "bought / eated",
+      "buyed / ate"
+    ],
+    "correctIndex": 1,
+    "explanation": "No Past Simple, o passado irregular de 'buy' é 'bought' e o de 'eat' é 'ate'."
+  },
+  {
+    "id": "q-iw17-v2-3",
+    "competencyCode": "IW17",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Qual alternativa conjuga corretamente os verbos irregulares MAKE (fazer) e TAKE (tirar/levar) no passado simples na frase: 'Julia ________ a paper rocket and ________ a photo of it.'?",
+    "options": [
+      "maked / taked",
+      "made / taked",
+      "made / took",
+      "maked / took"
+    ],
+    "correctIndex": 2,
+    "explanation": "'Make' torna-se 'made' e 'take' torna-se 'took' no Past Simple."
+  },
+  {
+    "id": "q-iw17-v2-4",
+    "competencyCode": "IW17",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Atenção à forma NEGATIVA do Past Simple! Como transformamos 'She wrote a letter yesterday' para a forma negativa correta em inglês?",
+    "options": [
+      "She didn't write a letter yesterday.",
+      "She didn't wrote a letter yesterday.",
+      "She not wrote a letter yesterday.",
+      "She doesn't wrote a letter yesterday."
+    ],
+    "correctIndex": 0,
+    "explanation": "Na negativa do Past Simple, o auxiliar 'didn't' já marca o passado, então o verbo principal retorna à forma base: 'didn't write' (nunca 'didn't wrote')."
+  },
+  {
+    "id": "q-iw18-v2-1",
+    "competencyCode": "IW18",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Escolha o conectivo correto para expressar CONSEQUÊNCIA (então / por isso): 'It started to rain heavily, ________ we moved the picnic inside the house.'",
+    "options": [
+      "because",
+      "but",
+      "so",
+      "or"
+    ],
+    "correctIndex": 2,
+    "explanation": "'So' introduz a consequência/resultado da primeira oração ('começou a chover forte, ENTÃO levamos o piquenique para dentro'). ('Because' introduziria a causa)."
+  },
+  {
+    "id": "q-iw18-v2-2",
+    "competencyCode": "IW18",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Escolha o conectivo correto para expressar CAUSA/MOTIVO (porque): 'Pedro got a high grade on the math test ________ he studied every afternoon.'",
+    "options": [
+      "so",
+      "because",
+      "but",
+      "and"
+    ],
+    "correctIndex": 1,
+    "explanation": "'Because' explica a causa da boa nota ('porque ele estudou todas as tardes')."
+  },
+  {
+    "id": "q-iw18-v2-3",
+    "competencyCode": "IW18",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Complete a frase com o conectivo de OPOSIÇÃO/CONTRASTE adequado: 'The backpack looked very small, ________ it held all my books and my lunchbox.'",
+    "options": [
+      "so",
+      "because",
+      "and",
+      "but"
+    ],
+    "correctIndex": 3,
+    "explanation": "Há um contraste inesperado entre a mochila parecer pequena e comportar todos os materiais, exigindo o conectivo 'but' (mas)."
+  },
+  {
+    "id": "q-iw18-v2-4",
+    "competencyCode": "IW18",
+    "track": "Inglês",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Complete as duas lacunas respeitando adição e consequência: 'Sofia washed the vegetables ________ prepared the salad, ________ dinner was ready on time.'",
+    "options": [
+      "and / so",
+      "but / because",
+      "so / but",
+      "because / and"
+    ],
+    "correctIndex": 0,
+    "explanation": "'And' soma duas ações realizadas por Sofia ('washed ... and prepared') e 'so' introduz a consequência ('por isso o jantar ficou pronto na hora')."
+  },
+  {
+    "id": "q-il22-v2-1",
+    "competencyCode": "IL22",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Hi everyone, this is Carla from the robotics club. Our meeting this Thursday will move from room 12 to the main science lab because we need more tables for the solar car models. Please bring your notebooks and rechargeable batteries. We will start right at 3:30 p.m.",
+    "stem": "Ouça com atenção o recado em inglês gravado para os membros de um clube escolar. Por que a reunião de quinta-feira mudará de sala?",
+    "options": [
+      "Porque a sala original está fechada para pintura.",
+      "Porque o grupo precisa de mais mesas para montar os modelos de carros solares.",
+      "Porque a reunião foi cancelada até a semana seguinte.",
+      "Porque a professora esqueceu as baterias recarregáveis na biblioteca."
+    ],
+    "correctIndex": 1,
+    "explanation": "No áudio, Carla explica que a reunião mudará para o laboratório principal porque precisam de mais mesas para os modelos de carros solares ('because we need more tables for the solar car models')."
+  },
+  {
+    "id": "q-il22-v2-2",
+    "competencyCode": "IL22",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Last weekend, my cousin and I volunteered at a local animal shelter. In the morning, we cleaned the bowls and prepared fresh food for the puppies. In the afternoon, we walked two older dogs in the yard and took photos to help them get adopted. It was tiring, yet really rewarding.",
+    "stem": "Escute o relato em inglês sobre o fim de semana do narrador. O que ele e o primo fizeram especificamente no período da TARDE?",
+    "options": [
+      "Passearam com dois cães mais velhos no pátio e tiraram fotos para ajudar na adoção.",
+      "Limparam as tigelas e prepararam ração para os filhotes.",
+      "Adotaram dois filhotes e os levaram para a casa dos avós.",
+      "Dormiram no abrigo porque ficaram cansados demais."
+    ],
+    "correctIndex": 0,
+    "explanation": "O narrador distingue os turnos: pela manhã cuidaram das tigelas e filhotes; à tarde ('In the afternoon'), passearam com dois cães mais velhos e tiraram fotos para adoção."
+  },
+  {
+    "id": "q-il22-v2-3",
+    "competencyCode": "IL22",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Hey Mark, I just checked the weather forecast for our Saturday bike trip. The morning will be cool and sunny, which is perfect for cycling along the river trail. However, strong wind and light rain are expected after 2 p.m. Let's leave at 8 a.m. so we finish before the rain starts.",
+    "stem": "Ouça a mensagem em inglês sobre um passeio de bicicleta no sábado. Qual decisão o falante propõe ao amigo após consultar a previsão do tempo?",
+    "options": [
+      "Cancelar o passeio de bicicleta e ir ao cinema.",
+      "Sair depois das 14h para pedalar na chuva leve.",
+      "Sair às 8h da manhã para aproveitar o tempo ensolarado e terminar antes da chuva prevista.",
+      "Trocar a trilha do rio por uma viagem de trem no domingo."
+    ],
+    "correctIndex": 2,
+    "explanation": "Diante da previsão de vento forte e chuva após as 14h, o falante propõe sair às 8h ('Let's leave at 8 a.m.') para concluir o trajeto antes da chuva."
+  },
+  {
+    "id": "q-il22-v2-4",
+    "competencyCode": "IL22",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "When I started learning the guitar six months ago, my fingers hurt and switching chords felt impossible. My teacher advised me to practice just fifteen minutes every single day instead of two hours once a week. That simple habit changed everything, and yesterday I finally played a complete song smoothly.",
+    "stem": "Escute o depoimento em inglês sobre aprender um instrumento musical. Qual conselho do professor foi decisivo para o progresso do falante?",
+    "options": [
+      "Treinar duas horas seguidas apenas uma vez por semana.",
+      "Trocar o violão por um teclado eletrônico mais macio.",
+      "Parar de tocar acordes até a dor nos dedos desaparecer por completo.",
+      "Praticar apenas quinze minutos todos os dias, criando constância."
+    ],
+    "correctIndex": 3,
+    "explanation": "O professor recomendou praticar 15 minutos diariamente em vez de 2 horas uma vez por semana ('fifteen minutes every single day'), o que permitiu tocar uma música completa."
+  },
+  {
+    "id": "q-ir33-v2-1",
+    "competencyCode": "IR33",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho em inglês: 'The scientist handled the ancient manuscript CAREFULLY so the fragile paper would not tear.' Qual ideia o advérbio destacado expressa na frase?",
+    "options": [
+      "Modo — indica que o manuscrito foi manuseado com cuidado.",
+      "Tempo — indica que o manuscrito foi lido ontem.",
+      "Lugar — indica onde o manuscrito estava guardado.",
+      "Intensidade — indica que o manuscrito era extremamente pesado."
+    ],
+    "correctIndex": 0,
+    "explanation": "'Carefully' é um advérbio de modo (manner) que descreve como a ação de manusear ('handled') foi realizada: cuidadosamente."
+  },
+  {
+    "id": "q-ir33-v2-2",
+    "competencyCode": "IR33",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia a frase em inglês: 'The fog was so thick that the hikers could BARELY see the path ahead.' Qual é o valor de intensidade do advérbio BARELY?",
+    "options": [
+      "Viam o caminho perfeitamente e com facilidade.",
+      "Mal conseguiam / quase não conseguiam enxergar o caminho.",
+      "Enxergavam o caminho o tempo todo sem dificuldade.",
+      "Já haviam percorrido o caminho muitas vezes."
+    ],
+    "correctIndex": 1,
+    "explanation": "'Barely' é um advérbio de intensidade quase negativo ('mal / quase não'), coerente com a neblina densa ('thick fog')."
+  },
+  {
+    "id": "q-ir33-v2-3",
+    "competencyCode": "IR33",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia a notícia curta em inglês: 'A new community library opened NEARBY, and residents have ALREADY borrowed over three hundred books.' Os advérbios NEARBY e ALREADY indicam, respectivamente:",
+    "options": [
+      "Modo e intensidade.",
+      "Intensidade e modo.",
+      "Lugar ('nas proximidades') e tempo ('já').",
+      "Tempo ('nunca') e lugar ('lá dentro')."
+    ],
+    "correctIndex": 2,
+    "explanation": "'Nearby' é advérbio de lugar (por perto/nas proximidades) e 'already' é advérbio de tempo (já)."
+  },
+  {
+    "id": "q-ir33-v2-4",
+    "competencyCode": "IR33",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "No trecho 'The auditorium was COMPLETELY full, so latecomers had to wait OUTSIDE', os advérbios COMPLETELY e OUTSIDE expressam, respectivamente:",
+    "options": [
+      "Tempo e modo.",
+      "Modo e tempo.",
+      "Lugar e intensidade.",
+      "Intensidade ('completamente') e lugar ('do lado de fora')."
+    ],
+    "correctIndex": 3,
+    "explanation": "'Completely' modifica o adjetivo 'full' indicando intensidade/grau total, e 'outside' indica o lugar onde os atrasados aguardaram."
+  },
+  {
+    "id": "q-is16-v2-1",
+    "competencyCode": "IS16",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Simulação de debate escolar: um colega disse que celulares deveriam ser liberados o tempo todo na aula. Toque no microfone e apresente sua opinião em inglês em 2 frases (usando expressões como 'In my opinion...' ou 'I disagree because...').",
+    "expectedSpeech": "In my opinion, cell phones should stay in backpacks during class because they distract students from learning.",
+    "speechRubric": "Avaliar se o estudante expressa uma posição clara em inglês sobre o uso de celulares em sala, utilizando marcador de opinião/debate ('In my opinion', 'I think', 'I agree/disagree') e ao menos uma justificativa coerente, sem bloqueio comunicativo.",
+    "explanation": "Avalia a capacidade de se posicionar e justificar uma opinião em inglês durante uma simulação de debate escolar."
+  },
+  {
+    "id": "q-is16-v2-2",
+    "competencyCode": "IS16",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Simulação de trabalho em grupo: sua equipe está decidindo um projeto sustentável para a escola. Toque no microfone e proponha uma ideia em inglês explicando por que ela seria útil (ex.: 'I suggest we create a school garden because...').",
+    "expectedSpeech": "I suggest we start a recycling campaign at school because it reduces plastic waste and teaches good habits.",
+    "speechRubric": "Avaliar se o aluno propõe oralmente uma ação sustentável em inglês usando estrutura de sugestão ('I suggest...', 'We could...', 'Let's...') acompanhada de motivo coerente, mantendo inteligibilidade.",
+    "explanation": "Avalia a participação colaborativa em simulações em grupo propondo soluções em língua inglesa."
+  },
+  {
+    "id": "q-is16-v2-3",
+    "competencyCode": "IS16",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Simulação de reunião de turma: você concorda parcialmente com um colega, mas quer acrescentar uma ressalva educada. Toque no microfone e diga uma fala de debate como: 'That is a good point, however we also need to check the schedule and budget.'",
+    "expectedSpeech": "That is a good point, however we also need to check the schedule and budget.",
+    "speechRubric": "Avaliar se o estudante consegue concordar parcialmente e introduzir uma ressalva polida em inglês (usando conectores como 'however', 'but', 'on the other hand') com fluidez e pronúncia compreensível.",
+    "explanation": "Avalia o uso de estratégias de polidez e contra-argumentação moderada em debates em inglês."
+  },
+  {
+    "id": "q-is16-v2-4",
+    "competencyCode": "IS16",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Simulação de clube de cultura: toque no microfone e recomende um livro, filme ou esporte em inglês em 2 frases, explicando por que o grupo deveria conhecê-lo.",
+    "expectedSpeech": "I recommend watching this science documentary because it explains space exploration in a fun and inspiring way.",
+    "speechRubric": "Avaliar se o aluno recomenda oralmente um livro, filme, jogo ou esporte em inglês (aceitando qualquer obra/tema real escolhido pelo aluno) e apresenta ao menos uma razão clara usando vocabulário apropriado sem travamentos.",
+    "explanation": "Avalia a desenvoltura oral em apresentações curtas e recomendações argumentadas em grupo."
+  },
+  {
+    "id": "q-iw23-v2-1",
+    "competencyCode": "IW23",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Em inglês, muitas palavras possuem letras mudas (silent letters) que não são pronunciadas, mas são obrigatórias na escrita. Qual alternativa apresenta TODAS as três palavras grafadas corretamente (ilha, cavaleiro medieval e dúvida)?",
+    "options": [
+      "iland, night, dout",
+      "island, knight, doubt",
+      "island, knite, doupt",
+      "izland, knight, doubt"
+    ],
+    "correctIndex": 1,
+    "explanation": "Em 'island' o 's' é mudo, em 'knight' o 'k' e o 'gh' são mudos, e em 'doubt' o 'b' é mudo."
+  },
+  {
+    "id": "q-iw23-v2-2",
+    "competencyCode": "IW23",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "A sequência '-ough' em inglês representa sons diferentes em palavras muito frequentes. Em qual alternativa as palavras 'através de', 'embora' e 'suficiente' estão escritas corretamente?",
+    "options": [
+      "through, although, enough",
+      "thrugh, althogh, enouf",
+      "trough, although, enogh",
+      "through, althou, enaugh"
+    ],
+    "correctIndex": 0,
+    "explanation": "As grafias padronizadas com '-ough' são 'through' (através de), 'although' (embora) e 'enough' (suficiente)."
+  },
+  {
+    "id": "q-iw23-v2-3",
+    "competencyCode": "IW23",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Assinale a alternativa em que a frase em inglês NÃO apresenta nenhum erro ortográfico nas palavras com letras mudas (quarta-feira, recibo, escutar).",
+    "options": [
+      "On Wensday, I kept the receit and lissened to the teacher.",
+      "On Wednesday, I kept the receit and listened to the teacher.",
+      "On Wednesday, I kept the receipt and listened to the teacher.",
+      "On Wendsday, I kept the receipt and listend to the teacher."
+    ],
+    "correctIndex": 2,
+    "explanation": "'Wednesday' (primeiro 'd' mudo), 'receipt' ('p' mudo) e 'listened' ('t' mudo) estão corretamente grafados apenas na terceira opção."
+  },
+  {
+    "id": "q-iw23-v2-4",
+    "competencyCode": "IW23",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Complete a frase escolhendo a dupla ortograficamente correta para 'pensou' (passado de think) e 'conhecimento': 'She ________ carefully and shared her ________ with the team.'",
+    "options": [
+      "thout / nowledge",
+      "tought / knolege",
+      "thought / nowledge",
+      "thought / knowledge"
+    ],
+    "correctIndex": 3,
+    "explanation": "'Thought' utiliza o padrão '-ought' e 'knowledge' mantém o 'k' inicial mudo e o grupo '-dge'."
+  },
+  {
+    "id": "q-iw25-v2-1",
+    "competencyCode": "IW25",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Qual período composto em inglês utiliza corretamente o pronome relativo para unir as duas informações sobre uma inventora ('A cientista que projetou o filtro ganhou um prêmio')?",
+    "options": [
+      "The scientist which designed the water filter won an international award.",
+      "The scientist who designed the water filter won an international award.",
+      "The scientist where designed the water filter won an international award.",
+      "The scientist who she designed the water filter won an international award."
+    ],
+    "correctIndex": 1,
+    "explanation": "Para referir-se a pessoas ('The scientist'), usa-se o pronome relativo 'who' sem repetir o sujeito 'she' na oração relativa."
+  },
+  {
+    "id": "q-iw25-v2-2",
+    "competencyCode": "IW25",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Qual período condicional (First Conditional) expressa corretamente uma condição real no futuro em inglês ('Se chover amanhã, nós faremos a exposição no ginásio')?",
+    "options": [
+      "If it rains tomorrow, we will hold the exhibition in the gym.",
+      "If it will rain tomorrow, we hold the exhibition in the gym.",
+      "If it rained tomorrow, we will hold the exhibition in the gym.",
+      "If rains tomorrow, we will holding the exhibition in the gym."
+    ],
+    "correctIndex": 0,
+    "explanation": "Na First Conditional, a oração com 'if' fica no Simple Present ('If it rains') e a oração principal usa 'will' + forma base ('we will hold')."
+  },
+  {
+    "id": "q-iw25-v2-3",
+    "competencyCode": "IW25",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Qual frase em inglês combina corretamente uma ação em andamento no passado (Past Continuous) interrompida por um evento súbito (Past Simple)?",
+    "options": [
+      "While we walked to school, the bell was ringing suddenly.",
+      "While we were walk to school, a sudden storm was starting.",
+      "While we were setting up the telescope, a bright meteor crossed the sky.",
+      "While we setting up the telescope, a bright meteor crossing the sky."
+    ],
+    "correctIndex": 2,
+    "explanation": "O padrão clássico de narrativa em inglês usa 'while + Past Continuous' ('were setting up') para a ação de fundo e 'Past Simple' ('crossed') para o evento pontual."
+  },
+  {
+    "id": "q-iw25-v2-4",
+    "competencyCode": "IW25",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia as duas frases: 'This is the neighborhood library. I learned to play chess there.' Qual período composto as une com maior fluidez e correção em inglês?",
+    "options": [
+      "This is the neighborhood library who I learned to play chess.",
+      "This is the neighborhood library which I learned to play chess there.",
+      "This is the neighborhood library when I learned to play chess.",
+      "This is the neighborhood library where I learned to play chess."
+    ],
+    "correctIndex": 3,
+    "explanation": "Para referir-se a lugar ('the neighborhood library'), o pronome relativo 'where' substitui 'there' sem repeti-lo."
+  },
+  {
+    "id": "q-iw26-v2-1",
+    "competencyCode": "IW26",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Em inglês, advérbios de frequência ('always', 'never', 'usually') vêm ANTES do verbo principal, mas DEPOIS do verbo 'to be'. Qual alternativa aplica corretamente essa regra nas duas orações?",
+    "options": [
+      "Ana arrives always early, and she always is ready for class.",
+      "Ana always arrives early, and she is always ready for class.",
+      "Always Ana arrives early, and always she is ready for class.",
+      "Ana arrives early always, and she is ready always for class."
+    ],
+    "correctIndex": 1,
+    "explanation": "'Always' posiciona-se antes do verbo comum ('always arrives') e depois do verbo to be ('is always')."
+  },
+  {
+    "id": "q-iw26-v2-2",
+    "competencyCode": "IW26",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Quando combinamos advérbios de MODO, LUGAR e TEMPO no final de uma frase em inglês, a ordem padrão é Manner → Place → Time. Qual sentença segue essa ordem natural?",
+    "options": [
+      "The choir sang beautifully at the theater yesterday.",
+      "The choir sang yesterday at the theater beautifully.",
+      "The choir sang at the theater yesterday beautifully.",
+      "The choir beautifully at the theater yesterday sang."
+    ],
+    "correctIndex": 0,
+    "explanation": "A ordem natural de advérbios em inglês ao fim da oração é Modo ('beautifully') + Lugar ('at the theater') + Tempo ('yesterday')."
+  },
+  {
+    "id": "q-iw26-v2-3",
+    "competencyCode": "IW26",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Em inglês, geralmente NÃO colocamos um advérbio de modo entre o verbo e seu objeto direto. Qual frase está escrita de forma correta e natural?",
+    "options": [
+      "He speaks fluently English.",
+      "He fluently speaks English very.",
+      "He speaks English fluently.",
+      "He English speaks fluently."
+    ],
+    "correctIndex": 2,
+    "explanation": "Em inglês, o objeto direto ('English') vem imediatamente após o verbo ('speaks'), seguido pelo advérbio de modo ('fluently')."
+  },
+  {
+    "id": "q-iw26-v2-4",
+    "competencyCode": "IW26",
+    "track": "Inglês",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Em orações com verbo auxiliar ('have', 'can', 'will'), o advérbio de frequência fica ENTRE o auxiliar e o verbo principal. Qual frase segue essa estrutura corretamente?",
+    "options": [
+      "I never have visited another continent.",
+      "I have visited never another continent.",
+      "Never I have visited another continent.",
+      "I have never visited another continent."
+    ],
+    "correctIndex": 3,
+    "explanation": "Com auxiliar ('have'), o advérbio 'never' posiciona-se logo após o auxiliar e antes do particípio: 'I have never visited...'."
+  },
+  {
+    "id": "q-il23-v2-1",
+    "competencyCode": "IL23",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Attention passengers on Flight 408 to Toronto. Due to a brief technical inspection on the aircraft, boarding has been delayed by forty minutes and moved from Gate B4 to Gate C9. Please keep your boarding passes ready and stay near Terminal C for further updates.",
+    "stem": "Ouça o anúncio de aeroporto em inglês. Qual informação explícita sobre o embarque do voo foi comunicada aos passageiros?",
+    "options": [
+      "O voo foi cancelado definitivamente por causa de tempestade.",
+      "O embarque atrasou 40 minutos e mudou do portão B4 para o portão C9.",
+      "Os passageiros devem sair do Terminal C e voltar ao portão B4.",
+      "O embarque foi adiantado em 40 minutos para passageiros com prioridade."
+    ],
+    "correctIndex": 1,
+    "explanation": "O anúncio informa explicitamente um atraso de 40 minutos ('delayed by forty minutes') e a troca de portão para o C9 ('moved from Gate B4 to Gate C9')."
+  },
+  {
+    "id": "q-il23-v2-2",
+    "competencyCode": "IL23",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Welcome back to Youth Science Podcast! Many people assume desert nights are as scorching hot as desert afternoons. Actually, because dry air holds very little moisture and there are almost no clouds to trap heat, temperatures can plunge dramatically after sunset. That is why experienced travelers always pack a warm jacket even when visiting the Sahara.",
+    "stem": "Escute este trecho de podcast científico em inglês. O que se pode concluir IMPLICITAMENTE sobre a relação entre nuvens/umidade e temperatura à noite no deserto?",
+    "options": [
+      "A falta de nuvens e de umidade faz o calor escapar rapidamente à noite, causando quedas bruscas de temperatura.",
+      "As nuvens do deserto resfriam o ar durante a tarde e aquecem a areia à noite.",
+      "Viajantes experientes levam jaquetas grossas apenas para se proteger do sol forte do meio-dia.",
+      "A temperatura no Saara permanece sempre igual durante as 24 horas do dia."
+    ],
+    "correctIndex": 0,
+    "explanation": "O áudio explica que o ar seco retém pouca umidade e quase não há nuvens para aprisionar o calor, o que faz a temperatura despencar após o pôr do sol."
+  },
+  {
+    "id": "q-il23-v2-3",
+    "competencyCode": "IL23",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Interviewer: Elena, you just won the regional swimming finals! Did you expect to break the record today? Elena: Honestly, no. Two months ago I injured my shoulder and missed three weeks of pool training. My coach told me to focus purely on breathing rhythm and enjoying the race rather than staring at the clock. I think letting go of the pressure helped me swim faster than ever.",
+    "stem": "Ouça a entrevista em inglês com a nadadora Elena. Qual fator implícito ela aponta como chave para ter batido o recorde mesmo após uma lesão?",
+    "options": [
+      "Treinar o dobro de horas na piscina durante a lesão no ombro.",
+      "Olhar para o cronômetro a cada volta para controlar o tempo.",
+      "Deixar de lado a pressão pelo cronômetro e focar no ritmo da respiração e no prazer de competir.",
+      "Trocar de treinador duas semanas antes da final regional."
+    ],
+    "correctIndex": 2,
+    "explanation": "Elena conta que abandonar a pressão do tempo ('letting go of the pressure') e focar na respiração permitiu nadar mais rápido do que nunca."
+  },
+  {
+    "id": "q-il23-v2-4",
+    "competencyCode": "IL23",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "audio_listen",
+    "audioLang": "en-US",
+    "audioText": "Good morning, students. Just a reminder that the school book swap takes place this Friday during lunch. You do not need to spend any money: simply bring up to three books in good condition that you have already finished, and you will receive tokens to pick out the same number of new titles. Last year over four hundred books found new readers.",
+    "stem": "Escute o comunicado escolar em inglês. Se uma estudante levar 2 livros em bom estado que já leu para o evento de sexta-feira, o que acontecerá?",
+    "options": [
+      "Ela precisará pagar uma taxa simbólica para retirar outros livros.",
+      "Ela só poderá participar se trouxer exatamente três livros lacrados.",
+      "Ela doará os livros sem direito a escolher nenhum título novo.",
+      "Ela receberá 2 fichas (tokens) para escolher gratuitamente 2 livros diferentes."
+    ],
+    "correctIndex": 3,
+    "explanation": "Pela regra anunciada no áudio ('bring up to three books... receive tokens to pick out the same number of new titles'), levar 2 livros dá direito a 2 fichas para escolher 2 novos livros gratuitamente."
+  },
+  {
+    "id": "q-ir36-v2-1",
+    "competencyCode": "IR36",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia a frase em inglês: 'I tried two solutions for the coding bug, but NEITHER of them worked.' O que o determinante NEITHER comunica exatamente?",
+    "options": [
+      "Nenhuma das duas soluções funcionou.",
+      "Ambas as soluções funcionaram perfeitamente.",
+      "Pelo menos uma das duas soluções funcionou.",
+      "Várias soluções diferentes funcionaram ao mesmo tempo."
+    ],
+    "correctIndex": 0,
+    "explanation": "'Neither' refere-se a dois elementos com sentido negativo total ('nem uma nem outra')."
+  },
+  {
+    "id": "q-ir36-v2-2",
+    "competencyCode": "IR36",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o aviso em inglês: 'You can submit your project in EITHER PDF or slide format.' O que a estrutura EITHER ... OR indica ao estudante?",
+    "options": [
+      "O estudante não pode enviar em PDF nem em slides.",
+      "O estudante pode escolher uma das duas opções (ou PDF ou slides).",
+      "O estudante é obrigado a enviar nos dois formatos juntos.",
+      "O estudante precisa criar vários formatos diferentes além desses."
+    ],
+    "correctIndex": 1,
+    "explanation": "'Either ... or' apresenta duas alternativas válidas entre as quais se escolhe uma."
+  },
+  {
+    "id": "q-ir36-v2-3",
+    "competencyCode": "IR36",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Complete a frase escolhendo o determinante correto para dois elementos afirmativos: '________ Sofia and Miguel speak fluent Spanish and English.'",
+    "options": [
+      "Either",
+      "Neither",
+      "Both",
+      "Several"
+    ],
+    "correctIndex": 2,
+    "explanation": "Para incluir dois sujeitos ligados por 'and' em sentido afirmativo, usa-se 'Both ... and' ('Tanto Sofia quanto Miguel / Ambos')."
+  },
+  {
+    "id": "q-ir36-v2-4",
+    "competencyCode": "IR36",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "No trecho 'SEVERAL museums in the city offer free admission on Sundays', qual sentido o quantificador SEVERAL expressa?",
+    "options": [
+      "Apenas um único museu.",
+      "Exatamente dois museus.",
+      "Nenhum museu da cidade.",
+      "Vários / diversos museus (mais de dois, mas não necessariamente todos)."
+    ],
+    "correctIndex": 3,
+    "explanation": "'Several' indica uma quantidade indefinida plural moderada ('vários / diversos'), sempre usado com substantivos contáveis no plural."
+  },
+  {
+    "id": "q-ir37-v2-1",
+    "competencyCode": "IR37",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia a frase em inglês: 'The outdoor concert will be canceled UNLESS the rain stops before 6 p.m.' O que a conjunção UNLESS estabelece nessa condição?",
+    "options": [
+      "O show será cancelado A MENOS QUE a chuva pare antes das 18h (se continuar chovendo, será cancelado).",
+      "O show acontecerá mesmo se a chuva continuar depois das 18h.",
+      "O show já foi cancelado porque parou de chover às 18h.",
+      "O show só será cancelado se a chuva parar antes das 18h."
+    ],
+    "correctIndex": 0,
+    "explanation": "'Unless' equivale a 'if not' (a menos que / salvo se): a única condição para o show não ser cancelado é a chuva parar antes das 18h."
+  },
+  {
+    "id": "q-ir37-v2-2",
+    "competencyCode": "IR37",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho expositivo em inglês: 'Electric bicycles produce zero tailpipe emissions, WHEREAS gasoline scooters release significant carbon dioxide.' Qual relação lógica a conjunção WHEREAS constrói?",
+    "options": [
+      "Causa e consequência entre bicicletas e motos.",
+      "Contraste direto entre duas realidades ('enquanto que / ao passo que').",
+      "Condição obrigatória para usar bicicletas elétricas.",
+      "Sequência cronológica de fatos no passado."
+    ],
+    "correctIndex": 1,
+    "explanation": "'Whereas' é uma conjunção subordinativa de contraste que contrapõe dois fatos distintos ('ao passo que / enquanto')."
+  },
+  {
+    "id": "q-ir37-v2-3",
+    "competencyCode": "IR37",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia a passagem narrativa em inglês: 'EVEN THOUGH the team had lost the first two matches, they refused to give up and eventually won the championship.' Qual valor semântico EVEN THOUGH introduz?",
+    "options": [
+      "Finalidade (para que perdessem os jogos).",
+      "Motivo principal da vitória no campeonato.",
+      "Concessão enfática ('mesmo que / apesar de terem perdido'), destacando a superação.",
+      "Comparação de igualdade entre as equipes."
+    ],
+    "correctIndex": 2,
+    "explanation": "'Even though' expressa concessão forte ('embora / mesmo tendo perdido'), mostrando um obstáculo que não impediu o resultado final."
+  },
+  {
+    "id": "q-ir37-v2-4",
+    "competencyCode": "IR37",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Complete a frase subordinada escolhendo a conjunção que expressa corretamente concessão: '________ solar panels require an initial investment, they save money over the long run.'",
+    "options": [
+      "Unless",
+      "Because",
+      "Therefore",
+      "Although"
+    ],
+    "correctIndex": 3,
+    "explanation": "'Although' (embora) articula a concessão entre o custo inicial dos painéis solares e a economia gerada no longo prazo."
+  },
+  {
+    "id": "q-ir38-v2-1",
+    "competencyCode": "IR38",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o verso em inglês de um poema sobre esperança: 'Hope is the thing with feathers / That perches in the soul.' (Emily Dickinson). Que figura de linguagem estrutura essa imagem poética?",
+    "options": [
+      "Metáfora (metaphor), pois identifica diretamente a esperança a um pássaro sem usar 'like' ou 'as'.",
+      "Símile (simile), pois usa uma comparação explícita com a palavra 'like'.",
+      "Hipérbole (hyperbole), pois exagera o tamanho físico de um pássaro.",
+      "Onomatopeia (onomatopoeia), pois imita o som do canto das aves."
+    ],
+    "correctIndex": 0,
+    "explanation": "Identificar diretamente 'Hope' (esperança) a um ser emplumado que pousa na alma sem conectivo comparativo ('like/as') é uma metáfora clássica."
+  },
+  {
+    "id": "q-ir38-v2-2",
+    "competencyCode": "IR38",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho lírico em inglês: 'The night wind whispered secrets through the tall pine trees while the moon watched over the quiet valley.' Qual figura de linguagem predomina nesse verso?",
+    "options": [
+      "Hipérbole (hyperbole)",
+      "Personificação (personification), pois atribui ações humanas ('whispered', 'watched') ao vento e à lua.",
+      "Símile (simile)",
+      "Ironia (irony)"
+    ],
+    "correctIndex": 1,
+    "explanation": "Atribuir comportamentos humanos ('sussurrou segredos', 'vigiou') a elementos da natureza ('wind', 'moon') caracteriza a personificação."
+  },
+  {
+    "id": "q-ir38-v2-3",
+    "competencyCode": "IR38",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o verso de uma canção em inglês: 'Her voice was AS bright AS morning sunlight on calm water.' Qual figura de linguagem está presente nessa comparação explícita?",
+    "options": [
+      "Personificação (personification)",
+      "Hipérbole (hyperbole)",
+      "Símile (simile), marcada pela estrutura comparativa 'as ... as'.",
+      "Metonímia (metonymy)"
+    ],
+    "correctIndex": 2,
+    "explanation": "Em inglês, a comparação explícita utilizando 'like' ou 'as ... as' denomina-se símile (simile)."
+  },
+  {
+    "id": "q-ir38-v2-4",
+    "competencyCode": "IR38",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o verso expressivo em inglês: 'I have walked a million miles just to hear your laughter again.' Que figura de linguagem o autor emprega com 'a million miles'?",
+    "options": [
+      "Símile (simile)",
+      "Personificação (personification)",
+      "Aliteração (alliteration)",
+      "Hipérbole (hyperbole), usando um exagero intencional para enfatizar o esforço e o afeto."
+    ],
+    "correctIndex": 3,
+    "explanation": "Caminhar 'um milhão de milhas' é um exagero poético deliberado (hyperbole) para intensificar a emoção expressa."
+  },
+  {
+    "id": "q-is19-v2-1",
+    "competencyCode": "IS19",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Fala contínua (3 a 4 frases em inglês): toque no microfone e conte sobre um desafio escolar ou pessoal que você superou recentemente, explicando qual era o problema e como você o resolveu.",
+    "expectedSpeech": "Last month, I struggled with a difficult math topic, so I asked my teacher for extra exercises. At first I made several mistakes, I mean, I misunderstood one formula, but after practicing every day I finally mastered it.",
+    "speechRubric": "Avaliar fluência contínua em inglês (ao menos 2 a 3 frases conectadas sobre um desafio real ou simulado), uso coerente de tempos passados e conectivos, e autonomia comunicativa (eventual autocorreção natural como 'I mean' ou 'actually' deve ser vista positivamente).",
+    "explanation": "Avalia a fluência oral sustentada e a autonomia narrativa ao relatar resolução de problemas em inglês."
+  },
+  {
+    "id": "q-is19-v2-2",
+    "competencyCode": "IS19",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Comparação oral em inglês: toque no microfone e compare estudar em grupo com estudar sozinho em 2 a 3 frases, citando pelo menos uma vantagem de cada opção (use conectivos como 'whereas', 'although' ou 'however').",
+    "expectedSpeech": "Studying in a group helps us share different ideas quickly, whereas studying alone makes it easier to stay focused. Although I enjoy both, I usually review alone before exams.",
+    "speechRubric": "Avaliar se o aluno sustenta fala contínua comparando estudo individual e em grupo em inglês, empregando ao menos um conectivo de contraste/comparação com clareza e autonomia.",
+    "explanation": "Avalia a fluência contínua e a articulação de comparações e nuances argumentativas em língua inglesa."
+  },
+  {
+    "id": "q-is19-v2-3",
+    "competencyCode": "IS19",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Síntese oral em inglês: toque no microfone e explique em 3 frases por que aprender uma segunda língua abre oportunidades para estudantes hoje em dia.",
+    "expectedSpeech": "Learning a second language allows students to access scientific articles and connect with people worldwide. Moreover, it improves memory and problem-solving skills. Therefore, practicing every week is a great investment in our future.",
+    "speechRubric": "Avaliar fluência contínua, organização lógica (ideia principal + justificativa/conclusão) e clareza de pronúncia em inglês; pequenas hesitações seguidas de autocorreção autônoma demonstram proficiência comunicativa.",
+    "explanation": "Avalia a fluência expositiva e a coesão oral em nível intermediário-avançado (Alpinista)."
+  },
+  {
+    "id": "q-is19-v2-4",
+    "competencyCode": "IS19",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Relato hipotético em inglês: toque no microfone e conte em 2 a 3 frases que invenção tecnológica você criaria para ajudar sua comunidade e como ela funcionaria.",
+    "expectedSpeech": "If I could create an invention, I would design a smart sensor that detects water leaks in public schools immediately. It would send an alert to the maintenance team so no clean water gets wasted.",
+    "speechRubric": "Avaliar se o estudante descreve oralmente uma invenção e seu benefício social com fluência contínua em inglês, usando estruturas coerentes ('would', conectivos de finalidade/consequência) e boa inteligibilidade.",
+    "explanation": "Avalia a fluência oral criativa e a autonomia discursiva em língua inglesa."
+  },
+  {
+    "id": "q-iw30-v2-1",
+    "competencyCode": "IW30",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Para mostrar que o trem partiu ANTES de nós chegarmos à estação no passado, qual frase usa corretamente o Past Perfect (had + past participle)?",
+    "options": [
+      "When we arrived at the station, the train had already left.",
+      "When we had arrived at the station, the train already left.",
+      "When we arrived at the station, the train has already left.",
+      "When we arrived at the station, the train had already leave."
+    ],
+    "correctIndex": 0,
+    "explanation": "O evento que ocorreu primeiro no passado ('the train had already left') vai no Past Perfect ('had + particípio passado'), e o evento posterior ('we arrived') no Past Simple."
+  },
+  {
+    "id": "q-iw30-v2-2",
+    "competencyCode": "IW30",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Complete a frase usando corretamente o Past Perfect com o verbo irregular FINISH e GO: 'By the time the teacher entered the room, all students ________ the experiment and ________ back to their seats.'",
+    "options": [
+      "had finish / had went",
+      "had finished / had gone",
+      "have finished / went",
+      "finished / had went"
+    ],
+    "correctIndex": 1,
+    "explanation": "O Past Perfect exige 'had' + Past Participle: 'had finished' (regular) e 'had gone' (particípio irregular de 'go'; nunca 'had went')."
+  },
+  {
+    "id": "q-iw30-v2-3",
+    "competencyCode": "IW30",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia a frase: 'Marina was nervous during the flight because she ________ on an airplane before.' Qual opção completa corretamente a forma negativa do Past Perfect?",
+    "options": [
+      "didn't never flew",
+      "has never flown",
+      "had never flown",
+      "had never flew"
+    ],
+    "correctIndex": 2,
+    "explanation": "Como a ação anterior refere-se a um ponto no passado ('was nervous'), usamos Past Perfect: 'had never flown' ('flown' é o particípio passado de 'fly')."
+  },
+  {
+    "id": "q-iw30-v2-4",
+    "competencyCode": "IW30",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Qual frase expressa corretamente que Lucas leu o livro inteiro ANTES de assistir ao filme baseado nele?",
+    "options": [
+      "Lucas watched the movie after he had readed the entire book.",
+      "Lucas had watched the movie before he read the entire book.",
+      "Lucas watched the movie after he has read the entire book.",
+      "Lucas watched the movie after he had read the entire book."
+    ],
+    "correctIndex": 3,
+    "explanation": "A ação anterior ('had read' — particípio irregular de 'read') usa Past Perfect, enquanto a ação posterior ('watched') permanece no Past Simple."
+  },
+  {
+    "id": "q-iw35-v2-1",
+    "competencyCode": "IW35",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Escolha o conectivo avançado que adiciona um segundo argumento de reforço ('além disso'): 'Urban trees lower street temperatures during summer; ________, they absorb air pollutants and create habitats for birds.'",
+    "options": [
+      "therefore",
+      "moreover",
+      "although",
+      "unless"
+    ],
+    "correctIndex": 1,
+    "explanation": "'Moreover' (além disso / ademais) acrescenta um argumento adicional que fortalece a tese anterior."
+  },
+  {
+    "id": "q-iw35-v2-2",
+    "competencyCode": "IW35",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Complete o período conclusivo escolhendo o conectivo de CONSEQUÊNCIA LÓGICA ('portanto'): 'The bridge suffered structural damage during the flood; ________, city engineers closed it for immediate repairs.'",
+    "options": [
+      "therefore",
+      "although",
+      "moreover",
+      "since"
+    ],
+    "correctIndex": 0,
+    "explanation": "'Therefore' (portanto / logo) introduz a consequência lógica do dano estrutural mencionado anteriormente."
+  },
+  {
+    "id": "q-iw35-v2-3",
+    "competencyCode": "IW35",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Qual conectivo preenche a lacuna expressando CAUSA ('já que / uma vez que'): '________ the museum is offering free workshops this Saturday, we should register our class early.'?",
+    "options": [
+      "Therefore",
+      "Moreover",
+      "Since",
+      "However"
+    ],
+    "correctIndex": 2,
+    "explanation": "'Since' no início da oração subordinada funciona como conectivo causal equivalente a 'já que / visto que'."
+  },
+  {
+    "id": "q-iw35-v2-4",
+    "competencyCode": "IW35",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Qual frase utiliza corretamente o conectivo concessivo ALTHOUGH sem cometer o erro de duplicá-lo com 'but'?",
+    "options": [
+      "Although the experiment was complex, but the students completed it accurately.",
+      "Although the experiment was complex, therefore the students completed it accurately.",
+      "Moreover the experiment was complex, the students completed it accurately.",
+      "Although the experiment was complex, the students completed it accurately."
+    ],
+    "correctIndex": 3,
+    "explanation": "Em inglês, nunca se usa 'although' e 'but' juntos na mesma frase; a quarta alternativa estrutura corretamente a concessão."
+  },
+  {
+    "id": "q-iw36-v2-1",
+    "competencyCode": "IW36",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Em um ensaio argumentativo em inglês sobre uso responsável de inteligência artificial na educação, qual frase apresenta a TESE mais equilibrada e crítica?",
+    "options": [
+      "While AI tools can personalize study feedback and save time, schools must teach students to verify sources and preserve independent critical thinking.",
+      "AI tools are cool and every student uses computers nowadays on the internet.",
+      "Technology is completely bad and should never be allowed inside any modern classroom.",
+      "Computers have keyboards, screens, and software installed by technicians."
+    ],
+    "correctIndex": 0,
+    "explanation": "Uma tese de nível Alpinista reconhece benefícios ('personalize study feedback') e estabelece uma posição crítica fundamentada ('verify sources and preserve independent critical thinking')."
+  },
+  {
+    "id": "q-iw36-v2-2",
+    "competencyCode": "IW36",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o argumento de um texto sobre hortas escolares: 'Critics argue that maintaining a school garden takes time away from core subjects.' Qual frase refuta esse contra-argumento com síntese crítica em inglês?",
+    "options": [
+      "Critics are wrong because gardens look green and pretty near the gate.",
+      "However, hands-on gardening directly reinforces core subjects by applying math measurements, biology concepts, and collaborative writing in real contexts.",
+      "Therefore, schools should stop teaching math and biology completely.",
+      "Moreover, tomatoes need sunlight and water to grow properly."
+    ],
+    "correctIndex": 1,
+    "explanation": "A segunda opção faz uma refutação direta e fundamentada ('However...'), demonstrando como a horta integra e fortalece as disciplinas básicas."
+  },
+  {
+    "id": "q-iw36-v2-3",
+    "competencyCode": "IW36",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Qual parágrafo conclusivo em inglês realiza uma SÍNTESE CRÍTICA adequada de um artigo sobre transporte público sustentável, sem introduzir um tema desconexo?",
+    "options": [
+      "In conclusion, airplanes are also very fast for international vacations during July.",
+      "Finally, buses have four or more wheels and drivers wear uniforms.",
+      "In summary, expanding reliable electric buses and safe bike lanes not only reduces urban pollution but also guarantees fairer access to jobs and schools for all citizens.",
+      "To finish, I personally never ride buses because I prefer staying at home playing video games."
+    ],
+    "correctIndex": 2,
+    "explanation": "A terceira opção retoma os eixos centrais (sustentabilidade ambiental e equidade social) em tom formal e objetivo ('In summary... not only... but also...')."
+  },
+  {
+    "id": "q-iw36-v2-4",
+    "competencyCode": "IW36",
+    "track": "Inglês",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Ao redigir um parágrafo argumentativo em inglês sobre redução do desperdício de alimentos na cantina escolar, qual evidência melhor sustenta a proposta de porções flexíveis?",
+    "options": [
+      "Food is delicious and everyone likes eating lunch with friends at noon.",
+      "Some students bring sandwiches from home in blue lunchboxes.",
+      "Cafeterias usually open around eleven thirty in the morning.",
+      "A two-week school audit showed that serving customizable portions cut plate waste by 40% without leaving any student hungry."
+    ],
+    "correctIndex": 3,
+    "explanation": "A quarta opção apresenta evidência empírica mensurável ('cut plate waste by 40%') diretamente ligada à eficácia da proposta defendida."
+  },
+  {
+    "id": "q-ir44-v2-1",
+    "competencyCode": "IR44",
+    "track": "Inglês",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o relato de expedição em inglês e escolha a alternativa que completa as lacunas com precisão semântica:\n\n\"The botanical team trekked ______ the dense rainforest for three hours before paddling ______ the wide river to reach the research camp.\"",
+    "options": [
+      "through — across",
+      "across — through",
+      "onto — beneath",
+      "between — among"
+    ],
+    "correctIndex": 0,
+    "explanation": "\"Through\" indica movimento atravessando o interior de um espaço tridimensional ou cercado (a floresta densa), enquanto \"across\" expressa atravessar de um lado ao outro sobre uma superfície aberta (o rio largo)."
+  },
+  {
+    "id": "q-ir44-v2-2",
+    "competencyCode": "IR44",
+    "track": "Inglês",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Considere a distinção semântica entre \"between\" e \"among\" no trecho abaixo:\n\n\"The conservation treaty was signed ______ Brazil and Peru, yet dozens of rare orchid species remain hidden ______ thousands of tall canopy trees.\"\n\nQual par preenche corretamente as duas lacunas?",
+    "options": [
+      "among — between",
+      "between — among",
+      "towards — along",
+      "beneath — onto"
+    ],
+    "correctIndex": 1,
+    "explanation": "\"Between\" é empregado para relações entre elementos individuais e distintos (Brazil and Peru), enquanto \"among\" indica inserção em meio a um conjunto numeroso e não individualizado (thousands of tall canopy trees)."
+  },
+  {
+    "id": "q-ir44-v2-3",
+    "competencyCode": "IR44",
+    "track": "Inglês",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Analise a frase de um documentário marinho:\n\n\"At dusk, a green sea turtle emerged from ______ the coral ledge and slowly hauled itself ______ the sandy shore to dig a nest.\"\n\nQual par de preposições traduz com exatidão o ponto de origem e o movimento para a superfície da praia?",
+    "options": [
+      "across — into",
+      "along — between",
+      "beneath — onto",
+      "towards — among"
+    ],
+    "correctIndex": 2,
+    "explanation": "\"From beneath\" expressa saída de um espaço diretamente sob uma cobertura (abaixo da formação de coral), e \"onto\" indica movimento com destino à parte superior de uma superfície (subir para a areia da praia)."
+  },
+  {
+    "id": "q-ir44-v2-4",
+    "competencyCode": "IR44",
+    "track": "Inglês",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia a frase sobre um voo de planador:\n\n\"The glider soared along the coastal ridge for twenty minutes and then banked towards the eastern valley as the wind shifted.\"\n\nQual interpretação descreve com exatidão o trajeto indicado pelas preposições \"along\" e \"towards\"?",
+    "options": [
+      "O planador perfurou o interior da cordilheira e aterrissou no centro exato do vale.",
+      "O planador sobrevoou abaixo da crista costeira e deu meia-volta para longe do vale.",
+      "O planador cruzou perpendicularmente a costa e permaneceu estacionado dentro do vale.",
+      "O planador acompanhou a extensão da crista costeira e depois virou na direção do vale, sem que a frase confirme sua chegada lá."
+    ],
+    "correctIndex": 3,
+    "explanation": "\"Along\" descreve movimento acompanhando uma linha ou extensão (a crista costeira), enquanto \"towards\" indica direção/orientação rumo a um ponto (o vale a leste) sem afirmar que o destino foi alcançado."
+  },
+  {
+    "id": "q-ir45-v2-1",
+    "competencyCode": "IR45",
+    "track": "Inglês",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de divulgação científica em inglês:\n\n\"When ocean water absorbs excess carbon dioxide from the atmosphere, carbonic acid forms. If marine acidity rises beyond a critical threshold, coral skeletons dissolve faster than reefs can rebuild them.\"\n\nO emprego da Zero Conditional (\"If marine acidity rises..., coral skeletons dissolve...\") comunica que o fenômeno descrito é:",
+    "options": [
+      "uma hipótese improvável ou puramente imaginária que contraria as leis da química.",
+      "uma relação científica de causa e efeito que ocorre regularmente sempre que a condição se verifica.",
+      "um episódio histórico isolado que aconteceu uma única vez no passado.",
+      "uma promessa pessoal dos pesquisadores sobre um experimento ainda não testado."
+    ],
+    "correctIndex": 1,
+    "explanation": "A Zero Conditional (If + Present Simple, Present Simple) expressa verdades científicas, regularidades naturais e relações de causa e efeito sempre válidas quando a condição ocorre."
+  },
+  {
+    "id": "q-ir45-v2-2",
+    "competencyCode": "IR45",
+    "track": "Inglês",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o excerto de um boletim de ciência urbana:\n\n\"Urban climatologists estimate that if cities install high-reflectance cool roofs on 30% of commercial buildings over the next decade, peak summer temperatures in dense neighborhoods will drop by up to two degrees Celsius.\"\n\nQual leitura interpreta corretamente o valor semântico da First Conditional usada no trecho?",
+    "options": [
+      "Os climatologistas afirmam que as cidades já reduziram a temperatura em dois graus na década passada.",
+      "A frase apresenta um cenário biologicamente impossível no mundo atual.",
+      "O texto projeta uma consequência futura real e alcançável, condicionada à adoção dos telhados reflexivos.",
+      "A queda de temperatura acontecerá automaticamente mesmo que nenhum telhado seja instalado."
+    ],
+    "correctIndex": 2,
+    "explanation": "A First Conditional (If + Present Simple, will + infinitivo) apresenta uma projeção concreta e possível no futuro caso a condição estipulada seja cumprida."
+  },
+  {
+    "id": "q-ir45-v2-3",
+    "competencyCode": "IR45",
+    "track": "Inglês",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de um artigo de divulgação sobre astronomia:\n\n\"If Earth rotated twice as fast as it does today, each solar day would last only twelve hours, and equatorial trade winds would grow dramatically stronger.\"\n\nO verbo \"rotated\" na oração condicional indica que o autor está:",
+    "options": [
+      "narrando uma fase real do século passado em que os dias duravam doze horas.",
+      "anunciando uma mudança certa prevista para ocorrer nos próximos anos.",
+      "descrevendo um hábito diário de medição dos ventos tropicais.",
+      "explorando uma hipótese científica contrafactual no presente, já que a Terra não gira duas vezes mais rápido."
+    ],
+    "correctIndex": 3,
+    "explanation": "Na Second Conditional (If + Past Simple, would + infinitivo), o tempo passado em \"rotated\" não indica passado cronológico, mas distanciamento da realidade para formular um cenário hipotético no presente."
+  },
+  {
+    "id": "q-ir45-v2-4",
+    "competencyCode": "IR45",
+    "track": "Inglês",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Compare as duas condicionais no trecho de divulgação biológica:\n\n\"Ecologists report that if local farms cut synthetic pesticide use this season, native bee colonies will rebound within months. Conversely, if all pollinating insects disappeared overnight, global fruit and seed harvests would collapse.\"\n\nQual alternativa explica com precisão o contraste entre as duas frases?",
+    "options": [
+      "A primeira (First Conditional) projeta um resultado provável e viável; a segunda (Second Conditional) simula um cenário hipotético extremo.",
+      "A primeira descreve um fato imutável do passado; a segunda apresenta uma ordem direta aos agricultores.",
+      "Ambas as frases expressam cenários igualmente impossíveis na realidade atual.",
+      "A primeira trata de uma fantasia científica, enquanto a segunda relata uma extinção que já aconteceu ontem à noite."
+    ],
+    "correctIndex": 0,
+    "explanation": "O autor contrasta uma ação prática e provável no futuro próximo (First Conditional: if... cut, ... will rebound) com um experimento mental extremo e hipotético (Second Conditional: if... disappeared, ... would collapse)."
+  },
+  {
+    "id": "q-is20-v2-1",
+    "competencyCode": "IS20",
+    "track": "Inglês",
+    "level": "Aviador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Resposta oral estruturada em inglês (3 a 4 frases contínuas): toque no microfone e dê sua opinião sobre estudar usando livros impressos versus dispositivos digitais, explicando uma vantagem de cada formato e concluindo qual funciona melhor para você.",
+    "expectedSpeech": "In my view, both printed books and digital devices play an important role in learning. Printed books help me stay focused without notifications, whereas digital tools make it much easier to search for reliable sources quickly. Therefore, I prefer reading long chapters on paper and using a laptop mainly for research and note-taking.",
+    "speechRubric": "Avaliar fluência contínua em inglês sem pausas longas bloqueadoras (mínimo de 3 frases bem conectadas), precisão gramatical (concordância verbal, tempos presentes e conectivos de contraste/conclusão como \"whereas\", \"however\", \"therefore\"), vocabulário acadêmico adequado ao nível B2 e pronúncia clara.",
+    "explanation": "Avalia a capacidade de sustentar uma opinião estruturada em inglês com fluência contínua, marcadores discursivos e precisão gramatical."
+  },
+  {
+    "id": "q-is20-v2-2",
+    "competencyCode": "IS20",
+    "track": "Inglês",
+    "level": "Aviador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Resposta oral estruturada em inglês (3 a 4 frases contínuas): toque no microfone e explique qual clube ou projeto escolar interdisciplinar (como robótica, ciências, jornalismo ou artes) você escolheria liderar neste semestre e que habilidades gostaria de desenvolver nele.",
+    "expectedSpeech": "If I could lead an extracurricular club this semester, I would choose the environmental science lab. I have always been curious about water quality and renewable energy, and I believe hands-on experiments make science far more engaging. Through this project, I hope to strengthen my teamwork skills and learn how to present research data clearly.",
+    "speechRubric": "Avaliar fala fluida e articulada em inglês (3 a 4 frases coerentes), uso preciso de estruturas gramaticais (condicional, Present Perfect ou modais como \"would\", \"hope to\", \"believe\"), justificativa clara e boa entonação sem hesitações longas.",
+    "explanation": "Verifica a precisão gramatical e a fluência oral ao justificar uma escolha acadêmica em inglês."
+  },
+  {
+    "id": "q-is20-v2-3",
+    "competencyCode": "IS20",
+    "track": "Inglês",
+    "level": "Aviador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Resposta oral comparativa em inglês (3 a 4 frases contínuas): toque no microfone e compare o uso de bicicletas ou transporte público com o uso de carros particulares nas grandes cidades, apontando impactos no trânsito e no meio ambiente.",
+    "expectedSpeech": "Comparing private cars with public transit reveals a clear trade-off between convenience and sustainability. While cars offer door-to-door flexibility, they also increase traffic congestion and carbon emissions every day. For that reason, investing in safe bike lanes and reliable buses is essential for healthier cities.",
+    "speechRubric": "Avaliar fluência sustentada e ritmo natural em inglês, uso gramaticalmente correto de comparações e conectivos de concessão/causa (\"while\", \"although\", \"for that reason\"), repertório lexical preciso sobre mobilidade urbana e clareza na articulação.",
+    "explanation": "Avalia a produção oral comparativa com precisão morfossintática e vocabulário apropriado a temas cotidianos e urbanos."
+  },
+  {
+    "id": "q-is20-v2-4",
+    "competencyCode": "IS20",
+    "track": "Inglês",
+    "level": "Aviador",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Resposta oral estruturada em inglês (3 a 4 frases contínuas): toque no microfone e descreva como os estudantes podem organizar seu tempo e preservar o sono durante semanas de provas, oferecendo recomendações práticas.",
+    "expectedSpeech": "During exam week, students should plan a realistic study schedule at least a few days in advance so that they avoid last-minute stress. Breaking complex subjects into short, focused sessions tends to improve memory far better than studying all night. Most importantly, getting enough sleep helps the brain consolidate what was learned.",
+    "speechRubric": "Avaliar fluência contínua sem pausas extensas, uso preciso de verbos modais e estruturas de finalidade/recomendação (\"should\", \"so that\", gerúndio como sujeito), precisão gramatical geral e clareza fonética em inglês.",
+    "explanation": "Avalia a capacidade de dar recomendações práticas em inglês de forma fluida, coesa e gramaticalmente precisa."
+  },
+  {
+    "id": "q-ir48-v2-1",
+    "competencyCode": "IR48",
+    "track": "Inglês",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de um editorial de tecnologia em inglês:\n\n\"Every September, manufacturers unveil a 'revolutionary' smartphone—boasting a camera two millimeters sharper and a battery sealed tightly enough to guarantee a trip to the landfill within three years. Truly, planned obsolescence has never looked so sleek.\"\n\nQual alternativa identifica corretamente o recurso expressivo e a posição crítica do autor?",
+    "options": [
+      "O autor elogia literalmente a durabilidade das baterias seladas e recomenda a troca anual de aparelhos.",
+      "O texto apresenta um manual técnico neutro explicando como substituir baterias em celulares modernos.",
+      "O autor usa ironia ao chamar atualizações mínimas de \"revolucionárias\" para criticar a obsolescência programada disfarçada de inovação.",
+      "O editorial defende que câmeras dois milímetros mais nítidas justificam o descarte de eletrônicos em aterros."
+    ],
+    "correctIndex": 2,
+    "explanation": "As aspas em \"revolutionary\" e a frase final (\"planned obsolescence has never looked so sleek\") revelam ironia contundente contra a obsolescência programada vendida como grande inovação estética."
+  },
+  {
+    "id": "q-ir48-v2-2",
+    "competencyCode": "IR48",
+    "track": "Inglês",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Leia criticamente o comunicado promocional em inglês:\n\n\"An industry-funded survey of 40 college sprinters concluded that our new energy formula 'dramatically outperforms plain water' during intense sprints. Critics who worry about its high caffeine and sugar levels clearly underestimate how eager young consumers are to feel energized.\"\n\nQual fragilidade argumentativa (viés) compromete a credibilidade desse texto?",
+    "options": [
+      "O texto cita excessivamente estudos independentes de hospitais públicos sem ouvir atletas.",
+      "O autor admite que a bebida não contém cafeína nem açúcar, contradizendo o rótulo do produto.",
+      "O comunicado prova cientificamente que a água comum prejudica o desempenho esportivo em qualquer idade.",
+      "Há conflito de interesse (pesquisa financiada pela própria indústria com amostra pequena) e evasão das críticas de saúde ao trocá-las pelo desejo de consumo."
+    ],
+    "correctIndex": 3,
+    "explanation": "Uma leitura crítica identifica o viés de financiamento (\"industry-funded\"), a amostra reduzida e restrita (40 velocistas) e a falácia de desviar a preocupação sanitária (cafeína/açúcar) para o apelo comercial (\"eager to feel energized\")."
+  },
+  {
+    "id": "q-ir48-v2-3",
+    "competencyCode": "IR48",
+    "track": "Inglês",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Leia o excerto de um ensaio sobre urbanismo em inglês:\n\n\"When a city steadily replaces shaded plazas and public benches with glossy retail corridors accessible only to paying customers, it quietly redefines who belongs in the neighborhood. Civic trust rarely flourishes in places where lingering without spending is treated as an inconvenience.\"\n\nQual é a tese implícita defendida pelo ensaísta?",
+    "options": [
+      "A mercantilização de espaços públicos restringe o senso de pertencimento e enfraquece a convivência e a confiança cívica.",
+      "Corredores comerciais envidraçados aumentam a confiança entre vizinhos por eliminarem bancos públicos.",
+      "Cidades modernas devem proibir a existência de lojas para restaurar todas as praças históricas.",
+      "O único problema das praças arborizadas é o alto custo de manutenção dos bancos de madeira."
+    ],
+    "correctIndex": 0,
+    "explanation": "O ensaio relaciona a substituição de praças gratuitas por espaços condicionados ao consumo (\"only to paying customers\") à exclusão simbólica (\"redefines who belongs\") e à erosão da confiança comunitária (\"civic trust rarely flourishes\")."
+  },
+  {
+    "id": "q-ir48-v2-4",
+    "competencyCode": "IR48",
+    "track": "Inglês",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Leia o parágrafo analítico sobre plataformas digitais:\n\n\"Although recommendation algorithms undeniably help audiences discover independent music and niche documentaries, their primary metric—maximizing time on screen—systematically rewards outrage over nuance. Addressing this imbalance requires redesigning platform incentives, not merely lecturing teenagers to exercise more willpower.\"\n\nDe acordo com o texto, qual síntese representa fielmente a argumentação do autor?",
+    "options": [
+      "Os algoritmos de recomendação não trazem nenhum benefício cultural e devem ser banidos imediatamente.",
+      "Mesmo reconhecendo méritos na descoberta de conteúdos, o autor atribui o excesso de polarização aos incentivos estruturais das plataformas, não apenas à falta de autocontrole individual.",
+      "O problema central está exclusivamente na falta de força de vontade dos adolescentes ao assistirem documentários.",
+      "Maximizar o tempo de tela promove naturalmente debates mais equilibrados e cheios de nuances."
+    ],
+    "correctIndex": 1,
+    "explanation": "O autor faz uma concessão inicial (\"Although... undeniably help\"), mas sustenta que o mecanismo de incentivo (tempo de tela -> indignação) exige redesenho estrutural das plataformas, em vez de responsabilizar apenas a força de vontade dos jovens."
+  },
+  {
+    "id": "q-is22-v2-1",
+    "competencyCode": "IS22",
+    "track": "Inglês",
+    "level": "Astronauta",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Mini-pitch em inglês (4 a 5 frases em tom de apresentação pública): toque no microfone e faça a abertura da apresentação de um projeto escolar de sustentabilidade (como captação de água da chuva ou horta comunitária), saudando a banca, apresentando o problema e propondo a solução.",
+    "expectedSpeech": "Good morning, everyone, and thank you for joining us today. Our team noticed that our school wastes thousands of liters of rainwater every rainy season while still paying to irrigate the courtyard gardens. To address this, we designed a low-cost rainwater harvesting system built from recycled barrels and gravity filters. With this solution, our school can cut water consumption by thirty percent and turn sustainability into a daily lesson.",
+    "speechRubric": "Avaliar postura comunicativa de apresentação pública em inglês (saudação formal natural, engajamento da audiência), estrutura clara de pitch (problema -> solução -> impacto), fluência contínua em nível B2/C1, precisão gramatical e vocabulário formal adequado.",
+    "explanation": "Avalia a naturalidade e o domínio retórico ao abrir uma apresentação formal de projeto em inglês diante de uma audiência."
+  },
+  {
+    "id": "q-is22-v2-2",
+    "competencyCode": "IS22",
+    "track": "Inglês",
+    "level": "Astronauta",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Apresentação de impacto social em inglês (4 a 5 frases): toque no microfone e apresente ao público um projeto de monitoria colaborativa entre estudantes (\"peer tutoring\"), explicando como ele funciona, seus benefícios esperados e convidando voluntários a participar.",
+    "expectedSpeech": "Imagine a school where no student feels left behind before a tough exam. That is the goal of StudyBridge, a student-led peer tutoring program that pairs ninth graders with younger students twice a week. Not only does the program boost academic confidence, but it also strengthens empathy and leadership across grade levels. If you would like to make a real difference in our community, please sign up as a volunteer mentor after this session.",
+    "speechRubric": "Avaliar naturalidade no discurso público em inglês, uso de recurso de abertura envolvente e chamado à ação (\"call to action\"), precisão em estruturas avançadas (como \"Not only... but also\" ou conectivos de impacto), fluência sem pausas artificiais e dicção clara.",
+    "explanation": "Avalia a capacidade de apresentar um projeto social em inglês combinando clareza estrutural, persuasão e naturalidade."
+  },
+  {
+    "id": "q-is22-v2-3",
+    "competencyCode": "IS22",
+    "track": "Inglês",
+    "level": "Astronauta",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Discurso curto em assembleia estudantil em inglês (4 a 5 frases): toque no microfone e discurse defendendo a criação de um clube aberto de leitura e debates na escola, articulando argumentos convincentes para colegas e professores.",
+    "expectedSpeech": "Honorable teachers and fellow students, I stand before you today to propose creating an open reading and debate club on campus. In a world saturated with fast headlines, we need a welcoming space where we can read deeply, question assumptions, and listen respectfully to opposing viewpoints. By meeting once a week to discuss contemporary essays and literature, we will sharpen both our critical thinking and our public speaking skills. Let us build this space together and give every voice a chance to be heard.",
+    "speechRubric": "Avaliar registro formal e naturalidade em discurso público (vocativo inicial, progressão argumentativa e fechamento inspirador), fluência contínua, precisão gramatical em nível avançado (B2/C1), ritmo enfático e vocabulário expressivo.",
+    "explanation": "Verifica a habilidade de discursar em público em inglês com registro apropriado, persuasão e fluidez."
+  },
+  {
+    "id": "q-is22-v2-4",
+    "competencyCode": "IS22",
+    "track": "Inglês",
+    "level": "Astronauta",
+    "format": "speech_record",
+    "audioLang": "en-US",
+    "stem": "Encerramento de apresentação científica em inglês (3 a 4 frases): toque no microfone e conclua a apresentação de um protótipo estudantil de reciclagem inteligente, sintetizando os próximos passos do projeto e abrindo espaço para perguntas da plateia.",
+    "expectedSpeech": "To sum up, our smart recycling prototype demonstrates that simple optical sensors can dramatically reduce sorting errors in school cafeterias. Over the next two months, we plan to test a second version with lower energy consumption and share our open-source guide with neighboring schools. Thank you very much for your attention, and I would be glad to answer any questions you may have.",
+    "speechRubric": "Avaliar clareza e naturalidade na conclusão de uma apresentação técnica/científica em inglês (marcador de síntese como \"To sum up\", explicitação dos próximos passos e abertura cortês para perguntas), precisão gramatical e fluência contínua.",
+    "explanation": "Avalia o domínio das convenções de encerramento e interação com a plateia em apresentações públicas em inglês."
+  },
+  {
+    "id": "q-iw50-v2-1",
+    "competencyCode": "IW50",
+    "track": "Inglês",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Em um relatório técnico em inglês analisando uma enchente ocorrida em 2022, qual opção emprega corretamente a Third Conditional para expressar uma hipótese sobre o passado?",
+    "options": [
+      "If the coastal engineers would have reinforced the seawall before the 2022 storm, the harbor district did not suffer such severe flooding.",
+      "If the coastal engineers reinforced the seawall before the 2022 storm, the harbor district would not have suffered such severe flooding.",
+      "If the coastal engineers had reinforced the seawall before the 2022 storm, the harbor district would not had suffered such severe flooding.",
+      "If the coastal engineers had reinforced the seawall before the 2022 storm, the harbor district would not have suffered such severe flooding."
+    ],
+    "correctIndex": 3,
+    "explanation": "A Third Conditional exige Past Perfect na oração com \"if\" (\"had reinforced\") e \"would (not) have + particípio passado\" na oração principal (\"would not have suffered\"). Não se usa \"would have\" dentro da if-clause nem \"would not had\"."
+  },
+  {
+    "id": "q-iw50-v2-2",
+    "competencyCode": "IW50",
+    "track": "Inglês",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Em uma redação de análise urbana sobre mobilidade no cenário atual, qual frase aplica corretamente a Second Conditional (com registro formal) para propor uma hipótese no presente?",
+    "options": [
+      "If the municipality were to expand dedicated bus lanes today, daily commuters would save nearly forty minutes per trip.",
+      "If the municipality would expand dedicated bus lanes today, daily commuters saved nearly forty minutes per trip.",
+      "If the municipality were to expand dedicated bus lanes today, daily commuters will save nearly forty minutes per trip.",
+      "If the municipality expands dedicated bus lanes today, daily commuters would have saved nearly forty minutes per trip."
+    ],
+    "correctIndex": 0,
+    "explanation": "Na Second Conditional formal para hipóteses no presente/futuro improvável, usa-se \"If + Past Simple / were (to + infinitivo)\" combinado com \"would + infinitivo\" (\"would save\"), sem \"would\" dentro da if-clause."
+  },
+  {
+    "id": "q-iw50-v2-3",
+    "competencyCode": "IW50",
+    "track": "Inglês",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Situação real (passado concluído): ontem a equipe de laboratório esqueceu de calibrar o sensor térmico antes do experimento e os dados saíram distorcidos.\n\nQual frase em inglês formula corretamente a análise hipotética desse fato passado?",
+    "options": [
+      "If the team calibrated the thermal sensor before yesterday's trial, the data would be reliable.",
+      "If the team had calibrated the thermal sensor before yesterday's trial, the data would have been reliable.",
+      "If the team would have calibrated the thermal sensor before yesterday's trial, the data had been reliable.",
+      "If the team calibrates the thermal sensor before yesterday's trial, the data will have been reliable."
+    ],
+    "correctIndex": 1,
+    "explanation": "Por se tratar de uma condição não cumprida e de um resultado já encerrado ontem, exige-se Third Conditional: \"If + had calibrated\" (Past Perfect) + \"would have been\" (condicional perfeito)."
+  },
+  {
+    "id": "q-iw50-v2-4",
+    "competencyCode": "IW50",
+    "track": "Inglês",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Qual frase emprega corretamente a Third Conditional com verbo modal de possibilidade (\"could have\") para analisar um incidente espacial ocorrido no mês passado?",
+    "options": [
+      "If the observatory would have detected the solar flare six hours earlier, satellite operators could switch the instruments to safe mode in time.",
+      "If the observatory detected the solar flare six hours earlier, satellite operators could have switched the instruments to safe mode in time.",
+      "If the observatory had detected the solar flare six hours earlier, satellite operators could have switched the instruments to safe mode in time.",
+      "If the observatory had detected the solar flare six hours earlier, satellite operators can have switched the instruments to safe mode in time."
+    ],
+    "correctIndex": 2,
+    "explanation": "Na Third Conditional, \"could have + particípio passado\" (\"could have switched\") substitui \"would have\" na oração principal para indicar possibilidade hipotética no passado, sempre pareada com Past Perfect na if-clause (\"had detected\")."
+  }
+]

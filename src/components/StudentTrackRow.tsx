@@ -14,7 +14,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import type { KnowledgeTrack, Student } from '../types/index.ts';
-import { ATIVA_COMPETENCY_TREE, ATIVA_TRACKS } from '../data/ativaMatrix.ts';
+import { MAPA_COMPETENCY_TREE, MAPA_TRACKS } from '../data/ativaMatrix.ts';
 import { LevelBadge } from './LevelBadge.tsx';
 
 interface StudentTrackRowProps {
@@ -122,8 +122,6 @@ export const StudentTrackRow: React.FC<StudentTrackRowProps> = ({
     Leitura: defaultExpanded,
     Matemática: defaultExpanded,
     Redação: false,
-    Descoberta: false,
-    'Habilidades para a Vida': false,
     Inglês: false,
   });
 
@@ -136,8 +134,8 @@ export const StudentTrackRow: React.FC<StudentTrackRowProps> = ({
 
   const displayedTracks =
     filterTrack === 'all'
-      ? ATIVA_TRACKS
-      : ATIVA_TRACKS.filter((t) => t.id === filterTrack);
+      ? MAPA_TRACKS
+      : MAPA_TRACKS.filter((t) => t.id === filterTrack);
 
   const activeCount = activeTracks.length;
   const isTotallyDisabled = activeCount === 0;
@@ -272,7 +270,7 @@ export const StudentTrackRow: React.FC<StudentTrackRowProps> = ({
           const colorStyles = getTrackColorClasses(trackId, isActive);
           const isExpanded = !!expandedTracks[trackId];
 
-          const trackCompetencies = ATIVA_COMPETENCY_TREE.filter(
+          const trackCompetencies = MAPA_COMPETENCY_TREE.filter(
             (c) => c.track === trackId
           );
           const selectedSkillsForTrack = skillsByTrack[trackId] || [];

@@ -350,8 +350,6 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                     <option value="Redação">Trilha: Escrita / Redação</option>
                     <option value="Matemática">Trilha: Matemática</option>
                     <option value="Inglês">Trilha: Inglês</option>
-                    <option value="Habilidades para a Vida">Trilha: Habilidades para a Vida</option>
-                    <option value="Descoberta">Trilha: Descoberta</option>
                   </select>
                   <button
                     type="button"

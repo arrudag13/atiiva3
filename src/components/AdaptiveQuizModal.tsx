@@ -1,25 +1,39 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Compass,
   Zap,
   CheckCircle2,
   XCircle,
   Award,
-  ArrowRight,
   TrendingUp,
   HelpCircle,
   X,
   RefreshCw,
   AlertCircle,
-  Play,
   Clock,
   Sparkles,
   Lock,
+  Volume2,
+  Square,
+  Mic,
+  MicOff,
+  Loader2,
+  UserCheck,
+  ArrowRight,
 } from 'lucide-react';
-import type { AdaptiveQuestion, AdaptiveTestSession, Student, StudentLevel, KnowledgeTrack } from '../types/index.ts';
+import type {
+  AdaptiveQuestion,
+  AdaptiveTestSession,
+  KnowledgeTrack,
+  MapaQuestionFormat,
+  SpeechEvaluationResult,
+  Student,
+  StudentLevel,
+} from '../types/index.ts';
 import { LevelBadge } from './LevelBadge.tsx';
 import { api } from '../services/api.ts';
 import { getNextUnaskedQuestion, getOrderedSkillsForTrack } from '../data/allCompetencyBank.ts';
+import { sanitizeInlineSvg } from '../utils/svgSanitizer.ts';
 
 interface AdaptiveQuizModalProps {
   student: Student;
@@ -27,6 +41,40 @@ interface AdaptiveQuizModalProps {
   track?: KnowledgeTrack;
   onClose: () => void;
   onTestFinished: (updatedStudent: Student, result: any) => void;
+}
+
+const MAX_SPEECH_RECORD_SECONDS = 15;
+
+function pickPreferredRecordingMimeType(): string {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+    return 'audio/webm';
+  }
+  const candidates = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/ogg;codecs=opus',
+    'audio/ogg',
+    'audio/mp4',
+  ];
+  for (const candidate of candidates) {
+    if (MediaRecorder.isTypeSupported(candidate)) {
+      return candidate;
+    }
+  }
+  return 'audio/webm';
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const commaIdx = result.indexOf(',');
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error('Falha ao ler gravação de áudio em memória.'));
+    reader.readAsDataURL(blob);
+  });
 }
 
 export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
@@ -44,8 +92,24 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
     isCorrect: boolean;
     explanation: string;
     correctOptionId: string;
+    speechScore?: number;
+    evaluationMode?: 'option' | 'speech_ai' | 'presencial';
   } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Multimodal audio_listen state (Web Speech API)
+  const [audioSpeed, setAudioSpeed] = useState<0.85 | 1.0>(1.0);
+  const [isSpeakingAudio, setIsSpeakingAudio] = useState(false);
+  const [audioSupportWarning, setAudioSupportWarning] = useState<string | null>(null);
+
+  // Multimodal speech_record state (MediaRecorder + Gemini 2.5 Flash)
+  const [isRecordingSpeech, setIsRecordingSpeech] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [isEvaluatingSpeech, setIsEvaluatingSpeech] = useState(false);
+  const [speechNotice, setSpeechNotice] = useState<string | null>(null);
+
+  // Classroom fallback ("Sem microfone / Avaliar presencialmente")
+  const [showPresencialFallback, setShowPresencialFallback] = useState(false);
 
   // Result state
   const [isCompleted, setIsCompleted] = useState(false);
@@ -59,10 +123,17 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
   } | null>(null);
   const [updatedStudent, setUpdatedStudent] = useState<Student | null>(null);
 
-  // Auto-advance refs
-  const advanceTimerRef = useRef<any>(null);
+  // Refs for timers & media cleanup
+  const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nextPendingQuestionRef = useRef<AdaptiveQuestion | null>(null);
   const pendingOutcomeRef = useRef<any>(null);
+
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const holdStartTimeRef = useRef<number>(0);
+  const skipRecordingEvaluationRef = useRef<boolean>(false);
 
   // STABLE SESSION ID - Never re-generates during this modal's lifecycle
   const initialAssessmentIdRef = useRef<string>(
@@ -71,15 +142,76 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
   const stableAssessmentId = initialAssessmentIdRef.current;
   const isInitializedRef = useRef(false);
 
-  // Clean timer on unmount
+  const activeFormat: MapaQuestionFormat = currentQuestion?.format || 'multiple_choice';
+
+  const sanitizedVisualSvg = useMemo(() => {
+    if (activeFormat !== 'visual_svg' || !currentQuestion?.visual_svg) return '';
+    return sanitizeInlineSvg(currentQuestion.visual_svg);
+  }, [activeFormat, currentQuestion?.visual_svg]);
+
+  // Cancel browser TTS speech cleanly
+  const stopAudioPlayback = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+    }
+    setIsSpeakingAudio(false);
+  };
+
+  // Release microphone tracks & recording timer cleanly
+  const cleanupRecordingHardware = () => {
+    if (recordingTimerRef.current) {
+      clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((t) => {
+        try {
+          t.stop();
+        } catch {}
+      });
+      mediaStreamRef.current = null;
+    }
+    mediaRecorderRef.current = null;
+    audioChunksRef.current = [];
+    setIsRecordingSpeech(false);
+    setRecordingSeconds(0);
+  };
+
+  // Abort active recording without triggering AI call (e.g. unmount / close / fallback)
+  const abortRecordingWithoutEvaluation = () => {
+    skipRecordingEvaluationRef.current = true;
+    const rec = mediaRecorderRef.current;
+    if (rec && rec.state !== 'inactive') {
+      try {
+        rec.stop();
+      } catch {}
+    }
+    cleanupRecordingHardware();
+  };
+
+  // Clean timers & audio hardware on unmount
   useEffect(() => {
     return () => {
       if (advanceTimerRef.current) {
         clearTimeout(advanceTimerRef.current);
         advanceTimerRef.current = null;
       }
+      stopAudioPlayback();
+      abortRecordingWithoutEvaluation();
     };
   }, []);
+
+  // Reset multimodal UI states whenever the active question changes
+  useEffect(() => {
+    stopAudioPlayback();
+    abortRecordingWithoutEvaluation();
+    setAudioSupportWarning(null);
+    setSpeechNotice(null);
+    setShowPresencialFallback(false);
+    setIsEvaluatingSpeech(false);
+  }, [currentQuestion?.id]);
 
   // Immediate progression to next question or diagnosis
   const handleNextQuestionImmediate = () => {
@@ -87,6 +219,8 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
       clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = null;
     }
+    stopAudioPlayback();
+    abortRecordingWithoutEvaluation();
 
     const pendingOutcome = pendingOutcomeRef.current;
     if (pendingOutcome?.isFinished) {
@@ -103,6 +237,8 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
     // Reset selection and feedback, and load the new question
     setSelectedOptionId(null);
     setFeedback(null);
+    setShowPresencialFallback(false);
+    setSpeechNotice(null);
     if (nextPendingQuestionRef.current) {
       setCurrentQuestion(nextPendingQuestionRef.current);
     }
@@ -130,62 +266,341 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
       });
   }, [student.id, track, stableAssessmentId]);
 
+  // Shared helper to commit an adaptive step outcome and schedule transition
+  const commitAdaptiveAnswer = async (params: {
+    selectedOptionId: string;
+    isCorrect: boolean;
+    explanation: string;
+    overrideIsCorrect?: boolean;
+    speechScore?: number;
+    evaluationMode: 'option' | 'speech_ai' | 'presencial';
+    autoAdvanceMs: number;
+  }) => {
+    if (!session || !currentQuestion) return;
+
+    setFeedback({
+      isCorrect: params.isCorrect,
+      explanation: params.explanation,
+      correctOptionId: currentQuestion.correct_option_id,
+      speechScore: params.speechScore,
+      evaluationMode: params.evaluationMode,
+    });
+
+    const outcome = await api.answerAdaptiveQuestion({
+      session_id: session.id,
+      question_id: currentQuestion.id,
+      selected_option_id: params.selectedOptionId,
+      student_id: student.id,
+      track,
+      ...(typeof params.overrideIsCorrect === 'boolean'
+        ? { override_is_correct: params.overrideIsCorrect }
+        : {}),
+    });
+
+    if (outcome.transitionNote) {
+      setTransitionNote(outcome.transitionNote);
+    }
+
+    setSession(outcome.session);
+
+    const answeredIds = outcome.session
+      ? outcome.session.history.map((h) => h.question_id)
+      : [...(session?.history.map((h) => h.question_id) || []), currentQuestion.id];
+
+    const ordered = getOrderedSkillsForTrack(track);
+    const currentIdx = outcome.session?.current_skill_index ?? 0;
+    const targetSkill = ordered[currentIdx] || currentQuestion.skill_code;
+
+    const safeNextQ =
+      outcome.nextQuestion ||
+      getNextUnaskedQuestion(targetSkill, answeredIds, answeredIds.length);
+
+    nextPendingQuestionRef.current = safeNextQ;
+    pendingOutcomeRef.current = outcome;
+
+    if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
+    advanceTimerRef.current = setTimeout(() => {
+      handleNextQuestionImmediate();
+    }, params.autoAdvanceMs);
+  };
+
   // AUTOMATIC ANSWER HANDLER: Triggered immediately when the user clicks an option
   const handleAnswerOption = async (optId: string) => {
     if (!session || !currentQuestion || isSubmitting || feedback) return;
 
+    stopAudioPlayback();
     setSelectedOptionId(optId);
     setIsSubmitting(true);
     setErrorMessage(null);
 
     try {
       const isCorrect = currentQuestion.correct_option_id === optId;
-      setFeedback({
+      await commitAdaptiveAnswer({
+        selectedOptionId: optId,
         isCorrect,
         explanation: currentQuestion.explanation,
-        correctOptionId: currentQuestion.correct_option_id,
+        evaluationMode: 'option',
+        autoAdvanceMs: 1250,
       });
-
-      const outcome = await api.answerAdaptiveQuestion({
-        session_id: session.id,
-        question_id: currentQuestion.id,
-        selected_option_id: optId,
-        student_id: student.id,
-        track,
-      });
-
-      if (outcome.transitionNote) {
-        setTransitionNote(outcome.transitionNote);
-      }
-
-      setSession(outcome.session);
-
-      // Guarantee an unasked, pedagogically aligned next question
-      const answeredIds = outcome.session
-        ? outcome.session.history.map((h) => h.question_id)
-        : [...(session?.history.map((h) => h.question_id) || []), currentQuestion.id];
-      
-      const ordered = getOrderedSkillsForTrack(track);
-      const currentIdx = outcome.session?.current_skill_index ?? 0;
-      const targetSkill = ordered[currentIdx] || currentQuestion.skill_code;
-
-      const safeNextQ =
-        outcome.nextQuestion ||
-        getNextUnaskedQuestion(targetSkill, answeredIds, answeredIds.length);
-
-      nextPendingQuestionRef.current = safeNextQ;
-      pendingOutcomeRef.current = outcome;
-
-      // Auto-advance automatically after 1.2 seconds
-      if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
-      advanceTimerRef.current = setTimeout(() => {
-        handleNextQuestionImmediate();
-      }, 1250);
     } catch (err: any) {
       console.error('Error submitting adaptive answer:', err);
       setErrorMessage(err.message || 'Erro ao submeter resposta.');
       setIsSubmitting(false);
     }
+  };
+
+  // CLASSROOM FALLBACK HANDLER: Teacher marks Domina / Em desenvolvimento live
+  const handlePresencialEvaluation = async (mastered: boolean) => {
+    if (!session || !currentQuestion || isSubmitting || feedback || isEvaluatingSpeech) return;
+
+    stopAudioPlayback();
+    abortRecordingWithoutEvaluation();
+    setIsSubmitting(true);
+    setErrorMessage(null);
+
+    try {
+      await commitAdaptiveAnswer({
+        selectedOptionId: mastered ? '__presencial_mastered__' : '__presencial_developing__',
+        isCorrect: mastered,
+        overrideIsCorrect: mastered,
+        explanation: mastered
+          ? 'Avaliação presencial registrada: estudante demonstrou domínio nesta competência.'
+          : 'Avaliação presencial registrada: competência marcada em desenvolvimento para ajuste da ZDP.',
+        evaluationMode: 'presencial',
+        autoAdvanceMs: 1400,
+      });
+    } catch (err: any) {
+      console.error('Error submitting live classroom evaluation:', err);
+      setErrorMessage(err.message || 'Erro ao registrar avaliação presencial.');
+      setIsSubmitting(false);
+    }
+  };
+
+  // WEB SPEECH API HANDLER FOR audio_listen
+  const handleToggleAudioListen = (speedOverride?: 0.85 | 1.0) => {
+    if (!currentQuestion) return;
+    const textToSpeak = currentQuestion.audio_text || currentQuestion.statement;
+    if (!textToSpeak) return;
+
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      setAudioSupportWarning(
+        'Leitura por voz não suportada neste navegador. Utilize "Sem microfone / Avaliar presencialmente".'
+      );
+      return;
+    }
+
+    if (isSpeakingAudio && speedOverride === undefined) {
+      stopAudioPlayback();
+      return;
+    }
+
+    stopAudioPlayback();
+    setAudioSupportWarning(null);
+
+    const rate = speedOverride ?? audioSpeed;
+    const targetLang = currentQuestion.audio_lang || (track === 'Inglês' ? 'en-US' : 'pt-BR');
+    const utterance = new SpeechSynthesisUtterance(textToSpeak);
+    utterance.lang = targetLang;
+    utterance.rate = rate;
+    utterance.pitch = 1.0;
+
+    // Prefer a matching language voice (neural/natural when available)
+    try {
+      const voices = window.speechSynthesis.getVoices();
+      const langPrefix = targetLang.toLowerCase().split('-')[0];
+      const exactVoices = voices.filter((v) => v.lang.toLowerCase() === targetLang.toLowerCase());
+      const prefixVoices = voices.filter((v) => v.lang.toLowerCase().startsWith(langPrefix));
+      const pool = exactVoices.length > 0 ? exactVoices : prefixVoices;
+      const preferred =
+        pool.find((v) => /natural|neural|google|microsoft|luciana|samantha/i.test(v.name)) ||
+        pool[0];
+      if (preferred) {
+        utterance.voice = preferred;
+      }
+    } catch {}
+
+    utterance.onstart = () => setIsSpeakingAudio(true);
+    utterance.onend = () => setIsSpeakingAudio(false);
+    utterance.onerror = () => setIsSpeakingAudio(false);
+
+    setIsSpeakingAudio(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  // MEDIARECORDER HANDLERS FOR speech_record (Ephemeral RAM -> Gemini 2.5 Flash)
+  const submitRecordedSpeechBlob = async (blob: Blob, mimeType: string) => {
+    if (!session || !currentQuestion) return;
+
+    if (blob.size < 256) {
+      setSpeechNotice(
+        'Áudio muito curto. Segure ou toque no microfone e leia em voz alta com clareza.'
+      );
+      return;
+    }
+
+    setIsEvaluatingSpeech(true);
+    setIsSubmitting(true);
+    setSpeechNotice(null);
+    setErrorMessage(null);
+
+    let base64Audio: string | null = null;
+    try {
+      base64Audio = await blobToBase64(blob);
+
+      const evaluation: SpeechEvaluationResult = await api.evaluateSpeech({
+        audioBase64: base64Audio,
+        mimeType,
+        expectedSpeech: currentQuestion.expected_speech || currentQuestion.statement,
+        speechRubric: currentQuestion.speech_rubric,
+        competencyCode: currentQuestion.skill_code,
+        track,
+      });
+
+      // Release base64 immediately in client RAM as well (LGPD Art. 14)
+      base64Audio = null;
+
+      await commitAdaptiveAnswer({
+        selectedOptionId: evaluation.mastered ? '__speech_mastered__' : '__speech_developing__',
+        isCorrect: evaluation.mastered,
+        overrideIsCorrect: evaluation.mastered,
+        explanation: evaluation.feedback,
+        speechScore: evaluation.score,
+        evaluationMode: 'speech_ai',
+        autoAdvanceMs: 2600,
+      });
+    } catch (err: any) {
+      console.error('Speech evaluation error:', err);
+      setSpeechNotice(
+        err?.message ||
+          'Não foi possível avaliar o áudio agora. Tente novamente ou use "Sem microfone / Avaliar presencialmente".'
+      );
+      setIsSubmitting(false);
+    } finally {
+      base64Audio = null;
+      setIsEvaluatingSpeech(false);
+    }
+  };
+
+  const stopSpeechRecording = () => {
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== 'inactive') {
+      try {
+        recorder.stop();
+      } catch {
+        cleanupRecordingHardware();
+      }
+    } else {
+      cleanupRecordingHardware();
+    }
+  };
+
+  const startSpeechRecording = async () => {
+    if (isRecordingSpeech || isEvaluatingSpeech || isSubmitting || feedback) return;
+
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      typeof navigator.mediaDevices.getUserMedia !== 'function' ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      setSpeechNotice(
+        'Microfone não disponível neste dispositivo/navegador. Use "Sem microfone / Avaliar presencialmente" abaixo.'
+      );
+      setShowPresencialFallback(true);
+      return;
+    }
+
+    stopAudioPlayback();
+    setSpeechNotice(null);
+    setErrorMessage(null);
+    skipRecordingEvaluationRef.current = false;
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      mediaStreamRef.current = stream;
+
+      const chosenMimeType = pickPreferredRecordingMimeType();
+      const recorder = new MediaRecorder(
+        stream,
+        MediaRecorder.isTypeSupported(chosenMimeType) ? { mimeType: chosenMimeType } : undefined
+      );
+      mediaRecorderRef.current = recorder;
+      audioChunksRef.current = [];
+
+      recorder.ondataavailable = (event: BlobEvent) => {
+        if (event.data && event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        const shouldSkip = skipRecordingEvaluationRef.current;
+        const effectiveMime = recorder.mimeType || chosenMimeType || 'audio/webm';
+        const recordedBlob =
+          audioChunksRef.current.length > 0
+            ? new Blob(audioChunksRef.current, { type: effectiveMime })
+            : null;
+
+        cleanupRecordingHardware();
+
+        if (!shouldSkip && recordedBlob) {
+          void submitRecordedSpeechBlob(recordedBlob, effectiveMime);
+        }
+      };
+
+      recorder.start();
+      setIsRecordingSpeech(true);
+      setRecordingSeconds(0);
+      holdStartTimeRef.current = Date.now();
+
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingSeconds((prev) => {
+          const next = prev + 1;
+          if (next >= MAX_SPEECH_RECORD_SECONDS) {
+            stopSpeechRecording();
+            return MAX_SPEECH_RECORD_SECONDS;
+          }
+          return next;
+        });
+      }, 1000);
+    } catch (err: any) {
+      cleanupRecordingHardware();
+      setSpeechNotice(
+        'Permissão de microfone recusada ou dispositivo sem microfone. Utilize a opção "Sem microfone / Avaliar presencialmente".'
+      );
+      setShowPresencialFallback(true);
+    }
+  };
+
+  // Supports both tap-to-toggle AND press-and-hold (> 450ms) cleanly
+  const handleMicPointerDown = () => {
+    if (isEvaluatingSpeech || isSubmitting || feedback) return;
+    if (isRecordingSpeech) {
+      stopSpeechRecording();
+      return;
+    }
+    void startSpeechRecording();
+  };
+
+  const handleMicPointerUp = () => {
+    if (!isRecordingSpeech) return;
+    const heldMs = Date.now() - holdStartTimeRef.current;
+    if (heldMs >= 450) {
+      stopSpeechRecording();
+    }
+  };
+
+  const formatBadgeLabel: Record<MapaQuestionFormat, string> = {
+    multiple_choice: 'Texto',
+    visual_svg: 'Visual Interativo',
+    audio_listen: 'Escuta Ativa',
+    speech_record: 'Leitura e Fala',
   };
 
   return (
@@ -219,7 +634,11 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
           </div>
 
           <button
-            onClick={onClose}
+            onClick={() => {
+              stopAudioPlayback();
+              abortRecordingWithoutEvaluation();
+              onClose();
+            }}
             className="text-slate-400 hover:text-slate-600 p-2 rounded-xl hover:bg-slate-100 transition cursor-pointer"
             aria-label="Fechar"
           >
@@ -242,7 +661,7 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
               }}
               className="px-2.5 py-1 bg-amber-200 hover:bg-amber-300 text-amber-900 rounded-lg font-bold text-[11px] transition cursor-pointer"
             >
-              Recarregar
+              Fechar
             </button>
           </div>
         )}
@@ -331,9 +750,16 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
                     {currentQuestion.skill_name}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 text-blue-700 font-bold text-xs bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-100">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  <span>Nível: {currentQuestion.level}</span>
+                <div className="flex items-center gap-1.5">
+                  {activeFormat !== 'multiple_choice' && (
+                    <span className="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+                      {formatBadgeLabel[activeFormat]}
+                    </span>
+                  )}
+                  <div className="flex items-center gap-1.5 text-blue-700 font-bold text-xs bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-100">
+                    <TrendingUp className="w-3.5 h-3.5" />
+                    <span>Nível: {currentQuestion.level}</span>
+                  </div>
                 </div>
               </div>
 
@@ -376,71 +802,289 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
               </p>
             </div>
 
-            {/* Instruction Cue */}
-            {!feedback && (
+            {/* MULTIMODAL 1: visual_svg — Sanitized Inline SVG Visual Card */}
+            {activeFormat === 'visual_svg' && sanitizedVisualSvg && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs flex flex-col items-center justify-center">
+                <div
+                  className="w-full flex items-center justify-center [&>svg]:max-w-full [&>svg]:max-h-56 [&>svg]:h-auto [&>svg]:w-auto"
+                  aria-label="Ilustração vetorial da questão"
+                  dangerouslySetInnerHTML={{ __html: sanitizedVisualSvg }}
+                />
+              </div>
+            )}
+
+            {/* MULTIMODAL 2: audio_listen — Modern Web Speech API Player */}
+            {activeFormat === 'audio_listen' && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-blue-50/80 via-indigo-50/50 to-white border border-blue-200/80 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleAudioListen()}
+                    disabled={!!feedback}
+                    className={`flex items-center justify-center gap-3 px-5 py-3.5 rounded-2xl font-bold text-sm shadow-sm transition cursor-pointer disabled:opacity-60 ${
+                      isSpeakingAudio
+                        ? 'bg-indigo-700 hover:bg-indigo-800 text-white ring-4 ring-indigo-200'
+                        : 'bg-blue-600 hover:bg-blue-700 text-white'
+                    }`}
+                  >
+                    {isSpeakingAudio ? (
+                      <>
+                        <Square className="w-4 h-4 fill-current" />
+                        <span>Parar Áudio</span>
+                        <span className="flex items-end gap-0.5 h-4 ml-1" aria-hidden="true">
+                          <span className="w-1 h-2 bg-white/90 rounded-full animate-bounce" />
+                          <span className="w-1 h-4 bg-white rounded-full animate-pulse" />
+                          <span className="w-1 h-3 bg-white/90 rounded-full animate-bounce" />
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="w-5 h-5" />
+                        <span>Ouvir Áudio</span>
+                      </>
+                    )}
+                  </button>
+
+                  {/* Speed Control: Normal (1.0x) / Lento (0.85x) */}
+                  <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200 self-start sm:self-auto">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2">
+                      Velocidade
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAudioSpeed(1.0);
+                        if (isSpeakingAudio) handleToggleAudioListen(1.0);
+                      }}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                        audioSpeed === 1.0
+                          ? 'bg-blue-600 text-white shadow-2xs'
+                          : 'text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      Normal (1.0x)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAudioSpeed(0.85);
+                        if (isSpeakingAudio) handleToggleAudioListen(0.85);
+                      }}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                        audioSpeed === 0.85
+                          ? 'bg-blue-600 text-white shadow-2xs'
+                          : 'text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      Lento (0.85x)
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-slate-500">
+                  Idioma da narração:{' '}
+                  <strong className="text-slate-700">
+                    {(currentQuestion.audio_lang || (track === 'Inglês' ? 'en-US' : 'pt-BR')) === 'en-US'
+                      ? 'Inglês (en-US)'
+                      : 'Português (pt-BR)'}
+                  </strong>
+                  . Você pode ouvir quantas vezes precisar antes de responder.
+                </p>
+
+                {audioSupportWarning && (
+                  <p className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                    {audioSupportWarning}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* MULTIMODAL 3: speech_record — Tactile Microphone + Gemini 2.5 Flash Ephemeral Evaluation */}
+            {activeFormat === 'speech_record' && (
+              <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 via-blue-50/40 to-white border border-slate-200 space-y-4">
+                {currentQuestion.expected_speech && (
+                  <div className="p-4 rounded-2xl bg-white border border-blue-100 shadow-2xs text-center space-y-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 block">
+                      Leia ou fale em voz alta
+                    </span>
+                    <p className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug font-['Outfit']">
+                      “{currentQuestion.expected_speech}”
+                    </p>
+                    {currentQuestion.speech_rubric && (
+                      <p className="text-[11px] text-slate-500 pt-1">
+                        Critério observado: {currentQuestion.speech_rubric}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex flex-col items-center justify-center gap-3 py-1">
+                  <button
+                    type="button"
+                    onPointerDown={handleMicPointerDown}
+                    onPointerUp={handleMicPointerUp}
+                    onPointerCancel={handleMicPointerUp}
+                    disabled={isEvaluatingSpeech || isSubmitting || !!feedback}
+                    className={`w-full sm:w-auto min-w-[260px] px-6 py-4 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-3 shadow-md transition select-none touch-none cursor-pointer disabled:opacity-60 disabled:cursor-default ${
+                      isRecordingSpeech
+                        ? 'bg-rose-600 hover:bg-rose-700 text-white ring-4 ring-rose-200 animate-pulse'
+                        : isEvaluatingSpeech
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-blue-600 hover:bg-blue-700 text-white'
+                    }`}
+                  >
+                    {isEvaluatingSpeech ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        <span>Analisando fala com IA...</span>
+                      </>
+                    ) : isRecordingSpeech ? (
+                      <>
+                        <Square className="w-4 h-4 fill-current" />
+                        <span>
+                          Gravando ({String(recordingSeconds).padStart(2, '0')}s /{' '}
+                          {MAX_SPEECH_RECORD_SECONDS}s) — Toque para enviar
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="w-5 h-5" />
+                        <span>Segurar / Tocar para Falar</span>
+                      </>
+                    )}
+                  </button>
+
+                  <p className="text-[11px] text-slate-500 text-center max-w-md">
+                    Processamento efêmero em memória (LGPD): o áudio nunca é salvo no servidor nem no banco de dados.
+                  </p>
+                </div>
+
+                {speechNotice && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
+                    <MicOff className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <span>{speechNotice}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Instruction Cue for option-based questions */}
+            {!feedback && activeFormat !== 'speech_record' && currentQuestion.options.length > 0 && (
               <div className="text-[11px] text-slate-500 font-medium flex items-center gap-1.5 px-1">
                 <Sparkles className="w-3.5 h-3.5 text-blue-600" />
                 <span>Clique em uma alternativa para responder. O sistema avança automaticamente.</span>
               </div>
             )}
 
-            {/* Options List - Clicking directly answers and evaluates */}
-            <div className="space-y-2.5">
-              {currentQuestion.options.map((opt) => {
-                const isSelected = selectedOptionId === opt.id;
-                let optionStyle =
-                  'bg-white border-slate-200 hover:border-blue-400 hover:bg-blue-50/30 text-slate-800';
+            {/* Options List - Rendered for multiple_choice, visual_svg, audio_listen */}
+            {activeFormat !== 'speech_record' && currentQuestion.options.length > 0 && (
+              <div className="space-y-2.5">
+                {currentQuestion.options.map((opt) => {
+                  const isSelected = selectedOptionId === opt.id;
+                  let optionStyle =
+                    'bg-white border-slate-200 hover:border-blue-400 hover:bg-blue-50/30 text-slate-800';
 
-                if (feedback) {
-                  if (opt.id === feedback.correctOptionId) {
-                    optionStyle = 'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold ring-2 ring-emerald-400/30';
-                  } else if (isSelected && !feedback.isCorrect) {
-                    optionStyle = 'bg-rose-50 border-rose-400 text-rose-950 font-bold ring-2 ring-rose-400/30';
-                  } else {
-                    optionStyle = 'bg-slate-50/60 border-slate-200 text-slate-400 opacity-60';
+                  if (feedback) {
+                    if (opt.id === feedback.correctOptionId) {
+                      optionStyle =
+                        'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold ring-2 ring-emerald-400/30';
+                    } else if (isSelected && !feedback.isCorrect) {
+                      optionStyle =
+                        'bg-rose-50 border-rose-400 text-rose-950 font-bold ring-2 ring-rose-400/30';
+                    } else {
+                      optionStyle = 'bg-slate-50/60 border-slate-200 text-slate-400 opacity-60';
+                    }
+                  } else if (isSelected) {
+                    optionStyle =
+                      'bg-blue-50 border-blue-600 text-blue-900 font-bold ring-2 ring-blue-500/20';
                   }
-                } else if (isSelected) {
-                  optionStyle = 'bg-blue-50 border-blue-600 text-blue-900 font-bold ring-2 ring-blue-500/20';
-                }
 
-                return (
+                  return (
+                    <button
+                      key={opt.id}
+                      onClick={() => handleAnswerOption(opt.id)}
+                      disabled={isSubmitting || !!feedback}
+                      className={`w-full p-3.5 sm:p-4 rounded-2xl border text-left text-xs sm:text-sm transition flex items-center justify-between gap-3 cursor-pointer disabled:cursor-default ${optionStyle}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`w-7 h-7 rounded-xl font-bold flex items-center justify-center uppercase text-xs transition ${
+                            feedback && opt.id === feedback.correctOptionId
+                              ? 'bg-emerald-600 text-white'
+                              : feedback && isSelected && !feedback.isCorrect
+                              ? 'bg-rose-600 text-white'
+                              : isSelected
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {opt.id}
+                        </span>
+                        <span className="leading-snug">{opt.text}</span>
+                      </div>
+
+                      {feedback && opt.id === feedback.correctOptionId && (
+                        <div className="flex items-center gap-1 text-emerald-600 font-bold text-xs shrink-0">
+                          <CheckCircle2 className="w-5 h-5" />
+                          <span className="hidden sm:inline">Correta</span>
+                        </div>
+                      )}
+                      {feedback && isSelected && !feedback.isCorrect && (
+                        <div className="flex items-center gap-1 text-rose-500 font-bold text-xs shrink-0">
+                          <XCircle className="w-5 h-5" />
+                          <span className="hidden sm:inline">Incorreta</span>
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* MANDATORY CLASSROOM FALLBACK for audio_listen & speech_record */}
+            {!feedback && (activeFormat === 'audio_listen' || activeFormat === 'speech_record') && (
+              <div className="pt-1 border-t border-slate-100 space-y-2.5">
+                <div className="flex items-center justify-between">
                   <button
-                    key={opt.id}
-                    onClick={() => handleAnswerOption(opt.id)}
-                    disabled={isSubmitting || !!feedback}
-                    className={`w-full p-3.5 sm:p-4 rounded-2xl border text-left text-xs sm:text-sm transition flex items-center justify-between gap-3 cursor-pointer disabled:cursor-default ${optionStyle}`}
+                    type="button"
+                    onClick={() => setShowPresencialFallback((prev) => !prev)}
+                    disabled={isSubmitting || isEvaluatingSpeech}
+                    className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 inline-flex items-center gap-1.5 underline decoration-dotted underline-offset-4 transition cursor-pointer disabled:opacity-50"
                   >
-                    <div className="flex items-center gap-3">
-                      <span className={`w-7 h-7 rounded-xl font-bold flex items-center justify-center uppercase text-xs transition ${
-                        feedback && opt.id === feedback.correctOptionId
-                          ? 'bg-emerald-600 text-white'
-                          : feedback && isSelected && !feedback.isCorrect
-                          ? 'bg-rose-600 text-white'
-                          : isSelected
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-slate-100 text-slate-700'
-                      }`}>
-                        {opt.id}
-                      </span>
-                      <span className="leading-snug">{opt.text}</span>
-                    </div>
-
-                    {feedback && opt.id === feedback.correctOptionId && (
-                      <div className="flex items-center gap-1 text-emerald-600 font-bold text-xs shrink-0">
-                        <CheckCircle2 className="w-5 h-5" />
-                        <span className="hidden sm:inline">Correta</span>
-                      </div>
-                    )}
-                    {feedback && isSelected && !feedback.isCorrect && (
-                      <div className="flex items-center gap-1 text-rose-500 font-bold text-xs shrink-0">
-                        <XCircle className="w-5 h-5" />
-                        <span className="hidden sm:inline">Incorreta</span>
-                      </div>
-                    )}
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>Sem microfone / Avaliar presencialmente</span>
                   </button>
-                );
-              })}
-            </div>
+                </div>
+
+                {showPresencialFallback && (
+                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 animate-in fade-in duration-150">
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      <strong>Observação presencial do educador:</strong> ouça o estudante ao vivo e registre diretamente o resultado no motor adaptativo da ZDP.
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handlePresencialEvaluation(true)}
+                        disabled={isSubmitting || isEvaluatingSpeech}
+                        className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-2xs transition cursor-pointer disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>Domina</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePresencialEvaluation(false)}
+                        disabled={isSubmitting || isEvaluatingSpeech}
+                        className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-2xs transition cursor-pointer disabled:opacity-50"
+                      >
+                        <HelpCircle className="w-4 h-4" />
+                        <span>Em desenvolvimento</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Live Feedback & Auto-Advance Banner */}
             {feedback && (
@@ -458,9 +1102,26 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
                     <HelpCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   )}
                   <div>
-                    <p className="font-extrabold text-sm mb-0.5">
-                      {feedback.isCorrect ? 'Resposta Correta!' : 'Ajustando fronteira na ZDP...'}
-                    </p>
+                    <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                      <p className="font-extrabold text-sm">
+                        {feedback.evaluationMode === 'speech_ai'
+                          ? feedback.isCorrect
+                            ? 'Domínio na Fala / Leitura!'
+                            : 'Fala em Desenvolvimento'
+                          : feedback.evaluationMode === 'presencial'
+                          ? feedback.isCorrect
+                            ? 'Presencial: Domina'
+                            : 'Presencial: Em desenvolvimento'
+                          : feedback.isCorrect
+                          ? 'Resposta Correta!'
+                          : 'Ajustando fronteira na ZDP...'}
+                      </p>
+                      {typeof feedback.speechScore === 'number' && (
+                        <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-white/80 border border-current/20">
+                          Nota oral: {feedback.speechScore}/100
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] opacity-90">{feedback.explanation}</p>
                     <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 mt-1.5">
                       <Clock className="w-3 h-3 animate-spin" />
@@ -472,6 +1133,15 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
                     </div>
                   </div>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={handleNextQuestionImmediate}
+                  className="self-end sm:self-center shrink-0 px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white border border-slate-200 text-slate-700 font-bold text-[11px] inline-flex items-center gap-1 transition cursor-pointer"
+                >
+                  <span>Avançar</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             )}
           </div>
@@ -495,8 +1165,12 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
         ) : (
           <div className="p-12 text-center text-xs text-slate-400 space-y-3">
             <RefreshCw className="w-7 h-7 animate-spin mx-auto text-blue-600" />
-            <p className="font-semibold text-slate-600 text-sm">Carregando banco de questões adaptativas...</p>
-            <p className="text-[11px] text-slate-400">Configurando competência inicial conforme idade e nível do estudante.</p>
+            <p className="font-semibold text-slate-600 text-sm">
+              Carregando banco de questões adaptativas...
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Configurando competência inicial conforme idade e nível do estudante.
+            </p>
           </div>
         )}
       </div>

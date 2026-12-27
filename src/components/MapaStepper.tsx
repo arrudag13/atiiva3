@@ -28,7 +28,7 @@ import type {
   Student,
   User,
 } from '../types/index.ts';
-import { ATIVA_COMPETENCY_TREE, ATIVA_TRACKS } from '../data/ativaMatrix.ts';
+import { MAPA_COMPETENCY_TREE, MAPA_TRACKS } from '../data/ativaMatrix.ts';
 import { LevelBadge } from './LevelBadge.tsx';
 import { AdaptiveQuizModal } from './AdaptiveQuizModal.tsx';
 import { StudentTrackRow } from './StudentTrackRow.tsx';
@@ -150,8 +150,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
         'Leitura',
         'Matemática',
         'Redação',
-        'Descoberta',
-        'Habilidades para a Vida',
+        'Inglês',
       ];
 
       targetStudents.forEach((student) => {
@@ -160,7 +159,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
           const initialSkills: Partial<Record<KnowledgeTrack, string[]>> = {};
 
           defaultTracks.forEach((trk) => {
-            const trackComps = ATIVA_COMPETENCY_TREE.filter((c) => c.track === trk);
+            const trackComps = MAPA_COMPETENCY_TREE.filter((c) => c.track === trk);
             const levelComps = trackComps.filter((c) => c.level === student.current_level);
             if (levelComps.length > 0) {
               initialSkills[trk] = levelComps.map((c) => c.code);
@@ -201,7 +200,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
       const updatedSkills = { ...current.skillsByTrack };
       if (!isActive && (!updatedSkills[track] || updatedSkills[track]?.length === 0)) {
         const student = students.find((s) => s.id === studentId);
-        const trackComps = ATIVA_COMPETENCY_TREE.filter((c) => c.track === track);
+        const trackComps = MAPA_COMPETENCY_TREE.filter((c) => c.track === track);
         const levelComps = trackComps.filter((c) => c.level === student?.current_level);
         updatedSkills[track] =
           levelComps.length > 0
@@ -241,7 +240,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
   };
 
   const handleSelectAllSkills = (studentId: string, track: KnowledgeTrack) => {
-    const allCodes = ATIVA_COMPETENCY_TREE.filter((c) => c.track === track).map((c) => c.code);
+    const allCodes = MAPA_COMPETENCY_TREE.filter((c) => c.track === track).map((c) => c.code);
     setStudentPlans((prev) => {
       const current = prev[studentId] || { activeTracks: [], skillsByTrack: {} };
       return {
@@ -259,7 +258,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
 
   const handleSelectZdpSkills = (studentId: string, track: KnowledgeTrack) => {
     const student = students.find((s) => s.id === studentId);
-    const trackComps = ATIVA_COMPETENCY_TREE.filter((c) => c.track === track);
+    const trackComps = MAPA_COMPETENCY_TREE.filter((c) => c.track === track);
     const levelComps = trackComps.filter((c) => c.level === student?.current_level);
     const codes =
       levelComps.length > 0
@@ -282,7 +281,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
   };
 
   const handleEnableAllTracksForStudent = (studentId: string) => {
-    const allTrackIds = ATIVA_TRACKS.map((t) => t.id);
+    const allTrackIds = MAPA_TRACKS.map((t) => t.id);
     const student = students.find((s) => s.id === studentId);
     setStudentPlans((prev) => {
       const current = prev[studentId] || { activeTracks: [], skillsByTrack: {} };
@@ -290,7 +289,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
 
       allTrackIds.forEach((trk) => {
         if (!updatedSkills[trk] || updatedSkills[trk]?.length === 0) {
-          const trackComps = ATIVA_COMPETENCY_TREE.filter((c) => c.track === trk);
+          const trackComps = MAPA_COMPETENCY_TREE.filter((c) => c.track === trk);
           const levelComps = trackComps.filter((c) => c.level === student?.current_level);
           updatedSkills[trk] =
             levelComps.length > 0
@@ -943,7 +942,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
               >
                 Todas
               </button>
-              {ATIVA_TRACKS.map((t) => (
+              {MAPA_TRACKS.map((t) => (
                 <button
                   key={t.id}
                   type="button"

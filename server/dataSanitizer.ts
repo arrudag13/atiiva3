@@ -6,6 +6,11 @@ import type {
   StudentLevel,
   User,
 } from '../src/types/index.js';
+import { ATIVA_COMPETENCY_TREE } from '../src/data/ativaMatrix.js';
+
+const CANONICAL_LEVEL_BY_CODE = new Map<string, StudentLevel>(
+  ATIVA_COMPETENCY_TREE.map((node) => [node.code, node.level])
+);
 
 export type { ExecutionStep, MediaResourceItem };
 export type SanitizedUser = Omit<User, 'temporaryPassword'>;
@@ -199,6 +204,8 @@ export interface SanitizedTrackActivity {
   id: string;
   ID: string;
   competencies: string[];
+  /** Competências canônicas reconciliadas (exatas + fallback seguro de códigos estendidos) para match ZDP */
+  reconciledCanonicalCompetencies: string[];
   rawCompetencies: string[];
   skillIds: string[];
   /** Campos primários preservados para compatibilidade com rotas atuais */
@@ -238,7 +245,11 @@ export interface SanitizedDescobertaActivity {
   'Quantidade de alunos': string;
   Materiais: string;
   Links?: string;
-  /** Metadados normalizados opcionais (sem exigir competências ou níveis) */
+  /** Competências canônicas de Descoberta (D01, D1, D5, D6, D8, D12, D15, D18, D22) mapeadas em runtime */
+  Competência: string;
+  competencies: string[];
+  reconciledCanonicalCompetencies: string[];
+  /** Metadados normalizados opcionais */
   groupSize: StudentGroupSize;
   groupSizes: StudentGroupSize[];
   requiresPrintableSheet: boolean;
@@ -383,6 +394,441 @@ export function getReconciledSkillCodes(code: string): string[] {
   }
 
   return Array.from(result);
+}
+
+/**
+ * Mapa explícito de reconciliação de TODOS os 316 códigos estendidos presentes nos bancos
+ * `data/banco_atividades_*.json` para a competência canônica correspondente dentre as 203
+ * competências canônicas de `data/banco_de_competencia.json`.
+ *
+ * REGRAS INVIOLÁVEIS:
+ * - Nenhuma das 203 competências canônicas aparece como chave deste mapa.
+ * - Nenhuma das 6 colisões semânticas protegidas (H01/H1, H02/H2, H06/H6, H07/H7, MA07/MA7, D01/D1)
+ *   é sobrescrita ou fundida.
+ * - Usado exclusivamente como equivalência/fallback seguro no motor ZDP e na busca, preservando
+ *   prioridade máxima para o match canônico exato.
+ */
+export const EXTENDED_CODE_TO_CANONICAL: Record<string, string> = {
+  // === LEITURA (44 códigos estendidos -> 38 canônicos L1..L144) ===
+  L8: 'L7',
+  L11: 'L10',
+  L12: 'L13',
+  L14: 'L13',
+  L15: 'L13',
+  L16: 'L13',
+  L17: 'L13',
+  L18: 'L13',
+  L19: 'L23',
+  L20: 'L23',
+  L21: 'L23',
+  L22: 'L23',
+  L24: 'L23',
+  L25: 'L26',
+  L28: 'L27',
+  L29: 'L27',
+  L30: 'L27',
+  L31: 'L33',
+  L32: 'L33',
+  L36: 'L37',
+  L44: 'L45',
+  L47: 'L49',
+  L50: 'L49',
+  L51: 'L52',
+  L54: 'L52',
+  L56: 'L58',
+  L59: 'L58',
+  L64: 'L62',
+  L72: 'L76',
+  L79: 'L77',
+  L80: 'L77',
+  L82: 'L86',
+  L85: 'L86',
+  L89: 'L91',
+  L92: 'L91',
+  L95: 'L91',
+  L97: 'L101',
+  L110: 'L109',
+  L114: 'L111',
+  L116: 'L111',
+  L125: 'L128',
+  L126: 'L128',
+  L127: 'L128',
+  L129: 'L128',
+
+  // === MATEMÁTICA (102 códigos estendidos: MA*, MB*, MC* -> 42 canônicos MA1..MA92, MB13..MB34) ===
+  // Nota: MA07 e MA7 são colisão protegida e não são fundidos nem tocados aqui.
+  MA8: 'MA9',
+  MA12: 'MA11',
+  MA13: 'MA11',
+  MA14: 'MA15',
+  MA21: 'MA20',
+  MA24: 'MA23',
+  MA27: 'MA26',
+  MA28: 'MA26',
+  MA29: 'MA30',
+  MA31: 'MA30',
+  MA33: 'MA34',
+  MA35: 'MA34',
+  MA36: 'MA34',
+  MA38: 'MA41',
+  MA39: 'MA41',
+  MA45: 'MA44',
+  MA46: 'MA44',
+  MA47: 'MA44',
+  MA48: 'MA44',
+  MA49: 'MA53',
+  MA50: 'MA53',
+  MA51: 'MA53',
+  MA54: 'MA53',
+  MA55: 'MA53',
+  MA56: 'MA53',
+  MA57: 'MA53',
+  MA58: 'MA62',
+  MA59: 'MA62',
+  MA60: 'MA62',
+  MA61: 'MA62',
+  MA63: 'MA62',
+  MA64: 'MA65',
+  MA67: 'MA66',
+  MA68: 'MA66',
+  MA69: 'MA71',
+  MA70: 'MA71',
+  MA73: 'MA74',
+  MA76: 'MA75',
+  MA77: 'MA75',
+  MA78: 'MA75',
+  MA79: 'MA81',
+  MA80: 'MA81',
+  MA83: 'MA82',
+  MA84: 'MA82',
+  MA85: 'MA82',
+  MA86: 'MA82',
+  MA87: 'MA82',
+  MA88: 'MA92',
+  MA89: 'MA92',
+  MA91: 'MA92',
+  MA93: 'MA92',
+  MB2: 'MB13',
+  MB3: 'MB13',
+  MB4: 'MB13',
+  MB5: 'MB13',
+  MB6: 'MB13',
+  MB8: 'MB13',
+  MB9: 'MB13',
+  MB10: 'MB13',
+  MB11: 'MB13',
+  MB12: 'MB13',
+  MB14: 'MB13',
+  MB15: 'MB17',
+  MB18: 'MB17',
+  MB19: 'MB17',
+  MB20: 'MB21',
+  MB23: 'MB22',
+  MB25: 'MB24',
+  MB26: 'MB24',
+  MB27: 'MB29',
+  MB28: 'MB29',
+  MB31: 'MB29',
+  MB32: 'MB34',
+  MB35: 'MB34',
+  MB36: 'MB34',
+  MB37: 'MB34',
+  MB38: 'MB34',
+  MB39: 'MB34',
+  MB40: 'MB34',
+  MB41: 'MB34',
+  MB42: 'MB34',
+  MB43: 'MB34',
+  MB44: 'MB34',
+  MB45: 'MB34',
+  MB46: 'MB34',
+  // MC* (Estatística, Tabelas, Gráficos e Probabilidade -> MB13..MB34 por progressão de complexidade)
+  MC1: 'MB13',
+  MC3: 'MB13',
+  MC4: 'MB21',
+  MC5: 'MB21',
+  MC6: 'MB17',
+  MC7: 'MB17',
+  MC8: 'MB22',
+  MC9: 'MB17',
+  MC10: 'MB24',
+  MC11: 'MB29',
+  MC12: 'MB29',
+  MC13: 'MB24',
+  MC14: 'MB29',
+  MC15: 'MB34',
+  MC16: 'MB34',
+  MC18: 'MB34',
+  MC19: 'MB34',
+
+  // === REDAÇÃO / ESCRITA (48 códigos estendidos -> 24 canônicos E1..E72) ===
+  E3: 'E2',
+  E4: 'E5',
+  E6: 'E5',
+  E8: 'E7',
+  E9: 'E7',
+  E10: 'E7',
+  E11: 'E7',
+  E12: 'E7',
+  E13: 'E18',
+  E14: 'E18',
+  E15: 'E18',
+  E16: 'E18',
+  E17: 'E18',
+  E20: 'E19',
+  E22: 'E21',
+  E24: 'E23',
+  E25: 'E23',
+  E26: 'E23',
+  E27: 'E30',
+  E28: 'E30',
+  E29: 'E30',
+  E31: 'E30',
+  E32: 'E33',
+  E35: 'E34',
+  E36: 'E34',
+  E37: 'E34',
+  E38: 'E40',
+  E39: 'E40',
+  E41: 'E40',
+  E45: 'E44',
+  E48: 'E47',
+  E49: 'E47',
+  E50: 'E47',
+  E51: 'E47',
+  E52: 'E55',
+  E53: 'E55',
+  E54: 'E55',
+  E56: 'E55',
+  E61: 'E60',
+  E62: 'E60',
+  E63: 'E60',
+  E64: 'E60',
+  E65: 'E69',
+  E66: 'E69',
+  E67: 'E69',
+  E68: 'E69',
+  E70: 'E69',
+  E71: 'E72',
+
+  // === INGLÊS (106 códigos estendidos: IL*, IR*, IS*, IW* -> 46 canônicos por sub-eixo) ===
+  // Listening (IL)
+  IL1: 'IL2',
+  IL4: 'IL3',
+  IL5: 'IL3',
+  IL6: 'IL7',
+  IL10: 'IL9',
+  IL11: 'IL9',
+  IL12: 'IL9',
+  IL13: 'IL9',
+  IL14: 'IL9',
+  IL15: 'IL9',
+  IL16: 'IL21',
+  IL17: 'IL21',
+  IL18: 'IL21',
+  IL19: 'IL21',
+  IL20: 'IL21',
+  IL24: 'IL23',
+  // Reading (IR)
+  IR2: 'IR1',
+  IR3: 'IR1',
+  IR4: 'IR1',
+  IR5: 'IR7',
+  IR6: 'IR7',
+  IR8: 'IR7',
+  IR9: 'IR10',
+  IR11: 'IR10',
+  IR12: 'IR10',
+  IR13: 'IR10',
+  IR14: 'IR10',
+  IR15: 'IR10',
+  IR16: 'IR21',
+  IR17: 'IR21',
+  IR18: 'IR21',
+  IR19: 'IR21',
+  IR20: 'IR21',
+  IR22: 'IR21',
+  IR23: 'IR24',
+  IR25: 'IR24',
+  IR26: 'IR24',
+  IR27: 'IR24',
+  IR28: 'IR24',
+  IR29: 'IR33',
+  IR30: 'IR33',
+  IR31: 'IR33',
+  IR32: 'IR33',
+  IR34: 'IR33',
+  IR35: 'IR36',
+  IR39: 'IR38',
+  IR40: 'IR38',
+  IR41: 'IR38',
+  IR42: 'IR44',
+  IR43: 'IR44',
+  IR46: 'IR45',
+  IR47: 'IR48',
+  IR49: 'IR48',
+  IR50: 'IR48',
+  IR51: 'IR48',
+  IR52: 'IR48',
+  IR53: 'IR48',
+  IR54: 'IR48',
+  // Speaking (IS)
+  IS2: 'IS1',
+  IS4: 'IS3',
+  IS5: 'IS6',
+  IS7: 'IS6',
+  IS9: 'IS8',
+  IS11: 'IS10',
+  IS12: 'IS10',
+  IS13: 'IS15',
+  IS14: 'IS15',
+  IS17: 'IS16',
+  IS18: 'IS19',
+  IS21: 'IS20',
+  // Writing (IW)
+  IW5: 'IW4',
+  IW6: 'IW4',
+  IW7: 'IW4',
+  IW8: 'IW10',
+  IW9: 'IW10',
+  IW11: 'IW10',
+  IW12: 'IW10',
+  IW13: 'IW14',
+  IW16: 'IW15',
+  IW19: 'IW18',
+  IW20: 'IW18',
+  IW21: 'IW23',
+  IW22: 'IW23',
+  IW24: 'IW23',
+  IW27: 'IW26',
+  IW28: 'IW26',
+  IW29: 'IW30',
+  IW31: 'IW30',
+  IW32: 'IW30',
+  IW33: 'IW35',
+  IW34: 'IW35',
+  IW37: 'IW36',
+  IW38: 'IW36',
+  IW39: 'IW36',
+  IW40: 'IW36',
+  IW41: 'IW36',
+  IW42: 'IW36',
+  IW43: 'IW36',
+  IW44: 'IW50',
+  IW45: 'IW50',
+  IW46: 'IW50',
+  IW47: 'IW50',
+  IW48: 'IW50',
+  IW49: 'IW50',
+  IW51: 'IW50',
+  IW52: 'IW50',
+
+  // === HABILIDADES PARA A VIDA (16 códigos estendidos -> mapeamento semântico direto, preservando H01/H1, H02/H2, H06/H6, H07/H7) ===
+  H4: 'H41',  // Confia em sua habilidade de ter sucesso -> Perspectiva otimista / autoeficácia
+  H9: 'H8',   // Resiste a gratificação instantânea -> Autocontrole / autorregulação
+  H12: 'H13', // Percebe como seu comportamento afeta os outros -> Ajusta comportamento com devolutiva
+  H25: 'H27', // Reconhece erros e pede desculpas -> Responsabilidade relacional
+  H28: 'H27', // Respeita prazos de entrega -> Responsável com sua parte da tarefa
+  H29: 'H21', // Oferece críticas de maneira construtiva -> Comunica ideias sem magoar ou ofender
+  H32: 'H31', // Mantém equilíbrio em situações de estresse -> Tolerância a frustrações
+  H38: 'H36', // Monitora o plano para alcançar metas -> Desenvolve plano para alcançar metas
+  H39: 'H37', // Flexibilidade para reorganizar estratégias -> Prioridades e estratégias para metas
+  H40: 'H37', // Estima e controla o tempo para tarefas -> Prioridades e estratégias para metas
+  H49: 'H48', // Projeta a voz de acordo com o ambiente -> Fala com articulação clara
+  H50: 'H48', // Controla intervalos e interjeições durante a fala -> Fala com articulação clara
+  H53: 'H52', // Comunica com conexão, empatia e respeito -> Escolhe palavras para objetivo comunicativo
+  H54: 'H52', // Compreende impacto de falhas na comunicação -> Escolhe palavras para objetivo comunicativo
+  H55: 'H22', // Discrimina situações sociais formais e informais -> Segue regras acordadas do espaço social
+  H56: 'H18', // Estrutura da conversa: troca de turnos, escuta ativa -> Mantém escuta ativa
+};
+
+/** Índice reverso: para cada competência canônica, quais códigos estendidos reconciliam para ela */
+export const CANONICAL_TO_EXTENDED_CODES: Record<string, string[]> = (() => {
+  const reverse: Record<string, string[]> = {};
+  for (const [extCode, canonicalCode] of Object.entries(EXTENDED_CODE_TO_CANONICAL)) {
+    if (!reverse[canonicalCode]) {
+      reverse[canonicalCode] = [];
+    }
+    reverse[canonicalCode].push(extCode);
+  }
+  return reverse;
+})();
+
+/**
+ * Resolve um código estendido para sua competência canônica correspondente dentre as 203 canônicas.
+ * Nunca sobrescreve nem funde nenhuma das 6 colisões protegidas (H01/H1, H02/H2, H06/H6, H07/H7, MA07/MA7, D01/D1).
+ * Retorna `null` se o código já for canônico ou protegido.
+ */
+export function resolveExtendedToCanonical(code: string): string | null {
+  const normalized = normalizeSkillCode(code);
+  if (!normalized || PROTECTED_COLLISION_CODES.has(normalized)) {
+    return null;
+  }
+  return EXTENDED_CODE_TO_CANONICAL[normalized] || null;
+}
+
+/**
+ * Retorna a lista de códigos estendidos que reconciliam para uma competência canônica (ou suas equivalências protegidas).
+ */
+export function getExtendedCodesForCanonical(code: string): string[] {
+  const reconciled = getReconciledSkillCodes(code);
+  const out = new Set<string>();
+  for (const c of reconciled) {
+    const mapped = CANONICAL_TO_EXTENDED_CODES[c];
+    if (mapped) {
+      for (const ext of mapped) out.add(ext);
+    }
+  }
+  return Array.from(out);
+}
+
+/**
+ * Mapeamento em runtime dos 11 valores de "Assunto Principal" do banco da Trilha Descoberta
+ * (220 atividades) para as 9 competências canônicas de Descoberta (D01, D1, D5, D6, D8, D12, D15, D18, D22).
+ * Preserva D01 e D1 como códigos distintos sem colisão silenciosa.
+ */
+export const DESCOBERTA_SUBJECT_TO_CANONICAL: Record<string, string[]> = {
+  'ciencia da natureza': ['D01', 'D1', 'D6'],
+  'ciencias humanas': ['D12', 'D1'],
+  'cidadania e direitos': ['D15', 'D22'],
+  'arte e cultura': ['D5', 'D01'],
+  saude: ['D1', 'D12'],
+  esporte: ['D5', 'D12'],
+  'bem estar': ['D1', 'D8'],
+  sustentabilidade: ['D8', 'D15'],
+  'astronomia e astronautica': ['D8', 'D6'],
+  tecnologia: ['D18', 'D22'],
+  empreendedorismo: ['D22', 'D15'],
+};
+
+/**
+ * Mapeia o campo "Assunto Principal" de uma atividade da Trilha Descoberta para as
+ * competências canônicas correspondentes em runtime (D01, D1, D5, D6, D8, D12, D15, D18, D22).
+ */
+export function mapDescobertaSubjectToCanonicalCompetencies(subject?: string): string[] {
+  const normalized = String(subject || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!normalized) {
+    return ['D01', 'D1'];
+  }
+
+  if (DESCOBERTA_SUBJECT_TO_CANONICAL[normalized]) {
+    return [...DESCOBERTA_SUBJECT_TO_CANONICAL[normalized]];
+  }
+
+  for (const [key, codes] of Object.entries(DESCOBERTA_SUBJECT_TO_CANONICAL)) {
+    if (normalized.includes(key) || key.includes(normalized)) {
+      return [...codes];
+    }
+  }
+
+  return ['D01', 'D1'];
 }
 
 export function deduceTrackFromSkillCode(code: string, explicitTrack?: string): KnowledgeTrack {
@@ -556,7 +1002,7 @@ export function sanitizeCompetencyCatalog(
         name: `${canonicalCode} - ${bestDesc ? (bestDesc.length > 60 ? `${bestDesc.slice(0, 57)}...` : bestDesc) : canonicalCode}`,
         description: bestDesc,
         track,
-        level: 'Desbravador',
+        level: CANONICAL_LEVEL_BY_CODE.get(canonicalCode) || 'Desbravador',
         skil_ids: Array.from(grp.skilIds),
         resource_ids: Array.from(grp.resourceIds),
         hasSemanticCollision: isCollision,
@@ -966,9 +1412,9 @@ export function parseStructuredActivityObjectives(
       variations.notes = Array.from(new Set(variationNotes));
     }
 
-    // 2. Extração de seções estruturais: OBJETIVO, RESUMO, PREPARAÇÃO, DESCRIÇÃO
+    // 2. Extração de seções estruturais: OBJETIVO, RESUMO, PREPARAÇÃO, DESCRIÇÃO (com duração opcional entre parênteses)
     const sectionRegex =
-      /(?:^|[\n.\s])\s*(OBJETIVOS?|RESUMO|PREPARA[ÇC][ÃA]O(?:\s+PR[ÉE]VIA)?(?:\s*\([^)]*\))?|DESCRI[ÇC][ÃA]O(?:\s+DA\s+ATIVIDADE)?)(?:\s*:|\s*(?=\n))/gi;
+      /(?:^|[\n.\s])\s*(OBJETIVOS?|RESUMO|PREPARA[ÇC][ÃA]O(?:\s+PR[ÉE]VIA)?(?:\s*\([^)]*\))?|DESCRI[ÇC][ÃA]O(?:\s+DA\s+ATIVIDADE)?(?:\s*\([^)]*\))?)(?:\s*:|\s*(?=\n))/gi;
     let sMatch: RegExpExecArray | null;
     const sections: Array<{ header: string; start: number; headerEnd: number }> = [];
 
@@ -994,7 +1440,9 @@ export function parseStructuredActivityObjectives(
         } else if (/OBJETIVO/i.test(h)) {
           if (!objective) objective = sectionContent;
         } else if (/DESCRI/i.test(h)) {
-          description = description ? `${description}\n\n${sectionContent}` : sectionContent;
+          if (sectionContent) {
+            description = description ? `${description}\n\n${sectionContent}` : sectionContent;
+          }
         }
       }
     } else {
@@ -1055,16 +1503,81 @@ export function parseStructuredActivityObjectives(
           text: body,
         });
       }
-    } else if (description && description.length > 20) {
-      execution_steps.push({
+    } else {
+      // 3b. Detecta listas numeradas explícitas ("1) ...", "2) ..." ou "1. ...", "2. ...") no corpo da descrição
+      const numberedRegex = /(?:^|\n)\s*(\d{1,2})\s*[)\.\-–]\s+([^\n]+(?:\n(?!\s*\d{1,2}\s*[)\.\-–]\s+)[^\n]+)*)/g;
+      const numberedHits: Array<{ num: number; text: string }> = [];
+      let nMatch: RegExpExecArray | null;
+      while ((nMatch = numberedRegex.exec(textForMoments)) !== null) {
+        const itemText = nMatch[2].trim();
+        if (itemText.length >= 10) {
+          numberedHits.push({ num: parseInt(nMatch[1], 10), text: itemText });
+        }
+      }
+
+      if (numberedHits.length >= 2) {
+        numberedHits.forEach((hit, idx) => {
+          const stepNumber = idx + 1;
+          const title =
+            stepNumber === 1
+              ? 'Etapa 1 — Mediação e Contextualização'
+              : stepNumber === numberedHits.length
+              ? `Etapa ${stepNumber} — Síntese e Sistematização`
+              : `Etapa ${stepNumber} — Execução Prática`;
+          execution_steps.push({
+            stepNumber,
+            title,
+            instruction: hit.text,
+          });
+          moments.push({ title, text: hit.text });
+        });
+      }
+    }
+  }
+
+  // 4. Fallback estruturado garantido: nenhuma atividade pode permanecer com execution_steps vazio
+  if (execution_steps.length === 0) {
+    const cleanBodySource = (description || sanitizedRaw || summary || objective || '')
+      .replace(/^(?:OBJETIVOS?|RESUMO|PREPARA[ÇC][ÃA]O(?:\s+PR[ÉE]VIA)?(?:\s*\([^)]*\))?|DESCRI[ÇC][ÃA]O(?:\s+DA\s+ATIVIDADE)?(?:\s*\([^)]*\))?)\s*:\s*/gim, '')
+      .trim();
+
+    const paragraphs = cleanBodySource
+      .split(/\n{2,}/)
+      .map((p) => p.replace(/\s*\n\s*/g, ' ').trim())
+      .filter((p) => p.length >= 12);
+
+    const step1Text =
+      preparation && preparation.length >= 12
+        ? `${preparation}${objective ? ` Apresente o objetivo da aula: ${objective}` : ''}`
+        : paragraphs.length >= 2
+        ? paragraphs[0]
+        : objective && objective.length >= 12
+        ? `Contextualize a atividade com a turma a partir do objetivo: ${objective}`
+        : 'Apresente o desafio disparador da atividade, levante conhecimentos prévios e organize a turma para a prática colaborativa.';
+
+    const step2Text =
+      paragraphs.length >= 2
+        ? paragraphs.slice(1).join('\n\n')
+        : cleanBodySource && cleanBodySource.length >= 12 && cleanBodySource !== step1Text
+        ? cleanBodySource
+        : 'Conduza a execução prática da atividade em duplas ou pequenos grupos com mediação ativa na Zona de Desenvolvimento Proximal e finalize com breve síntese coletiva.';
+
+    const fallbackSteps: ExecutionStep[] = [
+      {
         stepNumber: 1,
-        title: 'Etapa 1 — Desenvolvimento Prático da Atividade',
-        instruction: description,
-      });
-      moments.push({
-        title: 'Etapa 1 — Desenvolvimento Prático da Atividade',
-        text: description,
-      });
+        title: 'Etapa 1 — Mediação e Contextualização',
+        instruction: step1Text,
+      },
+      {
+        stepNumber: 2,
+        title: 'Etapa 2 — Execução Prática',
+        instruction: step2Text,
+      },
+    ];
+
+    for (const st of fallbackSteps) {
+      execution_steps.push(st);
+      moments.push({ title: st.title, text: st.instruction });
     }
   }
 
@@ -1375,6 +1888,27 @@ export function sanitizeDescobertaBank(rawItems: any[]): {
       });
     }
 
+    if (execution_steps.length === 0) {
+      const fallbackSteps: ExecutionStep[] = [
+        {
+          stepNumber: 1,
+          title: 'Etapa 1 — Mediação e Contextualização',
+          instruction:
+            prep || obj || resumo || 'Apresente o tema investigativo de Descoberta e levante hipóteses iniciais com a turma.',
+        },
+        {
+          stepNumber: 2,
+          title: 'Etapa 2 — Execução Prática',
+          instruction:
+            resumo || obj || 'Conduza a investigação colaborativa em pequenos grupos e sistematize as conclusões coletivas.',
+        },
+      ];
+      for (const st of fallbackSteps) {
+        execution_steps.push(st);
+        momentos.push({ title: st.title, text: st.instruction });
+      }
+    }
+
     const rawLinks = String(item.Links || item.links || '').trim();
     const mediaResources = extractMediaResources(
       { text: rawLinks, labelHint: 'Link da Atividade' },
@@ -1383,10 +1917,15 @@ export function sanitizeDescobertaBank(rawItems: any[]): {
       { text: materiais }
     );
 
+    const assuntoPrincipal = String(
+      item['Assunto Principal'] || item.assunto_principal || 'Ciência e Descoberta'
+    ).trim();
+    const mappedDescobertaCompetencies = mapDescobertaSubjectToCanonicalCompetencies(assuntoPrincipal);
+
     return {
       ID: id,
       Trilha: 'Descoberta',
-      'Assunto Principal': String(item['Assunto Principal'] || item.assunto_principal || 'Ciência e Descoberta').trim(),
+      'Assunto Principal': assuntoPrincipal,
       'Nome da Atividade': nome,
       'Objetivos da Atividade': obj,
       Resumo: resumo,
@@ -1398,6 +1937,9 @@ export function sanitizeDescobertaBank(rawItems: any[]): {
       'Quantidade de alunos': rawQty,
       Materiais: materiais,
       Links: rawLinks,
+      Competência: mappedDescobertaCompetencies[0] || 'D01',
+      competencies: mappedDescobertaCompetencies,
+      reconciledCanonicalCompetencies: mappedDescobertaCompetencies,
       groupSize: groupNorm.primary,
       groupSizes: groupNorm.all,
       requiresPrintableSheet: detectRequiresPrintableSheet(nome, obj, resumo, prep, m1, m2, m3, materiais),
@@ -1452,6 +1994,12 @@ export function sanitizeTrackActivityBank(
       if (normCompCode && !existing.competencies.includes(normCompCode)) {
         existing.competencies.push(normCompCode);
       }
+      if (normCompCode) {
+        const reconciledTarget = resolveExtendedToCanonical(normCompCode) || normCompCode;
+        if (!existing.reconciledCanonicalCompetencies.includes(reconciledTarget)) {
+          existing.reconciledCanonicalCompetencies.push(reconciledTarget);
+        }
+      }
       if (rawCompCode && !existing.rawCompetencies.includes(rawCompCode)) {
         existing.rawCompetencies.push(rawCompCode);
       }
@@ -1486,11 +2034,15 @@ export function sanitizeTrackActivityBank(
     );
 
     const requiresPrintableSheet = detectRequiresPrintableSheet(nome, sanitizedObjectives, materiais);
+    const initialReconciled = normCompCode
+      ? [resolveExtendedToCanonical(normCompCode) || normCompCode]
+      : [];
 
     grouped.set(id, {
       id,
       ID: id,
       competencies: normCompCode ? [normCompCode] : [],
+      reconciledCanonicalCompetencies: initialReconciled,
       rawCompetencies: rawCompCode ? [rawCompCode] : [],
       skillIds: skilId ? [skilId] : [],
       'Skil ID': skilId || id,

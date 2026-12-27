@@ -10,10 +10,15 @@ import { z } from 'zod';
 import {
   SEED_ACTIVITIES,
 } from './src/data/seedData.js';
-import { ATIVA_COMPETENCY_TREE, ATIVA_TRACKS } from './src/data/ativaMatrix.js';
+import {
+  ATIVA_COMPETENCY_TREE,
+  ATIVA_TRACKS,
+  isMapaEvaluatedTrack,
+} from './src/data/ativaMatrix.js';
 import {
   ALL_COMPETENCY_ACTIVITIES,
   COMPREHENSIVE_QUESTIONS,
+  findQuestionById,
   getNextUnaskedQuestion,
   getOrderedSkillsForTrack,
   getQuestionsForSkill,
@@ -51,6 +56,8 @@ import {
   sanitizeAcolhimentoBank,
   normalizeSkillCode,
   getReconciledSkillCodes,
+  resolveExtendedToCanonical,
+  mapDescobertaSubjectToCanonicalCompetencies,
   normalizeStudentGroupSize,
   detectRequiresPrintableSheet,
   parseStructuredActivityObjectives,
@@ -80,8 +87,11 @@ import {
   getFirebaseAdminProjectId,
   verifyFirebaseIdToken,
 } from './server/firebaseAdmin.js';
+import { ensureServerMapaBankLoaded } from './server/mapaQuestionLoader.js';
 
 dotenv.config();
+// Carrega os 4 bancos modulares do MAPA (data/mapa_questoes_*.json) em cache de memória (0 leituras no Firestore)
+ensureServerMapaBankLoaded();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2958,12 +2968,19 @@ const handleActivitySearch = (req: Request, res: Response) => {
     });
   }
 
-  // GATILHO DE DESCOBERTA (INTERDISCIPLINAR COM FILTRO DE ASSUNTO PRINCIPAL)
+  // GATILHO DE DESCOBERTA (INTERDISCIPLINAR COM FILTRO DE ASSUNTO PRINCIPAL + VÍNCULO CANÔNICO D01..D22)
   if (track === 'Descoberta') {
     const subjectParam = String(
       queryParams.subject || queryParams.theme || queryParams.assunto_principal || queryParams.assuntoPrincipal || ''
     ).trim();
+    const skillCodesParamDescoberta = queryParams.skill_codes || queryParams.skillCodes || '';
+    const targetCodesDescoberta: string[] = Array.isArray(skillCodesParamDescoberta)
+      ? skillCodesParamDescoberta
+      : String(skillCodesParamDescoberta).split(',').map((s) => s.trim()).filter(Boolean);
+    const exactDescobertaSet = new Set(targetCodesDescoberta.map((c) => normalizeSkillCode(c)).filter(Boolean));
+    const reconciledDescobertaSet = new Set(targetCodesDescoberta.flatMap((c) => getReconciledSkillCodes(c)));
 
+    const { dict: descobertaCompDict } = loadCompetencyDictionary();
     const descobertaBank = getTrackActivitiesLazy('Descoberta');
     let filteredDescoberta = descobertaBank;
 
@@ -2983,12 +3000,17 @@ const handleActivitySearch = (req: Request, res: Response) => {
     if (searchQuery) {
       const normSearch = searchQuery.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       filteredDescoberta = filteredDescoberta.filter((item) => {
+        const mappedCodes: string[] =
+          Array.isArray(item.competencies) && item.competencies.length > 0
+            ? item.competencies
+            : mapDescobertaSubjectToCanonicalCompetencies(String(item['Assunto Principal'] || item.assunto_principal || ''));
         const hay = [
           item['Nome da Atividade'] || item.Nome_da_Atividade,
           item['Objetivos da Atividade'] || item.Objetivos_da_Atividade,
           item.Resumo || item.resumo,
           item['Assunto Principal'],
           item.ID,
+          ...mappedCodes,
         ]
           .filter(Boolean)
           .join(' ')
@@ -3006,17 +3028,45 @@ const handleActivitySearch = (req: Request, res: Response) => {
       return duration <= maxDuration;
     });
 
-    const total = filteredDescoberta.length;
+    // Ranqueamento/Filtro por competências canônicas de Descoberta (D01, D1, D5, D6, D8, D12, D15, D18, D22)
+    let scoredDescoberta = filteredDescoberta.map((item) => {
+      const assunto = String(item['Assunto Principal'] || item.assunto_principal || '');
+      const itemCompetencies: string[] =
+        Array.isArray(item.competencies) && item.competencies.length > 0
+          ? item.competencies
+          : mapDescobertaSubjectToCanonicalCompetencies(assunto);
+      const hasExact = exactDescobertaSet.size > 0 && itemCompetencies.some((c) => exactDescobertaSet.has(c));
+      const hasSemantic = !hasExact && reconciledDescobertaSet.size > 0 && itemCompetencies.some((c) => reconciledDescobertaSet.has(c));
+      const matchTier: 'exact' | 'semantic_reconciled' | 'none' = hasExact
+        ? 'exact'
+        : hasSemantic
+        ? 'semantic_reconciled'
+        : 'none';
+      const matchScore = exactDescobertaSet.size === 0 ? 85 : hasExact ? 95 : hasSemantic ? 88 : 65;
+      return { item, itemCompetencies, matchTier, matchScore };
+    });
+
+    if (!searchQuery && reconciledDescobertaSet.size > 0) {
+      const matchedOnly = scoredDescoberta.filter((e) => e.matchTier !== 'none');
+      if (matchedOnly.length > 0) {
+        scoredDescoberta = matchedOnly;
+      }
+      scoredDescoberta.sort((a, b) => b.matchScore - a.matchScore);
+    }
+
+    const total = scoredDescoberta.length;
     const totalPages = Math.ceil(total / limit) || 1;
     const startIndex = (page - 1) * limit;
-    const pageItems = filteredDescoberta.slice(startIndex, startIndex + limit);
+    const pageEntries = scoredDescoberta.slice(startIndex, startIndex + limit);
 
-    const items = pageItems.map((item) => {
+    const items = pageEntries.map(({ item, itemCompetencies, matchTier, matchScore }) => {
       const actName = String(item['Nome da Atividade'] || item.Nome_da_Atividade || '').trim();
       const rawDur = Number(item['Duração sugerida'] ?? item.Duracao_sugerida) || 50;
       const detailedDesc = String(item['Objetivos da Atividade'] || item.Objetivos_da_Atividade || '');
       const mats = String(item.Materiais || 'Materiais manipuláveis investigativos de Descoberta');
       const assunto = String(item['Assunto Principal'] || item.assunto_principal || 'Ciência e Descoberta');
+      const primaryCode = itemCompetencies[0] || 'D01';
+      const primaryCompEntry = descobertaCompDict.get(primaryCode);
 
       const m1Raw = item['Momento 1 da Atividade'] || item.momento_1_atividade || '';
       const m2Raw = item['Momento 2 da Atividade'] || item.momento_2_atividade || '';
@@ -3045,7 +3095,7 @@ const handleActivitySearch = (req: Request, res: Response) => {
         });
       }
 
-      const executionSteps: ExecutionStep[] = Array.isArray(item.execution_steps) && item.execution_steps.length > 0
+      const rawSteps: ExecutionStep[] = Array.isArray(item.execution_steps) && item.execution_steps.length > 0
         ? item.execution_steps
         : dedicatedMoments.map((m, idx) => {
             const norm = normalizeStepTitleToEtapa(m.title, idx + 1);
@@ -3056,6 +3106,10 @@ const handleActivitySearch = (req: Request, res: Response) => {
               instruction: m.text,
             };
           });
+      const executionSteps: ExecutionStep[] =
+        rawSteps.length > 0
+          ? rawSteps
+          : parseStructuredActivityObjectives(detailedDesc, { resumo: item.Resumo || item.resumo }).execution_steps;
 
       const cleanMoments = executionSteps.map((st) => ({
         title: st.title,
@@ -3073,11 +3127,15 @@ const handleActivitySearch = (req: Request, res: Response) => {
         id: item.ID,
         ID: item.ID,
         Skil_ID: item.ID,
-        skill_code: item.ID,
-        competency_code: 'DESCOBERTA',
-        Competencia: 'DESCOBERTA',
-        competency_name: assunto,
-        Descricao_da_competencia: `Trilha Descoberta: Investigação científica e interdisciplinar em ${assunto}.`,
+        skill_code: primaryCode,
+        competency_code: primaryCode,
+        Competencia: primaryCode,
+        competency_name: primaryCompEntry?.name || assunto,
+        competencies: itemCompetencies,
+        reconciledCanonicalCompetencies: itemCompetencies,
+        Descricao_da_competencia:
+          primaryCompEntry?.description ||
+          `Trilha Descoberta: Investigação científica e interdisciplinar em ${assunto}.`,
         Nome_da_Atividade: actName,
         name: actName,
         title: actName,
@@ -3128,16 +3186,21 @@ const handleActivitySearch = (req: Request, res: Response) => {
             : detectRequiresPrintableSheet(actName, detailedDesc, mats),
         Mascote: 'Milo',
         created_by_ai: false,
-        matchScore: 85,
-        articulated_skills: ['DESCOBERTA'],
-        articulated_competencies: [
-          {
-            code: 'DESCOBERTA',
-            name: assunto,
-            role: 'focal',
-            differentiation_note: 'Desafio investigativo interdisciplinar',
-          },
-        ],
+        matchScore,
+        matchTier,
+        articulated_skills: itemCompetencies,
+        articulated_competencies: itemCompetencies.map((code, idx) => {
+          const compEntry = descobertaCompDict.get(code);
+          return {
+            code,
+            name: compEntry?.name || `${code} - ${assunto}`,
+            role: idx === 0 ? 'focal' : 'apoio',
+            differentiation_note:
+              idx === 0
+                ? `Desafio investigativo interdisciplinar (${assunto})`
+                : 'Competência articulada da trilha Descoberta',
+          };
+        }),
       };
     });
 
@@ -3151,6 +3214,7 @@ const handleActivitySearch = (req: Request, res: Response) => {
       criteria: {
         track: 'Descoberta',
         subject: subjectParam,
+        skill_codes: targetCodesDescoberta,
         moment: momentParam,
         source_file: 'banco_atividades_descoberta.json',
       },
@@ -3160,34 +3224,43 @@ const handleActivitySearch = (req: Request, res: Response) => {
   // Inclui atividades personalizadas salvas no acervo da escola do professor
   const authUser = req.authUser;
   const schoolIdForCustom = authUser ? resolveUserSchoolId(authUser) : undefined;
-  const customSchoolActivities = repo.getCustomActivities(schoolIdForCustom, track || undefined).map((ca) => ({
-    id: ca.id,
-    ID: ca.id,
-    competencies: [normalizeSkillCode(ca.skill_code) || ca.skill_code],
-    rawCompetencies: [ca.skill_code],
-    skillIds: [ca.id, ca.skill_code],
-    'Skil ID': ca.skill_code,
-    Competência: ca.skill_code,
-    'Descrição da competência': ca.skill_name || ca.description,
-    'Nome da Atividade': ca.title,
-    'Objetivos da Atividade': ca.description,
-    Resumo: ca.description,
-    Materiais: ca.materials,
-    'Duração sugerida': ca.duration_minutes,
-    Links: ca.links || '',
-    'Nível': ca.required_level,
-    'Quantidade de alunos': ca.target_group_size,
-    groupSize: normalizeStudentGroupSize(ca.target_group_size).primary,
-    groupSizes: normalizeStudentGroupSize(ca.target_group_size).all,
-    requiresPrintableSheet: !!ca.requires_printable_sheet,
-    execution_steps: ca.execution_steps || [],
-    mediaResources: ca.media_resources || [],
-    Scaffolding: ca.scaffolding,
-    Challenge: ca.challenge,
-    track: ca.track,
-    created_by_ai: ca.created_by_ai,
-    is_custom_school_activity: true,
-  }));
+  const customSchoolActivities = repo.getCustomActivities(schoolIdForCustom, track || undefined).map((ca) => {
+    const normCode = normalizeSkillCode(ca.skill_code) || ca.skill_code;
+    const canonCode = resolveExtendedToCanonical(normCode);
+    const customSteps =
+      Array.isArray(ca.execution_steps) && ca.execution_steps.length > 0
+        ? ca.execution_steps
+        : parseStructuredActivityObjectives(ca.description || '').execution_steps;
+    return {
+      id: ca.id,
+      ID: ca.id,
+      competencies: [normCode],
+      reconciledCanonicalCompetencies: canonCode ? [canonCode] : [],
+      rawCompetencies: [ca.skill_code],
+      skillIds: [ca.id, ca.skill_code],
+      'Skil ID': ca.skill_code,
+      Competência: ca.skill_code,
+      'Descrição da competência': ca.skill_name || ca.description,
+      'Nome da Atividade': ca.title,
+      'Objetivos da Atividade': ca.description,
+      Resumo: ca.description,
+      Materiais: ca.materials,
+      'Duração sugerida': ca.duration_minutes,
+      Links: ca.links || '',
+      'Nível': ca.required_level,
+      'Quantidade de alunos': ca.target_group_size,
+      groupSize: normalizeStudentGroupSize(ca.target_group_size).primary,
+      groupSizes: normalizeStudentGroupSize(ca.target_group_size).all,
+      requiresPrintableSheet: !!ca.requires_printable_sheet,
+      execution_steps: customSteps,
+      mediaResources: ca.media_resources || [],
+      Scaffolding: ca.scaffolding,
+      Challenge: ca.challenge,
+      track: ca.track,
+      created_by_ai: ca.created_by_ai,
+      is_custom_school_activity: true,
+    };
+  });
 
   const bank = [...customSchoolActivities, ...getTrackActivitiesLazy(track)];
   const { dict } = loadCompetencyDictionary();
@@ -3224,9 +3297,13 @@ const handleActivitySearch = (req: Request, res: Response) => {
     ? skillCodesParam
     : String(skillCodesParam).split(',').map((s) => s.trim()).filter(Boolean);
 
+  const exactTargetCodeSet = new Set(
+    targetCodes.map((c) => normalizeSkillCode(c)).filter(Boolean)
+  );
   const normalizedTargetCodes = Array.from(
     new Set(targetCodes.flatMap((c) => getReconciledSkillCodes(c)))
   );
+  const reconciledTargetCodeSet = new Set(normalizedTargetCodes);
 
   const targetSkilIds: string[] = Array.isArray(skilIdsParam)
     ? skilIdsParam
@@ -3292,23 +3369,57 @@ const handleActivitySearch = (req: Request, res: Response) => {
   const computeActivityMatchScore = (
     item: any,
     itemCompetencies: string[],
+    itemReconciledCanonical: string[],
     itemSkillIds: string[],
     itemId: string,
     actLevel: string,
     duration: number
-  ): { score: number; matchesSkill: boolean; minLevelDistance: number } => {
-    // (a) Aderência a ZDP_NEXT (0..40)
-    const matchCode =
-      normalizedTargetCodes.length > 0 && itemCompetencies.some((c) => normalizedTargetCodes.includes(c));
+  ): {
+    score: number;
+    matchesSkill: boolean;
+    matchTier: 'exact' | 'semantic_reconciled' | 'extended_reconciled' | 'none';
+    minLevelDistance: number;
+  } => {
+    // (a) Aderência a ZDP_NEXT em 3 camadas (0..40):
+    // Camada 1: Match canônico exato (40 pts)
+    // Camada 2: Equivalência semântica protegida (35 pts)
+    // Camada 3: Reconciliação segura de código estendido (30 pts)
     const matchSkilId =
       targetSkilIds.length > 0 &&
       (itemSkillIds.some((sid) => targetSkilIds.includes(sid)) || targetSkilIds.includes(itemId));
-    const matchesSkill = matchCode || matchSkilId;
+    const hasExactCodeMatch =
+      exactTargetCodeSet.size > 0 && itemCompetencies.some((c) => exactTargetCodeSet.has(c));
+    const hasSemanticReconciledMatch =
+      !hasExactCodeMatch &&
+      reconciledTargetCodeSet.size > 0 &&
+      itemCompetencies.some((c) => reconciledTargetCodeSet.has(c));
+    const hasExtendedReconciledMatch =
+      !hasExactCodeMatch &&
+      !hasSemanticReconciledMatch &&
+      reconciledTargetCodeSet.size > 0 &&
+      itemReconciledCanonical.some(
+        (canon) => exactTargetCodeSet.has(canon) || reconciledTargetCodeSet.has(canon)
+      );
+
+    const matchTier: 'exact' | 'semantic_reconciled' | 'extended_reconciled' | 'none' =
+      hasExactCodeMatch || matchSkilId
+        ? 'exact'
+        : hasSemanticReconciledMatch
+        ? 'semantic_reconciled'
+        : hasExtendedReconciledMatch
+        ? 'extended_reconciled'
+        : 'none';
+
+    const matchesSkill = matchTier !== 'none';
     const skillScore =
       normalizedTargetCodes.length === 0 && targetSkilIds.length === 0
         ? 30
-        : matchesSkill
+        : matchTier === 'exact'
         ? 40
+        : matchTier === 'semantic_reconciled'
+        ? 35
+        : matchTier === 'extended_reconciled'
+        ? 30
         : 12;
 
     // (b) Proximidade de Nível ZDP (0..25)
@@ -3379,7 +3490,7 @@ const handleActivitySearch = (req: Request, res: Response) => {
     const rawTotal = skillScore + levelScore + groupScore + durationScore - recentPenalty;
     const score = Math.max(5, Math.min(100, Math.round(rawTotal)));
 
-    return { score, matchesSkill, minLevelDistance };
+    return { score, matchesSkill, matchTier, minLevelDistance };
   };
 
   // Filtra por Trilha, Duração e Busca Textual, calculando matchScore para ordenação inteligente
@@ -3387,6 +3498,7 @@ const handleActivitySearch = (req: Request, res: Response) => {
     item: any;
     matchScore: number;
     matchesSkill: boolean;
+    matchTier: 'exact' | 'semantic_reconciled' | 'extended_reconciled' | 'none';
     minLevelDistance: number;
   }> = [];
 
@@ -3400,6 +3512,16 @@ const handleActivitySearch = (req: Request, res: Response) => {
         : itemNormCode
         ? [itemNormCode]
         : [];
+    const itemReconciledCanonical: string[] =
+      Array.isArray(item.reconciledCanonicalCompetencies) && item.reconciledCanonicalCompetencies.length > 0
+        ? item.reconciledCanonicalCompetencies
+        : Array.from(
+            new Set(
+              itemCompetencies
+                .map((c) => resolveExtendedToCanonical(c))
+                .filter((c): c is string => Boolean(c))
+            )
+          );
     const itemSkillIds: string[] =
       Array.isArray(item.skillIds) && item.skillIds.length > 0
         ? item.skillIds
@@ -3463,9 +3585,10 @@ const handleActivitySearch = (req: Request, res: Response) => {
     }
 
     const actLevel = resolveActivityLevel(item, cleanUpper);
-    const { score, matchesSkill, minLevelDistance } = computeActivityMatchScore(
+    const { score, matchesSkill, matchTier, minLevelDistance } = computeActivityMatchScore(
       item,
       itemCompetencies,
+      itemReconciledCanonical,
       itemSkillIds,
       itemId,
       actLevel,
@@ -3476,13 +3599,14 @@ const handleActivitySearch = (req: Request, res: Response) => {
       item,
       matchScore: score,
       matchesSkill,
+      matchTier,
       minLevelDistance,
     });
   }
 
-  // Se não houver query textual e houver filtro de competências/nível, prioriza interseção exata;
-  // caso a interseção estrita fique vazia (ex.: competência sem atividade exata na janela de tempo),
-  // mantém os melhores candidatos da trilha ordenados por matchScore para nunca travar o Momento 3 vazio.
+  // Se não houver query textual e houver filtro de competências/nível, prioriza interseção canônica exata
+  // com fallback imediato para códigos estendidos reconciliados (EXTENDED_CODE_TO_CANONICAL);
+  // caso a interseção fique vazia (ex.: janela de tempo muito restrita), mantém os melhores da trilha.
   let strictCandidates = candidatesWithScore;
   if (!searchQuery && momentParam !== 1) {
     if (normalizedTargetCodes.length > 0 || targetSkilIds.length > 0) {
@@ -3499,15 +3623,25 @@ const handleActivitySearch = (req: Request, res: Response) => {
     }
   }
 
-  strictCandidates.sort((a, b) => b.matchScore - a.matchScore);
+  const tierPriority: Record<'exact' | 'semantic_reconciled' | 'extended_reconciled' | 'none', number> = {
+    exact: 3,
+    semantic_reconciled: 2,
+    extended_reconciled: 1,
+    none: 0,
+  };
+  strictCandidates.sort((a, b) => {
+    const tierDiff = tierPriority[b.matchTier] - tierPriority[a.matchTier];
+    if (tierDiff !== 0) return tierDiff;
+    return b.matchScore - a.matchScore;
+  });
 
   const total = strictCandidates.length;
   const totalPages = Math.ceil(total / limit) || 1;
   const startIndex = (page - 1) * limit;
   const rawPageEntries = strictCandidates.slice(startIndex, startIndex + limit);
 
-  // Normalização rica para entrega ao frontend (incluindo competencies[], execution_steps, mediaResources, matchScore)
-  const items = rawPageEntries.map(({ item, matchScore }) => {
+  // Normalização rica para entrega ao frontend (incluindo competencies[], reconciledCanonicalCompetencies[], execution_steps, mediaResources, matchScore)
+  const items = rawPageEntries.map(({ item, matchScore, matchTier }) => {
     const rawCode = String(item['Competência'] || item.Competencia || '').trim();
     const cleanUpper = rawCode.toUpperCase();
     const primaryCode = normalizeSkillCode(cleanUpper) || rawCode;
@@ -3587,6 +3721,17 @@ const handleActivitySearch = (req: Request, res: Response) => {
         ? item.mediaResources
         : extractMediaResources(rawLinkField, rawDescText, mats);
 
+    const reconciledCanonicalCompetencies: string[] =
+      Array.isArray(item.reconciledCanonicalCompetencies) && item.reconciledCanonicalCompetencies.length > 0
+        ? item.reconciledCanonicalCompetencies
+        : Array.from(
+            new Set(
+              competencies
+                .map((c) => resolveExtendedToCanonical(c))
+                .filter((c): c is string => Boolean(c))
+            )
+          );
+
     return {
       id: item.ID,
       ID: item.ID,
@@ -3596,6 +3741,8 @@ const handleActivitySearch = (req: Request, res: Response) => {
       Competencia: primaryCode,
       competency_name: primaryCode,
       competencies,
+      reconciledCanonicalCompetencies,
+      matchTier,
       Descricao_da_competencia: desc,
       Nome_da_Atividade: actName,
       name: actName,
@@ -3860,7 +4007,7 @@ app.get(
     if (!parsedTrack.success) {
       return res.status(400).json({
         error:
-          'Parâmetro track inválido. Valores aceitos: Leitura, Escrita, Matemática, Inglês ou Habilidades para a Vida.',
+          'Parâmetro track inválido. Valores aceitos: Leitura, Escrita, Matemática, Inglês, Habilidades para a Vida ou Descoberta.',
         details: parsedTrack.error.flatten(),
       });
     }
@@ -5096,6 +5243,11 @@ app.post('/api/adaptive-test/start', requireAuth, requireSchoolScope, (req: Requ
   }
 
   const targetTrack = track || 'Leitura';
+  if (!isMapaEvaluatedTrack(targetTrack)) {
+    return res.status(400).json({
+      error: `A trilha "${targetTrack}" não participa da prova adaptativa de múltipla escolha do MAPA. Utilize Leitura, Matemática, Redação ou Inglês.`,
+    });
+  }
 
   // Strict Date Restriction: Enforce scheduled date for students
   const matchedAssessment = assessment_id ? repo.findAssessmentById(String(assessment_id)) : undefined;
@@ -5125,6 +5277,9 @@ app.post('/api/adaptive-test/start', requireAuth, requireSchoolScope, (req: Requ
       });
     }
   }
+
+  // Garante cache em memória dos 4 bancos modulares de questões do MAPA (0 leituras no Firestore)
+  ensureServerMapaBankLoaded();
 
   // Check if student already has an unfinished session to RESUME from where they left off
   const existingSession = repo.findUnfinishedAdaptiveSession(
@@ -5164,7 +5319,16 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
     });
   }
 
-  const { session_id, question_id, selected_option_id, student_id, track } = req.body;
+  ensureServerMapaBankLoaded();
+
+  const {
+    session_id,
+    question_id,
+    selected_option_id,
+    student_id,
+    track,
+    override_is_correct,
+  } = req.body;
   let session = session_id ? repo.getAdaptiveSessionById(String(session_id)) : undefined;
 
   if (!session) {
@@ -5176,13 +5340,25 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
         error: 'Acesso negado (403 Forbidden): este estudante não pertence ao seu escopo de escola ou turma.',
       });
     }
+    const requestedTrack = track || 'Leitura';
+    if (!isMapaEvaluatedTrack(requestedTrack)) {
+      return res.status(400).json({
+        error: `A trilha "${requestedTrack}" não participa da prova adaptativa de múltipla escolha do MAPA. Utilize Leitura, Matemática, Redação ou Inglês.`,
+      });
+    }
     const recovered = initializeAdaptiveSession({
       sessionId: session_id || `session-${Date.now()}`,
       assessmentId: 'mapa-auto',
       student: targetStudent,
-      track: track || 'Leitura',
+      track: requestedTrack,
     });
     session = repo.saveAdaptiveSession(recovered.session);
+  }
+
+  if (!isMapaEvaluatedTrack(session.track)) {
+    return res.status(400).json({
+      error: `A trilha "${session.track}" não participa da prova adaptativa de múltipla escolha do MAPA. Utilize Leitura, Matemática, Redação ou Inglês.`,
+    });
   }
 
   const targetStudent = repo.findStudentById(session.student_id);
@@ -5192,11 +5368,25 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
     });
   }
 
+  // Permite override booleano apenas para questões de fala/áudio ou avaliação presencial pelo educador
+  const answeredQuestion = question_id ? findQuestionById(String(question_id)) : undefined;
+  const questionFormat = answeredQuestion?.format || 'multiple_choice';
+  const userRoleUpper = String(currentUser.role || '').trim().toUpperCase();
+  const isEducatorOrAdmin = userRoleUpper !== 'ALUNO' && userRoleUpper !== 'STUDENT';
+  const safeOverrideIsCorrect =
+    typeof override_is_correct === 'boolean' &&
+    (questionFormat === 'speech_record' ||
+      questionFormat === 'audio_listen' ||
+      isEducatorOrAdmin)
+      ? override_is_correct
+      : undefined;
+
   const outcome = processAdaptiveAnswer(
     session,
     question_id,
     selected_option_id,
-    targetStudent
+    targetStudent,
+    safeOverrideIsCorrect
   );
 
   repo.saveAdaptiveSession(outcome.session);
@@ -5223,6 +5413,229 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
     updatedStudent,
   });
 });
+
+// 10b. Avaliação Multimodal de Fala / Fluência Leitora (LGPD Art. 14 — Efêmero em RAM)
+const ALLOWED_SPEECH_MIME_TYPES = new Set([
+  'audio/webm',
+  'audio/ogg',
+  'audio/mp4',
+  'audio/m4a',
+  'audio/x-m4a',
+  'audio/wav',
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/aac',
+  'audio/flac',
+  'audio/opus',
+]);
+
+const evaluateSpeechRequestSchema = z.object({
+  audioBase64: z.string().min(16, 'Áudio vazio ou muito curto.').max(5_600_000, 'Áudio excede o limite máximo permitido (~15s).'),
+  mimeType: z.string().min(5).max(120),
+  expectedSpeech: z.string().trim().min(1, 'Texto/fala esperada é obrigatório.').max(1500),
+  speechRubric: z.string().trim().max(1500).optional().default(''),
+  competencyCode: z.string().trim().min(1).max(32),
+  track: z.string().trim().min(1).max(40),
+});
+
+app.post(
+  '/api/adaptive-test/evaluate-speech',
+  requireAuth,
+  requireSchoolScope,
+  async (req: Request, res: Response) => {
+    const currentUser = req.authUser!;
+
+    if (currentUser.isExternalGuest) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (403 Forbidden): contas em modo Professor Convidado (somente leitura) não podem enviar áudio para avaliação.',
+        isGuestBlocked: true,
+      });
+    }
+
+    const parsedBody = evaluateSpeechRequestSchema.safeParse(req.body);
+    if (!parsedBody.success) {
+      if (req.body && typeof req.body === 'object' && 'audioBase64' in req.body) {
+        req.body.audioBase64 = '';
+      }
+      return res.status(400).json({
+        error: 'Payload inválido para avaliação de fala.',
+        details: parsedBody.error.issues.map((i) => i.message),
+      });
+    }
+
+    const { audioBase64, mimeType, expectedSpeech, speechRubric, competencyCode, track } =
+      parsedBody.data;
+
+    if (!isMapaEvaluatedTrack(track)) {
+      if (req.body && typeof req.body === 'object' && 'audioBase64' in req.body) {
+        req.body.audioBase64 = '';
+      }
+      return res.status(400).json({
+        error: `A trilha "${track}" não participa da avaliação MAPA. Utilize Leitura, Matemática, Redação ou Inglês.`,
+      });
+    }
+
+    const normalizedMime = mimeType.split(';')[0].trim().toLowerCase();
+    if (!ALLOWED_SPEECH_MIME_TYPES.has(normalizedMime)) {
+      if (req.body && typeof req.body === 'object' && 'audioBase64' in req.body) {
+        req.body.audioBase64 = '';
+      }
+      return res.status(400).json({
+        error: `Formato de áudio não suportado (${normalizedMime}). Use gravação do microfone ou avalie presencialmente.`,
+      });
+    }
+
+    const geminiMimeType =
+      normalizedMime === 'audio/mp4' || normalizedMime === 'audio/x-m4a'
+        ? 'audio/m4a'
+        : normalizedMime;
+
+    // Remove eventual prefixo data:audio/...;base64, e valida base64 em RAM (nunca gravar em disco/BD/logs)
+    let ephemeralAudioBase64: string | null = audioBase64
+      .replace(/^data:audio\/[a-z0-9.+-]+(?:;[^,]*)?;base64,/i, '')
+      .replace(/\s+/g, '');
+
+    try {
+      if (!ephemeralAudioBase64 || !/^[A-Za-z0-9+/=]+$/.test(ephemeralAudioBase64)) {
+        return res.status(400).json({
+          error: 'Conteúdo de áudio em base64 inválido.',
+        });
+      }
+
+      const estimatedBytes = Math.floor((ephemeralAudioBase64.length * 3) / 4);
+      if (estimatedBytes < 100 || estimatedBytes > 4 * 1024 * 1024) {
+        return res.status(400).json({
+          error: 'O clipe de áudio deve ter entre 1 segundo e 15 segundos (máximo de 4 MB).',
+        });
+      }
+
+      if (!process.env.GEMINI_API_KEY) {
+        return res.status(503).json({
+          error:
+            'Avaliação automática de fala indisponível no servidor no momento. Utilize a opção "Sem microfone / Avaliar presencialmente".',
+        });
+      }
+
+      const systemInstruction = `Você é um avaliador pedagógico especialista da metodologia ATIIVA (alinhada à BNCC e à Teoria Histórico-Cultural de Vygotsky) para crianças e adolescentes do Ensino Fundamental.
+Sua tarefa é escutar um clipe curto de áudio enviado de forma estritamente efêmera (sem dados pessoais do aluno — LGPD Art. 14) e avaliar se o estudante demonstrou domínio na leitura em voz alta ou pronúncia oral esperada.
+
+Diretrizes obrigatórias:
+- Avalie compreensão, precisão da leitura/fala em relação ao texto esperado e cumprimento da rubrica pedagógica.
+- Seja acolhedor e adequado à faixa etária: não penalize sotaques regionais brasileiros ou pequenas variações naturais de fala infantil quando a palavra/frase estiver compreensível e correta.
+- Se o áudio estiver silencioso, inaudível, vazio ou totalmente diferente do esperado, marque mastered=false e score baixo.
+- Considere mastered=true quando o estudante atingir proficiência satisfatória (score >= 70) nos critérios essenciais da rubrica.
+- Escreva o feedback SEMPRE em português do Brasil, em 1 ou 2 frases curtas, claras e encorajadoras.
+- Responda estritamente em JSON válido no formato: { "mastered": boolean, "score": number, "feedback": string }.`;
+
+      const evaluationPrompt = `Avalie o áudio recebido para o MAPA Adaptativo (sem dados pessoais — LGPD Art. 14):
+- Trilha: ${track}
+- Competência canônica: ${competencyCode}
+- Fala / Leitura esperada: "${expectedSpeech}"
+- Rubrica pedagógica: ${speechRubric || 'Pronúncia compreensível, fluência adequada à etapa e fidelidade ao conteúdo esperado.'}
+
+Retorne apenas o JSON com mastered (boolean), score (inteiro de 0 a 100) e feedback (string curta em português).`;
+
+      const interaction = await ai.interactions.create({
+        model: 'gemini-2.5-flash',
+        store: false,
+        system_instruction: systemInstruction,
+        input: [
+          {
+            type: 'audio',
+            mime_type: geminiMimeType,
+            data: ephemeralAudioBase64,
+          },
+          {
+            type: 'text',
+            text: evaluationPrompt,
+          },
+        ],
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              mastered: { type: 'boolean' },
+              score: { type: 'number' },
+              feedback: { type: 'string' },
+            },
+            required: ['mastered', 'score', 'feedback'],
+          },
+        },
+        generation_config: {
+          max_output_tokens: 400,
+        },
+      });
+
+      const rawText = (interaction.steps || [])
+        .flatMap((step) =>
+          step.type === 'model_output' && Array.isArray(step.content) ? step.content : []
+        )
+        .filter(
+          (part): part is { type: 'text'; text: string } =>
+            part.type === 'text' && typeof part.text === 'string'
+        )
+        .map((part) => part.text)
+        .join('')
+        .trim();
+
+      if (!rawText) {
+        return res.status(502).json({
+          error:
+            'Não foi possível obter a avaliação do áudio no momento. Tente gravar novamente ou use "Sem microfone / Avaliar presencialmente".',
+        });
+      }
+
+      const cleanedJson = rawText
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      const resultObj = JSON.parse(cleanedJson);
+      const numericScore = Number(resultObj?.score);
+      const clampedScore = Number.isFinite(numericScore)
+        ? Math.max(0, Math.min(100, Math.round(numericScore)))
+        : resultObj?.mastered
+        ? 85
+        : 45;
+      const mastered =
+        typeof resultObj?.mastered === 'boolean' ? resultObj.mastered : clampedScore >= 70;
+      const feedback =
+        typeof resultObj?.feedback === 'string' && resultObj.feedback.trim().length > 0
+          ? resultObj.feedback.trim().slice(0, 400)
+          : mastered
+          ? 'Excelente leitura e pronúncia! O estudante demonstrou domínio nesta competência.'
+          : 'Ainda em desenvolvimento: vale praticar novamente a pronúncia e o ritmo com apoio do educador.';
+
+      return res.json({
+        mastered,
+        score: clampedScore,
+        feedback,
+      });
+    } catch (err: any) {
+      // Nunca logar audioBase64 ou conteúdo binário (LGPD Art. 14)
+      console.error('[EvaluateSpeech] Falha efêmera ao avaliar fala com Gemini 2.5 Flash:', {
+        competencyCode,
+        track,
+        mimeType: geminiMimeType,
+        message: err?.message || 'Erro desconhecido',
+      });
+      return res.status(502).json({
+        error:
+          'Não foi possível processar o áudio com a IA agora. Tente novamente ou use "Sem microfone / Avaliar presencialmente".',
+      });
+    } finally {
+      // Garante descarte imediato em RAM do áudio efêmero (LGPD Art. 14 — zero persistência)
+      ephemeralAudioBase64 = null;
+      if (req.body && typeof req.body === 'object' && 'audioBase64' in req.body) {
+        req.body.audioBase64 = '';
+      }
+    }
+  }
+);
 
 // Bloqueio defensivo de arquivos e diretórios sensíveis (dev via Vite middleware e prod)
 function isBlockedSensitivePath(rawPath: string): boolean {

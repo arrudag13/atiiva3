@@ -1,10 +1,10 @@
 // server.ts
 import express from "express";
-import crypto3 from "crypto";
+import crypto4 from "crypto";
 import dotenv from "dotenv";
-import path3 from "path";
-import fs3 from "fs";
-import { fileURLToPath as fileURLToPath3 } from "url";
+import path4 from "path";
+import fs4 from "fs";
+import { fileURLToPath as fileURLToPath4 } from "url";
 import swaggerUi from "swagger-ui-express";
 import { GoogleGenAI as GoogleGenAI2 } from "@google/genai";
 import { z as z2 } from "zod";
@@ -1729,720 +1729,2165 @@ var SEED_LESSON_PLANS = [
 ];
 
 // src/data/ativaMatrix.ts
-var ATIVA_COMPETENCY_TREE = [
-  // ========================== LEITURA (L) ==========================
-  {
-    code: "L1",
-    name: "Discrimina\xE7\xE3o Fonol\xF3gica Inicial",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Discrimina sons das letras no in\xEDcio de uma s\xEDlaba (ex.: PA x BA; TI x DI, etc.).",
-    objective: "Consci\xEAncia fon\xEAmica de contraste consonantal.",
-    cognitiveAxis: "Consci\xEAncia Fonol\xF3gica",
-    isEssential: true
-  },
-  {
-    code: "L2",
-    name: "Discrimina\xE7\xE3o de Rimas Finais",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Discrimina sons semelhantes no final da palavra (rimas como: p\xE3o - ch\xE3o e fim - sim).",
-    objective: "Reconhecimento auditivo e pareamento de rimas po\xE9ticas.",
-    cognitiveAxis: "Consci\xEAncia Fonol\xF3gica",
-    isEssential: true
-  },
-  {
-    code: "L3",
-    name: "Reconhecimento de Letras do Alfabeto",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Reconhece as letras do alfabeto: discrimina letras a partir de outras representa\xE7\xF5es gr\xE1ficas (desenhos, numerais).",
-    objective: "Diferencia\xE7\xE3o visual de signos alfab\xE9ticos.",
-    cognitiveAxis: "Princ\xEDpio Alfab\xE9tico",
-    isEssential: true
-  },
-  {
-    code: "L4",
-    name: "Reconhecimento das Letras do Pr\xF3prio Nome",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Reconhece as letras do alfabeto: discrimina as letras do seu pr\xF3prio nome.",
-    objective: "Identidade e fun\xE7\xE3o social do nome.",
-    cognitiveAxis: "Princ\xEDpio Alfab\xE9tico"
-  },
-  {
-    code: "L5",
-    name: "Identifica\xE7\xE3o de Vogais",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Reconhece as letras do alfabeto: identifica vogais (A - E - I - O - U).",
-    objective: "N\xFAcleo sil\xE1bico da l\xEDngua portuguesa.",
-    cognitiveAxis: "Grafema-Fonema",
-    isEssential: true
-  },
-  {
-    code: "L6",
-    name: "Consoantes Frequentes I",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Reconhece as consoantes mais frequentes (M, N, P, B, T, D, L).",
-    objective: "Reconhecimento r\xE1pido de consoantes oclusivas e nasais.",
-    cognitiveAxis: "Grafema-Fonema",
-    isEssential: true
-  },
-  {
-    code: "L7",
-    name: "Consoantes Frequentes II",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Reconhece as consoantes frequentes (C, Q, G, F, V, R, S, Z).",
-    objective: "Reconhecimento de fricativas e velares.",
-    cognitiveAxis: "Grafema-Fonema",
-    isEssential: true
-  },
-  {
-    code: "L9",
-    name: "Rela\xE7\xE3o Grafema/Fonema: Vogais",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Associa as letras do alfabeto aos seus respectivos sons: vogais (A - E - I - O - U).",
-    objective: "Vocaliza\xE7\xE3o correta dos sons voc\xE1licos.",
-    cognitiveAxis: "Decodifica\xE7\xE3o",
-    isEssential: true
-  },
-  {
-    code: "L10",
-    name: "Rela\xE7\xE3o Grafema/Fonema: Consoantes I",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Associa as letras do alfabeto aos seus respectivos sons: consoantes frequentes (M, N, P, B, T, D, L).",
-    objective: "Articula\xE7\xE3o sonora consonantal.",
-    cognitiveAxis: "Decodifica\xE7\xE3o",
-    isEssential: true
-  },
-  {
-    code: "L13",
-    name: "Composi\xE7\xE3o de Palavras por S\xEDlabas Can\xF4nicas",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Comp\xF5e palavras a partir de s\xEDlabas can\xF4nicas: PA, BA, TA, DA, LA.",
-    objective: "S\xEDntese sil\xE1bica em palavras diss\xEDlabas.",
-    cognitiveAxis: "Flu\xEAncia Leitora",
-    isEssential: true
-  },
-  {
-    code: "L26",
-    name: "Identifica\xE7\xE3o de Personagem Principal",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Identifica personagem principal de um texto curto e ilustrado.",
-    objective: "Compreens\xE3o de narrativa simples.",
-    cognitiveAxis: "Compreens\xE3o Leitora",
-    isEssential: true
-  },
-  {
-    code: "L27",
-    name: "Identifica\xE7\xE3o de Assunto Principal",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Identifica assunto principal de um texto curto e ilustrado.",
-    objective: "Ideia central em f\xE1bulas e parlendas.",
-    cognitiveAxis: "Compreens\xE3o Leitora",
-    isEssential: true
-  },
-  {
-    code: "L34",
-    name: "Sin\xF4nimos e Prefixo de Nega\xE7\xE3o",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "2\xBA Ano",
-    description: "Identifica e compreende sin\xF4nimos de palavras e reconhece ant\xF4nimos pelo acr\xE9scimo do prefixo in-/im-.",
-    objective: "Morfologia lexical b\xE1sica.",
-    cognitiveAxis: "Vocabul\xE1rio",
-    isEssential: true
-  },
-  {
-    code: "L37",
-    name: "Leitura com Autonomia no N\xEDvel Desbravador",
-    track: "Leitura",
-    level: "Desbravador",
-    grade_level: "2\xBA Ano",
-    description: "L\xEA textos de DESBRAVADOR - Identifica informa\xE7\xF5es expl\xEDcitas em textos curtos contextualizados (placas, bilhetes, cantigas).",
-    objective: "Leitura independente com compreens\xE3o literal.",
-    cognitiveAxis: "Flu\xEAncia e Autonomia",
-    isEssential: true
-  },
-  {
-    code: "L38",
-    name: "Classifica\xE7\xE3o Sil\xE1bica",
-    track: "Leitura",
-    level: "Mochileiro",
-    grade_level: "3\xBA Ano",
-    description: "Identifica o n\xFAmero de s\xEDlabas das palavras, classificando-as em monoss\xEDlabas, diss\xEDlabas, triss\xEDlabas e poliss\xEDlabas.",
-    objective: "Segmenta\xE7\xE3o fonol\xF3gica de palavras complexas.",
-    cognitiveAxis: "Morfologia",
-    isEssential: true
-  },
-  {
-    code: "L39",
-    name: "Classifica\xE7\xE3o da S\xEDlaba T\xF4nica",
-    track: "Leitura",
-    level: "Mochileiro",
-    grade_level: "3\xBA Ano",
-    description: "Identifica a s\xEDlaba t\xF4nica das palavras e as classifica em ox\xEDtonas, parox\xEDtonas e proparox\xEDtonas.",
-    objective: "Pros\xF3dia e acentua\xE7\xE3o gr\xE1fica.",
-    cognitiveAxis: "Fonologia e Ortografia",
-    isEssential: true
-  },
-  {
-    code: "L41",
-    name: "Identifica\xE7\xE3o de Substantivos",
-    track: "Leitura",
-    level: "Mochileiro",
-    grade_level: "3\xBA Ano",
-    description: "Identifica substantivos em senten\xE7as e compreende suas fun\xE7\xF5es nucleares.",
-    objective: "Classes gramaticais funcionais.",
-    cognitiveAxis: "Morfossintaxe",
-    isEssential: true
-  },
-  {
-    code: "L42",
-    name: "Infer\xEAncia de Significado por Contexto",
-    track: "Leitura",
-    level: "Mochileiro",
-    grade_level: "3\xBA Ano",
-    description: "Relaciona informa\xE7\xF5es do texto para inferir o sentido de uma palavra ou express\xE3o desconhecida.",
-    objective: "Infer\xEAncia sem\xE2ntica contextual.",
-    cognitiveAxis: "Compreens\xE3o Leitora",
-    isEssential: true
-  },
-  {
-    code: "L45",
-    name: "Textos Instrucionais e Injuntivos",
-    track: "Leitura",
-    level: "Mochileiro",
-    grade_level: "3\xBA Ano",
-    description: "L\xEA e compreende, com autonomia, textos injuntivos instrucionais (receitas, manuais de regras e montagem).",
-    objective: "G\xEAneros da vida pr\xE1tica.",
-    cognitiveAxis: "G\xEAneros Textuais",
-    isEssential: true
-  },
-  {
-    code: "L49",
-    name: "Leitura Aut\xF4noma de N\xEDvel Mochileiro",
-    track: "Leitura",
-    level: "Mochileiro",
-    grade_level: "3\xBA Ano",
-    description: "L\xEA e interpreta textos do n\xEDvel MOCHILEIRO - Identifica informa\xE7\xF5es expl\xEDcitas em receitas, cartas e propagandas.",
-    objective: "Consolida\xE7\xE3o de leitura aut\xF4noma.",
-    cognitiveAxis: "Flu\xEAncia e Compreens\xE3o",
-    isEssential: true
-  },
-  {
-    code: "L52",
-    name: "Rela\xE7\xF5es Coesivas Impl\xEDcitas",
-    track: "Leitura",
-    level: "Navegador",
-    grade_level: "4\xBA Ano",
-    description: "Entende rela\xE7\xF5es dentro de partes delimitadas de um texto quando as informa\xE7\xF5es n\xE3o aparecem em destaque.",
-    objective: "Coes\xE3o referencial profunda.",
-    cognitiveAxis: "Compreens\xE3o Textual",
-    isEssential: true
-  },
-  {
-    code: "L62",
-    name: "Distin\xE7\xE3o entre Fato e Opini\xE3o",
-    track: "Leitura",
-    level: "Navegador",
-    grade_level: "4\xBA Ano",
-    description: "Distingue com seguran\xE7a um fato objetivo de uma opini\xE3o expressa relativa a esse fato.",
-    objective: "Leitura cr\xEDtica para cidadania.",
-    cognitiveAxis: "Pensamento Cr\xEDtico",
-    isEssential: true
-  },
-  {
-    code: "L66",
-    name: "Estrutura Narrativa Ficcionais",
-    track: "Leitura",
-    level: "Mergulhador",
-    grade_level: "5\xBA Ano",
-    description: "L\xEA e compreende narrativas ficcionais observando enredo, tempo, espa\xE7o, personagens e discurso direto/indireto.",
-    objective: "Aprecia\xE7\xE3o liter\xE1ria estruturada.",
-    cognitiveAxis: "Literatura e Narrativa",
-    isEssential: true
-  },
-  {
-    code: "L76",
-    name: "Compara\xE7\xE3o de Fontes e M\xEDdias",
-    track: "Leitura",
-    level: "Mergulhador",
-    grade_level: "5\xBA Ano",
-    description: "Compara informa\xE7\xF5es sobre um mesmo fato veiculadas em diferentes m\xEDdias e avalia confiabilidade.",
-    objective: "Letramento midi\xE1tico contra desinforma\xE7\xE3o.",
-    cognitiveAxis: "Letramento Midi\xE1tico",
-    isEssential: true
-  },
-  {
-    code: "L86",
-    name: "An\xE1lise de Textos Argumentativos",
-    track: "Leitura",
-    level: "Alpinista",
-    grade_level: "6\xBA Ano",
-    description: "Identifica e avalia teses, opini\xF5es e argumentos em cartas de leitor, artigos de opini\xE3o e resenhas cr\xEDticas.",
-    objective: "Reconhecimento da estrutura dissertativa.",
-    cognitiveAxis: "Argumenta\xE7\xE3o",
-    isEssential: true
-  },
-  {
-    code: "L105",
-    name: "Rela\xE7\xF5es L\xF3gico-Discursivas Avan\xE7adas",
-    track: "Leitura",
-    level: "Aviador",
-    grade_level: "7\xBA Ano",
-    description: "Estabelece rela\xE7\xF5es l\xF3gico-discursivas: causa/efeito, tese/argumentos, problema/solu\xE7\xE3o em textos n\xE3o familiares.",
-    objective: "Interpreta\xE7\xE3o inferencial superior.",
-    cognitiveAxis: "L\xF3gica Textual",
-    isEssential: true
-  },
-  {
-    code: "L144",
-    name: "Interpreta\xE7\xE3o e Intertextualidade Global",
-    track: "Leitura",
-    level: "Astronauta",
-    grade_level: "9\xBA Ano",
-    description: "L\xEA e interpreta textos complexos (not\xEDcias, ensaios, poesias), aplicando intertextualidade e avaliando argumentos.",
-    objective: "Pleno dom\xEDnio cr\xEDtico da l\xEDngua.",
-    cognitiveAxis: "Intertextualidade e Cr\xEDtica",
-    isEssential: true
-  },
-  // ========================== MATEMÁTICA (MA / MB / MC) ==========================
-  {
-    code: "MA1",
-    name: "N\xFAmeros no Cotidiano",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Reconhece os n\xFAmeros e seus usos frequentes no cotidiano (contagem, c\xF3digo, ordem e medida).",
-    objective: "Sentido num\xE9rico e utilidade social do n\xFAmero.",
-    cognitiveAxis: "N\xFAmeros e \xC1lgebra",
-    isEssential: true
-  },
-  {
-    code: "MA2",
-    name: "Compara\xE7\xE3o de Quantidades (Subitizing)",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Compara quantidades at\xE9 10, sem contar (estimativa perceptiva visual).",
-    objective: "Percep\xE7\xE3o de magnitude num\xE9rica.",
-    cognitiveAxis: "N\xFAmeros e \xC1lgebra",
-    isEssential: true
-  },
-  {
-    code: "MA3",
-    name: "Contagem e Reta Num\xE9rica at\xE9 10",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Conta, representa e grafa n\xFAmeros at\xE9 10 na reta num\xE9rica e os relaciona \xE0 sua respectiva quantidade.",
-    objective: "Correspond\xEAncia biun\xEDvoca e cardinalidade.",
-    cognitiveAxis: "N\xFAmeros e \xC1lgebra",
-    isEssential: true
-  },
-  {
-    code: "MA7",
-    name: "Reta Num\xE9rica at\xE9 100",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Conta, representa e grafa n\xFAmeros naturais at\xE9 100 na reta num\xE9rica.",
-    objective: "Sequ\xEAncia num\xE9rica e ordena\xE7\xE3o.",
-    cognitiveAxis: "N\xFAmeros e \xC1lgebra",
-    isEssential: true
-  },
-  {
-    code: "MA9",
-    name: "Fatos B\xE1sicos da Adi\xE7\xE3o Concreta",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Utiliza fatos b\xE1sicos da adi\xE7\xE3o com o aux\xEDlio de material manipul\xE1vel concreto.",
-    objective: "Conceito de juntar e acrescentar.",
-    cognitiveAxis: "Opera\xE7\xF5es Fundamentais",
-    isEssential: true
-  },
-  {
-    code: "MA11",
-    name: "Valor Posicional e Fun\xE7\xE3o do Zero",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    grade_level: "2\xBA Ano",
-    description: "Compreende o valor posicional de unidades e dezenas e a fun\xE7\xE3o do zero no sistema decimal.",
-    objective: "Base decimal e reagrupamento.",
-    cognitiveAxis: "Sistema Decimal",
-    isEssential: true
-  },
-  {
-    code: "MA15",
-    name: "Fatos B\xE1sicos da Subtra\xE7\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    grade_level: "2\xBA / 3\xBA Ano",
-    description: "Utiliza os fatos b\xE1sicos da subtra\xE7\xE3o (conceito de tirar, comparar e completar diferen\xE7as).",
-    objective: "Racioc\xEDnio subtrativo com e sem suporte concreto.",
-    cognitiveAxis: "Opera\xE7\xF5es Fundamentais",
-    isEssential: true
-  },
-  {
-    code: "MA19",
-    name: "Algoritmo da Adi\xE7\xE3o e Subtra\xE7\xE3o com Reserva",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    grade_level: "2\xBA Ano",
-    description: "Aplica o algoritmo da adi\xE7\xE3o e da subtra\xE7\xE3o com reserva em n\xFAmeros naturais de at\xE9 duas ordens.",
-    objective: "T\xE9cnica operat\xF3ria formal com reagrupamento.",
-    cognitiveAxis: "Opera\xE7\xF5es Fundamentais",
-    isEssential: true
-  },
-  {
-    code: "MA23",
-    name: "N\xFAmeros at\xE9 1.000",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    grade_level: "3\xBA Ano",
-    description: "Compara, grafa e ordena n\xFAmeros naturais at\xE9 1.000 na reta num\xE9rica e escreve por extenso.",
-    objective: "Compreens\xE3o da centena e milhar.",
-    cognitiveAxis: "N\xFAmeros e \xC1lgebra",
-    isEssential: true
-  },
-  {
-    code: "MA26",
-    name: "Fatos B\xE1sicos da Multiplica\xE7\xE3o (Tabuada)",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    grade_level: "3\xBA Ano",
-    description: "Utiliza os fatos b\xE1sicos da multiplica\xE7\xE3o construindo as rela\xE7\xF5es da tabuada.",
-    objective: "Adi\xE7\xE3o de parcelas iguais e matriz retangular.",
-    cognitiveAxis: "Multiplica\xE7\xE3o e Divis\xE3o",
-    isEssential: true
-  },
-  {
-    code: "MA30",
-    name: "Fatos B\xE1sicos da Divis\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    grade_level: "3\xBA Ano",
-    description: "Utiliza os fatos b\xE1sicos da divis\xE3o compreendendo parti\xE7\xE3o equitativa e medida.",
-    objective: "Distribui\xE7\xE3o igualit\xE1ria e verifica\xE7\xE3o.",
-    cognitiveAxis: "Multiplica\xE7\xE3o e Divis\xE3o",
-    isEssential: true
-  },
-  {
-    code: "MA34",
-    name: "Algoritmo da Divis\xE3o por Uma Ordem",
-    track: "Matem\xE1tica",
-    level: "Navegador",
-    grade_level: "4\xBA Ano",
-    description: "Aplica o algoritmo formal da divis\xE3o com divisor natural de uma ordem.",
-    objective: "C\xE1lculo de quociente e resto com exatid\xE3o.",
-    cognitiveAxis: "Multiplica\xE7\xE3o e Divis\xE3o",
-    isEssential: true
-  },
-  {
-    code: "MA44",
-    name: "Representa\xE7\xE3o de N\xFAmeros Fracion\xE1rios",
-    track: "Matem\xE1tica",
-    level: "Mergulhador",
-    grade_level: "5\xBA Ano",
-    description: "Identifica, compreende e representa n\xFAmeros fracion\xE1rios a partir de rela\xE7\xF5es parte-todo.",
-    objective: "Sentido fracion\xE1rio e fra\xE7\xE3o como operador.",
-    cognitiveAxis: "N\xFAmeros Racionais",
-    isEssential: true
-  },
-  {
-    code: "MA53",
-    name: "Opera\xE7\xF5es com N\xFAmeros Decimais",
-    track: "Matem\xE1tica",
-    level: "Alpinista",
-    grade_level: "6\xBA Ano",
-    description: "Resolve as quatro opera\xE7\xF5es fundamentais com n\xFAmeros decimais no sistema monet\xE1rio e medidas.",
-    objective: "C\xE1lculo com casas decimais e alinhamento de v\xEDrgula.",
-    cognitiveAxis: "N\xFAmeros Racionais",
-    isEssential: true
-  },
-  {
-    code: "MA71",
-    name: "Proporcionalidade e Regra de Tr\xEAs",
-    track: "Matem\xE1tica",
-    level: "Aviador",
-    grade_level: "7\xBA Ano",
-    description: "Compreende e aplica o conceito de raz\xE3o, propor\xE7\xE3o e a regra de tr\xEAs simples em situa\xE7\xF5es pr\xE1ticas.",
-    objective: "Racioc\xEDnio proporcional multiplicativo.",
-    cognitiveAxis: "\xC1lgebra e Fun\xE7\xF5es",
-    isEssential: true
-  },
-  {
-    code: "MA92",
-    name: "Equa\xE7\xF5es de 2\xBA Grau e Bh\xE1skara",
-    track: "Matem\xE1tica",
-    level: "Astronauta",
-    grade_level: "9\xBA Ano",
-    description: "Identifica e compreende equa\xE7\xF5es completas e incompletas do 2\xBA grau, aplicando a f\xF3rmula de Bh\xE1skara.",
-    objective: "Resolu\xE7\xE3o anal\xEDtica de equa\xE7\xF5es quadr\xE1ticas.",
-    cognitiveAxis: "\xC1lgebra Superior",
-    isEssential: true
-  },
-  // ========================== REDAÇÃO / ESCRITA (E) ==========================
-  {
-    code: "E1",
-    name: "Preens\xE3o e Tra\xE7ado Motor do L\xE1pis",
-    track: "Reda\xE7\xE3o",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Segura o l\xE1pis com preens\xE3o apropriada e faz press\xE3o adequada sobre o papel (letras bast\xE3o).",
-    objective: "Coordena\xE7\xE3o psicomotora e tra\xE7ado leg\xEDvel.",
-    cognitiveAxis: "Grafomotricidade"
-  },
-  {
-    code: "E5",
-    name: "Escrita com Correspond\xEAncia Sonora Direta",
-    track: "Reda\xE7\xE3o",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Escreve palavras usando correspond\xEAncia direta entre letra e som (hip\xF3tese alfab\xE9tica inicial).",
-    objective: "Registro alfab\xE9tico aut\xF4nomo.",
-    cognitiveAxis: "Aquisi\xE7\xE3o da Escrita"
-  },
-  {
-    code: "E18",
-    name: "Ditado de Palavras com Regularidades",
-    track: "Reda\xE7\xE3o",
-    level: "Desbravador",
-    grade_level: "1\xBA Ano",
-    description: "Realiza ditado de palavras com correspond\xEAncia regular direta e contextual (C/QU, G/GU, R/RR, M/N antes de P/B).",
-    objective: "Ortografia inicial estruturada.",
-    cognitiveAxis: "Ortografia"
-  },
-  {
-    code: "E23",
-    name: "Senten\xE7as com Sujeito e Verbo",
-    track: "Reda\xE7\xE3o",
-    level: "Mochileiro",
-    grade_level: "3\xBA Ano",
-    description: "Escreve senten\xE7as completas com sujeito e verbo, aplicando concord\xE2ncia e pontua\xE7\xE3o terminal.",
-    objective: "Constru\xE7\xE3o da frase can\xF4nica.",
-    cognitiveAxis: "Estrutura\xE7\xE3o Sint\xE1tica"
-  },
-  {
-    code: "E34",
-    name: "Estrutura Narrativa: In\xEDcio, Meio e Fim",
-    track: "Reda\xE7\xE3o",
-    level: "Navegador",
-    grade_level: "4\xBA Ano",
-    description: "Produz texto aplicando com clareza a estrutura de uma narrativa com come\xE7o, cl\xEDmax e desfecho.",
-    objective: "Progress\xE3o temporal e encadeamento de eventos.",
-    cognitiveAxis: "G\xEAneros Liter\xE1rios"
-  },
-  {
-    code: "E55",
-    name: "Texto Argumentativo com Opini\xE3o Fundamentada",
-    track: "Reda\xE7\xE3o",
-    level: "Alpinista",
-    grade_level: "6\xBA Ano",
-    description: "Produz textos argumentativos expressando ideias e opini\xF5es com recursos lingu\xEDsticos de persuas\xE3o.",
-    objective: "Defesa de ponto de vista com justificativas.",
-    cognitiveAxis: "Disserta\xE7\xE3o e Argumenta\xE7\xE3o"
-  },
-  {
-    code: "E72",
-    name: "Produ\xE7\xE3o Multimodal de N\xEDvel Astronauta",
-    track: "Reda\xE7\xE3o",
-    level: "Astronauta",
-    grade_level: "9\xBA Ano",
-    description: "Produz textos de n\xEDvel ASTRONAUTA integrando diferentes tipos textuais, recursos multimidi\xE1ticos e adequa\xE7\xE3o formal.",
-    objective: "Comunica\xE7\xE3o complexa, autoral e cidad\xE3.",
-    cognitiveAxis: "Autoria Avan\xE7ada"
-  },
-  // ========================== INGLÊS (IL / IR / IS / IW) ==========================
-  {
-    code: "IL2",
-    name: "Reconhecimento de Palavras em Ingl\xEAs",
-    track: "Ingl\xEAs",
-    level: "Desbravador",
-    grade_level: "1\xBA e 2\xBA Ano",
-    description: "Reconhece palavras como pertencentes \xE0 l\xEDngua inglesa quando as escuta no ambiente.",
-    objective: "Identifica\xE7\xE3o perceptual de sonoridade em l\xEDngua estrangeira.",
-    cognitiveAxis: "Recep\xE7\xE3o Auditiva",
-    isEssential: true
-  },
-  {
-    code: "IL3",
-    name: "Cumprimentos em Ingl\xEAs",
-    track: "Ingl\xEAs",
-    level: "Desbravador",
-    grade_level: "1\xBA e 2\xBA Ano",
-    description: "Identifica cumprimentos cotidianos em ingl\xEAs (Hello, Good morning, Bye) ao escut\xE1-los.",
-    objective: "Sauda\xE7\xF5es sociais e f\xF3rmulas de cortesia.",
-    cognitiveAxis: "Comunica\xE7\xE3o Interpessoal",
-    isEssential: true
-  },
-  {
-    code: "IR10",
-    name: "Compreens\xE3o de Adjetivos B\xE1sicos",
-    track: "Ingl\xEAs",
-    level: "Mochileiro",
-    grade_level: "3\xBA Ano",
-    description: "Compreende adjetivos descritivos comuns (big, small, hot, happy) em ora\xE7\xF5es simples em ingl\xEAs.",
-    objective: "Expans\xE3o de vocabul\xE1rio descritivo.",
-    cognitiveAxis: "Vocabul\xE1rio e Sintaxe",
-    isEssential: true
-  },
-  {
-    code: "IS8",
-    name: "Apresenta\xE7\xE3o Pessoal em Ingl\xEAs",
-    track: "Ingl\xEAs",
-    level: "Mochileiro",
-    grade_level: "3\xBA Ano",
-    description: "Consegue se apresentar oralmente e fornecer dados pessoais elementares (nome, idade, prefer\xEAncias).",
-    objective: "Express\xE3o oral aut\xEAntica em ingl\xEAs.",
-    cognitiveAxis: "Flu\xEAncia Oral"
-  },
-  // ========================== DESCOBERTA (CIÊNCIAS) ==========================
-  {
-    code: "D1",
-    name: "Observa\xE7\xE3o do Ambiente e Seres Vivos",
-    track: "Descoberta",
-    level: "Desbravador",
-    grade_level: "1\xBA e 2\xBA Ano",
-    description: "Identifica caracter\xEDsticas dos seres vivos e dos elementos n\xE3o vivos do ambiente imediato.",
-    objective: "Consci\xEAncia ecol\xF3gica e observa\xE7\xE3o atenta.",
-    cognitiveAxis: "Ecologia e Investiga\xE7\xE3o",
-    isEssential: true
-  },
-  {
-    code: "D6",
-    name: "Ciclo da \xC1gua e Estados F\xEDsicos",
-    track: "Descoberta",
-    level: "Mochileiro",
-    grade_level: "3\xBA Ano",
-    description: "Compreende o ciclo hidrol\xF3gico e identifica os estados f\xEDsicos da mat\xE9ria em experimentos pr\xE1ticos.",
-    objective: "Transforma\xE7\xF5es da mat\xE9ria e recursos h\xEDdricos.",
-    cognitiveAxis: "F\xEDsica e Clima",
-    isEssential: true
-  },
-  {
-    code: "D15",
-    name: "Corpo Humano e H\xE1bitos Saud\xE1veis",
-    track: "Descoberta",
-    level: "Navegador",
-    grade_level: "4\xBA e 5\xBA Ano",
-    description: "Reconhece o funcionamento integrado dos sistemas digest\xF3rio e respirat\xF3rio e a import\xE2ncia da nutri\xE7\xE3o.",
-    objective: "Promo\xE7\xE3o da sa\xFAde e autocuidado.",
-    cognitiveAxis: "Biologia Humana",
-    isEssential: true
-  },
-  // ========================== HABILIDADES PARA A VIDA (H) ==========================
-  {
-    code: "H1",
-    name: "Controle de Aten\xE7\xE3o e Foco na Tarefa",
-    track: "Habilidades para a Vida",
-    level: "Desbravador",
-    grade_level: "Multisseriado",
-    description: "\xC9 capaz de manter a aten\xE7\xE3o sustentada numa tarefa de sala de aula at\xE9 finaliz\xE1-la.",
-    objective: "Fun\xE7\xE3o executiva de foco e persist\xEAncia.",
-    cognitiveAxis: "Pensar (Cogni\xE7\xE3o)",
-    isEssential: true
-  },
-  {
-    code: "H2",
-    name: "Controle Inibit\xF3rio de Impulsos",
-    track: "Habilidades para a Vida",
-    level: "Desbravador",
-    grade_level: "Multisseriado",
-    description: "\xC9 capaz de inibir comportamentos impulsivos, aguardar a vez de falar e seguir combinados.",
-    objective: "Autorregula\xE7\xE3o da conduta em grupo.",
-    cognitiveAxis: "Pensar (Cogni\xE7\xE3o)",
-    isEssential: true
-  },
-  {
-    code: "H6",
-    name: "Nomea\xE7\xE3o de Emo\xE7\xF5es Pr\xF3prias",
-    track: "Habilidades para a Vida",
-    level: "Desbravador",
-    grade_level: "Multisseriado",
-    description: "Consegue reconhecer e nomear emo\xE7\xF5es que sente (alegria, medo, raiva, tristeza, ansiedade).",
-    objective: "Alfabetiza\xE7\xE3o emocional e consci\xEAncia de si.",
-    cognitiveAxis: "Sentir (Emo\xE7\xE3o)",
-    isEssential: true
-  },
-  {
-    code: "H7",
-    name: "Empatia e Percep\xE7\xE3o do Outro",
-    track: "Habilidades para a Vida",
-    level: "Mochileiro",
-    grade_level: "Multisseriado",
-    description: "Consegue reconhecer e nomear as emo\xE7\xF5es que os colegas e adultos est\xE3o demonstrando sentir.",
-    objective: "Desenvolvimento da perspectiva e empatia ativa.",
-    cognitiveAxis: "Sentir (Emo\xE7\xE3o)",
-    isEssential: true
-  },
-  {
-    code: "H11",
-    name: "Explora\xE7\xE3o de Pontos Fortes e Metas",
-    track: "Habilidades para a Vida",
-    level: "Navegador",
-    grade_level: "Multisseriado",
-    description: "Conhece e explora seus pontos fortes e consegue tra\xE7ar estrat\xE9gias para superar suas limita\xE7\xF5es.",
-    objective: "Autoefic\xE1cia e plano de crescimento pessoal.",
-    cognitiveAxis: "Autoconhecimento",
-    isEssential: true
-  },
-  {
-    code: "H14",
-    name: "Persist\xEAncia Diante de Desafios Dif\xEDceis",
-    track: "Habilidades para a Vida",
-    level: "Mergulhador",
-    grade_level: "Multisseriado",
-    description: "Demonstra a habilidade de persistir em tarefas dif\xEDceis sem desistir precocemente.",
-    objective: "Resili\xEAncia e mentalidade de crescimento.",
-    cognitiveAxis: "Autoconhecimento",
-    isEssential: true
-  },
-  {
-    code: "H16",
-    name: "A\xE7\xE3o Pr\xF3-Social e Ajuda M\xFAtua",
-    track: "Habilidades para a Vida",
-    level: "Alpinista",
-    grade_level: "Multisseriado",
-    description: "Consegue perceber indicativos de como os outros est\xE3o se sentindo e atua ativamente para ajudar.",
-    objective: "Cidadania colaborativa e solidariedade.",
-    cognitiveAxis: "Contribuir & Retribuir",
-    isEssential: true
-  },
-  {
-    code: "H21",
-    name: "Resolu\xE7\xE3o Positiva de Conflitos",
-    track: "Habilidades para a Vida",
-    level: "Astronauta",
-    grade_level: "Multisseriado",
-    description: "Identifica e pratica comportamentos adequados de escuta e media\xE7\xE3o que resultam em resolu\xE7\xE3o pac\xEDfica de conflitos.",
-    objective: "Cultura de paz e media\xE7\xE3o entre pares.",
-    cognitiveAxis: "Autossupera\xE7\xE3o",
-    isEssential: true
+var ATIVA_TRACKS = [
+  {
+    id: "Leitura",
+    name: "Leitura & Alfabetiza\xE7\xE3o",
+    characterMascot: "Guima",
+    description: "Decodifica\xE7\xE3o fonol\xF3gica, flu\xEAncia leitora, infer\xEAncia e interpreta\xE7\xE3o cr\xEDtica de textos.",
+    iconName: "BookOpen",
+    color: "text-blue-600",
+    bgLight: "bg-blue-50",
+    badgeBorder: "border-blue-200"
+  },
+  {
+    id: "Matem\xE1tica",
+    name: "Matem\xE1tica & Racioc\xEDnio L\xF3gico",
+    characterMascot: "Cl\xE9o",
+    description: "Sentido num\xE9rico, opera\xE7\xF5es b\xE1sicas, pensamento alg\xE9brico, geometria e tratamento da informa\xE7\xE3o.",
+    iconName: "Calculator",
+    color: "text-emerald-600",
+    bgLight: "bg-emerald-50",
+    badgeBorder: "border-emerald-200"
+  },
+  {
+    id: "Reda\xE7\xE3o",
+    name: "Reda\xE7\xE3o & Express\xE3o Escrita",
+    characterMascot: "\xC9dgar",
+    description: "Conven\xE7\xF5es ortogr\xE1ficas, estrutura de par\xE1grafos, coes\xE3o, coer\xEAncia e produ\xE7\xE3o textual autoral.",
+    iconName: "PenTool",
+    color: "text-amber-600",
+    bgLight: "bg-amber-50",
+    badgeBorder: "border-amber-200"
+  },
+  {
+    id: "Ingl\xEAs",
+    name: "L\xEDngua Inglesa (Recep\xE7\xE3o & Express\xE3o)",
+    characterMascot: "Sydney",
+    description: "Compreens\xE3o auditiva, leitura internacional, vocabul\xE1rio funcional e intera\xE7\xE3o conversacional.",
+    iconName: "Globe",
+    color: "text-violet-600",
+    bgLight: "bg-violet-50",
+    badgeBorder: "border-violet-200"
+  },
+  {
+    id: "Descoberta",
+    name: "Descoberta & Ci\xEAncias da Natureza",
+    characterMascot: "Ada",
+    description: "Investiga\xE7\xE3o cient\xEDfica, racioc\xEDnio hipot\xE9tico, sustentabilidade planet\xE1ria e m\xE9todo experimental.",
+    iconName: "Compass",
+    color: "text-teal-600",
+    bgLight: "bg-teal-50",
+    badgeBorder: "border-teal-200"
+  },
+  {
+    id: "Habilidades para a Vida",
+    name: "Habilidades para a Vida & Socioemocional",
+    characterMascot: "Garu",
+    description: "Autoconhecimento, autorregula\xE7\xE3o, resolu\xE7\xE3o colaborativa de conflitos, empatia e mentalidade de crescimento.",
+    iconName: "HeartHandshake",
+    color: "text-rose-600",
+    bgLight: "bg-rose-50",
+    badgeBorder: "border-rose-200"
   }
 ];
+function isMapaEvaluatedTrack(track) {
+  return track === "Leitura" || track === "Matem\xE1tica" || track === "Reda\xE7\xE3o" || track === "Ingl\xEAs";
+}
+var MAPA_TRACKS = ATIVA_TRACKS.filter(
+  (t) => isMapaEvaluatedTrack(t.id)
+);
+var ATIVA_COMPETENCY_TREE = [
+  {
+    "code": "L1",
+    "name": "Discrimina\xE7\xE3o Fonol\xF3gica Inicial",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Discrimina sons das letras no in\xEDcio de uma s\xEDlaba (ex.: PA x BA; TI x DI, etc.).",
+    "objective": "Consci\xEAncia fon\xEAmica de contraste consonantal.",
+    "cognitiveAxis": "Consci\xEAncia Fonol\xF3gica",
+    "isEssential": true
+  },
+  {
+    "code": "L2",
+    "name": "Discrimina\xE7\xE3o de Rimas Finais",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Discrimina sons semelhantes no final da palavra (rimas como: p\xE3o - ch\xE3o e fim - sim).",
+    "objective": "Reconhecimento auditivo e pareamento de rimas po\xE9ticas.",
+    "cognitiveAxis": "Consci\xEAncia Fonol\xF3gica",
+    "isEssential": true
+  },
+  {
+    "code": "L3",
+    "name": "Reconhecimento de Letras do Alfabeto",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Reconhece as letras do alfabeto: discrimina letras a partir de outras representa\xE7\xF5es gr\xE1ficas (desenhos, numerais).",
+    "objective": "Diferencia\xE7\xE3o visual de signos alfab\xE9ticos.",
+    "cognitiveAxis": "Princ\xEDpio Alfab\xE9tico",
+    "isEssential": true
+  },
+  {
+    "code": "L4",
+    "name": "Reconhecimento das Letras do Pr\xF3prio Nome",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Reconhece as letras do alfabeto: discrimina as letras do seu pr\xF3prio nome.",
+    "objective": "Identidade e fun\xE7\xE3o social do nome.",
+    "cognitiveAxis": "Princ\xEDpio Alfab\xE9tico"
+  },
+  {
+    "code": "L5",
+    "name": "Identifica\xE7\xE3o de Vogais",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Reconhece as letras do alfabeto: identifica vogais (A - E - I - O - U).",
+    "objective": "N\xFAcleo sil\xE1bico da l\xEDngua portuguesa.",
+    "cognitiveAxis": "Grafema-Fonema",
+    "isEssential": true
+  },
+  {
+    "code": "L6",
+    "name": "Consoantes Frequentes I",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Reconhece as consoantes mais frequentes (M, N, P, B, T, D, L).",
+    "objective": "Reconhecimento r\xE1pido de consoantes oclusivas e nasais.",
+    "cognitiveAxis": "Grafema-Fonema",
+    "isEssential": true
+  },
+  {
+    "code": "L7",
+    "name": "Consoantes Frequentes II",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Reconhece as consoantes frequentes (C, Q, G, F, V, R, S, Z).",
+    "objective": "Reconhecimento de fricativas e velares.",
+    "cognitiveAxis": "Grafema-Fonema",
+    "isEssential": true
+  },
+  {
+    "code": "L9",
+    "name": "Rela\xE7\xE3o Grafema/Fonema: Vogais",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Associa as letras do alfabeto aos seus respectivos sons: vogais (A - E - I - O - U).",
+    "objective": "Vocaliza\xE7\xE3o correta dos sons voc\xE1licos.",
+    "cognitiveAxis": "Decodifica\xE7\xE3o",
+    "isEssential": true
+  },
+  {
+    "code": "L10",
+    "name": "Rela\xE7\xE3o Grafema/Fonema: Consoantes I",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Associa as letras do alfabeto aos seus respectivos sons: consoantes frequentes (M, N, P, B, T, D, L).",
+    "objective": "Articula\xE7\xE3o sonora consonantal.",
+    "cognitiveAxis": "Decodifica\xE7\xE3o",
+    "isEssential": true
+  },
+  {
+    "code": "L13",
+    "name": "Composi\xE7\xE3o de Palavras por S\xEDlabas Can\xF4nicas",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Comp\xF5e palavras a partir de s\xEDlabas can\xF4nicas: PA, BA, TA, DA, LA.",
+    "objective": "S\xEDntese sil\xE1bica em palavras diss\xEDlabas.",
+    "cognitiveAxis": "Flu\xEAncia Leitora",
+    "isEssential": true
+  },
+  {
+    "code": "L23",
+    "name": "L\xEA com flu\xEAncia listas de palavras conhecidas, de alta...",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "L\xEA com flu\xEAncia listas de palavras conhecidas, de alta ocorr\xEAncia na l\xEDngua.",
+    "objective": "L\xEA com flu\xEAncia listas de palavras conhecidas, de alta ocorr\xEAncia na l\xEDngua.",
+    "cognitiveAxis": "Compreens\xE3o e Flu\xEAncia Leitora"
+  },
+  {
+    "code": "L26",
+    "name": "Identifica\xE7\xE3o de Personagem Principal",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Identifica personagem principal de um texto curto e ilustrado.",
+    "objective": "Compreens\xE3o de narrativa simples.",
+    "cognitiveAxis": "Compreens\xE3o Leitora",
+    "isEssential": true
+  },
+  {
+    "code": "L27",
+    "name": "Identifica\xE7\xE3o de Assunto Principal",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Identifica assunto principal de um texto curto e ilustrado.",
+    "objective": "Ideia central em f\xE1bulas e parlendas.",
+    "cognitiveAxis": "Compreens\xE3o Leitora",
+    "isEssential": true
+  },
+  {
+    "code": "L33",
+    "name": "L\xEA senten\xE7as com autonomia, em textos curtos, de assunto...",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "L\xEA senten\xE7as com autonomia, em textos curtos, de assunto familiar e ilustrados.",
+    "objective": "L\xEA senten\xE7as com autonomia, em textos curtos, de assunto familiar e ilustrados.",
+    "cognitiveAxis": "Compreens\xE3o e Flu\xEAncia Leitora"
+  },
+  {
+    "code": "L34",
+    "name": "Sin\xF4nimos e Prefixo de Nega\xE7\xE3o",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "2\xBA Ano",
+    "description": "Identifica e compreende sin\xF4nimos de palavras e reconhece ant\xF4nimos pelo acr\xE9scimo do prefixo in-/im-.",
+    "objective": "Morfologia lexical b\xE1sica.",
+    "cognitiveAxis": "Vocabul\xE1rio",
+    "isEssential": true
+  },
+  {
+    "code": "L37",
+    "name": "Leitura com Autonomia no N\xEDvel Desbravador",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "grade_level": "2\xBA Ano",
+    "description": "L\xEA textos de DESBRAVADOR - Identifica informa\xE7\xF5es expl\xEDcitas em textos curtos contextualizados (placas, bilhetes, cantigas).",
+    "objective": "Leitura independente com compreens\xE3o literal.",
+    "cognitiveAxis": "Flu\xEAncia e Autonomia",
+    "isEssential": true
+  },
+  {
+    "code": "L38",
+    "name": "Classifica\xE7\xE3o Sil\xE1bica",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Identifica o n\xFAmero de s\xEDlabas das palavras, classificando-as em monoss\xEDlabas, diss\xEDlabas, triss\xEDlabas e poliss\xEDlabas.",
+    "objective": "Segmenta\xE7\xE3o fonol\xF3gica de palavras complexas.",
+    "cognitiveAxis": "Morfologia",
+    "isEssential": true
+  },
+  {
+    "code": "L39",
+    "name": "Classifica\xE7\xE3o da S\xEDlaba T\xF4nica",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Identifica a s\xEDlaba t\xF4nica das palavras e as classifica em ox\xEDtonas, parox\xEDtonas e proparox\xEDtonas.",
+    "objective": "Pros\xF3dia e acentua\xE7\xE3o gr\xE1fica.",
+    "cognitiveAxis": "Fonologia e Ortografia",
+    "isEssential": true
+  },
+  {
+    "code": "L41",
+    "name": "Identifica\xE7\xE3o de Substantivos",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Identifica substantivos em senten\xE7as e compreende suas fun\xE7\xF5es nucleares.",
+    "objective": "Classes gramaticais funcionais.",
+    "cognitiveAxis": "Morfossintaxe",
+    "isEssential": true
+  },
+  {
+    "code": "L42",
+    "name": "Infer\xEAncia de Significado por Contexto",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Relaciona informa\xE7\xF5es do texto para inferir o sentido de uma palavra ou express\xE3o desconhecida.",
+    "objective": "Infer\xEAncia sem\xE2ntica contextual.",
+    "cognitiveAxis": "Compreens\xE3o Leitora",
+    "isEssential": true
+  },
+  {
+    "code": "L45",
+    "name": "Textos Instrucionais e Injuntivos",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "L\xEA e compreende, com autonomia, textos injuntivos instrucionais (receitas, manuais de regras e montagem).",
+    "objective": "G\xEAneros da vida pr\xE1tica.",
+    "cognitiveAxis": "G\xEAneros Textuais",
+    "isEssential": true
+  },
+  {
+    "code": "L49",
+    "name": "Leitura Aut\xF4noma de N\xEDvel Mochileiro",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "L\xEA e interpreta textos do n\xEDvel MOCHILEIRO - Identifica informa\xE7\xF5es expl\xEDcitas em receitas, cartas e propagandas.",
+    "objective": "Consolida\xE7\xE3o de leitura aut\xF4noma.",
+    "cognitiveAxis": "Flu\xEAncia e Compreens\xE3o",
+    "isEssential": true
+  },
+  {
+    "code": "L52",
+    "name": "Rela\xE7\xF5es Coesivas Impl\xEDcitas",
+    "track": "Leitura",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Entende rela\xE7\xF5es dentro de partes delimitadas de um texto quando as informa\xE7\xF5es n\xE3o aparecem em destaque.",
+    "objective": "Coes\xE3o referencial profunda.",
+    "cognitiveAxis": "Compreens\xE3o Textual",
+    "isEssential": true
+  },
+  {
+    "code": "L58",
+    "name": "Interpreta texto com o aux\xEDlio de material gr\xE1fico diverso...",
+    "track": "Leitura",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Interpreta texto com o aux\xEDlio de material gr\xE1fico diverso (tirinhas, an\xFAncios, gr\xE1ficos).",
+    "objective": "Interpreta texto com o aux\xEDlio de material gr\xE1fico diverso (tirinhas, an\xFAncios, gr\xE1ficos).",
+    "cognitiveAxis": "Compreens\xE3o e Flu\xEAncia Leitora"
+  },
+  {
+    "code": "L62",
+    "name": "Distin\xE7\xE3o entre Fato e Opini\xE3o",
+    "track": "Leitura",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Distingue com seguran\xE7a um fato objetivo de uma opini\xE3o expressa relativa a esse fato.",
+    "objective": "Leitura cr\xEDtica para cidadania.",
+    "cognitiveAxis": "Pensamento Cr\xEDtico",
+    "isEssential": true
+  },
+  {
+    "code": "L66",
+    "name": "Estrutura Narrativa Ficcionais",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "L\xEA e compreende narrativas ficcionais observando enredo, tempo, espa\xE7o, personagens e discurso direto/indireto.",
+    "objective": "Aprecia\xE7\xE3o liter\xE1ria estruturada.",
+    "cognitiveAxis": "Literatura e Narrativa",
+    "isEssential": true
+  },
+  {
+    "code": "L67",
+    "name": "Identifica g\xEAnero, fun\xE7\xE3o social e destinat\xE1rio de um texto",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Identifica g\xEAnero, fun\xE7\xE3o social e destinat\xE1rio de um texto.",
+    "objective": "Identifica g\xEAnero, fun\xE7\xE3o social e destinat\xE1rio de um texto.",
+    "cognitiveAxis": "Compreens\xE3o e Flu\xEAncia Leitora"
+  },
+  {
+    "code": "L76",
+    "name": "Compara\xE7\xE3o de Fontes e M\xEDdias",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Compara informa\xE7\xF5es sobre um mesmo fato veiculadas em diferentes m\xEDdias e avalia confiabilidade.",
+    "objective": "Letramento midi\xE1tico contra desinforma\xE7\xE3o.",
+    "cognitiveAxis": "Letramento Midi\xE1tico",
+    "isEssential": true
+  },
+  {
+    "code": "L77",
+    "name": "L\xEA e interpreta textos do n\xEDvel Mergulhador - Identifica...",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "L\xEA e interpreta textos do n\xEDvel Mergulhador - Identifica informa\xE7\xF5es impl\xEDcitas e tema.",
+    "objective": "L\xEA e interpreta textos do n\xEDvel Mergulhador - Identifica informa\xE7\xF5es impl\xEDcitas e tema.",
+    "cognitiveAxis": "Compreens\xE3o e Flu\xEAncia Leitora"
+  },
+  {
+    "code": "L86",
+    "name": "An\xE1lise de Textos Argumentativos",
+    "track": "Leitura",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Identifica e avalia teses, opini\xF5es e argumentos em cartas de leitor, artigos de opini\xE3o e resenhas cr\xEDticas.",
+    "objective": "Reconhecimento da estrutura dissertativa.",
+    "cognitiveAxis": "Argumenta\xE7\xE3o",
+    "isEssential": true
+  },
+  {
+    "code": "L91",
+    "name": "Reconhece efeito de sentido decorrente do uso de determinada...",
+    "track": "Leitura",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Reconhece efeito de sentido decorrente do uso de determinada pontua\xE7\xE3o ou palavra.",
+    "objective": "Reconhece efeito de sentido decorrente do uso de determinada pontua\xE7\xE3o ou palavra.",
+    "cognitiveAxis": "Compreens\xE3o e Flu\xEAncia Leitora"
+  },
+  {
+    "code": "L101",
+    "name": "Identifica e compreende as fun\xE7\xF5es de preposi\xE7\xF5es e...",
+    "track": "Leitura",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Identifica e compreende as fun\xE7\xF5es de preposi\xE7\xF5es e conjun\xE7\xF5es conectivas.",
+    "objective": "Identifica e compreende as fun\xE7\xF5es de preposi\xE7\xF5es e conjun\xE7\xF5es conectivas.",
+    "cognitiveAxis": "Compreens\xE3o e Flu\xEAncia Leitora"
+  },
+  {
+    "code": "L105",
+    "name": "Rela\xE7\xF5es L\xF3gico-Discursivas Avan\xE7adas",
+    "track": "Leitura",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Estabelece rela\xE7\xF5es l\xF3gico-discursivas: causa/efeito, tese/argumentos, problema/solu\xE7\xE3o em textos n\xE3o familiares.",
+    "objective": "Interpreta\xE7\xE3o inferencial superior.",
+    "cognitiveAxis": "L\xF3gica Textual",
+    "isEssential": true
+  },
+  {
+    "code": "L107",
+    "name": "Identifica efeitos de ironia ou humor em cr\xF4nicas e contos...",
+    "track": "Leitura",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Identifica efeitos de ironia ou humor em cr\xF4nicas e contos variados.",
+    "objective": "Identifica efeitos de ironia ou humor em cr\xF4nicas e contos variados.",
+    "cognitiveAxis": "Compreens\xE3o e Flu\xEAncia Leitora"
+  },
+  {
+    "code": "L109",
+    "name": "Reconhece diferentes formas de tratar uma informa\xE7\xE3o na...",
+    "track": "Leitura",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Reconhece diferentes formas de tratar uma informa\xE7\xE3o na compara\xE7\xE3o de m\xFAltiplos textos.",
+    "objective": "Reconhece diferentes formas de tratar uma informa\xE7\xE3o na compara\xE7\xE3o de m\xFAltiplos textos.",
+    "cognitiveAxis": "Compreens\xE3o e Flu\xEAncia Leitora"
+  },
+  {
+    "code": "L111",
+    "name": "Reconhece diferentes figuras de linguagem (met\xE1fora,...",
+    "track": "Leitura",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Reconhece diferentes figuras de linguagem (met\xE1fora, ant\xEDtese, personifica\xE7\xE3o).",
+    "objective": "Reconhece diferentes figuras de linguagem (met\xE1fora, ant\xEDtese, personifica\xE7\xE3o).",
+    "cognitiveAxis": "Compreens\xE3o e Flu\xEAncia Leitora"
+  },
+  {
+    "code": "L128",
+    "name": "Identifica e compreende varia\xE7\xF5es lingu\xEDsticas regionais,...",
+    "track": "Leitura",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Identifica e compreende varia\xE7\xF5es lingu\xEDsticas regionais, hist\xF3ricas e sociais.",
+    "objective": "Identifica e compreende varia\xE7\xF5es lingu\xEDsticas regionais, hist\xF3ricas e sociais.",
+    "cognitiveAxis": "Compreens\xE3o e Flu\xEAncia Leitora"
+  },
+  {
+    "code": "L144",
+    "name": "Interpreta\xE7\xE3o e Intertextualidade Global",
+    "track": "Leitura",
+    "level": "Astronauta",
+    "grade_level": "9\xBA Ano",
+    "description": "L\xEA e interpreta textos complexos (not\xEDcias, ensaios, poesias), aplicando intertextualidade e avaliando argumentos.",
+    "objective": "Pleno dom\xEDnio cr\xEDtico da l\xEDngua.",
+    "cognitiveAxis": "Intertextualidade e Cr\xEDtica",
+    "isEssential": true
+  },
+  {
+    "code": "MA1",
+    "name": "N\xFAmeros no Cotidiano",
+    "track": "Matem\xE1tica",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Reconhece os n\xFAmeros e seus usos frequentes no cotidiano (contagem, c\xF3digo, ordem e medida).",
+    "objective": "Sentido num\xE9rico e utilidade social do n\xFAmero.",
+    "cognitiveAxis": "N\xFAmeros e \xC1lgebra",
+    "isEssential": true
+  },
+  {
+    "code": "MA2",
+    "name": "Compara\xE7\xE3o de Quantidades (Subitizing)",
+    "track": "Matem\xE1tica",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Compara quantidades at\xE9 10, sem contar (estimativa perceptiva visual).",
+    "objective": "Percep\xE7\xE3o de magnitude num\xE9rica.",
+    "cognitiveAxis": "N\xFAmeros e \xC1lgebra",
+    "isEssential": true
+  },
+  {
+    "code": "MA3",
+    "name": "Contagem e Reta Num\xE9rica at\xE9 10",
+    "track": "Matem\xE1tica",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Conta, representa e grafa n\xFAmeros at\xE9 10 na reta num\xE9rica e os relaciona \xE0 sua respectiva quantidade.",
+    "objective": "Correspond\xEAncia biun\xEDvoca e cardinalidade.",
+    "cognitiveAxis": "N\xFAmeros e \xC1lgebra",
+    "isEssential": true
+  },
+  {
+    "code": "MA4",
+    "name": "Compara e estima quantidades at\xE9 20, sem contar",
+    "track": "Matem\xE1tica",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Compara e estima quantidades at\xE9 20, sem contar.",
+    "objective": "Compara e estima quantidades at\xE9 20, sem contar.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA5",
+    "name": "Conta, representa e grafa n\xFAmeros at\xE9 20 na reta num\xE9rica",
+    "track": "Matem\xE1tica",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Conta, representa e grafa n\xFAmeros at\xE9 20 na reta num\xE9rica.",
+    "objective": "Conta, representa e grafa n\xFAmeros at\xE9 20 na reta num\xE9rica.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA7",
+    "name": "Reta Num\xE9rica at\xE9 100",
+    "track": "Matem\xE1tica",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Conta, representa e grafa n\xFAmeros naturais at\xE9 100 na reta num\xE9rica.",
+    "objective": "Sequ\xEAncia num\xE9rica e ordena\xE7\xE3o.",
+    "cognitiveAxis": "N\xFAmeros e \xC1lgebra",
+    "isEssential": true
+  },
+  {
+    "code": "MA07",
+    "name": "Conta, representa e grafa n\xFAmeros naturais at\xE9 20 na reta...",
+    "track": "Matem\xE1tica",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Conta, representa e grafa n\xFAmeros naturais at\xE9 20 na reta num\xE9rica.",
+    "objective": "Conta, representa e grafa n\xFAmeros naturais at\xE9 20 na reta num\xE9rica.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA9",
+    "name": "Fatos B\xE1sicos da Adi\xE7\xE3o Concreta",
+    "track": "Matem\xE1tica",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Utiliza fatos b\xE1sicos da adi\xE7\xE3o com o aux\xEDlio de material manipul\xE1vel concreto.",
+    "objective": "Conceito de juntar e acrescentar.",
+    "cognitiveAxis": "Opera\xE7\xF5es Fundamentais",
+    "isEssential": true
+  },
+  {
+    "code": "MA10",
+    "name": "Comp\xF5e e decomp\xF5e n\xFAmeros de at\xE9 duas ordens, por meio da...",
+    "track": "Matem\xE1tica",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Comp\xF5e e decomp\xF5e n\xFAmeros de at\xE9 duas ordens, por meio da adi\xE7\xE3o (com material manipul\xE1vel).",
+    "objective": "Comp\xF5e e decomp\xF5e n\xFAmeros de at\xE9 duas ordens, por meio da adi\xE7\xE3o (com material manipul\xE1vel).",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA11",
+    "name": "Valor Posicional e Fun\xE7\xE3o do Zero",
+    "track": "Matem\xE1tica",
+    "level": "Desbravador",
+    "grade_level": "2\xBA Ano",
+    "description": "Compreende o valor posicional de unidades e dezenas e a fun\xE7\xE3o do zero no sistema decimal.",
+    "objective": "Base decimal e reagrupamento.",
+    "cognitiveAxis": "Sistema Decimal",
+    "isEssential": true
+  },
+  {
+    "code": "MA19",
+    "name": "Algoritmo da Adi\xE7\xE3o e Subtra\xE7\xE3o com Reserva",
+    "track": "Matem\xE1tica",
+    "level": "Desbravador",
+    "grade_level": "2\xBA Ano",
+    "description": "Aplica o algoritmo da adi\xE7\xE3o e da subtra\xE7\xE3o com reserva em n\xFAmeros naturais de at\xE9 duas ordens.",
+    "objective": "T\xE9cnica operat\xF3ria formal com reagrupamento.",
+    "cognitiveAxis": "Opera\xE7\xF5es Fundamentais",
+    "isEssential": true
+  },
+  {
+    "code": "MA15",
+    "name": "Fatos B\xE1sicos da Subtra\xE7\xE3o",
+    "track": "Matem\xE1tica",
+    "level": "Mochileiro",
+    "grade_level": "2\xBA / 3\xBA Ano",
+    "description": "Utiliza os fatos b\xE1sicos da subtra\xE7\xE3o (conceito de tirar, comparar e completar diferen\xE7as).",
+    "objective": "Racioc\xEDnio subtrativo com e sem suporte concreto.",
+    "cognitiveAxis": "Opera\xE7\xF5es Fundamentais",
+    "isEssential": true
+  },
+  {
+    "code": "MA16",
+    "name": "Conhece e aplica o algoritmo da subtra\xE7\xE3o em contas sem reserva",
+    "track": "Matem\xE1tica",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Conhece e aplica o algoritmo da subtra\xE7\xE3o em contas sem reserva.",
+    "objective": "Conhece e aplica o algoritmo da subtra\xE7\xE3o em contas sem reserva.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA17",
+    "name": "Soluciona problemas envolvendo adi\xE7\xE3o (sem reserva) com...",
+    "track": "Matem\xE1tica",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Soluciona problemas envolvendo adi\xE7\xE3o (sem reserva) com n\xFAmeros naturais de at\xE9 duas ordens.",
+    "objective": "Soluciona problemas envolvendo adi\xE7\xE3o (sem reserva) com n\xFAmeros naturais de at\xE9 duas ordens.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA18",
+    "name": "Soluciona problemas envolvendo subtra\xE7\xE3o (sem reserva) com...",
+    "track": "Matem\xE1tica",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Soluciona problemas envolvendo subtra\xE7\xE3o (sem reserva) com n\xFAmeros naturais de at\xE9 duas ordens.",
+    "objective": "Soluciona problemas envolvendo subtra\xE7\xE3o (sem reserva) com n\xFAmeros naturais de at\xE9 duas ordens.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA20",
+    "name": "Soluciona problemas envolvendo adi\xE7\xE3o e subtra\xE7\xE3o com...",
+    "track": "Matem\xE1tica",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Soluciona problemas envolvendo adi\xE7\xE3o e subtra\xE7\xE3o com n\xFAmeros naturais de at\xE9 duas ordens.",
+    "objective": "Soluciona problemas envolvendo adi\xE7\xE3o e subtra\xE7\xE3o com n\xFAmeros naturais de at\xE9 duas ordens.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA22",
+    "name": "Soluciona problemas envolvendo os significados de dobro,...",
+    "track": "Matem\xE1tica",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Soluciona problemas envolvendo os significados de dobro, metade, triplo.",
+    "objective": "Soluciona problemas envolvendo os significados de dobro, metade, triplo.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA23",
+    "name": "N\xFAmeros at\xE9 1.000",
+    "track": "Matem\xE1tica",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Compara, grafa e ordena n\xFAmeros naturais at\xE9 1.000 na reta num\xE9rica e escreve por extenso.",
+    "objective": "Compreens\xE3o da centena e milhar.",
+    "cognitiveAxis": "N\xFAmeros e \xC1lgebra",
+    "isEssential": true
+  },
+  {
+    "code": "MA25",
+    "name": "Completa sequ\xEAncias obedecendo a padr\xF5es e determina...",
+    "track": "Matem\xE1tica",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Completa sequ\xEAncias obedecendo a padr\xF5es e determina elementos ausentes.",
+    "objective": "Completa sequ\xEAncias obedecendo a padr\xF5es e determina elementos ausentes.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA26",
+    "name": "Fatos B\xE1sicos da Multiplica\xE7\xE3o (Tabuada)",
+    "track": "Matem\xE1tica",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Utiliza os fatos b\xE1sicos da multiplica\xE7\xE3o construindo as rela\xE7\xF5es da tabuada.",
+    "objective": "Adi\xE7\xE3o de parcelas iguais e matriz retangular.",
+    "cognitiveAxis": "Multiplica\xE7\xE3o e Divis\xE3o",
+    "isEssential": true
+  },
+  {
+    "code": "MA30",
+    "name": "Fatos B\xE1sicos da Divis\xE3o",
+    "track": "Matem\xE1tica",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Utiliza os fatos b\xE1sicos da divis\xE3o compreendendo parti\xE7\xE3o equitativa e medida.",
+    "objective": "Distribui\xE7\xE3o igualit\xE1ria e verifica\xE7\xE3o.",
+    "cognitiveAxis": "Multiplica\xE7\xE3o e Divis\xE3o",
+    "isEssential": true
+  },
+  {
+    "code": "MB13",
+    "name": "Estima, mede e compara unidades de medida padronizadas...",
+    "track": "Matem\xE1tica",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Estima, mede e compara unidades de medida padronizadas (metro, litro, grama).",
+    "objective": "Estima, mede e compara unidades de medida padronizadas (metro, litro, grama).",
+    "cognitiveAxis": "Geometria e Grandezas"
+  },
+  {
+    "code": "MA34",
+    "name": "Algoritmo da Divis\xE3o por Uma Ordem",
+    "track": "Matem\xE1tica",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Aplica o algoritmo formal da divis\xE3o com divisor natural de uma ordem.",
+    "objective": "C\xE1lculo de quociente e resto com exatid\xE3o.",
+    "cognitiveAxis": "Multiplica\xE7\xE3o e Divis\xE3o",
+    "isEssential": true
+  },
+  {
+    "code": "MA41",
+    "name": "Reconhece e resolve express\xF5es num\xE9ricas simples,...",
+    "track": "Matem\xE1tica",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Reconhece e resolve express\xF5es num\xE9ricas simples, respeitando a ordem de opera\xE7\xF5es.",
+    "objective": "Reconhece e resolve express\xF5es num\xE9ricas simples, respeitando a ordem de opera\xE7\xF5es.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MB17",
+    "name": "Compreende o conceito de simetria em figuras planas e o...",
+    "track": "Matem\xE1tica",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Compreende o conceito de simetria em figuras planas e o aplica graficamente.",
+    "objective": "Compreende o conceito de simetria em figuras planas e o aplica graficamente.",
+    "cognitiveAxis": "Geometria e Grandezas"
+  },
+  {
+    "code": "MB21",
+    "name": "Classifica e compara pol\xEDgonos em rela\xE7\xE3o aos seus lados e...",
+    "track": "Matem\xE1tica",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Classifica e compara pol\xEDgonos em rela\xE7\xE3o aos seus lados e v\xE9rtices.",
+    "objective": "Classifica e compara pol\xEDgonos em rela\xE7\xE3o aos seus lados e v\xE9rtices.",
+    "cognitiveAxis": "Geometria e Grandezas"
+  },
+  {
+    "code": "MA43",
+    "name": "Compreende que a fra\xE7\xE3o \xE9 uma divis\xE3o e opera com fra\xE7\xF5es...",
+    "track": "Matem\xE1tica",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Compreende que a fra\xE7\xE3o \xE9 uma divis\xE3o e opera com fra\xE7\xF5es equivalentes.",
+    "objective": "Compreende que a fra\xE7\xE3o \xE9 uma divis\xE3o e opera com fra\xE7\xF5es equivalentes.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA44",
+    "name": "Representa\xE7\xE3o de N\xFAmeros Fracion\xE1rios",
+    "track": "Matem\xE1tica",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Identifica, compreende e representa n\xFAmeros fracion\xE1rios a partir de rela\xE7\xF5es parte-todo.",
+    "objective": "Sentido fracion\xE1rio e fra\xE7\xE3o como operador.",
+    "cognitiveAxis": "N\xFAmeros Racionais",
+    "isEssential": true
+  },
+  {
+    "code": "MB22",
+    "name": "Relaciona figuras tridimensionais \xE0s suas planifica\xE7\xF5es",
+    "track": "Matem\xE1tica",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Relaciona figuras tridimensionais \xE0s suas planifica\xE7\xF5es.",
+    "objective": "Relaciona figuras tridimensionais \xE0s suas planifica\xE7\xF5es.",
+    "cognitiveAxis": "Geometria e Grandezas"
+  },
+  {
+    "code": "MB24",
+    "name": "Compreende coordenadas cartesianas e localiza\xE7\xE3o no plano",
+    "track": "Matem\xE1tica",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Compreende coordenadas cartesianas e localiza\xE7\xE3o no plano.",
+    "objective": "Compreende coordenadas cartesianas e localiza\xE7\xE3o no plano.",
+    "cognitiveAxis": "Geometria e Grandezas"
+  },
+  {
+    "code": "MA53",
+    "name": "Opera\xE7\xF5es com N\xFAmeros Decimais",
+    "track": "Matem\xE1tica",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Resolve as quatro opera\xE7\xF5es fundamentais com n\xFAmeros decimais no sistema monet\xE1rio e medidas.",
+    "objective": "C\xE1lculo com casas decimais e alinhamento de v\xEDrgula.",
+    "cognitiveAxis": "N\xFAmeros Racionais",
+    "isEssential": true
+  },
+  {
+    "code": "MA62",
+    "name": "Compreende e utiliza sinais de associa\xE7\xE3o (par\xEAnteses,...",
+    "track": "Matem\xE1tica",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Compreende e utiliza sinais de associa\xE7\xE3o (par\xEAnteses, colchetes e chaves) em express\xF5es.",
+    "objective": "Compreende e utiliza sinais de associa\xE7\xE3o (par\xEAnteses, colchetes e chaves) em express\xF5es.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA65",
+    "name": "Entende o conceito de potencia\xE7\xE3o, classificando e aplicando...",
+    "track": "Matem\xE1tica",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Entende o conceito de potencia\xE7\xE3o, classificando e aplicando suas propriedades.",
+    "objective": "Entende o conceito de potencia\xE7\xE3o, classificando e aplicando suas propriedades.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA66",
+    "name": "Soluciona problemas envolvendo potencia\xE7\xE3o e radicia\xE7\xE3o",
+    "track": "Matem\xE1tica",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Soluciona problemas envolvendo potencia\xE7\xE3o e radicia\xE7\xE3o.",
+    "objective": "Soluciona problemas envolvendo potencia\xE7\xE3o e radicia\xE7\xE3o.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MB29",
+    "name": "Explora e mede \xE2ngulos retos, agudos e obtusos usando...",
+    "track": "Matem\xE1tica",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Explora e mede \xE2ngulos retos, agudos e obtusos usando transferidor.",
+    "objective": "Explora e mede \xE2ngulos retos, agudos e obtusos usando transferidor.",
+    "cognitiveAxis": "Geometria e Grandezas"
+  },
+  {
+    "code": "MA71",
+    "name": "Proporcionalidade e Regra de Tr\xEAs",
+    "track": "Matem\xE1tica",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Compreende e aplica o conceito de raz\xE3o, propor\xE7\xE3o e a regra de tr\xEAs simples em situa\xE7\xF5es pr\xE1ticas.",
+    "objective": "Racioc\xEDnio proporcional multiplicativo.",
+    "cognitiveAxis": "\xC1lgebra e Fun\xE7\xF5es",
+    "isEssential": true
+  },
+  {
+    "code": "MA74",
+    "name": "Realiza opera\xE7\xF5es com n\xFAmeros inteiros (respeitando as...",
+    "track": "Matem\xE1tica",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Realiza opera\xE7\xF5es com n\xFAmeros inteiros (respeitando as regras de sinais).",
+    "objective": "Realiza opera\xE7\xF5es com n\xFAmeros inteiros (respeitando as regras de sinais).",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA75",
+    "name": "Entende e usa inc\xF3gnitas, f\xF3rmulas, rela\xE7\xF5es num\xE9ricas e...",
+    "track": "Matem\xE1tica",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Entende e usa inc\xF3gnitas, f\xF3rmulas, rela\xE7\xF5es num\xE9ricas e padr\xF5es alg\xE9bricos.",
+    "objective": "Entende e usa inc\xF3gnitas, f\xF3rmulas, rela\xE7\xF5es num\xE9ricas e padr\xF5es alg\xE9bricos.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA81",
+    "name": "Soluciona problemas envolvendo potencia\xE7\xE3o e radicia\xE7\xE3o...",
+    "track": "Matem\xE1tica",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Soluciona problemas envolvendo potencia\xE7\xE3o e radicia\xE7\xE3o aplicadas a equa\xE7\xF5es.",
+    "objective": "Soluciona problemas envolvendo potencia\xE7\xE3o e radicia\xE7\xE3o aplicadas a equa\xE7\xF5es.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MA82",
+    "name": "Compreende e utiliza regras da nota\xE7\xE3o cient\xEDfica e...",
+    "track": "Matem\xE1tica",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Compreende e utiliza regras da nota\xE7\xE3o cient\xEDfica e grandezas astron\xF4micas.",
+    "objective": "Compreende e utiliza regras da nota\xE7\xE3o cient\xEDfica e grandezas astron\xF4micas.",
+    "cognitiveAxis": "N\xFAmeros, Opera\xE7\xF5es e \xC1lgebra"
+  },
+  {
+    "code": "MB34",
+    "name": "Reconhece e aplica reflex\xE3o, rota\xE7\xE3o e transla\xE7\xE3o na...",
+    "track": "Matem\xE1tica",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Reconhece e aplica reflex\xE3o, rota\xE7\xE3o e transla\xE7\xE3o na simetria espacial.",
+    "objective": "Reconhece e aplica reflex\xE3o, rota\xE7\xE3o e transla\xE7\xE3o na simetria espacial.",
+    "cognitiveAxis": "Geometria e Grandezas"
+  },
+  {
+    "code": "MA92",
+    "name": "Equa\xE7\xF5es de 2\xBA Grau e Bh\xE1skara",
+    "track": "Matem\xE1tica",
+    "level": "Astronauta",
+    "grade_level": "9\xBA Ano",
+    "description": "Identifica e compreende equa\xE7\xF5es completas e incompletas do 2\xBA grau, aplicando a f\xF3rmula de Bh\xE1skara.",
+    "objective": "Resolu\xE7\xE3o anal\xEDtica de equa\xE7\xF5es quadr\xE1ticas.",
+    "cognitiveAxis": "\xC1lgebra Superior",
+    "isEssential": true
+  },
+  {
+    "code": "E1",
+    "name": "Preens\xE3o e Tra\xE7ado Motor do L\xE1pis",
+    "track": "Reda\xE7\xE3o",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Segura o l\xE1pis com preens\xE3o apropriada e faz press\xE3o adequada sobre o papel (letras bast\xE3o).",
+    "objective": "Coordena\xE7\xE3o psicomotora e tra\xE7ado leg\xEDvel.",
+    "cognitiveAxis": "Grafomotricidade"
+  },
+  {
+    "code": "E2",
+    "name": "Grafa as letras do alfabeto, copiando-as e reconhecendo...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Grafa as letras do alfabeto, copiando-as e reconhecendo diferentes tipografias.",
+    "objective": "Grafa as letras do alfabeto, copiando-as e reconhecendo diferentes tipografias.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E5",
+    "name": "Escrita com Correspond\xEAncia Sonora Direta",
+    "track": "Reda\xE7\xE3o",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Escreve palavras usando correspond\xEAncia direta entre letra e som (hip\xF3tese alfab\xE9tica inicial).",
+    "objective": "Registro alfab\xE9tico aut\xF4nomo.",
+    "cognitiveAxis": "Aquisi\xE7\xE3o da Escrita"
+  },
+  {
+    "code": "E7",
+    "name": "Escreve palavras com correspond\xEAncia regular direta entre...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Escreve palavras com correspond\xEAncia regular direta entre fonemas e grafemas.",
+    "objective": "Escreve palavras com correspond\xEAncia regular direta entre fonemas e grafemas.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E18",
+    "name": "Ditado de Palavras com Regularidades",
+    "track": "Reda\xE7\xE3o",
+    "level": "Desbravador",
+    "grade_level": "1\xBA Ano",
+    "description": "Realiza ditado de palavras com correspond\xEAncia regular direta e contextual (C/QU, G/GU, R/RR, M/N antes de P/B).",
+    "objective": "Ortografia inicial estruturada.",
+    "cognitiveAxis": "Ortografia"
+  },
+  {
+    "code": "E19",
+    "name": "Compreende e usa espa\xE7os entre palavras e pontua\xE7\xE3o no final...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Compreende e usa espa\xE7os entre palavras e pontua\xE7\xE3o no final da frase.",
+    "objective": "Compreende e usa espa\xE7os entre palavras e pontua\xE7\xE3o no final da frase.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E21",
+    "name": "Escreve palavras com correspond\xEAncia irregular frequente...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Escreve palavras com correspond\xEAncia irregular frequente (p\xE1ssaro, piscina, chave).",
+    "objective": "Escreve palavras com correspond\xEAncia irregular frequente (p\xE1ssaro, piscina, chave).",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E23",
+    "name": "Senten\xE7as com Sujeito e Verbo",
+    "track": "Reda\xE7\xE3o",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Escreve senten\xE7as completas com sujeito e verbo, aplicando concord\xE2ncia e pontua\xE7\xE3o terminal.",
+    "objective": "Constru\xE7\xE3o da frase can\xF4nica.",
+    "cognitiveAxis": "Estrutura\xE7\xE3o Sint\xE1tica"
+  },
+  {
+    "code": "E30",
+    "name": "Planeja textos narrativos curtos detalhando onde, quando,...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Planeja textos narrativos curtos detalhando onde, quando, como e por que.",
+    "objective": "Planeja textos narrativos curtos detalhando onde, quando, como e por que.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E33",
+    "name": "Conhece conjuga\xE7\xF5es verbais e utiliza concord\xE2ncia verbal...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Conhece conjuga\xE7\xF5es verbais e utiliza concord\xE2ncia verbal simples.",
+    "objective": "Conhece conjuga\xE7\xF5es verbais e utiliza concord\xE2ncia verbal simples.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E34",
+    "name": "Estrutura Narrativa: In\xEDcio, Meio e Fim",
+    "track": "Reda\xE7\xE3o",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Produz texto aplicando com clareza a estrutura de uma narrativa com come\xE7o, cl\xEDmax e desfecho.",
+    "objective": "Progress\xE3o temporal e encadeamento de eventos.",
+    "cognitiveAxis": "G\xEAneros Liter\xE1rios"
+  },
+  {
+    "code": "E40",
+    "name": "Planeja e produz escrita de textos narrativos e descritivos...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Planeja e produz escrita de textos narrativos e descritivos considerando o tema central.",
+    "objective": "Planeja e produz escrita de textos narrativos e descritivos considerando o tema central.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E42",
+    "name": "Respeita conven\xE7\xF5es ortogr\xE1ficas, acentua\xE7\xE3o e pontua\xE7\xE3o...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Respeita conven\xE7\xF5es ortogr\xE1ficas, acentua\xE7\xE3o e pontua\xE7\xE3o expressiva.",
+    "objective": "Respeita conven\xE7\xF5es ortogr\xE1ficas, acentua\xE7\xE3o e pontua\xE7\xE3o expressiva.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E43",
+    "name": "Planeja e produz a escrita de textos narrativos considerando...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Planeja e produz a escrita de textos narrativos considerando a sequ\xEAncia l\xF3gico-temporal.",
+    "objective": "Planeja e produz a escrita de textos narrativos considerando a sequ\xEAncia l\xF3gico-temporal.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E44",
+    "name": "Utiliza flex\xE3o nominal de n\xFAmero, g\xEAnero e grau e...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Utiliza flex\xE3o nominal de n\xFAmero, g\xEAnero e grau e concord\xE2ncia em diversos tempos.",
+    "objective": "Utiliza flex\xE3o nominal de n\xFAmero, g\xEAnero e grau e concord\xE2ncia em diversos tempos.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E46",
+    "name": "Utiliza variedades lingu\xEDsticas apropriadas \xE0 situa\xE7\xE3o...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Utiliza variedades lingu\xEDsticas apropriadas \xE0 situa\xE7\xE3o discursiva.",
+    "objective": "Utiliza variedades lingu\xEDsticas apropriadas \xE0 situa\xE7\xE3o discursiva.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E47",
+    "name": "Emprega sin\xF4nimos, ant\xF4nimos, prefixos e sufixos com riqueza...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Emprega sin\xF4nimos, ant\xF4nimos, prefixos e sufixos com riqueza vocabular.",
+    "objective": "Emprega sin\xF4nimos, ant\xF4nimos, prefixos e sufixos com riqueza vocabular.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E55",
+    "name": "Texto Argumentativo com Opini\xE3o Fundamentada",
+    "track": "Reda\xE7\xE3o",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Produz textos argumentativos expressando ideias e opini\xF5es com recursos lingu\xEDsticos de persuas\xE3o.",
+    "objective": "Defesa de ponto de vista com justificativas.",
+    "cognitiveAxis": "Disserta\xE7\xE3o e Argumenta\xE7\xE3o"
+  },
+  {
+    "code": "E57",
+    "name": "Reescreve e organiza os pr\xF3prios textos a partir de revis\xE3o...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Reescreve e organiza os pr\xF3prios textos a partir de revis\xE3o colaborativa e rubricas.",
+    "objective": "Reescreve e organiza os pr\xF3prios textos a partir de revis\xE3o colaborativa e rubricas.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E58",
+    "name": "Utiliza figuras de linguagem e vocabul\xE1rio expressivo...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Utiliza figuras de linguagem e vocabul\xE1rio expressivo autoral em textos.",
+    "objective": "Utiliza figuras de linguagem e vocabul\xE1rio expressivo autoral em textos.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E59",
+    "name": "Utiliza vocabul\xE1rio variado, incluindo diferentes classes de...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Utiliza vocabul\xE1rio variado, incluindo diferentes classes de palavras e termos t\xE9cnicos.",
+    "objective": "Utiliza vocabul\xE1rio variado, incluindo diferentes classes de palavras e termos t\xE9cnicos.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E60",
+    "name": "Produz texto dissertativo-argumentativo com tese clara,...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Produz texto dissertativo-argumentativo com tese clara, argumentos e proposta.",
+    "objective": "Produz texto dissertativo-argumentativo com tese clara, argumentos e proposta.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E69",
+    "name": "Utiliza varia\xE7\xE3o lingu\xEDstica reflexiva nos textos produzidos...",
+    "track": "Reda\xE7\xE3o",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Utiliza varia\xE7\xE3o lingu\xEDstica reflexiva nos textos produzidos na internet e transm\xEDdia.",
+    "objective": "Utiliza varia\xE7\xE3o lingu\xEDstica reflexiva nos textos produzidos na internet e transm\xEDdia.",
+    "cognitiveAxis": "Produ\xE7\xE3o Textual e Ortografia"
+  },
+  {
+    "code": "E72",
+    "name": "Produ\xE7\xE3o Multimodal de N\xEDvel Astronauta",
+    "track": "Reda\xE7\xE3o",
+    "level": "Astronauta",
+    "grade_level": "9\xBA Ano",
+    "description": "Produz textos de n\xEDvel ASTRONAUTA integrando diferentes tipos textuais, recursos multimidi\xE1ticos e adequa\xE7\xE3o formal.",
+    "objective": "Comunica\xE7\xE3o complexa, autoral e cidad\xE3.",
+    "cognitiveAxis": "Autoria Avan\xE7ada"
+  },
+  {
+    "code": "IL2",
+    "name": "Reconhecimento de Palavras em Ingl\xEAs",
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Reconhece palavras como pertencentes \xE0 l\xEDngua inglesa quando as escuta no ambiente.",
+    "objective": "Identifica\xE7\xE3o perceptual de sonoridade em l\xEDngua estrangeira.",
+    "cognitiveAxis": "Recep\xE7\xE3o Auditiva",
+    "isEssential": true
+  },
+  {
+    "code": "IL3",
+    "name": "Cumprimentos em Ingl\xEAs",
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Identifica cumprimentos cotidianos em ingl\xEAs (Hello, Good morning, Bye) ao escut\xE1-los.",
+    "objective": "Sauda\xE7\xF5es sociais e f\xF3rmulas de cortesia.",
+    "cognitiveAxis": "Comunica\xE7\xE3o Interpessoal",
+    "isEssential": true
+  },
+  {
+    "code": "IL7",
+    "name": 'Reconhece a diferen\xE7a dos sons do "r" e do "h" na fala...',
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": 'Reconhece a diferen\xE7a dos sons do "r" e do "h" na fala inglesa (red vs. head).',
+    "objective": 'Reconhece a diferen\xE7a dos sons do "r" e do "h" na fala inglesa (red vs. head).',
+    "cognitiveAxis": "Recep\xE7\xE3o Auditiva (Listening)"
+  },
+  {
+    "code": "IL8",
+    "name": "Reconhece a diferen\xE7a dos sons nasais [m] e [n] no fim de...",
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Reconhece a diferen\xE7a dos sons nasais [m] e [n] no fim de palavras (sun vs. sum).",
+    "objective": "Reconhece a diferen\xE7a dos sons nasais [m] e [n] no fim de palavras (sun vs. sum).",
+    "cognitiveAxis": "Recep\xE7\xE3o Auditiva (Listening)"
+  },
+  {
+    "code": "IL9",
+    "name": "Reconhece a diferen\xE7a entre os fonemas [d] e [d\u0292] (deep vs....",
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Reconhece a diferen\xE7a entre os fonemas [d] e [d\u0292] (deep vs. jeep).",
+    "objective": "Reconhece a diferen\xE7a entre os fonemas [d] e [d\u0292] (deep vs. jeep).",
+    "cognitiveAxis": "Recep\xE7\xE3o Auditiva (Listening)"
+  },
+  {
+    "code": "IR1",
+    "name": "L\xEA palavras isoladas e identifica vocabul\xE1rio contextual em...",
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "L\xEA palavras isoladas e identifica vocabul\xE1rio contextual em ingl\xEAs.",
+    "objective": "L\xEA palavras isoladas e identifica vocabul\xE1rio contextual em ingl\xEAs.",
+    "cognitiveAxis": "Leitura e Interpreta\xE7\xE3o (Reading)"
+  },
+  {
+    "code": "IR7",
+    "name": "L\xEA ora\xE7\xF5es curtas e placas ilustradas com autonomia",
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "L\xEA ora\xE7\xF5es curtas e placas ilustradas com autonomia.",
+    "objective": "L\xEA ora\xE7\xF5es curtas e placas ilustradas com autonomia.",
+    "cognitiveAxis": "Leitura e Interpreta\xE7\xE3o (Reading)"
+  },
+  {
+    "code": "IS1",
+    "name": "Consegue se comunicar usando sauda\xE7\xF5es e palavras soltas em...",
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Consegue se comunicar usando sauda\xE7\xF5es e palavras soltas em ingl\xEAs.",
+    "objective": "Consegue se comunicar usando sauda\xE7\xF5es e palavras soltas em ingl\xEAs.",
+    "cognitiveAxis": "Express\xE3o Oral (Speaking)"
+  },
+  {
+    "code": "IS3",
+    "name": "Pronuncia palavras terminadas em consoantes sem acrescentar...",
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Pronuncia palavras terminadas em consoantes sem acrescentar vogal epent\xE9tica.",
+    "objective": "Pronuncia palavras terminadas em consoantes sem acrescentar vogal epent\xE9tica.",
+    "cognitiveAxis": "Express\xE3o Oral (Speaking)"
+  },
+  {
+    "code": "IS6",
+    "name": "Diferencia na pron\xFAncia os fonemas plosivos e africados com...",
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Diferencia na pron\xFAncia os fonemas plosivos e africados com clareza.",
+    "objective": "Diferencia na pron\xFAncia os fonemas plosivos e africados com clareza.",
+    "cognitiveAxis": "Express\xE3o Oral (Speaking)"
+  },
+  {
+    "code": "IW1",
+    "name": "Escreve palavras b\xE1sicas e nomes de objetos cotidianos em ingl\xEAs",
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Escreve palavras b\xE1sicas e nomes de objetos cotidianos em ingl\xEAs.",
+    "objective": "Escreve palavras b\xE1sicas e nomes de objetos cotidianos em ingl\xEAs.",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IW2",
+    "name": "Comp\xF5e textos de n\xEDvel Desbravador com ora\xE7\xF5es simples",
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Comp\xF5e textos de n\xEDvel Desbravador com ora\xE7\xF5es simples.",
+    "objective": "Comp\xF5e textos de n\xEDvel Desbravador com ora\xE7\xF5es simples.",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IW3",
+    "name": "Escreve plurais regulares (-s, -es, -ies) em ingl\xEAs",
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Escreve plurais regulares (-s, -es, -ies) em ingl\xEAs.",
+    "objective": "Escreve plurais regulares (-s, -es, -ies) em ingl\xEAs.",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IW4",
+    "name": "Comp\xF5e senten\xE7as estruturadas a partir de palavras e conectivos",
+    "track": "Ingl\xEAs",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Comp\xF5e senten\xE7as estruturadas a partir de palavras e conectivos.",
+    "objective": "Comp\xF5e senten\xE7as estruturadas a partir de palavras e conectivos.",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IR10",
+    "name": "Compreens\xE3o de Adjetivos B\xE1sicos",
+    "track": "Ingl\xEAs",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Compreende adjetivos descritivos comuns (big, small, hot, happy) em ora\xE7\xF5es simples em ingl\xEAs.",
+    "objective": "Expans\xE3o de vocabul\xE1rio descritivo.",
+    "cognitiveAxis": "Vocabul\xE1rio e Sintaxe",
+    "isEssential": true
+  },
+  {
+    "code": "IS8",
+    "name": "Apresenta\xE7\xE3o Pessoal em Ingl\xEAs",
+    "track": "Ingl\xEAs",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Consegue se apresentar oralmente e fornecer dados pessoais elementares (nome, idade, prefer\xEAncias).",
+    "objective": "Express\xE3o oral aut\xEAntica em ingl\xEAs.",
+    "cognitiveAxis": "Flu\xEAncia Oral"
+  },
+  {
+    "code": "IS10",
+    "name": "Fala ora\xE7\xF5es simples com encadeamento e vocabul\xE1rio correto",
+    "track": "Ingl\xEAs",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Fala ora\xE7\xF5es simples com encadeamento e vocabul\xE1rio correto.",
+    "objective": "Fala ora\xE7\xF5es simples com encadeamento e vocabul\xE1rio correto.",
+    "cognitiveAxis": "Express\xE3o Oral (Speaking)"
+  },
+  {
+    "code": "IW10",
+    "name": "Comp\xF5e textos de n\xEDvel Mochileiro com descri\xE7\xE3o de rotinas e...",
+    "track": "Ingl\xEAs",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Comp\xF5e textos de n\xEDvel Mochileiro com descri\xE7\xE3o de rotinas e prefer\xEAncias.",
+    "objective": "Comp\xF5e textos de n\xEDvel Mochileiro com descri\xE7\xE3o de rotinas e prefer\xEAncias.",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IW14",
+    "name": "Utiliza o present continuous para expressar ideia de...",
+    "track": "Ingl\xEAs",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Utiliza o present continuous para expressar ideia de continuidade e a\xE7\xE3o presente.",
+    "objective": "Utiliza o present continuous para expressar ideia de continuidade e a\xE7\xE3o presente.",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IL21",
+    "name": "Reconhece o ritmo, entona\xE7\xE3o e tonicidade da l\xEDngua inglesa",
+    "track": "Ingl\xEAs",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Reconhece o ritmo, entona\xE7\xE3o e tonicidade da l\xEDngua inglesa.",
+    "objective": "Reconhece o ritmo, entona\xE7\xE3o e tonicidade da l\xEDngua inglesa.",
+    "cognitiveAxis": "Recep\xE7\xE3o Auditiva (Listening)"
+  },
+  {
+    "code": "IR21",
+    "name": "Cria hip\xF3teses sobre significado de palavras a partir do...",
+    "track": "Ingl\xEAs",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Cria hip\xF3teses sobre significado de palavras a partir do contexto escrito.",
+    "objective": "Cria hip\xF3teses sobre significado de palavras a partir do contexto escrito.",
+    "cognitiveAxis": "Leitura e Interpreta\xE7\xE3o (Reading)"
+  },
+  {
+    "code": "IR24",
+    "name": "Interpreta textos de n\xEDvel Navegador (pequenas biografias,...",
+    "track": "Ingl\xEAs",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Interpreta textos de n\xEDvel Navegador (pequenas biografias, instru\xE7\xF5es, not\xEDcias).",
+    "objective": "Interpreta textos de n\xEDvel Navegador (pequenas biografias, instru\xE7\xF5es, not\xEDcias).",
+    "cognitiveAxis": "Leitura e Interpreta\xE7\xE3o (Reading)"
+  },
+  {
+    "code": "IS15",
+    "name": "Fala ora\xE7\xF5es com encadeamento r\xEDtmico e conectores naturais",
+    "track": "Ingl\xEAs",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Fala ora\xE7\xF5es com encadeamento r\xEDtmico e conectores naturais.",
+    "objective": "Fala ora\xE7\xF5es com encadeamento r\xEDtmico e conectores naturais.",
+    "cognitiveAxis": "Express\xE3o Oral (Speaking)"
+  },
+  {
+    "code": "IW15",
+    "name": "Comp\xF5e textos de n\xEDvel Navegador com vocabul\xE1rio situacional",
+    "track": "Ingl\xEAs",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Comp\xF5e textos de n\xEDvel Navegador com vocabul\xE1rio situacional.",
+    "objective": "Comp\xF5e textos de n\xEDvel Navegador com vocabul\xE1rio situacional.",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IW17",
+    "name": "Conjuga verbos irregulares comuns no passado simples (past...",
+    "track": "Ingl\xEAs",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Conjuga verbos irregulares comuns no passado simples (past simple).",
+    "objective": "Conjuga verbos irregulares comuns no passado simples (past simple).",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IW18",
+    "name": "Utiliza conectivos de adi\xE7\xE3o, oposi\xE7\xE3o e causa (and, but,...",
+    "track": "Ingl\xEAs",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Utiliza conectivos de adi\xE7\xE3o, oposi\xE7\xE3o e causa (and, but, so, because).",
+    "objective": "Utiliza conectivos de adi\xE7\xE3o, oposi\xE7\xE3o e causa (and, but, so, because).",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IL22",
+    "name": "Compreende discursos mais fluidos sobre assuntos variados e...",
+    "track": "Ingl\xEAs",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Compreende discursos mais fluidos sobre assuntos variados e cotidianos.",
+    "objective": "Compreende discursos mais fluidos sobre assuntos variados e cotidianos.",
+    "cognitiveAxis": "Recep\xE7\xE3o Auditiva (Listening)"
+  },
+  {
+    "code": "IR33",
+    "name": "Compreende adv\xE9rbios de tempo, lugar, modo e intensidade em...",
+    "track": "Ingl\xEAs",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Compreende adv\xE9rbios de tempo, lugar, modo e intensidade em textos.",
+    "objective": "Compreende adv\xE9rbios de tempo, lugar, modo e intensidade em textos.",
+    "cognitiveAxis": "Leitura e Interpreta\xE7\xE3o (Reading)"
+  },
+  {
+    "code": "IS16",
+    "name": "Participa de debates e simula\xE7\xF5es em grupo sem bloqueios...",
+    "track": "Ingl\xEAs",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Participa de debates e simula\xE7\xF5es em grupo sem bloqueios lingu\xEDsticos.",
+    "objective": "Participa de debates e simula\xE7\xF5es em grupo sem bloqueios lingu\xEDsticos.",
+    "cognitiveAxis": "Express\xE3o Oral (Speaking)"
+  },
+  {
+    "code": "IW23",
+    "name": "Grafa corretamente palavras com fonemas e padr\xF5es complexos...",
+    "track": "Ingl\xEAs",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Grafa corretamente palavras com fonemas e padr\xF5es complexos (ex: -ough, silent letters).",
+    "objective": "Grafa corretamente palavras com fonemas e padr\xF5es complexos (ex: -ough, silent letters).",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IW25",
+    "name": "Comp\xF5e textos de n\xEDvel Mergulhador com per\xEDodos compostos e...",
+    "track": "Ingl\xEAs",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Comp\xF5e textos de n\xEDvel Mergulhador com per\xEDodos compostos e coer\xEAncia.",
+    "objective": "Comp\xF5e textos de n\xEDvel Mergulhador com per\xEDodos compostos e coer\xEAncia.",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IW26",
+    "name": "Utiliza adv\xE9rbios de frequ\xEAncia, modo, tempo e lugar em...",
+    "track": "Ingl\xEAs",
+    "level": "Mergulhador",
+    "grade_level": "5\xBA Ano",
+    "description": "Utiliza adv\xE9rbios de frequ\xEAncia, modo, tempo e lugar em produ\xE7\xF5es autorais.",
+    "objective": "Utiliza adv\xE9rbios de frequ\xEAncia, modo, tempo e lugar em produ\xE7\xF5es autorais.",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IL23",
+    "name": "Recupera informa\xE7\xF5es expl\xEDcitas e impl\xEDcitas em \xE1udios de...",
+    "track": "Ingl\xEAs",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Recupera informa\xE7\xF5es expl\xEDcitas e impl\xEDcitas em \xE1udios de extens\xE3o m\xE9dia.",
+    "objective": "Recupera informa\xE7\xF5es expl\xEDcitas e impl\xEDcitas em \xE1udios de extens\xE3o m\xE9dia.",
+    "cognitiveAxis": "Recep\xE7\xE3o Auditiva (Listening)"
+  },
+  {
+    "code": "IR36",
+    "name": "Compreende determinantes e quantificadores (both, neither,...",
+    "track": "Ingl\xEAs",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Compreende determinantes e quantificadores (both, neither, either, several).",
+    "objective": "Compreende determinantes e quantificadores (both, neither, either, several).",
+    "cognitiveAxis": "Leitura e Interpreta\xE7\xE3o (Reading)"
+  },
+  {
+    "code": "IR37",
+    "name": "Compreende conjun\xE7\xF5es subordinativas em textos narrativos e...",
+    "track": "Ingl\xEAs",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Compreende conjun\xE7\xF5es subordinativas em textos narrativos e expositivos.",
+    "objective": "Compreende conjun\xE7\xF5es subordinativas em textos narrativos e expositivos.",
+    "cognitiveAxis": "Leitura e Interpreta\xE7\xE3o (Reading)"
+  },
+  {
+    "code": "IR38",
+    "name": "Identifica figuras de linguagem em poemas e m\xFAsicas em...",
+    "track": "Ingl\xEAs",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Identifica figuras de linguagem em poemas e m\xFAsicas em l\xEDngua inglesa.",
+    "objective": "Identifica figuras de linguagem em poemas e m\xFAsicas em l\xEDngua inglesa.",
+    "cognitiveAxis": "Leitura e Interpreta\xE7\xE3o (Reading)"
+  },
+  {
+    "code": "IS19",
+    "name": "Comunica-se com flu\xEAncia cont\xEDnua, autocorrigindo-se com...",
+    "track": "Ingl\xEAs",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Comunica-se com flu\xEAncia cont\xEDnua, autocorrigindo-se com autonomia.",
+    "objective": "Comunica-se com flu\xEAncia cont\xEDnua, autocorrigindo-se com autonomia.",
+    "cognitiveAxis": "Express\xE3o Oral (Speaking)"
+  },
+  {
+    "code": "IW30",
+    "name": "Utiliza o passado perfeito (past perfect) para...",
+    "track": "Ingl\xEAs",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Utiliza o passado perfeito (past perfect) para sequenciamento temporal.",
+    "objective": "Utiliza o passado perfeito (past perfect) para sequenciamento temporal.",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IW35",
+    "name": "Emprega conectivos avan\xE7ados (although, moreover, since,...",
+    "track": "Ingl\xEAs",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Emprega conectivos avan\xE7ados (although, moreover, since, therefore).",
+    "objective": "Emprega conectivos avan\xE7ados (although, moreover, since, therefore).",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IW36",
+    "name": "Comp\xF5e textos de n\xEDvel Alpinista com argumenta\xE7\xE3o e s\xEDntese...",
+    "track": "Ingl\xEAs",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Comp\xF5e textos de n\xEDvel Alpinista com argumenta\xE7\xE3o e s\xEDntese cr\xEDtica.",
+    "objective": "Comp\xF5e textos de n\xEDvel Alpinista com argumenta\xE7\xE3o e s\xEDntese cr\xEDtica.",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "IR44",
+    "name": "Compreende preposi\xE7\xF5es de lugar e movimento com precis\xE3o...",
+    "track": "Ingl\xEAs",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Compreende preposi\xE7\xF5es de lugar e movimento com precis\xE3o sem\xE2ntica.",
+    "objective": "Compreende preposi\xE7\xF5es de lugar e movimento com precis\xE3o sem\xE2ntica.",
+    "cognitiveAxis": "Leitura e Interpreta\xE7\xE3o (Reading)"
+  },
+  {
+    "code": "IR45",
+    "name": "Compreende Zero, First e Second Conditionals em textos de...",
+    "track": "Ingl\xEAs",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Compreende Zero, First e Second Conditionals em textos de divulga\xE7\xE3o cient\xEDfica.",
+    "objective": "Compreende Zero, First e Second Conditionals em textos de divulga\xE7\xE3o cient\xEDfica.",
+    "cognitiveAxis": "Leitura e Interpreta\xE7\xE3o (Reading)"
+  },
+  {
+    "code": "IS20",
+    "name": "Comunica-se sem pausas longas e com precis\xE3o gramatical",
+    "track": "Ingl\xEAs",
+    "level": "Aviador",
+    "grade_level": "7\xBA Ano",
+    "description": "Comunica-se sem pausas longas e com precis\xE3o gramatical.",
+    "objective": "Comunica-se sem pausas longas e com precis\xE3o gramatical.",
+    "cognitiveAxis": "Express\xE3o Oral (Speaking)"
+  },
+  {
+    "code": "IR48",
+    "name": "Interpreta textos complexos de n\xEDvel Aviador e Astronauta...",
+    "track": "Ingl\xEAs",
+    "level": "Astronauta",
+    "grade_level": "8\xBA e 9\xBA Ano",
+    "description": "Interpreta textos complexos de n\xEDvel Aviador e Astronauta com vis\xE3o cr\xEDtica.",
+    "objective": "Interpreta textos complexos de n\xEDvel Aviador e Astronauta com vis\xE3o cr\xEDtica.",
+    "cognitiveAxis": "Leitura e Interpreta\xE7\xE3o (Reading)"
+  },
+  {
+    "code": "IS22",
+    "name": "Apresenta projetos e discursa em p\xFAblico em ingl\xEAs com...",
+    "track": "Ingl\xEAs",
+    "level": "Astronauta",
+    "grade_level": "8\xBA e 9\xBA Ano",
+    "description": "Apresenta projetos e discursa em p\xFAblico em ingl\xEAs com naturalidade.",
+    "objective": "Apresenta projetos e discursa em p\xFAblico em ingl\xEAs com naturalidade.",
+    "cognitiveAxis": "Express\xE3o Oral (Speaking)"
+  },
+  {
+    "code": "IW50",
+    "name": "Emprega segundas e terceiras condicionais (if clauses) em...",
+    "track": "Ingl\xEAs",
+    "level": "Astronauta",
+    "grade_level": "8\xBA e 9\xBA Ano",
+    "description": "Emprega segundas e terceiras condicionais (if clauses) em an\xE1lises hipot\xE9ticas.",
+    "objective": "Emprega segundas e terceiras condicionais (if clauses) em an\xE1lises hipot\xE9ticas.",
+    "cognitiveAxis": "Produ\xE7\xE3o Escrita (Writing)"
+  },
+  {
+    "code": "D1",
+    "name": "Observa\xE7\xE3o do Ambiente e Seres Vivos",
+    "track": "Descoberta",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Identifica caracter\xEDsticas dos seres vivos e dos elementos n\xE3o vivos do ambiente imediato.",
+    "objective": "Consci\xEAncia ecol\xF3gica e observa\xE7\xE3o atenta.",
+    "cognitiveAxis": "Ecologia e Investiga\xE7\xE3o",
+    "isEssential": true
+  },
+  {
+    "code": "D01",
+    "name": "Observa, descreve e classifica elementos da natureza viva e...",
+    "track": "Descoberta",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Observa, descreve e classifica elementos da natureza viva e inanimada.",
+    "objective": "Observa, descreve e classifica elementos da natureza viva e inanimada.",
+    "cognitiveAxis": "Investiga\xE7\xE3o Cient\xEDfica e Sustentabilidade"
+  },
+  {
+    "code": "D5",
+    "name": "Identifica propriedades dos materiais cotidianos...",
+    "track": "Descoberta",
+    "level": "Desbravador",
+    "grade_level": "1\xBA e 2\xBA Ano",
+    "description": "Identifica propriedades dos materiais cotidianos (flexibilidade, transpar\xEAncia, dureza).",
+    "objective": "Identifica propriedades dos materiais cotidianos (flexibilidade, transpar\xEAncia, dureza).",
+    "cognitiveAxis": "Investiga\xE7\xE3o Cient\xEDfica e Sustentabilidade"
+  },
+  {
+    "code": "D6",
+    "name": "Ciclo da \xC1gua e Estados F\xEDsicos",
+    "track": "Descoberta",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Compreende o ciclo hidrol\xF3gico e identifica os estados f\xEDsicos da mat\xE9ria em experimentos pr\xE1ticos.",
+    "objective": "Transforma\xE7\xF5es da mat\xE9ria e recursos h\xEDdricos.",
+    "cognitiveAxis": "F\xEDsica e Clima",
+    "isEssential": true
+  },
+  {
+    "code": "D8",
+    "name": "Compreende ciclos naturais (\xE1gua, esta\xE7\xF5es, dia/noite) e...",
+    "track": "Descoberta",
+    "level": "Mochileiro",
+    "grade_level": "3\xBA Ano",
+    "description": "Compreende ciclos naturais (\xE1gua, esta\xE7\xF5es, dia/noite) e impactos ecol\xF3gicos.",
+    "objective": "Compreende ciclos naturais (\xE1gua, esta\xE7\xF5es, dia/noite) e impactos ecol\xF3gicos.",
+    "cognitiveAxis": "Investiga\xE7\xE3o Cient\xEDfica e Sustentabilidade"
+  },
+  {
+    "code": "D12",
+    "name": "Formula hip\xF3teses investigativas e registra dados...",
+    "track": "Descoberta",
+    "level": "Navegador",
+    "grade_level": "4\xBA Ano",
+    "description": "Formula hip\xF3teses investigativas e registra dados experimentais em tabelas.",
+    "objective": "Formula hip\xF3teses investigativas e registra dados experimentais em tabelas.",
+    "cognitiveAxis": "Investiga\xE7\xE3o Cient\xEDfica e Sustentabilidade"
+  },
+  {
+    "code": "D15",
+    "name": "Corpo Humano e H\xE1bitos Saud\xE1veis",
+    "track": "Descoberta",
+    "level": "Navegador",
+    "grade_level": "4\xBA e 5\xBA Ano",
+    "description": "Reconhece o funcionamento integrado dos sistemas digest\xF3rio e respirat\xF3rio e a import\xE2ncia da nutri\xE7\xE3o.",
+    "objective": "Promo\xE7\xE3o da sa\xFAde e autocuidado.",
+    "cognitiveAxis": "Biologia Humana",
+    "isEssential": true
+  },
+  {
+    "code": "D18",
+    "name": "Analisa transforma\xE7\xF5es qu\xEDmicas e f\xEDsicas com foco em...",
+    "track": "Descoberta",
+    "level": "Alpinista",
+    "grade_level": "6\xBA Ano",
+    "description": "Analisa transforma\xE7\xF5es qu\xEDmicas e f\xEDsicas com foco em tecnologia e bioeconomia.",
+    "objective": "Analisa transforma\xE7\xF5es qu\xEDmicas e f\xEDsicas com foco em tecnologia e bioeconomia.",
+    "cognitiveAxis": "Investiga\xE7\xE3o Cient\xEDfica e Sustentabilidade"
+  },
+  {
+    "code": "D22",
+    "name": "Projeta solu\xE7\xF5es de engenharia e biotecnologia alinhadas aos...",
+    "track": "Descoberta",
+    "level": "Astronauta",
+    "grade_level": "8\xBA e 9\xBA Ano",
+    "description": "Projeta solu\xE7\xF5es de engenharia e biotecnologia alinhadas aos ODS da ONU.",
+    "objective": "Projeta solu\xE7\xF5es de engenharia e biotecnologia alinhadas aos ODS da ONU.",
+    "cognitiveAxis": "Investiga\xE7\xE3o Cient\xEDfica e Sustentabilidade"
+  },
+  {
+    "code": "H1",
+    "name": "Controle de Aten\xE7\xE3o e Foco na Tarefa",
+    "track": "Habilidades para a Vida",
+    "level": "Desbravador",
+    "grade_level": "Multisseriado",
+    "description": "\xC9 capaz de manter a aten\xE7\xE3o sustentada numa tarefa de sala de aula at\xE9 finaliz\xE1-la.",
+    "objective": "Fun\xE7\xE3o executiva de foco e persist\xEAncia.",
+    "cognitiveAxis": "Pensar (Cogni\xE7\xE3o)",
+    "isEssential": true
+  },
+  {
+    "code": "H01",
+    "name": "Reconhece e d\xE1 nome \xE0s emo\xE7\xF5es que sente",
+    "track": "Habilidades para a Vida",
+    "level": "Desbravador",
+    "grade_level": "Multisseriado",
+    "description": "Reconhece e d\xE1 nome \xE0s emo\xE7\xF5es que sente",
+    "objective": "Reconhece e d\xE1 nome \xE0s emo\xE7\xF5es que sente",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H2",
+    "name": "Controle Inibit\xF3rio de Impulsos",
+    "track": "Habilidades para a Vida",
+    "level": "Desbravador",
+    "grade_level": "Multisseriado",
+    "description": "\xC9 capaz de inibir comportamentos impulsivos, aguardar a vez de falar e seguir combinados.",
+    "objective": "Autorregula\xE7\xE3o da conduta em grupo.",
+    "cognitiveAxis": "Pensar (Cogni\xE7\xE3o)",
+    "isEssential": true
+  },
+  {
+    "code": "H02",
+    "name": "Percebe quais situa\xE7\xF5es despertam certas emo\xE7\xF5es",
+    "track": "Habilidades para a Vida",
+    "level": "Desbravador",
+    "grade_level": "Multisseriado",
+    "description": "Percebe quais situa\xE7\xF5es despertam certas emo\xE7\xF5es",
+    "objective": "Percebe quais situa\xE7\xF5es despertam certas emo\xE7\xF5es",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H3",
+    "name": "Percebe como as diferentes emo\xE7\xF5es mudam seu comportamento",
+    "track": "Habilidades para a Vida",
+    "level": "Desbravador",
+    "grade_level": "Multisseriado",
+    "description": "Percebe como as diferentes emo\xE7\xF5es mudam seu comportamento",
+    "objective": "Percebe como as diferentes emo\xE7\xF5es mudam seu comportamento",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H5",
+    "name": "Capaz de mudar o foco de sua aten\xE7\xE3o quando \xE9 preciso ou \xE9...",
+    "track": "Habilidades para a Vida",
+    "level": "Desbravador",
+    "grade_level": "Multisseriado",
+    "description": "Capaz de mudar o foco de sua aten\xE7\xE3o quando \xE9 preciso ou \xE9 solicitado",
+    "objective": "Capaz de mudar o foco de sua aten\xE7\xE3o quando \xE9 preciso ou \xE9 solicitado",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H6",
+    "name": "Nomea\xE7\xE3o de Emo\xE7\xF5es Pr\xF3prias",
+    "track": "Habilidades para a Vida",
+    "level": "Desbravador",
+    "grade_level": "Multisseriado",
+    "description": "Consegue reconhecer e nomear emo\xE7\xF5es que sente (alegria, medo, raiva, tristeza, ansiedade).",
+    "objective": "Alfabetiza\xE7\xE3o emocional e consci\xEAncia de si.",
+    "cognitiveAxis": "Sentir (Emo\xE7\xE3o)",
+    "isEssential": true
+  },
+  {
+    "code": "H06",
+    "name": "Capaz de sustentar sua aten\xE7\xE3o at\xE9 terminar uma atividade",
+    "track": "Habilidades para a Vida",
+    "level": "Desbravador",
+    "grade_level": "Multisseriado",
+    "description": "Capaz de sustentar sua aten\xE7\xE3o at\xE9 terminar uma atividade",
+    "objective": "Capaz de sustentar sua aten\xE7\xE3o at\xE9 terminar uma atividade",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H07",
+    "name": "Aplica estrat\xE9gias para controlar o efeito das diferentes...",
+    "track": "Habilidades para a Vida",
+    "level": "Desbravador",
+    "grade_level": "Multisseriado",
+    "description": "Aplica estrat\xE9gias para controlar o efeito das diferentes emo\xE7\xF5es em seu comportamento",
+    "objective": "Aplica estrat\xE9gias para controlar o efeito das diferentes emo\xE7\xF5es em seu comportamento",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H8",
+    "name": "Capaz de se acalmar sozinho quando est\xE1 agitado",
+    "track": "Habilidades para a Vida",
+    "level": "Desbravador",
+    "grade_level": "Multisseriado",
+    "description": "Capaz de se acalmar sozinho quando est\xE1 agitado",
+    "objective": "Capaz de se acalmar sozinho quando est\xE1 agitado",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H7",
+    "name": "Empatia e Percep\xE7\xE3o do Outro",
+    "track": "Habilidades para a Vida",
+    "level": "Mochileiro",
+    "grade_level": "Multisseriado",
+    "description": "Consegue reconhecer e nomear as emo\xE7\xF5es que os colegas e adultos est\xE3o demonstrando sentir.",
+    "objective": "Desenvolvimento da perspectiva e empatia ativa.",
+    "cognitiveAxis": "Sentir (Emo\xE7\xE3o)",
+    "isEssential": true
+  },
+  {
+    "code": "H10",
+    "name": "Identifica situa\xE7\xF5es em que precisa pedir ajuda externa para...",
+    "track": "Habilidades para a Vida",
+    "level": "Mochileiro",
+    "grade_level": "Multisseriado",
+    "description": "Identifica situa\xE7\xF5es em que precisa pedir ajuda externa para controlar seu comportamento",
+    "objective": "Identifica situa\xE7\xF5es em que precisa pedir ajuda externa para controlar seu comportamento",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H17",
+    "name": "Mant\xE9m o contato visual em situa\xE7\xF5es de comunica\xE7\xE3o",
+    "track": "Habilidades para a Vida",
+    "level": "Mochileiro",
+    "grade_level": "Multisseriado",
+    "description": "Mant\xE9m o contato visual em situa\xE7\xF5es de comunica\xE7\xE3o",
+    "objective": "Mant\xE9m o contato visual em situa\xE7\xF5es de comunica\xE7\xE3o",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H18",
+    "name": "Mant\xE9m uma escuta ativa, ou seja, escuta com aten\xE7\xE3o para...",
+    "track": "Habilidades para a Vida",
+    "level": "Mochileiro",
+    "grade_level": "Multisseriado",
+    "description": "Mant\xE9m uma escuta ativa, ou seja, escuta com aten\xE7\xE3o para entender o que a pessoa quer dizer",
+    "objective": "Mant\xE9m uma escuta ativa, ou seja, escuta com aten\xE7\xE3o para entender o que a pessoa quer dizer",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H19",
+    "name": "Espera sua vez para falar em uma conversa, sem interromper o...",
+    "track": "Habilidades para a Vida",
+    "level": "Mochileiro",
+    "grade_level": "Multisseriado",
+    "description": "Espera sua vez para falar em uma conversa, sem interromper o outro",
+    "objective": "Espera sua vez para falar em uma conversa, sem interromper o outro",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H20",
+    "name": "Respeita o espa\xE7o individual do outro (n\xE3o chega perto...",
+    "track": "Habilidades para a Vida",
+    "level": "Mochileiro",
+    "grade_level": "Multisseriado",
+    "description": "Respeita o espa\xE7o individual do outro (n\xE3o chega perto demais, n\xE3o encosta e n\xE3o empurra)",
+    "objective": "Respeita o espa\xE7o individual do outro (n\xE3o chega perto demais, n\xE3o encosta e n\xE3o empurra)",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H11",
+    "name": "Explora\xE7\xE3o de Pontos Fortes e Metas",
+    "track": "Habilidades para a Vida",
+    "level": "Navegador",
+    "grade_level": "Multisseriado",
+    "description": "Conhece e explora seus pontos fortes e consegue tra\xE7ar estrat\xE9gias para superar suas limita\xE7\xF5es.",
+    "objective": "Autoefic\xE1cia e plano de crescimento pessoal.",
+    "cognitiveAxis": "Autoconhecimento",
+    "isEssential": true
+  },
+  {
+    "code": "H13",
+    "name": "Consegue ajustar seu comportamento a partir de devolutiva do...",
+    "track": "Habilidades para a Vida",
+    "level": "Navegador",
+    "grade_level": "Multisseriado",
+    "description": "Consegue ajustar seu comportamento a partir de devolutiva do outro",
+    "objective": "Consegue ajustar seu comportamento a partir de devolutiva do outro",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H22",
+    "name": "Segue as regras acordadas para um determinado espa\xE7o social...",
+    "track": "Habilidades para a Vida",
+    "level": "Navegador",
+    "grade_level": "Multisseriado",
+    "description": "Segue as regras acordadas para um determinado espa\xE7o social (combinados, hor\xE1rios, cuidado com o uso do ambiente comum, etc)",
+    "objective": "Segue as regras acordadas para um determinado espa\xE7o social (combinados, hor\xE1rios, cuidado com o uso do ambiente comum, etc)",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H23",
+    "name": "Respeita as pessoas que s\xE3o diferentes de si",
+    "track": "Habilidades para a Vida",
+    "level": "Navegador",
+    "grade_level": "Multisseriado",
+    "description": "Respeita as pessoas que s\xE3o diferentes de si",
+    "objective": "Respeita as pessoas que s\xE3o diferentes de si",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H24",
+    "name": "Expressa gratid\xE3o",
+    "track": "Habilidades para a Vida",
+    "level": "Navegador",
+    "grade_level": "Multisseriado",
+    "description": "Expressa gratid\xE3o",
+    "objective": "Expressa gratid\xE3o",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H14",
+    "name": "Persist\xEAncia Diante de Desafios Dif\xEDceis",
+    "track": "Habilidades para a Vida",
+    "level": "Mergulhador",
+    "grade_level": "Multisseriado",
+    "description": "Demonstra a habilidade de persistir em tarefas dif\xEDceis sem desistir precocemente.",
+    "objective": "Resili\xEAncia e mentalidade de crescimento.",
+    "cognitiveAxis": "Autoconhecimento",
+    "isEssential": true
+  },
+  {
+    "code": "H15",
+    "name": "Age com empatia, colocando-se no lugar do outro",
+    "track": "Habilidades para a Vida",
+    "level": "Mergulhador",
+    "grade_level": "Multisseriado",
+    "description": "Age com empatia, colocando-se no lugar do outro",
+    "objective": "Age com empatia, colocando-se no lugar do outro",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H26",
+    "name": "Colabora para realizar tarefas em equipe",
+    "track": "Habilidades para a Vida",
+    "level": "Mergulhador",
+    "grade_level": "Multisseriado",
+    "description": "Colabora para realizar tarefas em equipe",
+    "objective": "Colabora para realizar tarefas em equipe",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H27",
+    "name": "\xC9 respons\xE1vel com sua parte da tarefa",
+    "track": "Habilidades para a Vida",
+    "level": "Mergulhador",
+    "grade_level": "Multisseriado",
+    "description": "\xC9 respons\xE1vel com sua parte da tarefa",
+    "objective": "\xC9 respons\xE1vel com sua parte da tarefa",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H30",
+    "name": "Oferece ajuda espontaneamente aos colegas",
+    "track": "Habilidades para a Vida",
+    "level": "Mergulhador",
+    "grade_level": "Multisseriado",
+    "description": "Oferece ajuda espontaneamente aos colegas",
+    "objective": "Oferece ajuda espontaneamente aos colegas",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H31",
+    "name": "Demonstra toler\xE2ncia a frustra\xE7\xF5es",
+    "track": "Habilidades para a Vida",
+    "level": "Mergulhador",
+    "grade_level": "Multisseriado",
+    "description": "Demonstra toler\xE2ncia a frustra\xE7\xF5es",
+    "objective": "Demonstra toler\xE2ncia a frustra\xE7\xF5es",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H16",
+    "name": "A\xE7\xE3o Pr\xF3-Social e Ajuda M\xFAtua",
+    "track": "Habilidades para a Vida",
+    "level": "Alpinista",
+    "grade_level": "Multisseriado",
+    "description": "Consegue perceber indicativos de como os outros est\xE3o se sentindo e atua ativamente para ajudar.",
+    "objective": "Cidadania colaborativa e solidariedade.",
+    "cognitiveAxis": "Contribuir & Retribuir",
+    "isEssential": true
+  },
+  {
+    "code": "H33",
+    "name": "Age com persist\xEAncia",
+    "track": "Habilidades para a Vida",
+    "level": "Alpinista",
+    "grade_level": "Multisseriado",
+    "description": "Age com persist\xEAncia",
+    "objective": "Age com persist\xEAncia",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H34",
+    "name": "Age com resili\xEAncia",
+    "track": "Habilidades para a Vida",
+    "level": "Alpinista",
+    "grade_level": "Multisseriado",
+    "description": "Age com resili\xEAncia",
+    "objective": "Age com resili\xEAncia",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H35",
+    "name": "Estabelece metas pessoais",
+    "track": "Habilidades para a Vida",
+    "level": "Alpinista",
+    "grade_level": "Multisseriado",
+    "description": "Estabelece metas pessoais",
+    "objective": "Estabelece metas pessoais",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H36",
+    "name": "Desenvolve um plano para alcan\xE7ar metas",
+    "track": "Habilidades para a Vida",
+    "level": "Alpinista",
+    "grade_level": "Multisseriado",
+    "description": "Desenvolve um plano para alcan\xE7ar metas",
+    "objective": "Desenvolve um plano para alcan\xE7ar metas",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H37",
+    "name": "Estabelece prioridades e estrat\xE9gias para alcan\xE7ar metas",
+    "track": "Habilidades para a Vida",
+    "level": "Alpinista",
+    "grade_level": "Multisseriado",
+    "description": "Estabelece prioridades e estrat\xE9gias para alcan\xE7ar metas",
+    "objective": "Estabelece prioridades e estrat\xE9gias para alcan\xE7ar metas",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H41",
+    "name": "Possui perspectiva otimista para o futuro",
+    "track": "Habilidades para a Vida",
+    "level": "Aviador",
+    "grade_level": "Multisseriado",
+    "description": "Possui perspectiva otimista para o futuro",
+    "objective": "Possui perspectiva otimista para o futuro",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H42",
+    "name": "Possui pensamento cr\xEDtico",
+    "track": "Habilidades para a Vida",
+    "level": "Aviador",
+    "grade_level": "Multisseriado",
+    "description": "Possui pensamento cr\xEDtico",
+    "objective": "Possui pensamento cr\xEDtico",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H43",
+    "name": "Identifica uma situa\xE7\xE3o-problema",
+    "track": "Habilidades para a Vida",
+    "level": "Aviador",
+    "grade_level": "Multisseriado",
+    "description": "Identifica uma situa\xE7\xE3o-problema",
+    "objective": "Identifica uma situa\xE7\xE3o-problema",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H44",
+    "name": "Identifica poss\xEDveis solu\xE7\xF5es para um problema",
+    "track": "Habilidades para a Vida",
+    "level": "Aviador",
+    "grade_level": "Multisseriado",
+    "description": "Identifica poss\xEDveis solu\xE7\xF5es para um problema",
+    "objective": "Identifica poss\xEDveis solu\xE7\xF5es para um problema",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H45",
+    "name": "Projeta os resultados de diferentes solu\xE7\xF5es para um problema",
+    "track": "Habilidades para a Vida",
+    "level": "Aviador",
+    "grade_level": "Multisseriado",
+    "description": "Projeta os resultados de diferentes solu\xE7\xF5es para um problema",
+    "objective": "Projeta os resultados de diferentes solu\xE7\xF5es para um problema",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H46",
+    "name": "Adota a criatividade como uma estrat\xE9gia para solu\xE7\xE3o de...",
+    "track": "Habilidades para a Vida",
+    "level": "Aviador",
+    "grade_level": "Multisseriado",
+    "description": "Adota a criatividade como uma estrat\xE9gia para solu\xE7\xE3o de problemas",
+    "objective": "Adota a criatividade como uma estrat\xE9gia para solu\xE7\xE3o de problemas",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H47",
+    "name": "Verifica se a solu\xE7\xE3o adotada foi bem sucedida",
+    "track": "Habilidades para a Vida",
+    "level": "Aviador",
+    "grade_level": "Multisseriado",
+    "description": "Verifica se a solu\xE7\xE3o adotada foi bem sucedida",
+    "objective": "Verifica se a solu\xE7\xE3o adotada foi bem sucedida",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H21",
+    "name": "Resolu\xE7\xE3o Positiva de Conflitos",
+    "track": "Habilidades para a Vida",
+    "level": "Astronauta",
+    "grade_level": "Multisseriado",
+    "description": "Identifica e pratica comportamentos adequados de escuta e media\xE7\xE3o que resultam em resolu\xE7\xE3o pac\xEDfica de conflitos.",
+    "objective": "Cultura de paz e media\xE7\xE3o entre pares.",
+    "cognitiveAxis": "Autossupera\xE7\xE3o",
+    "isEssential": true
+  },
+  {
+    "code": "H48",
+    "name": "Fala com articula\xE7\xE3o clara",
+    "track": "Habilidades para a Vida",
+    "level": "Astronauta",
+    "grade_level": "Multisseriado",
+    "description": "Fala com articula\xE7\xE3o clara",
+    "objective": "Fala com articula\xE7\xE3o clara",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H51",
+    "name": "Usa express\xE3o corporal que facilita a comunica\xE7\xE3o do seu...",
+    "track": "Habilidades para a Vida",
+    "level": "Astronauta",
+    "grade_level": "Multisseriado",
+    "description": "Usa express\xE3o corporal que facilita a comunica\xE7\xE3o do seu objetivo",
+    "objective": "Usa express\xE3o corporal que facilita a comunica\xE7\xE3o do seu objetivo",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  },
+  {
+    "code": "H52",
+    "name": "Escolhe palavras que ajudam a alcan\xE7ar o objetivo da comunica\xE7\xE3o",
+    "track": "Habilidades para a Vida",
+    "level": "Astronauta",
+    "grade_level": "Multisseriado",
+    "description": "Escolhe palavras que ajudam a alcan\xE7ar o objetivo da comunica\xE7\xE3o",
+    "objective": "Escolhe palavras que ajudam a alcan\xE7ar o objetivo da comunica\xE7\xE3o",
+    "cognitiveAxis": "Desenvolvimento Socioemocional"
+  }
+];
+var MAPA_COMPETENCY_TREE = ATIVA_COMPETENCY_TREE.filter(
+  (node) => isMapaEvaluatedTrack(node.track)
+);
 
 // src/data/questionGenerator.ts
 function shuffle(array) {
@@ -2453,632 +3898,6 @@ function shuffle(array) {
   }
   return arr;
 }
-var TRACK_SPECIFIC_POOLS = {
-  // --- LEITURA ---
-  L1: [
-    {
-      statement: 'Qual das palavras abaixo come\xE7a com o mesmo som inicial da palavra "BOLA"?',
-      correct: "BONECA",
-      distractors: ["PATO", "CASA", "GATO"],
-      explanation: '"BOLA" e "BONECA" come\xE7am com o mesmo fonema /b/.'
-    },
-    {
-      statement: 'Descubra a palavra que come\xE7a com o mesmo som da palavra "PIPA":',
-      correct: "PATO",
-      distractors: ["BALA", "DADO", "MESA"],
-      explanation: '"PIPA" e "PATO" iniciam com o fonema /p/.'
-    },
-    {
-      statement: 'Qual palavra come\xE7a com o mesmo som da palavra "TATU"?',
-      correct: "TAPETE",
-      distractors: ["DADO", "SAPO", "FOCA"],
-      explanation: '"TATU" e "TAPETE" come\xE7am com o fonema /t/.'
-    },
-    {
-      statement: 'Qual das palavras abaixo come\xE7a com o mesmo som de "MACACO"?',
-      correct: "MALA",
-      distractors: ["VACA", "LATA", "FACA"],
-      explanation: '"MACACO" e "MALA" compartilham o som inicial /m/.'
-    },
-    {
-      statement: 'Identifique a palavra que inicia com o mesmo som de "SAPO":',
-      correct: "SACOLA",
-      distractors: ["ZEBRA", "GATO", "RATO"],
-      explanation: '"SAPO" e "SACOLA" come\xE7am com o som /s/.'
-    },
-    {
-      statement: 'Qual palavra come\xE7a com o mesmo som de "GATO"?',
-      correct: "GOIABA",
-      distractors: ["JACAR\xC9", "CASA", "RATO"],
-      explanation: '"GATO" e "GOIABA" come\xE7am com o fonema /g/.'
-    },
-    {
-      statement: 'Qual das palavras abaixo tem o mesmo som inicial de "FOCA"?',
-      correct: "FADA",
-      distractors: ["VACA", "PATO", "BALA"],
-      explanation: '"FOCA" e "FADA" come\xE7am com o fonema /f/.'
-    },
-    {
-      statement: 'Descubra a palavra que come\xE7a com o mesmo som de "LUA":',
-      correct: "L\xC1PIS",
-      distractors: ["RUA", "SUCO", "TELA"],
-      explanation: '"LUA" e "L\xC1PIS" iniciam com a consoante /l/.'
-    }
-  ],
-  L2: [
-    {
-      statement: 'Qual palavra termina com o mesmo som (rima) de "P\xC3O"?',
-      correct: "CH\xC3O",
-      distractors: ["P\xC9", "BOLO", "SOL"],
-      explanation: '"P\xC3O" e "CH\xC3O" compartilham a termina\xE7\xE3o nasal "-\xC3O".'
-    },
-    {
-      statement: 'Qual das palavras abaixo rima com "FIM"?',
-      correct: "SIM",
-      distractors: ["CASA", "GATO", "LUA"],
-      explanation: '"FIM" e "SIM" terminam com o som "-IM".'
-    },
-    {
-      statement: 'Qual palavra rima com "CORA\xC7\xC3O"?',
-      correct: "BAL\xC3O",
-      distractors: ["MENINO", "FLOR", "RIO"],
-      explanation: '"CORA\xC7\xC3O" e "BAL\xC3O" rimam com a termina\xE7\xE3o "-\xC3O".'
-    },
-    {
-      statement: 'Qual palavra rima com "PANELA"?',
-      correct: "JANELA",
-      distractors: ["PORTA", "MESA", "CADERNO"],
-      explanation: '"PANELA" e "JANELA" rimam com "-ELA".'
-    },
-    {
-      statement: 'Descubra a palavra que rima com "CANETA":',
-      correct: "BORBOLETA",
-      distractors: ["L\xC1PIS", "LIVRO", "MOCHILA"],
-      explanation: '"CANETA" e "BORBOLETA" rimam com a termina\xE7\xE3o "-ETA".'
-    },
-    {
-      statement: 'Qual palavra abaixo rima com "DENTE"?',
-      correct: "PENTE",
-      distractors: ["BOCA", "OLHO", "NARIZ"],
-      explanation: '"DENTE" e "PENTE" compartilham a termina\xE7\xE3o "-ENTE".'
-    },
-    {
-      statement: 'Qual palavra rima com "JARDIM"?',
-      correct: "PUDIM",
-      distractors: ["FLOR", "GRAMA", "\xC1RVORE"],
-      explanation: '"JARDIM" e "PUDIM" rimam com a termina\xE7\xE3o sonora "-IM".'
-    },
-    {
-      statement: 'Qual palavra rima com "CASTELO"?',
-      correct: "MARTELO",
-      distractors: ["REI", "RAINHA", "TORRE"],
-      explanation: '"CASTELO" e "MARTELO" rimam com a termina\xE7\xE3o "-ELO".'
-    }
-  ],
-  L3: [
-    {
-      statement: "Identifique o grupo que cont\xE9m apenas LETRAS do nosso alfabeto:",
-      correct: "B, M, A, T",
-      distractors: ["3, 7, 9, 2", "\u2605, \u2663, \u2660, \u2666", "@, #, $, %"],
-      explanation: "B, M, A, T s\xE3o s\xEDmbolos gr\xE1ficos alfab\xE9ticos."
-    },
-    {
-      statement: "Qual dos seguintes caracteres \xE9 uma letra?",
-      correct: "R",
-      distractors: ["8", "?", "+"],
-      explanation: '"R" \xE9 uma letra (consoante) do alfabeto.'
-    },
-    {
-      statement: "Qual das op\xE7\xF5es possui SOMENTE letras mai\xFAsculas?",
-      correct: "G - H - J - K",
-      distractors: ["4 - 5 - 6 - 7", "! - ? - . - ,", "a - b - c - d"],
-      explanation: "G, H, J, K s\xE3o grafemas alfab\xE9ticos em caixa alta."
-    },
-    {
-      statement: "Em qual das alternativas encontramos apenas letras min\xFAsculas?",
-      correct: "p, q, r, s",
-      distractors: ["P, Q, R, S", "1, 2, 3, 4", "&, %, $, #"],
-      explanation: "p, q, r, s s\xE3o caracteres alfab\xE9ticos min\xFAsculos."
-    },
-    {
-      statement: "Quantas letras comp\xF5em o alfabeto da l\xEDngua portuguesa oficial?",
-      correct: "26 letras",
-      distractors: ["20 letras", "30 letras", "10 letras"],
-      explanation: "O alfabeto da l\xEDngua portuguesa possui 26 letras (incluindo K, W e Y)."
-    },
-    {
-      statement: "Qual das sequ\xEAncias abaixo est\xE1 na ordem alfab\xE9tica correta?",
-      correct: "A - B - C - D",
-      distractors: ["B - A - D - C", "Z - Y - X - W", "A - C - B - D"],
-      explanation: "A, B, C, D segue a ordem can\xF4nica do alfabeto."
-    }
-  ],
-  L4: [
-    {
-      statement: "Observe a placa: [RUA 12 \u2605]. Qual elemento representa uma LETRA?",
-      correct: "R",
-      distractors: ["1", "2", "\u2605"],
-      explanation: '"R" \xE9 uma letra do alfabeto, enquanto 1 e 2 s\xE3o algarismos e \u2605 \xE9 um \xEDcone.'
-    },
-    {
-      statement: "Em um texto, para que usamos as LETRAS?",
-      correct: "Para escrever palavras e expressar a linguagem verbal",
-      distractors: [
-        "Apenas para fazer contas num\xE9ricas",
-        "Somente para ilustrar com desenhos",
-        "Para medir temperaturas"
-      ],
-      explanation: "Letras s\xE3o signos lingu\xEDsticos para a escrita de palavras."
-    },
-    {
-      statement: "Qual item abaixo \xE9 um N\xDAMERO e N\xC3O uma letra?",
-      correct: "7",
-      distractors: ["F", "M", "T"],
-      explanation: '"7" \xE9 um algarismo num\xE9rico ar\xE1bico, n\xE3o uma letra.'
-    },
-    {
-      statement: "Qual dos s\xEDmbolos abaixo \xE9 um SINAL DE PONTUA\xC7\xC3O e n\xE3o uma letra?",
-      correct: "?",
-      distractors: ["E", "A", "O"],
-      explanation: '"?" \xE9 o ponto de interroga\xE7\xE3o.'
-    }
-  ],
-  L5: [
-    {
-      statement: "Quais s\xE3o as CINCO VOGAIS da l\xEDngua portuguesa?",
-      correct: "A, E, I, O, U",
-      distractors: ["B, C, D, F, G", "A, B, C, D, E", "L, M, N, P, R"],
-      explanation: "As vogais b\xE1sicas do alfabeto s\xE3o A, E, I, O, U."
-    },
-    {
-      statement: "Qual das letras abaixo \xE9 uma VOGAL?",
-      correct: "E",
-      distractors: ["P", "T", "M"],
-      explanation: '"E" \xE9 uma vogal; P, T, M s\xE3o consoantes.'
-    },
-    {
-      statement: 'Na palavra "PIPOCA", quais s\xE3o as vogais presentes?',
-      correct: "I, O, A",
-      distractors: ["P, C", "P, I, P", "O, C, A"],
-      explanation: "Em PIPOCA as vogais s\xE3o I, O, A."
-    },
-    {
-      statement: "Qual das palavras abaixo come\xE7a com uma VOGAL?",
-      correct: "AMIGO",
-      distractors: ["BOLA", "CASA", "DADO"],
-      explanation: '"AMIGO" inicia com a vogal A.'
-    }
-  ],
-  L6: [
-    {
-      statement: "Qual das letras abaixo \xE9 uma CONSOANTE?",
-      correct: "D",
-      distractors: ["A", "E", "O"],
-      explanation: '"D" \xE9 uma consoante; A, E, O s\xE3o vogais.'
-    },
-    {
-      statement: 'Quantas consoantes existem na palavra "GATO"?',
-      correct: "2 consoantes (G e T)",
-      distractors: ["4 consoantes", "1 consoante", "3 consoantes"],
-      explanation: 'Em "GATO", G e T s\xE3o consoantes; A e O s\xE3o vogais.'
-    },
-    {
-      statement: "Qual das palavras abaixo come\xE7a com uma CONSOANTE?",
-      correct: "NAVIO",
-      distractors: ["ELEFANTE", "IGLU", "UVA"],
-      explanation: '"NAVIO" come\xE7a com a consoante N.'
-    },
-    {
-      statement: "Identifique a op\xE7\xE3o que possui APENAS consoantes:",
-      correct: "B, C, D, F",
-      distractors: ["A, B, C, D", "E, I, O, U", "A, E, I, O"],
-      explanation: "B, C, D e F s\xE3o todas consoantes."
-    }
-  ],
-  L7: [
-    {
-      statement: 'Qual palavra come\xE7a com o som da letra "T"?',
-      correct: "TOMATE",
-      distractors: ["DOMINGO", "POMADA", "BOMBA"],
-      explanation: '"TOMATE" come\xE7a com o fonema /t/.'
-    },
-    {
-      statement: 'Ao juntar a consoante "P" com a vogal "A", formamos o som:',
-      correct: "PA",
-      distractors: ["BA", "TA", "DA"],
-      explanation: "P + A = PA (/pa/)."
-    },
-    {
-      statement: 'Qual palavra come\xE7a com o som da consoante "V"?',
-      correct: "VASSOURA",
-      distractors: ["FACA", "BOLA", "PATO"],
-      explanation: '"VASSOURA" inicia com a consoante sonora /v/.'
-    },
-    {
-      statement: 'Qual letra completa a palavra "_APO" para formar o nome de um anf\xEDbio verde que pula?',
-      correct: "S",
-      distractors: ["L", "P", "R"],
-      explanation: "S + APO = SAPO."
-    }
-  ],
-  L9: [
-    {
-      statement: 'Quantas s\xEDlabas (peda\xE7os sonoros) tem a palavra "BO-LE-TI-M"?',
-      correct: "3 s\xEDlabas",
-      distractors: ["2 s\xEDlabas", "4 s\xEDlabas", "1 s\xEDlaba"],
-      explanation: "BO-LE-TIM possui 3 emiss\xF5es sonoras."
-    },
-    {
-      statement: 'Quantas s\xEDlabas tem a palavra "SOL"?',
-      correct: "1 s\xEDlaba (monoss\xEDlaba)",
-      distractors: ["2 s\xEDlabas", "3 s\xEDlabas", "0 s\xEDlabas"],
-      explanation: '"SOL" \xE9 pronunciada em um \xFAnico impulso de voz.'
-    },
-    {
-      statement: "Qual das palavras abaixo \xE9 formada por DUAS s\xEDlabas (diss\xEDlaba)?",
-      correct: "CA-SA",
-      distractors: ["A-MA-RE-LO", "PI-PO-CA", "P\xC9"],
-      explanation: '"CA-SA" tem 2 s\xEDlabas.'
-    },
-    {
-      statement: 'Como fica a separa\xE7\xE3o sil\xE1bica correta da palavra "BORBOLETA"?',
-      correct: "BOR - BO - LE - TA",
-      distractors: ["BO - RBO - LE - TA", "BORB - O - LE - TA", "BOR - BOL - ETA"],
-      explanation: "A parti\xE7\xE3o correta \xE9 BOR-BO-LE-TA (4 s\xEDlabas)."
-    }
-  ],
-  L10: [
-    {
-      statement: 'Ao juntar as s\xEDlabas "MA" + "LA", qual palavra formamos?',
-      correct: "MALA",
-      distractors: ["LAMA", "MATA", "LATA"],
-      explanation: "MA + LA = MALA."
-    },
-    {
-      statement: 'Juntando as s\xEDlabas "BO" + "LO", formamos:',
-      correct: "BOLO",
-      distractors: ["LOBO", "BOLA", "BOTE"],
-      explanation: "BO + LO = BOLO."
-    },
-    {
-      statement: 'Qual palavra \xE9 formada pelas s\xEDlabas "SA" + "PA" + "TO"?',
-      correct: "SAPATO",
-      distractors: ["TAPETE", "PACOTE", "SACOLA"],
-      explanation: "SA + PA + TO = SAPATO."
-    },
-    {
-      statement: 'Qual \xE9 a primeira s\xEDlaba da palavra "PIPOCA"?',
-      correct: "PI",
-      distractors: ["PO", "CA", "P"],
-      explanation: "A primeira s\xEDlaba \xE9 PI."
-    }
-  ],
-  L13: [
-    {
-      statement: "Qual das palavras abaixo possui um encontro com consoante no final da s\xEDlaba (CVC)?",
-      correct: "PASTA",
-      distractors: ["PATO", "BOLO", "CASA"],
-      explanation: 'Em "PAS-TA", a primeira s\xEDlaba termina com "S" (CVC).'
-    },
-    {
-      statement: 'Leia a palavra "PRATO". A s\xEDlaba "PRA" \xE9 um exemplo de:',
-      correct: "Encontro consonantal (CCV: Consoante + Consoante + Vogal)",
-      distractors: ["Vogal isolada", "D\xEDgrafo nasal", "Apenas consoantes"],
-      explanation: "P + R + A forma uma estrutura CCV."
-    },
-    {
-      statement: 'Qual palavra \xE9 lida corretamente como "FLOR"?',
-      correct: "FLOR",
-      distractors: ["FOR", "FOL", "FRO"],
-      explanation: "F-L-O-R = FLOR."
-    },
-    {
-      statement: 'Em "LIVRO", qual \xE9 a segunda s\xEDlaba?',
-      correct: "VRO",
-      distractors: ["RO", "VO", "LIV"],
-      explanation: "A divis\xE3o de LIVRO \xE9 LI-VRO, logo a 2\xAA s\xEDlaba \xE9 VRO."
-    }
-  ],
-  // --- MATEMÁTICA ---
-  MA1: [
-    {
-      statement: "Em qual das situa\xE7\xF5es abaixo utilizamos os N\xDAMEROS para identificar um c\xF3digo e n\xE3o para contar?",
-      correct: "No n\xFAmero do telefone ou CEP de uma rua",
-      distractors: [
-        "Ao contar quantos alunos vieram hoje",
-        "Ao medir a quantidade de ma\xE7\xE3s na fruteira",
-        "Ao somar a pontua\xE7\xE3o de um jogo"
-      ],
-      explanation: "Telefone e CEP s\xE3o n\xFAmeros usados como c\xF3digo identificador."
-    },
-    {
-      statement: "Onde vemos n\xFAmeros sendo usados para medir o tempo no dia a dia?",
-      correct: "No rel\xF3gio de parede e no calend\xE1rio escolar",
-      distractors: ["No espelho do banheiro", "Na capa lisa de um caderno", "Na janela da sala"],
-      explanation: "Rel\xF3gios e calend\xE1rios expressam unidades num\xE9ricas de tempo."
-    },
-    {
-      statement: "Ao olhar a placa de um carro (ex: ABC-1234), os algarismos servem para:",
-      correct: "Identificar unicamente aquele ve\xEDculo",
-      distractors: ["Medir a velocidade m\xE1xima", "Pesar o motor", "Contar a quantidade de rodas"],
-      explanation: "Placas de ve\xEDculos utilizam numera\xE7\xE3o como c\xF3digo de registro."
-    }
-  ],
-  MA2: [
-    {
-      statement: "Se voc\xEA tem 4 ma\xE7\xE3s na mesa e ganha mais 3 ma\xE7\xE3s, com quantas ma\xE7\xE3s fica no total?",
-      correct: "7 ma\xE7\xE3s",
-      distractors: ["6 ma\xE7\xE3s", "8 ma\xE7\xE3s", "5 ma\xE7\xE3s"],
-      explanation: "4 + 3 = 7 ma\xE7\xE3s."
-    },
-    {
-      statement: "Conte os dedinhos de uma m\xE3o inteira. Quantos dedinhos temos?",
-      correct: "5 dedos",
-      distractors: ["4 dedos", "6 dedos", "10 dedos"],
-      explanation: "Uma m\xE3o humana t\xEDpica possui 5 dedos."
-    },
-    {
-      statement: "Qual n\xFAmero vem imediatamente depois do 8 na contagem?",
-      correct: "9",
-      distractors: ["7", "10", "6"],
-      explanation: "O sucessor imediato de 8 \xE9 o 9."
-    },
-    {
-      statement: "Qual n\xFAmero vem imediatamente antes do 6 na contagem?",
-      correct: "5",
-      distractors: ["7", "4", "8"],
-      explanation: "O antecessor de 6 \xE9 5."
-    }
-  ],
-  MA3: [
-    {
-      statement: "Ana tem 8 l\xE1pis de cor e Pedro tem 3 l\xE1pis. Quem tem MAIS l\xE1pis?",
-      correct: "Ana tem mais l\xE1pis (8 \xE9 maior que 3)",
-      distractors: ["Pedro tem mais l\xE1pis", "Ambos t\xEAm a mesma quantidade", "Pedro tem o dobro"],
-      explanation: "8 > 3, logo Ana tem maior quantidade."
-    },
-    {
-      statement: "Uma caixa tem 5 brinquedos e outra tem 5 brinquedos. As quantidades s\xE3o:",
-      correct: "Iguais (mesma quantidade)",
-      distractors: ["Diferentes", "A primeira tem o dobro", "A segunda tem menos"],
-      explanation: "5 \xE9 igual a 5."
-    },
-    {
-      statement: "Qual n\xFAmero \xE9 MENOR: 2 ou 9?",
-      correct: "2",
-      distractors: ["9", "S\xE3o iguais", "Nenhum dos dois"],
-      explanation: "2 representa uma quantidade menor que 9."
-    }
-  ],
-  MA7: [
-    {
-      statement: "Quanto \xE9 5 + 4?",
-      correct: "9",
-      distractors: ["8", "10", "7"],
-      explanation: "5 + 4 = 9."
-    },
-    {
-      statement: "Em um ninho havia 6 passarinhos. Chegaram mais 2. Quantos passarinhos h\xE1 agora?",
-      correct: "8 passarinhos",
-      distractors: ["7 passarinhos", "9 passarinhos", "10 passarinhos"],
-      explanation: "6 + 2 = 8."
-    },
-    {
-      statement: "Quanto \xE9 3 + 3?",
-      correct: "6",
-      distractors: ["5", "7", "9"],
-      explanation: "3 + 3 = 6."
-    },
-    {
-      statement: "Se somarmos 7 + 0, qual \xE9 o resultado?",
-      correct: "7",
-      distractors: ["0", "70", "8"],
-      explanation: "Zero \xE9 o elemento neutro da adi\xE7\xE3o: 7 + 0 = 7."
-    }
-  ],
-  MA9: [
-    {
-      statement: "Quanto \xE9 9 - 4?",
-      correct: "5",
-      distractors: ["6", "4", "3"],
-      explanation: "9 - 4 = 5."
-    },
-    {
-      statement: "Havia 7 bal\xF5es na festa e 2 estouraram. Quantos bal\xF5es sobraram?",
-      correct: "5 bal\xF5es",
-      distractors: ["4 bal\xF5es", "6 bal\xF5es", "9 bal\xF5es"],
-      explanation: "7 - 2 = 5."
-    },
-    {
-      statement: "Quanto \xE9 10 - 7?",
-      correct: "3",
-      distractors: ["2", "4", "5"],
-      explanation: "10 - 7 = 3."
-    },
-    {
-      statement: "Se voc\xEA tem 8 figurinhas e d\xE1 8 figurinhas para um amigo, com quantas fica?",
-      correct: "0 figurinhas",
-      distractors: ["1 figurinha", "8 figurinhas", "16 figurinhas"],
-      explanation: "8 - 8 = 0."
-    }
-  ],
-  MA15: [
-    {
-      statement: "Um fazendeiro colheu 14 laranjas pela manh\xE3 e 12 laranjas \xE0 tarde. Quantas colheu no total?",
-      correct: "26 laranjas",
-      distractors: ["24 laranjas", "28 laranjas", "22 laranjas"],
-      explanation: "14 + 12 = 26."
-    },
-    {
-      statement: "Na biblioteca havia 20 livros na prateleira e foram colocados mais 15 livros. Quantos h\xE1 agora?",
-      correct: "35 livros",
-      distractors: ["30 livros", "40 livros", "25 livros"],
-      explanation: "20 + 15 = 35."
-    },
-    {
-      statement: "Lucas economizou 25 reais em janeiro e 30 reais em fevereiro. Qual \xE9 o valor total economizado?",
-      correct: "55 reais",
-      distractors: ["50 reais", "60 reais", "45 reais"],
-      explanation: "25 + 30 = 55."
-    }
-  ],
-  MA23: [
-    {
-      statement: "Quanto \xE9 3 x 4 (ou 3 grupos de 4)?",
-      correct: "12",
-      distractors: ["7", "10", "14"],
-      explanation: "3 x 4 = 4 + 4 + 4 = 12."
-    },
-    {
-      statement: "Mariana comprou 5 pacotes com 2 figurinhas cada. Quantas figurinhas comprou ao todo?",
-      correct: "10 figurinhas",
-      distractors: ["7 figurinhas", "8 figurinhas", "12 figurinhas"],
-      explanation: "5 x 2 = 10."
-    },
-    {
-      statement: "Quanto \xE9 6 x 2?",
-      correct: "12",
-      distractors: ["8", "14", "16"],
-      explanation: "6 x 2 = 12."
-    }
-  ],
-  MA26: [
-    {
-      statement: "Dividindo 12 balas igualmente entre 3 crian\xE7as, quantas balas cada crian\xE7a receber\xE1?",
-      correct: "4 balas cada",
-      distractors: ["3 balas cada", "5 balas cada", "6 balas cada"],
-      explanation: "12 \xF7 3 = 4 balas."
-    },
-    {
-      statement: "Quanto \xE9 15 dividido por 3?",
-      correct: "5",
-      distractors: ["4", "6", "3"],
-      explanation: "15 \xF7 3 = 5, pois 5 x 3 = 15."
-    },
-    {
-      statement: "Se voc\xEA tem 20 l\xE1pis e quer guardar igualmente em 4 estojos, quantos cabem em cada estojo?",
-      correct: "5 l\xE1pis",
-      distractors: ["4 l\xE1pis", "6 l\xE1pis", "10 l\xE1pis"],
-      explanation: "20 \xF7 4 = 5."
-    }
-  ],
-  // --- REDAÇÃO ---
-  E1: [
-    {
-      statement: "Qual das palavras abaixo est\xE1 escrita com a grafia correta da l\xEDngua portuguesa?",
-      correct: "P\xC1SSARO",
-      distractors: ["P\xC1SARO", "P\xC1\xC7ARO", "P\xC1ZARO"],
-      explanation: '"P\xE1ssaro" grafia-se com d\xEDgrafo SS entre vogais para som de /s/.'
-    },
-    {
-      statement: "Qual \xE9 a forma correta da palavra que indica o animal que mia?",
-      correct: "GATO",
-      distractors: ["JATO", "CATO", "GHATO"],
-      explanation: '"Gato" escreve-se com G.'
-    },
-    {
-      statement: "Como se escreve corretamente o nome do objeto usado para apagar o l\xE1pis?",
-      correct: "BORRACHA",
-      distractors: ["BORAXA", "BURRACHA", "BORRAXA"],
-      explanation: '"Borracha" escreve-se com RR e CH.'
-    }
-  ],
-  E5: [
-    {
-      statement: "Qual das op\xE7\xF5es forma uma FRASE COMPLETA e com sentido claro?",
-      correct: "Os alunos leram um livro interessante na biblioteca.",
-      distractors: [
-        "Na biblioteca livro interessante ontem muito.",
-        "Os leram alunos quando mas.",
-        "Biblioteca livro leram."
-      ],
-      explanation: "A frase possui sujeito, predicado e complementos articulados com sentido pleno."
-    },
-    {
-      statement: "Em qual frase o verbo concorda corretamente com o sujeito?",
-      correct: "As crian\xE7as brincam no p\xE1tio.",
-      distractors: [
-        "As crian\xE7as brinca no p\xE1tio.",
-        "A crian\xE7a brincam no p\xE1tio.",
-        "Eles brincou no p\xE1tio."
-      ],
-      explanation: "Sujeito plural (as crian\xE7as) concorda com verbo no plural (brincam)."
-    }
-  ],
-  E18: [
-    {
-      statement: "Qual sinal de pontua\xE7\xE3o deve ser colocado no final de uma PERGUNTA?",
-      correct: "Ponto de interroga\xE7\xE3o (?)",
-      distractors: ["Ponto final (.)", "Ponto de exclama\xE7\xE3o (!)", "V\xEDrgula (,)"],
-      explanation: "O ponto de interroga\xE7\xE3o indica entona\xE7\xE3o e finalidade interrogativa."
-    },
-    {
-      statement: "Para demonstrar SURPRESA ou ENTUSIASMO em uma frase, usamos:",
-      correct: "Ponto de exclama\xE7\xE3o (!)",
-      distractors: ["Ponto de interroga\xE7\xE3o (?)", "Dois pontos (:)", "Ponto e v\xEDrgula (;)"],
-      explanation: "O ponto de exclama\xE7\xE3o exprime espanto, emo\xE7\xE3o, ordem ou alegria."
-    }
-  ],
-  // --- INGLÊS ---
-  IL2: [
-    {
-      statement: 'How do you say "BOM DIA" in English?',
-      correct: "Good morning",
-      distractors: ["Good night", "Goodbye", "Good afternoon"],
-      explanation: '"Good morning" significa "bom dia" em ingl\xEAs.'
-    },
-    {
-      statement: "Which color is the sky on a sunny day in English?",
-      correct: "Blue",
-      distractors: ["Red", "Green", "Yellow"],
-      explanation: '"Blue" \xE9 a cor azul.'
-    },
-    {
-      statement: 'What animal is "CAT" in Portuguese?',
-      correct: "Gato",
-      distractors: ["Cachorro", "P\xE1ssaro", "Peixe"],
-      explanation: '"Cat" traduz-se como gato.'
-    }
-  ],
-  // --- DESCOBERTA ---
-  D1: [
-    {
-      statement: "Qual dos seguintes elementos \xE9 um SER VIVO?",
-      correct: "Uma planta de girassol",
-      distractors: ["Uma pedra", "A \xE1gua da chuva", "Um peda\xE7o de pl\xE1stico"],
-      explanation: "Plantas nascem, crescem, reproduzem-se e necessitam de nutrientes, sendo seres vivos."
-    },
-    {
-      statement: "De que as plantas necessitam para realizar fotoss\xEDntese e produzir alimento?",
-      correct: "Luz do sol, \xE1gua e g\xE1s carb\xF4nico",
-      distractors: ["Apenas de escurid\xE3o total", "Somente de suco e sal", "Apenas de vento forte"],
-      explanation: "A fotoss\xEDntese requer luz solar, \xE1gua e di\xF3xido de carbono."
-    }
-  ],
-  // --- HABILIDADES PARA A VIDA ---
-  H1: [
-    {
-      statement: "Quando algu\xE9m reconhece que est\xE1 irritado e decide respirar fundo antes de falar, est\xE1 praticando:",
-      correct: "Autoconhecimento e autorregula\xE7\xE3o emocional",
-      distractors: [
-        "Falta de coragem para discutir",
-        "Desinteresse total pelos amigos",
-        "Fraqueza emocional"
-      ],
-      explanation: "Identificar a pr\xF3pria emo\xE7\xE3o e modular a rea\xE7\xE3o \xE9 a base da autorregula\xE7\xE3o socioemocional."
-    },
-    {
-      statement: "O que significa ter EMPATIA em uma conviv\xEAncia escolar?",
-      correct: "Colocar-se no lugar do colega e buscar compreender seus sentimentos",
-      distractors: [
-        "Concordar sempre com tudo sem pensar",
-        "Fazer piada quando algu\xE9m erra",
-        "Ignorar quando algu\xE9m precisa de ajuda"
-      ],
-      explanation: "Empatia \xE9 a capacidade de acolher e compreender a perspectiva e sentimentos alheios."
-    }
-  ]
-};
 function generateDynamicQuestion(skillCode, variantIndex) {
   const node = ATIVA_COMPETENCY_TREE.find((n) => n.code === skillCode);
   const track = node?.track || "Leitura";
@@ -3176,40 +3995,165 @@ function generateDynamicQuestion(skillCode, variantIndex) {
     explanation
   };
 }
-function getTrackSpecificPool(skillCode) {
-  const pool = TRACK_SPECIFIC_POOLS[skillCode];
-  if (!pool || pool.length === 0) return [];
-  const node = ATIVA_COMPETENCY_TREE.find((n) => n.code === skillCode);
-  const track = node?.track || "Leitura";
-  const level = node?.level || "Desbravador";
-  const name = node?.name || skillCode;
-  return pool.map((item, idx) => {
-    const all = [
-      { isCorrect: true, text: item.correct },
-      ...item.distractors.map((d) => ({ isCorrect: false, text: d }))
-    ];
-    const shift = idx % 4;
-    const rotated = [...all.slice(shift), ...all.slice(0, shift)];
-    const letters = ["a", "b", "c", "d"];
-    const options = rotated.map((r, i) => ({ id: letters[i], text: r.text }));
-    const correctOptionId = letters[rotated.findIndex((r) => r.isCorrect)] || "a";
-    return {
-      id: `q-${skillCode.toLowerCase()}-pool-${idx + 1}`,
-      skill_code: skillCode,
-      skill_name: name,
-      track,
-      level,
-      statement: item.statement,
-      options,
-      correct_option_id: correctOptionId,
-      explanation: item.explanation
-    };
-  });
+
+// src/utils/svgSanitizer.ts
+var FORBIDDEN_SVG_PAYLOAD_PATTERNS = [
+  /<\s*script\b/i,
+  /<\s*foreignobject\b/i,
+  /<\s*iframe\b/i,
+  /<\s*object\b/i,
+  /<\s*embed\b/i,
+  /<\s*link\b/i,
+  /<\s*meta\b/i,
+  /<\s*base\b/i,
+  /\bon[a-z]+\s*=/i,
+  /javascript\s*:/i,
+  /vbscript\s*:/i,
+  /data\s*:\s*text\/html/i,
+  /@import\b/i,
+  /expression\s*\(/i
+];
+function sanitizeInlineSvg(rawSvg) {
+  if (typeof rawSvg !== "string") return "";
+  const trimmed = rawSvg.trim();
+  if (!trimmed) return "";
+  const svgMatch = trimmed.match(/<svg\b[\s\S]*?<\/svg>/i);
+  if (!svgMatch) return "";
+  let sanitized = svgMatch[0];
+  sanitized = sanitized.replace(/<!--[\s\S]*?-->/g, "").replace(/<\?[\s\S]*?\?>/g, "").replace(/<!DOCTYPE[\s\S]*?>/gi, "");
+  const dangerousBlockTags = [
+    "script",
+    "foreignObject",
+    "iframe",
+    "object",
+    "embed",
+    "applet",
+    "form",
+    "input",
+    "button",
+    "textarea",
+    "select",
+    "link",
+    "meta",
+    "base",
+    "style"
+  ];
+  for (const tag of dangerousBlockTags) {
+    const pairRegex = new RegExp(`<\\s*${tag}\\b[\\s\\S]*?<\\/\\s*${tag}\\s*>`, "gi");
+    const selfRegex = new RegExp(`<\\s*${tag}\\b[^>]*\\/?>`, "gi");
+    sanitized = sanitized.replace(pairRegex, "").replace(selfRegex, "");
+  }
+  sanitized = sanitized.replace(
+    /\s+on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+    ""
+  );
+  sanitized = sanitized.replace(
+    /\s+(?:xlink:)?(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+    (_full, dQuoted, sQuoted, bare) => {
+      const value = (dQuoted ?? sQuoted ?? bare ?? "").trim();
+      if (/^#[a-zA-Z0-9_-]+$/.test(value)) {
+        return ` href="${value}"`;
+      }
+      return "";
+    }
+  );
+  sanitized = sanitized.replace(
+    /\s+style\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+    (_full, dQuoted, sQuoted) => {
+      const value = dQuoted ?? sQuoted ?? "";
+      if (/(?:javascript|vbscript|expression\s*\(|@import|url\s*\()/i.test(value)) {
+        return "";
+      }
+      return ` style="${value}"`;
+    }
+  );
+  sanitized = sanitized.trim();
+  if (!/^<svg\b/i.test(sanitized) || !/<\/svg>$/i.test(sanitized)) {
+    return "";
+  }
+  return sanitized;
+}
+function isSafeInlineSvg(rawSvg) {
+  if (typeof rawSvg !== "string") return false;
+  const trimmed = rawSvg.trim();
+  if (!trimmed || !/<svg\b[\s\S]*?<\/svg>/i.test(trimmed)) return false;
+  for (const pattern of FORBIDDEN_SVG_PAYLOAD_PATTERNS) {
+    if (pattern.test(trimmed)) {
+      return false;
+    }
+  }
+  const hrefMatches = trimmed.matchAll(
+    /\s+(?:xlink:)?(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi
+  );
+  for (const match of hrefMatches) {
+    const value = (match[1] ?? match[2] ?? match[3] ?? "").trim();
+    if (!/^#[a-zA-Z0-9_-]+$/.test(value)) {
+      return false;
+    }
+  }
+  const sanitized = sanitizeInlineSvg(trimmed);
+  return sanitized.length > 0;
 }
 
 // src/data/allCompetencyBank.ts
+var OPTION_LETTERS = ["a", "b", "c", "d", "e"];
+var COMPETENCY_NODE_BY_CODE = new Map(ATIVA_COMPETENCY_TREE.map((node) => [node.code, node]));
+function modularToAdaptiveQuestion(q) {
+  const node = COMPETENCY_NODE_BY_CODE.get(q.competencyCode);
+  const format = q.format || "multiple_choice";
+  const rawOptions = Array.isArray(q.options) ? q.options : [];
+  const options = rawOptions.map((text, idx) => ({
+    id: OPTION_LETTERS[idx] || String.fromCharCode(97 + idx),
+    text
+  }));
+  const rawIndex = typeof q.correctIndex === "number" ? q.correctIndex : 0;
+  const safeIndex = options.length > 0 && rawIndex >= 0 && rawIndex < options.length ? rawIndex : 0;
+  const sanitizedSvg = q.visualSvg ? sanitizeInlineSvg(q.visualSvg) : void 0;
+  return {
+    id: q.id,
+    skill_code: q.competencyCode,
+    skill_name: node?.name || q.competencyCode,
+    track: q.track || node?.track || "Leitura",
+    level: q.level || node?.level || "Desbravador",
+    statement: q.stem,
+    options,
+    correct_option_id: options[safeIndex]?.id || "a",
+    explanation: q.explanation,
+    format,
+    ...sanitizedSvg ? { visual_svg: sanitizedSvg } : {},
+    ...q.audioText ? { audio_text: q.audioText } : {},
+    ...q.audioLang ? { audio_lang: q.audioLang } : {},
+    ...q.expectedSpeech ? { expected_speech: q.expectedSpeech } : {},
+    ...q.speechRubric ? { speech_rubric: q.speechRubric } : {}
+  };
+}
+function isProceduralFallbackAllowed() {
+  const raw = typeof process !== "undefined" && process.env ? process.env.ALLOW_PROCEDURAL_FALLBACK : void 0;
+  return String(raw || "").trim().toLowerCase() === "true";
+}
+function logMapaCoverageAlert(params) {
+  const node = COMPETENCY_NODE_BY_CODE.get(params.skillCode);
+  console.warn(
+    JSON.stringify({
+      level: "warn",
+      event: "MAPA_COVERAGE_ALERT",
+      reason: params.reason,
+      skillCode: params.skillCode,
+      track: node?.track || "Desconhecida",
+      studentLevel: node?.level || "Desbravador",
+      availableFixedQuestions: params.availableFixedQuestions,
+      recommendedMinimum: 4,
+      proceduralFallbackAllowed: false,
+      fallbackAction: params.fallbackAction,
+      timestamp: (/* @__PURE__ */ new Date()).toISOString()
+    })
+  );
+}
 function getOrderedSkillsForTrack(track) {
-  const nodes = ATIVA_COMPETENCY_TREE.filter((node) => node.track === track);
+  if (!isMapaEvaluatedTrack(track)) {
+    return [];
+  }
+  const nodes = MAPA_COMPETENCY_TREE.filter((node) => node.track === track);
   return nodes.map((n) => n.code);
 }
 function getStartingSkillForStudent(student, track) {
@@ -3264,2367 +4208,87 @@ function getStartingSkillForStudent(student, track) {
     if (age <= 9) return "IL3";
     return "IR10";
   }
-  if (track === "Descoberta") {
-    if (age <= 8) return "D1";
-    if (age <= 10) return "D6";
-    return "D15";
-  }
-  if (track === "Habilidades para a Vida") {
-    if (age <= 7) return "H1";
-    if (age <= 8) return "H6";
-    if (age <= 9) return "H7";
-    if (age <= 10) return "H11";
-    if (age <= 11) return "H14";
-    if (age <= 12) return "H16";
-    return "H21";
-  }
   return orderedSkills[0];
 }
-function varyOptionsForQuestion(q) {
-  const correctOpt = q.options.find((o) => o.id === q.correct_option_id) || q.options[0];
-  const otherOpts = q.options.filter((o) => o.id !== q.correct_option_id);
-  let hash = 0;
-  for (let i = 0; i < q.id.length; i++) {
-    hash = hash * 31 + q.id.charCodeAt(i) & 2147483647;
-  }
-  const totalOptions = q.options.length;
-  const targetPos = hash % totalOptions;
-  const newOptionsList = [];
-  let otherIdx = 0;
-  for (let i = 0; i < totalOptions; i++) {
-    if (i === targetPos) {
-      newOptionsList.push({ text: correctOpt.text, isCorrect: true });
-    } else {
-      newOptionsList.push({ text: otherOpts[otherIdx]?.text || "", isCorrect: false });
-      otherIdx++;
-    }
-  }
-  const letters = ["a", "b", "c", "d", "e"];
-  const newOptions = newOptionsList.map((item, idx) => ({
-    id: letters[idx],
-    text: item.text
-  }));
-  return {
-    ...q,
-    options: newOptions,
-    correct_option_id: letters[targetPos]
-  };
-}
-var RAW_COMPREHENSIVE_QUESTIONS = [
-  // ========================== LEITURA ==========================
-  // L1
-  {
-    id: "q-l1-1",
-    skill_code: "L1",
-    skill_name: "Discrimina\xE7\xE3o Fonol\xF3gica Inicial",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual das palavras abaixo come\xE7a com o mesmo som da palavra "BOLA"?',
-    options: [
-      { id: "a", text: "BONECA" },
-      { id: "b", text: "PATO" },
-      { id: "c", text: "CASA" },
-      { id: "d", text: "GATO" }
-    ],
-    correct_option_id: "a",
-    explanation: '"BONECA" e "BOLA" iniciam com a mesma s\xEDlaba e com o mesmo som fon\xEAmico /b/.'
-  },
-  {
-    id: "q-l1-2",
-    skill_code: "L1",
-    skill_name: "Discrimina\xE7\xE3o Fonol\xF3gica Inicial",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Descubra a palavra que come\xE7a com o mesmo som de "PIPA":',
-    options: [
-      { id: "a", text: "BALA" },
-      { id: "b", text: "PATO" },
-      { id: "c", text: "DADO" },
-      { id: "d", text: "MESA" }
-    ],
-    correct_option_id: "b",
-    explanation: '"PIPA" e "PATO" come\xE7am com o fonema /p/.'
-  },
-  {
-    id: "q-l1-3",
-    skill_code: "L1",
-    skill_name: "Discrimina\xE7\xE3o Fonol\xF3gica Inicial",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual palavra come\xE7a com o mesmo som de "TATU"?',
-    options: [
-      { id: "a", text: "TAPETE" },
-      { id: "b", text: "DADO" },
-      { id: "c", text: "SAPO" },
-      { id: "d", text: "FOCA" }
-    ],
-    correct_option_id: "a",
-    explanation: '"TATU" e "TAPETE" come\xE7am com a s\xEDlaba TA (/t/).'
-  },
-  // L2
-  {
-    id: "q-l2-1",
-    skill_code: "L2",
-    skill_name: "Discrimina\xE7\xE3o de Rimas Finais",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual palavra termina com o mesmo som (rima) de "P\xC3O"?',
-    options: [
-      { id: "a", text: "CH\xC3O" },
-      { id: "b", text: "P\xC9" },
-      { id: "c", text: "BOLO" },
-      { id: "d", text: "SOL" }
-    ],
-    correct_option_id: "a",
-    explanation: '"P\xC3O" e "CH\xC3O" terminam com a mesma termina\xE7\xE3o nasal "-\xC3O".'
-  },
-  {
-    id: "q-l2-2",
-    skill_code: "L2",
-    skill_name: "Discrimina\xE7\xE3o de Rimas Finais",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual das palavras abaixo rima com "FIM"?',
-    options: [
-      { id: "a", text: "SIM" },
-      { id: "b", text: "CASA" },
-      { id: "c", text: "GATO" },
-      { id: "d", text: "LUA" }
-    ],
-    correct_option_id: "a",
-    explanation: '"FIM" e "SIM" terminam com a sonoridade id\xEAntica "-IM".'
-  },
-  {
-    id: "q-l2-3",
-    skill_code: "L2",
-    skill_name: "Discrimina\xE7\xE3o de Rimas Finais",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual palavra abaixo rima com "CORA\xC7\xC3O"?',
-    options: [
-      { id: "a", text: "BAL\xC3O" },
-      { id: "b", text: "MENINO" },
-      { id: "c", text: "FLOR" },
-      { id: "d", text: "RIO" }
-    ],
-    correct_option_id: "a",
-    explanation: '"CORA\xC7\xC3O" e "BAL\xC3O" compartilham o som final rimado "-\xC3O".'
-  },
-  // L3
-  {
-    id: "q-l3-1",
-    skill_code: "L3",
-    skill_name: "Reconhecimento de Letras do Alfabeto",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: "Identifique o grupo que cont\xE9m apenas LETRAS do nosso alfabeto:",
-    options: [
-      { id: "a", text: "B, M, A, T" },
-      { id: "b", text: "3, 7, 9, 2" },
-      { id: "c", text: "\u2605, \u2663, \u2660, \u2666" },
-      { id: "d", text: "@, #, $, %" }
-    ],
-    correct_option_id: "a",
-    explanation: "B, M, A, T s\xE3o s\xEDmbolos gr\xE1ficos alfab\xE9ticos."
-  },
-  {
-    id: "q-l3-2",
-    skill_code: "L3",
-    skill_name: "Reconhecimento de Letras do Alfabeto",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: "Qual dos seguintes caracteres \xE9 uma letra?",
-    options: [
-      { id: "a", text: "R" },
-      { id: "b", text: "8" },
-      { id: "c", text: "?" },
-      { id: "d", text: "+" }
-    ],
-    correct_option_id: "a",
-    explanation: '"R" \xE9 uma consoante do alfabeto.'
-  },
-  {
-    id: "q-l3-3",
-    skill_code: "L3",
-    skill_name: "Reconhecimento de Letras do Alfabeto",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: "Qual das op\xE7\xF5es possui SOMENTE letras mai\xFAsculas?",
-    options: [
-      { id: "a", text: "G - H - J - K" },
-      { id: "b", text: "4 - 5 - 6 - 7" },
-      { id: "c", text: "! - ? - . - ," },
-      { id: "d", text: "\u25CB - \u25A1 - \u25B3 - \u2606" }
-    ],
-    correct_option_id: "a",
-    explanation: "G, H, J, K s\xE3o letras do alfabeto da L\xEDngua Portuguesa."
-  },
-  // L4
-  {
-    id: "q-l4-1",
-    skill_code: "L4",
-    skill_name: "Reconhecimento das Letras do Pr\xF3prio Nome",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Na palavra "LUCAS", qual \xE9 a primeira letra desse nome?',
-    options: [
-      { id: "a", text: "Letra L" },
-      { id: "b", text: "Letra U" },
-      { id: "c", text: "Letra C" },
-      { id: "d", text: "Letra S" }
-    ],
-    correct_option_id: "a",
-    explanation: "A letra inicial de Lucas \xE9 o L."
-  },
-  {
-    id: "q-l4-2",
-    skill_code: "L4",
-    skill_name: "Reconhecimento das Letras do Pr\xF3prio Nome",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Quantas letras formam o nome "MARIA"?',
-    options: [
-      { id: "a", text: "5 letras" },
-      { id: "b", text: "4 letras" },
-      { id: "c", text: "6 letras" },
-      { id: "d", text: "3 letras" }
-    ],
-    correct_option_id: "a",
-    explanation: "M-A-R-I-A possui exatamente 5 letras."
-  },
-  // L5
-  {
-    id: "q-l5-1",
-    skill_code: "L5",
-    skill_name: "Identifica\xE7\xE3o de Vogais",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: "Qual conjunto \xE9 composto EXCLUSIVAMENTE por vogais?",
-    options: [
-      { id: "a", text: "A, E, I, O, U" },
-      { id: "b", text: "B, C, D, F, G" },
-      { id: "c", text: "A, B, C, D, E" },
-      { id: "d", text: "M, N, P, T, L" }
-    ],
-    correct_option_id: "a",
-    explanation: "A, E, I, O, U s\xE3o as cinco vogais nucleares da l\xEDngua portuguesa."
-  },
-  {
-    id: "q-l5-2",
-    skill_code: "L5",
-    skill_name: "Identifica\xE7\xE3o de Vogais",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Na palavra "PIPOCA", quais s\xE3o as vogais presentes?',
-    options: [
-      { id: "a", text: "I, O, A" },
-      { id: "b", text: "P, C" },
-      { id: "c", text: "A, E, I" },
-      { id: "d", text: "P, P, C" }
-    ],
-    correct_option_id: "a",
-    explanation: 'Em "P-I-P-O-C-A", as vogais s\xE3o I, O e A.'
-  },
-  // L6
-  {
-    id: "q-l6-1",
-    skill_code: "L6",
-    skill_name: "Consoantes Frequentes I",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: "Qual das letras abaixo \xE9 uma CONSOANTE comum (M, N, P, B, T, D, L)?",
-    options: [
-      { id: "a", text: "M" },
-      { id: "b", text: "A" },
-      { id: "c", text: "E" },
-      { id: "d", text: "O" }
-    ],
-    correct_option_id: "a",
-    explanation: "M \xE9 uma consoante bilabial nasal."
-  },
-  {
-    id: "q-l6-2",
-    skill_code: "L6",
-    skill_name: "Consoantes Frequentes I",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual letra completa corretamente a palavra "_ATO" para formar o animal dom\xE9stico felino?',
-    options: [
-      { id: "a", text: "G" },
-      { id: "b", text: "M" },
-      { id: "c", text: "R" },
-      { id: "d", text: "P" }
-    ],
-    correct_option_id: "a",
-    explanation: "G + ATO = GATO."
-  },
-  // L7
-  {
-    id: "q-l7-1",
-    skill_code: "L7",
-    skill_name: "Consoantes Frequentes II",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual palavra come\xE7a com a consoante "S"?',
-    options: [
-      { id: "a", text: "SAPATO" },
-      { id: "b", text: "BONECA" },
-      { id: "c", text: "PETECA" },
-      { id: "d", text: "NAVIO" }
-    ],
-    correct_option_id: "a",
-    explanation: "SAPATO inicia com a letra S."
-  },
-  {
-    id: "q-l7-2",
-    skill_code: "L7",
-    skill_name: "Consoantes Frequentes II",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Identifique a palavra que come\xE7a com a consoante "V":',
-    options: [
-      { id: "a", text: "VACA" },
-      { id: "b", text: "MACA" },
-      { id: "c", text: "FACA" },
-      { id: "d", text: "JACA" }
-    ],
-    correct_option_id: "a",
-    explanation: "VACA inicia com a consoante V."
-  },
-  // L9
-  {
-    id: "q-l9-1",
-    skill_code: "L9",
-    skill_name: "Rela\xE7\xE3o Grafema/Fonema: Vogais",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual som voc\xE1lico voc\xEA ouve no in\xEDcio da palavra "URSO"?',
-    options: [
-      { id: "a", text: "Som da letra U" },
-      { id: "b", text: "Som da letra A" },
-      { id: "c", text: "Som da letra O" },
-      { id: "d", text: "Som da letra E" }
-    ],
-    correct_option_id: "a",
-    explanation: '"URSO" come\xE7a com a vogal U.'
-  },
-  {
-    id: "q-l9-2",
-    skill_code: "L9",
-    skill_name: "Rela\xE7\xE3o Grafema/Fonema: Vogais",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Em "ESCOLA", qual \xE9 o fonema da primeira letra?',
-    options: [
-      { id: "a", text: "Vogal E" },
-      { id: "b", text: "Vogal I" },
-      { id: "c", text: "Vogal U" },
-      { id: "d", text: "Vogal A" }
-    ],
-    correct_option_id: "a",
-    explanation: '"ESCOLA" inicia com a vogal E.'
-  },
-  // L10
-  {
-    id: "q-l10-1",
-    skill_code: "L10",
-    skill_name: "Rela\xE7\xE3o Grafema/Fonema: Consoantes I",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual letra representa o som inicial de "DADO"?',
-    options: [
-      { id: "a", text: "D" },
-      { id: "b", text: "B" },
-      { id: "c", text: "P" },
-      { id: "d", text: "T" }
-    ],
-    correct_option_id: "a",
-    explanation: "A consoante D faz o fonema /d/."
-  },
-  {
-    id: "q-l10-2",
-    skill_code: "L10",
-    skill_name: "Rela\xE7\xE3o Grafema/Fonema: Consoantes I",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual letra faz o som inicial de "NAVIO"?',
-    options: [
-      { id: "a", text: "N" },
-      { id: "b", text: "M" },
-      { id: "c", text: "V" },
-      { id: "d", text: "L" }
-    ],
-    correct_option_id: "a",
-    explanation: "NAVIO come\xE7a com a letra N."
-  },
-  // L13
-  {
-    id: "q-l13-1",
-    skill_code: "L13",
-    skill_name: "Composi\xE7\xE3o Sil\xE1bica Can\xF4nica",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Juntando as s\xEDlabas "BO" e "LO", qual palavra n\xF3s formamos?',
-    options: [
-      { id: "a", text: "BOLO" },
-      { id: "b", text: "LAMA" },
-      { id: "c", text: "BOCA" },
-      { id: "d", text: "LOBO" }
-    ],
-    correct_option_id: "a",
-    explanation: '"BO" + "LO" = BOLO.'
-  },
-  {
-    id: "q-l13-2",
-    skill_code: "L13",
-    skill_name: "Composi\xE7\xE3o Sil\xE1bica Can\xF4nica",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Juntando as s\xEDlabas "PA" e "TO", qual palavra \xE9 formada?',
-    options: [
-      { id: "a", text: "PATO" },
-      { id: "b", text: "BATO" },
-      { id: "c", text: "SAPO" },
-      { id: "d", text: "TETO" }
-    ],
-    correct_option_id: "a",
-    explanation: '"PA" + "TO" = PATO.'
-  },
-  {
-    id: "q-l13-3",
-    skill_code: "L13",
-    skill_name: "Composi\xE7\xE3o Sil\xE1bica Can\xF4nica",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Juntando "CA" + "SA", qual palavra formamos?',
-    options: [
-      { id: "a", text: "CASA" },
-      { id: "b", text: "COLA" },
-      { id: "c", text: "SACA" },
-      { id: "d", text: "CAPA" }
-    ],
-    correct_option_id: "a",
-    explanation: '"CA" + "SA" = CASA.'
-  },
-  // L26
-  {
-    id: "q-l26-1",
-    skill_code: "L26",
-    skill_name: "Identifica\xE7\xE3o de Personagem Principal",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'No texto: "O coelhinho Zez\xE9 pulava alegre na grama e encontrou uma cenoura." Quem \xE9 o personagem principal?',
-    options: [
-      { id: "a", text: "O coelhinho Zez\xE9" },
-      { id: "b", text: "A grama" },
-      { id: "c", text: "A \xE1rvore" },
-      { id: "d", text: "O fazendeiro" }
-    ],
-    correct_option_id: "a",
-    explanation: "O texto foca nas a\xE7\xF5es do coelhinho Zez\xE9."
-  },
-  {
-    id: "q-l26-2",
-    skill_code: "L26",
-    skill_name: "Identifica\xE7\xE3o de Personagem Principal",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: '"A gatinha Mimi subiu no telhado e miou para a lua." Quem pratica as a\xE7\xF5es centrais do texto?',
-    options: [
-      { id: "a", text: "A gatinha Mimi" },
-      { id: "b", text: "A lua" },
-      { id: "c", text: "O telhado" },
-      { id: "d", text: "A janela" }
-    ],
-    correct_option_id: "a",
-    explanation: "A personagem principal que realiza as a\xE7\xF5es \xE9 a gatinha Mimi."
-  },
-  // L27
-  {
-    id: "q-l27-1",
-    skill_code: "L27",
-    skill_name: "Identifica\xE7\xE3o de Assunto Principal",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: '"Lavar as m\xE3os antes das refei\xE7\xF5es evita doen\xE7as e nos mant\xE9m com boa sa\xFAde." Qual \xE9 o assunto principal deste aviso?',
-    options: [
-      { id: "a", text: "A import\xE2ncia da higiene das m\xE3os" },
-      { id: "b", text: "O pre\xE7o do sabonete" },
-      { id: "c", text: "Tipos de alimentos no prato" },
-      { id: "d", text: "A hora do recreio" }
-    ],
-    correct_option_id: "a",
-    explanation: "A ideia central \xE9 a necessidade e o benef\xEDcio de lavar as m\xE3os."
-  },
-  {
-    id: "q-l27-2",
-    skill_code: "L27",
-    skill_name: "Identifica\xE7\xE3o de Assunto Principal",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: '"Economizar \xE1gua ao escovar os dentes protege o planeta." Qual o tema central da frase?',
-    options: [
-      { id: "a", text: "Preserva\xE7\xE3o da \xE1gua" },
-      { id: "b", text: "Comprar pasta de dente" },
-      { id: "c", text: "O tamanho da torneira" },
-      { id: "d", text: "A cor da toalha" }
-    ],
-    correct_option_id: "a",
-    explanation: "O tema principal \xE9 o uso consciente e a preserva\xE7\xE3o da \xE1gua."
-  },
-  // L34
-  {
-    id: "q-l34-1",
-    skill_code: "L34",
-    skill_name: "Sin\xF4nimos e Prefixo de Nega\xE7\xE3o",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual \xE9 o ant\xF4nimo da palavra "POSS\xCDVEL" formado pelo prefixo de nega\xE7\xE3o?',
-    options: [
-      { id: "a", text: "IMPOSS\xCDVEL" },
-      { id: "b", text: "DESPOSS\xCDVEL" },
-      { id: "c", text: "FAC\xCDLIMO" },
-      { id: "d", text: "POSSIVELMENTE" }
-    ],
-    correct_option_id: "a",
-    explanation: 'O prefixo im- antes de p forma a nega\xE7\xE3o "imposs\xEDvel".'
-  },
-  {
-    id: "q-l34-2",
-    skill_code: "L34",
-    skill_name: "Sin\xF4nimos e Prefixo de Nega\xE7\xE3o",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Qual palavra tem o mesmo significado (sin\xF4nimo) de "ALEGRE"?',
-    options: [
-      { id: "a", text: "FELIZ" },
-      { id: "b", text: "TRISTE" },
-      { id: "c", text: "BRAVO" },
-      { id: "d", text: "CANSADO" }
-    ],
-    correct_option_id: "a",
-    explanation: "Alegre e feliz s\xE3o voc\xE1bulos sin\xF4nimos."
-  },
-  // L37
-  {
-    id: "q-l37-1",
-    skill_code: "L37",
-    skill_name: "Leitura com Autonomia no N\xEDvel Desbravador",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'Na placa: "SIL\xCANCIO: HOSPITAL EM FRENTE". O que as pessoas devem fazer naquele local?',
-    options: [
-      { id: "a", text: "Evitar fazer barulho" },
-      { id: "b", text: "Correr depressa" },
-      { id: "c", text: "Ligar o som alto" },
-      { id: "d", text: "Buzinar forte" }
-    ],
-    correct_option_id: "a",
-    explanation: "A palavra SIL\xCANCIO indica instru\xE7\xE3o direta de manter a calma e n\xE3o fazer barulho."
-  },
-  {
-    id: "q-l37-2",
-    skill_code: "L37",
-    skill_name: "Leitura com Autonomia no N\xEDvel Desbravador",
-    track: "Leitura",
-    level: "Desbravador",
-    statement: 'No bilhete: "Mam\xE3e, fui \xE0 casa do vov\xF4 e volto \xE0s 17h. Beijos, Lucas." A que horas Lucas volta?',
-    options: [
-      { id: "a", text: "\xC0s 17h" },
-      { id: "b", text: "\xC0s 12h" },
-      { id: "c", text: "Amanh\xE3 de manh\xE3" },
-      { id: "d", text: "\xC0 noite" }
-    ],
-    correct_option_id: "a",
-    explanation: "A informa\xE7\xE3o expl\xEDcita no bilhete indica o hor\xE1rio exato: 17h."
-  },
-  // L38
-  {
-    id: "q-l38-1",
-    skill_code: "L38",
-    skill_name: "Classifica\xE7\xE3o Sil\xE1bica",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: 'A palavra "BORBOLETA" possui quantas s\xEDlabas?',
-    options: [
-      { id: "a", text: "4 s\xEDlabas (Poliss\xEDlaba)" },
-      { id: "b", text: "2 s\xEDlabas (Diss\xEDlaba)" },
-      { id: "c", text: "3 s\xEDlabas (Triss\xEDlaba)" },
-      { id: "d", text: "1 s\xEDlaba (Monoss\xEDlaba)" }
-    ],
-    correct_option_id: "a",
-    explanation: "BOR-BO-LE-TA tem 4 partes sonoras, sendo poliss\xEDlaba."
-  },
-  {
-    id: "q-l38-2",
-    skill_code: "L38",
-    skill_name: "Classifica\xE7\xE3o Sil\xE1bica",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: 'A palavra "SOL" \xE9 classificada como:',
-    options: [
-      { id: "a", text: "Monoss\xEDlaba" },
-      { id: "b", text: "Diss\xEDlaba" },
-      { id: "c", text: "Triss\xEDlaba" },
-      { id: "d", text: "Poliss\xEDlaba" }
-    ],
-    correct_option_id: "a",
-    explanation: "Possui apenas 1 emiss\xE3o de voz sil\xE1bica."
-  },
-  {
-    id: "q-l38-3",
-    skill_code: "L38",
-    skill_name: "Classifica\xE7\xE3o Sil\xE1bica",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: 'A palavra "ESCOLA" \xE9 classificada como:',
-    options: [
-      { id: "a", text: "Triss\xEDlaba (3 s\xEDlabas)" },
-      { id: "b", text: "Diss\xEDlaba (2 s\xEDlabas)" },
-      { id: "c", text: "Monoss\xEDlaba (1 s\xEDlaba)" },
-      { id: "d", text: "Poliss\xEDlaba (4+ s\xEDlabas)" }
-    ],
-    correct_option_id: "a",
-    explanation: "ES-CO-LA tem 3 s\xEDlabas: triss\xEDlaba."
-  },
-  // L39
-  {
-    id: "q-l39-1",
-    skill_code: "L39",
-    skill_name: "Classifica\xE7\xE3o da S\xEDlaba T\xF4nica",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: 'Na palavra "CAF\xC9", a s\xEDlaba mais forte \xE9 a \xFAltima ("F\xC9"). Como ela \xE9 classificada?',
-    options: [
-      { id: "a", text: "Ox\xEDtona" },
-      { id: "b", text: "Parox\xEDtona" },
-      { id: "c", text: "Proparox\xEDtona" },
-      { id: "d", text: "Monoss\xEDlaba \xE1tona" }
-    ],
-    correct_option_id: "a",
-    explanation: "Quando a \xFAltima s\xEDlaba \xE9 a t\xF4nica, a palavra \xE9 ox\xEDtona."
-  },
-  {
-    id: "q-l39-2",
-    skill_code: "L39",
-    skill_name: "Classifica\xE7\xE3o da S\xEDlaba T\xF4nica",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: 'Na palavra "\xC1RVORE", a s\xEDlaba t\xF4nica \xE9 a antepen\xFAltima ("\xC1R"). Ela \xE9 uma palavra:',
-    options: [
-      { id: "a", text: "Proparox\xEDtona" },
-      { id: "b", text: "Ox\xEDtona" },
-      { id: "c", text: "Parox\xEDtona" },
-      { id: "d", text: "Poliss\xEDlaba \xE1tona" }
-    ],
-    correct_option_id: "a",
-    explanation: "Toda palavra com t\xF4nica na antepen\xFAltima s\xEDlaba \xE9 proparox\xEDtona e recebe acento."
-  },
-  // L41
-  {
-    id: "q-l41-1",
-    skill_code: "L41",
-    skill_name: "Identifica\xE7\xE3o de Substantivos",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: 'Na frase "O cachorro correu no jardim", quais palavras s\xE3o substantivos (nomes)?',
-    options: [
-      { id: "a", text: "Cachorro e jardim" },
-      { id: "b", text: "Correu e no" },
-      { id: "c", text: "O e cachorro" },
-      { id: "d", text: "Apenas correu" }
-    ],
-    correct_option_id: "a",
-    explanation: "Cachorro (ser) e jardim (lugar) d\xE3o nome e s\xE3o substantivos."
-  },
-  {
-    id: "q-l41-2",
-    skill_code: "L41",
-    skill_name: "Identifica\xE7\xE3o de Substantivos",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: "Qual das seguintes palavras nomeia um sentimento (substantivo abstrato)?",
-    options: [
-      { id: "a", text: "Amizade" },
-      { id: "b", text: "Pular" },
-      { id: "c", text: "Azul" },
-      { id: "d", text: "Rapidamente" }
-    ],
-    correct_option_id: "a",
-    explanation: '"Amizade" \xE9 o substantivo que nomeia o la\xE7o de afeto.'
-  },
-  // L42
-  {
-    id: "q-l42-1",
-    skill_code: "L42",
-    skill_name: "Infer\xEAncia de Significado por Contexto",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: '"O viajante estava exausto ap\xF3s caminhar 20 quil\xF4metros sob o sol forte." Pelo contexto, o que significa "exausto"?',
-    options: [
-      { id: "a", text: "Muito cansado" },
-      { id: "b", text: "Com muito frio" },
-      { id: "c", text: "Muito alegre" },
-      { id: "d", text: "Com pressa" }
-    ],
-    correct_option_id: "a",
-    explanation: "Caminhar 20km no sol gera fadiga extrema, logo exausto = muito cansado."
-  },
-  {
-    id: "q-l42-2",
-    skill_code: "L42",
-    skill_name: "Infer\xEAncia de Significado por Contexto",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: '"O p\xE1ssaro construiu um ninho min\xFAsculo, menor que uma moeda de dez centavos." O que significa a palavra "min\xFAsculo"?',
-    options: [
-      { id: "a", text: "Muito pequeno" },
-      { id: "b", text: "Gigantesco" },
-      { id: "c", text: "Colorido" },
-      { id: "d", text: "Perigoso" }
-    ],
-    correct_option_id: "a",
-    explanation: "Comparar com uma moeda de dez centavos evidencia que \xE9 muito pequeno."
-  },
-  // L45
-  {
-    id: "q-l45-1",
-    skill_code: "L45",
-    skill_name: "Textos Instrucionais e Injuntivos",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: "Em uma receita de bolo, qual parte serve para orientar o passo a passo de como fazer?",
-    options: [
-      { id: "a", text: "Modo de Preparo" },
-      { id: "b", text: "Ingredientes" },
-      { id: "c", text: "T\xEDtulo da receita" },
-      { id: "d", text: "Rendimento das por\xE7\xF5es" }
-    ],
-    correct_option_id: "a",
-    explanation: "O Modo de Preparo traz as a\xE7\xF5es injuntivas (misture, asse, bata)."
-  },
-  {
-    id: "q-l45-2",
-    skill_code: "L45",
-    skill_name: "Textos Instrucionais e Injuntivos",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: "Qual g\xEAnero textual tem a finalidade principal de ensinar as regras de um jogo de tabuleiro?",
-    options: [
-      { id: "a", text: "Manual de Instru\xE7\xF5es / Regras de Jogo" },
-      { id: "b", text: "Poema l\xEDrico" },
-      { id: "c", text: "Conto de fadas" },
-      { id: "d", text: "Not\xEDcia de jornal" }
-    ],
-    correct_option_id: "a",
-    explanation: "O manual ou regra tem fun\xE7\xE3o instrucional direta."
-  },
-  // L49
-  {
-    id: "q-l49-1",
-    skill_code: "L49",
-    skill_name: "Leitura Aut\xF4noma de N\xEDvel Mochileiro",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: '"Promo\xE7\xE3o de Livros: Na compra de 2 livros infantis, ganhe um marcador de p\xE1ginas ilustrado. V\xE1lido at\xE9 sexta-feira." O que o cliente ganha de brinde?',
-    options: [
-      { id: "a", text: "Um marcador de p\xE1ginas ilustrado" },
-      { id: "b", text: "Dois cadernos de desenho" },
-      { id: "c", text: "Um estojo de canetinhas" },
-      { id: "d", text: "Um terceiro livro de gra\xE7a" }
-    ],
-    correct_option_id: "a",
-    explanation: "O texto explicita: ganhe um marcador de p\xE1ginas ilustrado."
-  },
-  {
-    id: "q-l49-2",
-    skill_code: "L49",
-    skill_name: "Leitura Aut\xF4noma de N\xEDvel Mochileiro",
-    track: "Leitura",
-    level: "Mochileiro",
-    statement: "At\xE9 quando a promo\xE7\xE3o do an\xFAncio \xE9 v\xE1lida?",
-    options: [
-      { id: "a", text: "At\xE9 sexta-feira" },
-      { id: "b", text: "Durante todo o m\xEAs" },
-      { id: "c", text: "Apenas no domingo" },
-      { id: "d", text: "At\xE9 o final do ano" }
-    ],
-    correct_option_id: "a",
-    explanation: 'A informa\xE7\xE3o expl\xEDcita afirma: "V\xE1lido at\xE9 sexta-feira".'
-  },
-  // L52
-  {
-    id: "q-l52-1",
-    skill_code: "L52",
-    skill_name: "Rela\xE7\xF5es Coesivas Impl\xEDcitas",
-    track: "Leitura",
-    level: "Navegador",
-    statement: '"Mariana comprou uma bicicleta nova. Ela passeia no parque todas as manh\xE3s." A palavra "Ela" substitui qual termo?',
-    options: [
-      { id: "a", text: "Mariana" },
-      { id: "b", text: "A bicicleta" },
-      { id: "c", text: "A manh\xE3" },
-      { id: "d", text: "O parque" }
-    ],
-    correct_option_id: "a",
-    explanation: '"Ela" \xE9 pronome que retoma anaforicamente Mariana para evitar repeti\xE7\xE3o.'
-  },
-  {
-    id: "q-l52-2",
-    skill_code: "L52",
-    skill_name: "Rela\xE7\xF5es Coesivas Impl\xEDcitas",
-    track: "Leitura",
-    level: "Navegador",
-    statement: '"Os cientistas descobriram um novo planeta. O corpo celeste possui atmosfera parecida com a Terra." O termo "O corpo celeste" refere-se a:',
-    options: [
-      { id: "a", text: "Ao novo planeta descoberto" },
-      { id: "b", text: "Aos cientistas" },
-      { id: "c", text: "Ao telesc\xF3pio" },
-      { id: "d", text: "Ao laborat\xF3rio" }
-    ],
-    correct_option_id: "a",
-    explanation: "Express\xE3o sin\xF4nima coesiva para retomar o planeta."
-  },
-  // L62
-  {
-    id: "q-l62-1",
-    skill_code: "L62",
-    skill_name: "Distin\xE7\xE3o entre Fato e Opini\xE3o",
-    track: "Leitura",
-    level: "Navegador",
-    statement: "Qual das alternativas expressa uma OPINI\xC3O e n\xE3o um fato comprov\xE1vel?",
-    options: [
-      { id: "a", text: "O sorvete de baunilha \xE9 o mais saboroso de todos." },
-      { id: "b", text: "A \xE1gua congela a zero graus Celsius." },
-      { id: "c", text: "O Brasil \xE9 um pa\xEDs da Am\xE9rica do Sul." },
-      { id: "d", text: "Um tri\xE2ngulo possui tr\xEAs lados." }
-    ],
-    correct_option_id: "a",
-    explanation: "A prefer\xEAncia por sabor \xE9 subjetiva (opini\xE3o/ju\xEDzo de valor)."
-  },
-  {
-    id: "q-l62-2",
-    skill_code: "L62",
-    skill_name: "Distin\xE7\xE3o entre Fato e Opini\xE3o",
-    track: "Leitura",
-    level: "Navegador",
-    statement: "Qual frase cont\xE9m estritamente um FATO objetivo?",
-    options: [
-      { id: "a", text: "A Terra orbita ao redor do Sol." },
-      { id: "b", text: "A aula de hist\xF3ria foi chata." },
-      { id: "c", text: "Aquele filme \xE9 o melhor j\xE1 feito." },
-      { id: "d", text: "O inverno \xE9 a esta\xE7\xE3o mais bonita." }
-    ],
-    correct_option_id: "a",
-    explanation: "A transla\xE7\xE3o da Terra ao redor do Sol \xE9 um fato cient\xEDfico mensur\xE1vel."
-  },
-  // L66
-  {
-    id: "q-l66-1",
-    skill_code: "L66",
-    skill_name: "Estrutura Narrativa Ficcionais",
-    track: "Leitura",
-    level: "Mergulhador",
-    statement: "Em uma narrativa ficcional, o ponto de maior tens\xE3o ou suspense da hist\xF3ria \xE9 chamado de:",
-    options: [
-      { id: "a", text: "Cl\xEDmax" },
-      { id: "b", text: "Introdu\xE7\xE3o" },
-      { id: "c", text: "Desfecho" },
-      { id: "d", text: "Ep\xEDlogo" }
-    ],
-    correct_option_id: "a",
-    explanation: "O cl\xEDmax \xE9 o momento culminante do conflito dram\xE1tico."
-  },
-  {
-    id: "q-l66-2",
-    skill_code: "L66",
-    skill_name: "Estrutura Narrativa Ficcionais",
-    track: "Leitura",
-    level: "Mergulhador",
-    statement: 'Quando um narrador relata a hist\xF3ria em primeira pessoa ("Eu caminhei pela floresta"), dizemos que \xE9:',
-    options: [
-      { id: "a", text: "Narrador-personagem" },
-      { id: "b", text: "Narrador-observador neutro" },
-      { id: "c", text: "Narrador-onisciente" },
-      { id: "d", text: "Leitor participativo" }
-    ],
-    correct_option_id: "a",
-    explanation: "Narrador-personagem participa ativamente dos acontecimentos da trama."
-  },
-  // L76
-  {
-    id: "q-l76-1",
-    skill_code: "L76",
-    skill_name: "Compara\xE7\xE3o de Fontes e M\xEDdias",
-    track: "Leitura",
-    level: "Mergulhador",
-    statement: "Ao pesquisar uma not\xEDcia na internet, qual crit\xE9rio garante maior confiabilidade \xE0s informa\xE7\xF5es?",
-    options: [
-      { id: "a", text: "Verificar se ve\xEDculos reconhecidos e fontes prim\xE1rias confirmam o dado" },
-      { id: "b", text: "A quantidade de letras mai\xFAsculas e exclama\xE7\xF5es no t\xEDtulo" },
-      { id: "c", text: "Se a postagem promete cura m\xE1gica ou dinheiro f\xE1cil" },
-      { id: "d", text: "Apenas se foi encaminhada muitas vezes no aplicativo de mensagem" }
-    ],
-    correct_option_id: "a",
-    explanation: "A checagem cruzada em ve\xEDculos confi\xE1veis e fontes prim\xE1rias assegura veracidade."
-  },
-  {
-    id: "q-l76-2",
-    skill_code: "L76",
-    skill_name: "Compara\xE7\xE3o de Fontes e M\xEDdias",
-    track: "Leitura",
-    level: "Mergulhador",
-    statement: "Duas mat\xE9rias noticiam o mesmo temporal: uma foca nos preju\xEDzos dos comerciantes e outra na atua\xE7\xE3o dos bombeiros. O que isso demonstra?",
-    options: [
-      { id: "a", text: "Que diferentes m\xEDdias podem escolher \xE2ngulos distintos para cobrir um mesmo evento" },
-      { id: "b", text: "Que uma das mat\xE9rias \xE9 falsa com certeza" },
-      { id: "c", text: "Que o temporal n\xE3o aconteceu" },
-      { id: "d", text: "Que not\xEDcias n\xE3o possuem relev\xE2ncia p\xFAblica" }
-    ],
-    correct_option_id: "a",
-    explanation: "A linha editorial e o recorte tem\xE1tico variam conforme a proposta informativa."
-  },
-  // L86
-  {
-    id: "q-l86-1",
-    skill_code: "L86",
-    skill_name: "An\xE1lise de Textos Argumentativos",
-    track: "Leitura",
-    level: "Alpinista",
-    statement: "Em um artigo de opini\xE3o, qual \xE9 a fun\xE7\xE3o principal da TESE do autor?",
-    options: [
-      { id: "a", text: "Apresentar a ideia central ou ponto de vista defendido" },
-      { id: "b", text: "Contar uma piada para descontrair o leitor" },
-      { id: "c", text: "Descrever a apar\xEAncia f\xEDsica dos personagens" },
-      { id: "d", text: "Listar o pre\xE7o dos produtos \xE0 venda" }
-    ],
-    correct_option_id: "a",
-    explanation: "A tese \xE9 a proposi\xE7\xE3o central que os argumentos buscam sustentar."
-  },
-  {
-    id: "q-l86-2",
-    skill_code: "L86",
-    skill_name: "An\xE1lise de Textos Argumentativos",
-    track: "Leitura",
-    level: "Alpinista",
-    statement: '"Segundo a Organiza\xE7\xE3o Mundial da Sa\xFAde, a pr\xE1tica de atividades f\xEDsicas reduz o estresse." Esse argumento \xE9 sustentado por:',
-    options: [
-      { id: "a", text: "Argumento de autoridade" },
-      { id: "b", text: "Cren\xE7a popular infundada" },
-      { id: "c", text: "Intui\xE7\xE3o pessoal do autor" },
-      { id: "d", text: "Compara\xE7\xE3o ficcional" }
-    ],
-    correct_option_id: "a",
-    explanation: "Citar uma institui\xE7\xE3o de refer\xEAncia m\xE9dica configura argumento de autoridade."
-  },
-  // L105
-  {
-    id: "q-l105-1",
-    skill_code: "L105",
-    skill_name: "Rela\xE7\xF5es L\xF3gico-Discursivas Avan\xE7adas",
-    track: "Leitura",
-    level: "Aviador",
-    statement: '"Como a chuva foi torrencial durante toda a tarde, o evento na pra\xE7a p\xFAblica teve de ser cancelado." Qual rela\xE7\xE3o a conjun\xE7\xE3o "Como" estabelece?',
-    options: [
-      { id: "a", text: "Rela\xE7\xE3o de causa" },
-      { id: "b", text: "Rela\xE7\xE3o de tempo futuro" },
-      { id: "c", text: "Rela\xE7\xE3o de propor\xE7\xE3o inversa" },
-      { id: "d", text: "Rela\xE7\xE3o de finalidade" }
-    ],
-    correct_option_id: "a",
-    explanation: "A chuva foi o motivo (causa) determinante do cancelamento."
-  },
-  {
-    id: "q-l105-2",
-    skill_code: "L105",
-    skill_name: "Rela\xE7\xF5es L\xF3gico-Discursivas Avan\xE7adas",
-    track: "Leitura",
-    level: "Aviador",
-    statement: '"Embora o desafio fosse complexo, os alunos conseguiram montar o prot\xF3tipo com sucesso." O conectivo "Embora" introduz uma ideia de:',
-    options: [
-      { id: "a", text: "Concess\xE3o (oposi\xE7\xE3o superada)" },
-      { id: "b", text: "Conclus\xE3o l\xF3gica simples" },
-      { id: "c", text: "Condi\xE7\xE3o necess\xE1ria" },
-      { id: "d", text: "Explica\xE7\xE3o causal" }
-    ],
-    correct_option_id: "a",
-    explanation: "Indica uma adversidade que n\xE3o impediu o resultado positivo."
-  },
-  // L144
-  {
-    id: "q-l144-1",
-    skill_code: "L144",
-    skill_name: "Interpreta\xE7\xE3o e Intertextualidade Global",
-    track: "Leitura",
-    level: "Astronauta",
-    statement: 'Quando um poema moderno dialoga diretamente com "A Can\xE7\xE3o do Ex\xEDlio" de Gon\xE7alves Dias ("Minha terra tem palmeiras..."), ocorre:',
-    options: [
-      { id: "a", text: "Intertextualidade" },
-      { id: "b", text: "Mon\xF3logo interior" },
-      { id: "c", text: "Pleonasmo vicioso" },
-      { id: "d", text: "Alitera\xE7\xE3o fon\xE9tica" }
-    ],
-    correct_option_id: "a",
-    explanation: "A rela\xE7\xE3o de di\xE1logo expl\xEDcito ou impl\xEDcito entre dois textos \xE9 a intertextualidade."
-  },
-  {
-    id: "q-l144-2",
-    skill_code: "L144",
-    skill_name: "Interpreta\xE7\xE3o e Intertextualidade Global",
-    track: "Leitura",
-    level: "Astronauta",
-    statement: "Em um texto dissertativo denso, qual caracter\xEDstica revela pensamento cr\xEDtico apurado do autor?",
-    options: [
-      { id: "a", text: "Contra-argumenta\xE7\xE3o consciente ponderando diferentes perspectivas antes da s\xEDntese" },
-      { id: "b", text: "Uso de vocabul\xE1rio rebuscado sem nexo tem\xE1tico" },
-      { id: "c", text: "Afirma\xE7\xF5es categ\xF3ricas sem respaldo em evid\xEAncias" },
-      { id: "d", text: "Ataques pessoais aos opositores da tese" }
-    ],
-    correct_option_id: "a",
-    explanation: "O rigor anal\xEDtico reside em considerar teses contr\xE1rias e refut\xE1-las com dados s\xF3lidos."
-  },
-  // ========================== MATEMÁTICA ==========================
-  // MA1
-  {
-    id: "q-ma1-1",
-    skill_code: "MA1",
-    skill_name: "N\xFAmeros no Cotidiano",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Em qual situa\xE7\xE3o o n\xFAmero \xE9 utilizado para expressar uma ORDEM de chegada?",
-    options: [
-      { id: "a", text: "1\xBA Lugar no campeonato" },
-      { id: "b", text: "O bolo custou 15 reais" },
-      { id: "c", text: "Telefone 9876-5432" },
-      { id: "d", text: "A jarra tem 2 litros" }
-    ],
-    correct_option_id: "a",
-    explanation: "1\xBA Lugar indica ordem de classifica\xE7\xE3o (n\xFAmero ordinal)."
-  },
-  {
-    id: "q-ma1-2",
-    skill_code: "MA1",
-    skill_name: "N\xFAmeros no Cotidiano",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Qual dos seguintes n\xFAmeros funciona como um C\xD3DIGO de identifica\xE7\xE3o pessoal?",
-    options: [
-      { id: "a", text: "N\xFAmero da carteira de identidade (RG)" },
-      { id: "b", text: "Ter 3 irm\xE3os na fam\xEDlia" },
-      { id: "c", text: "Chegar em 2\xBA lugar na brincadeira" },
-      { id: "d", text: "Pesar 25 quilogramas" }
-    ],
-    correct_option_id: "a",
-    explanation: "O RG \xE9 um c\xF3digo num\xE9rico de identifica\xE7\xE3o civil."
-  },
-  {
-    id: "q-ma1-3",
-    skill_code: "MA1",
-    skill_name: "N\xFAmeros no Cotidiano",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Quando contamos quantos l\xE1pis h\xE1 no estojo (1, 2, 3, 4 l\xE1pis), estamos usando o n\xFAmero como:",
-    options: [
-      { id: "a", text: "Contagem / Cardinalidade" },
-      { id: "b", text: "C\xF3digo de barra" },
-      { id: "c", text: "Ordem de classifica\xE7\xE3o" },
-      { id: "d", text: "Medida de temperatura" }
-    ],
-    correct_option_id: "a",
-    explanation: "Contar elementos de uma cole\xE7\xE3o \xE9 a fun\xE7\xE3o de cardinalidade."
-  },
-  // MA2
-  {
-    id: "q-ma2-1",
-    skill_code: "MA2",
-    skill_name: "Compara\xE7\xE3o de Quantidades (Subitizing)",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Ao olhar rapidamente para a face de um dado com 3 pontinhos e outra com 6 pontinhos, onde h\xE1 MAIS pontinhos?",
-    options: [
-      { id: "a", text: "Na face com 6 pontinhos" },
-      { id: "b", text: "Na face com 3 pontinhos" },
-      { id: "c", text: "Ambas possuem a mesma quantidade" },
-      { id: "d", text: "Na face com 1 pontinho" }
-    ],
-    correct_option_id: "a",
-    explanation: "6 \xE9 uma quantidade superior a 3."
-  },
-  {
-    id: "q-ma2-2",
-    skill_code: "MA2",
-    skill_name: "Compara\xE7\xE3o de Quantidades (Subitizing)",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Um prato tem 2 ma\xE7\xE3s e outro prato tem 8 ma\xE7\xE3s. Qual prato tem MENOS ma\xE7\xE3s?",
-    options: [
-      { id: "a", text: "O prato com 2 ma\xE7\xE3s" },
-      { id: "b", text: "O prato com 8 ma\xE7\xE3s" },
-      { id: "c", text: "Ambos t\xEAm igual" },
-      { id: "d", text: "Nenhum dos dois" }
-    ],
-    correct_option_id: "a",
-    explanation: "2 \xE9 menor que 8."
-  },
-  // MA3
-  {
-    id: "q-ma3-1",
-    skill_code: "MA3",
-    skill_name: "Contagem e Reta Num\xE9rica at\xE9 10",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Na reta num\xE9rica de 0 a 10, qual n\xFAmero fica logo depois do 6?",
-    options: [
-      { id: "a", text: "7" },
-      { id: "b", text: "5" },
-      { id: "c", text: "8" },
-      { id: "d", text: "9" }
-    ],
-    correct_option_id: "a",
-    explanation: "O sucessor imediato de 6 \xE9 7."
-  },
-  {
-    id: "q-ma3-2",
-    skill_code: "MA3",
-    skill_name: "Contagem e Reta Num\xE9rica at\xE9 10",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Qual n\xFAmero vem imediatamente ANTES do n\xFAmero 9?",
-    options: [
-      { id: "a", text: "8" },
-      { id: "b", text: "10" },
-      { id: "c", text: "7" },
-      { id: "d", text: "6" }
-    ],
-    correct_option_id: "a",
-    explanation: "O antecessor imediato de 9 \xE9 8."
-  },
-  // MA7
-  {
-    id: "q-ma7-1",
-    skill_code: "MA7",
-    skill_name: "Reta Num\xE9rica at\xE9 100",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Qual \xE9 o sucessor (n\xFAmero que vem logo depois) do 49 na sequ\xEAncia num\xE9rica?",
-    options: [
-      { id: "a", text: "50" },
-      { id: "b", text: "48" },
-      { id: "c", text: "51" },
-      { id: "d", text: "40" }
-    ],
-    correct_option_id: "a",
-    explanation: "49 + 1 = 50."
-  },
-  {
-    id: "q-ma7-2",
-    skill_code: "MA7",
-    skill_name: "Reta Num\xE9rica at\xE9 100",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Na contagem de 10 em 10: 10, 20, 30, 40... qual \xE9 o pr\xF3ximo n\xFAmero?",
-    options: [
-      { id: "a", text: "50" },
-      { id: "b", text: "45" },
-      { id: "c", text: "60" },
-      { id: "d", text: "100" }
-    ],
-    correct_option_id: "a",
-    explanation: "40 + 10 = 50."
-  },
-  // MA9
-  {
-    id: "q-ma9-1",
-    skill_code: "MA9",
-    skill_name: "Fatos B\xE1sicos da Adi\xE7\xE3o Concreta",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Lucas tinha 4 l\xE1pis e ganhou mais 3 de presente. Com quantos l\xE1pis ele ficou?",
-    options: [
-      { id: "a", text: "7 l\xE1pis" },
-      { id: "b", text: "6 l\xE1pis" },
-      { id: "c", text: "8 l\xE1pis" },
-      { id: "d", text: "1 l\xE1pis" }
-    ],
-    correct_option_id: "a",
-    explanation: "4 + 3 = 7."
-  },
-  {
-    id: "q-ma9-2",
-    skill_code: "MA9",
-    skill_name: "Fatos B\xE1sicos da Adi\xE7\xE3o Concreta",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Quanto \xE9 5 + 5?",
-    options: [
-      { id: "a", text: "10" },
-      { id: "b", text: "9" },
-      { id: "c", text: "11" },
-      { id: "d", text: "15" }
-    ],
-    correct_option_id: "a",
-    explanation: "5 + 5 = 10."
-  },
-  {
-    id: "q-ma9-3",
-    skill_code: "MA9",
-    skill_name: "Fatos B\xE1sicos da Adi\xE7\xE3o Concreta",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Em uma \xE1rvore pousaram 6 passarinhos. Depois chegaram mais 2. Quantos passarinhos h\xE1 na \xE1rvore agora?",
-    options: [
-      { id: "a", text: "8 passarinhos" },
-      { id: "b", text: "7 passarinhos" },
-      { id: "c", text: "9 passarinhos" },
-      { id: "d", text: "4 passarinhos" }
-    ],
-    correct_option_id: "a",
-    explanation: "6 + 2 = 8."
-  },
-  // MA11
-  {
-    id: "q-ma11-1",
-    skill_code: "MA11",
-    skill_name: "Valor Posicional e Fun\xE7\xE3o do Zero",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "No n\xFAmero 74, qual \xE9 o valor posicional do algarismo 7?",
-    options: [
-      { id: "a", text: "70 (7 dezenas)" },
-      { id: "b", text: "7 unidades" },
-      { id: "c", text: "700 (7 centenas)" },
-      { id: "d", text: "4 unidades" }
-    ],
-    correct_option_id: "a",
-    explanation: "O 7 ocupa a ordem das dezenas, valendo 70."
-  },
-  {
-    id: "q-ma11-2",
-    skill_code: "MA11",
-    skill_name: "Valor Posicional e Fun\xE7\xE3o do Zero",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Quantas dezenas completas existem no n\xFAmero 50?",
-    options: [
-      { id: "a", text: "5 dezenas" },
-      { id: "b", text: "50 dezenas" },
-      { id: "c", text: "0 dezenas" },
-      { id: "d", text: "10 dezenas" }
-    ],
-    correct_option_id: "a",
-    explanation: "50 unidades equivalem a 5 dezenas completas."
-  },
-  // MA15
-  {
-    id: "q-ma15-1",
-    skill_code: "MA15",
-    skill_name: "Fatos B\xE1sicos da Subtra\xE7\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Cl\xE9o tinha 12 feij\xF5es no saco e separou 5 para plantar. Quantos feij\xF5es restaram no saco?",
-    options: [
-      { id: "a", text: "7 feij\xF5es" },
-      { id: "b", text: "6 feij\xF5es" },
-      { id: "c", text: "8 feij\xF5es" },
-      { id: "d", text: "17 feij\xF5es" }
-    ],
-    correct_option_id: "a",
-    explanation: "12 - 5 = 7 feij\xF5es."
-  },
-  {
-    id: "q-ma15-2",
-    skill_code: "MA15",
-    skill_name: "Fatos B\xE1sicos da Subtra\xE7\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Em uma caixa havia 15 ma\xE7\xE3s. Comeram 8. Quantas ma\xE7\xE3s sobraram?",
-    options: [
-      { id: "a", text: "7 ma\xE7\xE3s" },
-      { id: "b", text: "6 ma\xE7\xE3s" },
-      { id: "c", text: "9 ma\xE7\xE3s" },
-      { id: "d", text: "8 ma\xE7\xE3s" }
-    ],
-    correct_option_id: "a",
-    explanation: "15 - 8 = 7."
-  },
-  {
-    id: "q-ma15-3",
-    skill_code: "MA15",
-    skill_name: "Fatos B\xE1sicos da Subtra\xE7\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Quanto \xE9 20 menos 6?",
-    options: [
-      { id: "a", text: "14" },
-      { id: "b", text: "16" },
-      { id: "c", text: "12" },
-      { id: "d", text: "26" }
-    ],
-    correct_option_id: "a",
-    explanation: "20 - 6 = 14."
-  },
-  // MA19
-  {
-    id: "q-ma19-1",
-    skill_code: "MA19",
-    skill_name: "Algoritmo da Adi\xE7\xE3o e Subtra\xE7\xE3o com Reserva",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Armando e efetuando a opera\xE7\xE3o 28 + 15 com reagrupamento, qual \xE9 o resultado?",
-    options: [
-      { id: "a", text: "43" },
-      { id: "b", text: "33" },
-      { id: "c", text: "42" },
-      { id: "d", text: "53" }
-    ],
-    correct_option_id: "a",
-    explanation: "8 + 5 = 13 (vai 1 dezena); 1 + 2 + 1 = 4 dezenas. Total: 43."
-  },
-  {
-    id: "q-ma19-2",
-    skill_code: "MA19",
-    skill_name: "Algoritmo da Adi\xE7\xE3o e Subtra\xE7\xE3o com Reserva",
-    track: "Matem\xE1tica",
-    level: "Desbravador",
-    statement: "Qual \xE9 o resultado da subtra\xE7\xE3o com empr\xE9stimo: 52 - 18?",
-    options: [
-      { id: "a", text: "34" },
-      { id: "b", text: "44" },
-      { id: "c", text: "36" },
-      { id: "d", text: "24" }
-    ],
-    correct_option_id: "a",
-    explanation: "Empresta 1 da dezena: 12 - 8 = 4 unidades; 4 - 1 = 3 dezenas -> 34."
-  },
-  // MA23
-  {
-    id: "q-ma23-1",
-    skill_code: "MA23",
-    skill_name: "N\xFAmeros at\xE9 1.000",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Como se escreve por extenso o n\xFAmero 358?",
-    options: [
-      { id: "a", text: "Trezentos e cinquenta e oito" },
-      { id: "b", text: "Duzentos e cinquenta e oito" },
-      { id: "c", text: "Trezentos e oitenta e cinco" },
-      { id: "d", text: "Tr\xEAs mil e cinquenta e oito" }
-    ],
-    correct_option_id: "a",
-    explanation: "300 (trezentos) + 50 (cinquenta) + 8 (oito)."
-  },
-  {
-    id: "q-ma23-2",
-    skill_code: "MA23",
-    skill_name: "N\xFAmeros at\xE9 1.000",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Qual n\xFAmero \xE9 composto por 4 centenas, 2 dezenas e 9 unidades?",
-    options: [
-      { id: "a", text: "429" },
-      { id: "b", text: "249" },
-      { id: "c", text: "492" },
-      { id: "d", text: "4290" }
-    ],
-    correct_option_id: "a",
-    explanation: "400 + 20 + 9 = 429."
-  },
-  // MA26
-  {
-    id: "q-ma26-1",
-    skill_code: "MA26",
-    skill_name: "Fatos B\xE1sicos da Multiplica\xE7\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Tr\xEAs amigos compraram 4 figurinhas cada um. Quantas figurinhas eles t\xEAm no total?",
-    options: [
-      { id: "a", text: "12 figurinhas" },
-      { id: "b", text: "7 figurinhas" },
-      { id: "c", text: "10 figurinhas" },
-      { id: "d", text: "15 figurinhas" }
-    ],
-    correct_option_id: "a",
-    explanation: "3 x 4 = 12 figurinhas."
-  },
-  {
-    id: "q-ma26-2",
-    skill_code: "MA26",
-    skill_name: "Fatos B\xE1sicos da Multiplica\xE7\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Quanto \xE9 5 x 6?",
-    options: [
-      { id: "a", text: "30" },
-      { id: "b", text: "25" },
-      { id: "c", text: "35" },
-      { id: "d", text: "11" }
-    ],
-    correct_option_id: "a",
-    explanation: "5 x 6 = 30."
-  },
-  {
-    id: "q-ma26-3",
-    skill_code: "MA26",
-    skill_name: "Fatos B\xE1sicos da Multiplica\xE7\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Em um estacionamento h\xE1 4 fileiras com 7 carros em cada fileira. Quantos carros h\xE1 ao todo?",
-    options: [
-      { id: "a", text: "28 carros" },
-      { id: "b", text: "24 carros" },
-      { id: "c", text: "32 carros" },
-      { id: "d", text: "11 carros" }
-    ],
-    correct_option_id: "a",
-    explanation: "4 x 7 = 28 carros."
-  },
-  // MA30
-  {
-    id: "q-ma30-1",
-    skill_code: "MA30",
-    skill_name: "Fatos B\xE1sicos da Divis\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Se dividirmos 18 balas igualmente entre 3 crian\xE7as, quantas balas cada uma receber\xE1?",
-    options: [
-      { id: "a", text: "6 balas" },
-      { id: "b", text: "5 balas" },
-      { id: "c", text: "7 balas" },
-      { id: "d", text: "9 balas" }
-    ],
-    correct_option_id: "a",
-    explanation: "18 \xF7 3 = 6."
-  },
-  {
-    id: "q-ma30-2",
-    skill_code: "MA30",
-    skill_name: "Fatos B\xE1sicos da Divis\xE3o",
-    track: "Matem\xE1tica",
-    level: "Mochileiro",
-    statement: "Quanto \xE9 24 dividido por 4?",
-    options: [
-      { id: "a", text: "6" },
-      { id: "b", text: "8" },
-      { id: "c", text: "7" },
-      { id: "d", text: "5" }
-    ],
-    correct_option_id: "a",
-    explanation: "4 x 6 = 24, logo 24 \xF7 4 = 6."
-  },
-  // MA34
-  {
-    id: "q-ma34-1",
-    skill_code: "MA34",
-    skill_name: "Algoritmo da Divis\xE3o por Uma Ordem",
-    track: "Matem\xE1tica",
-    level: "Navegador",
-    statement: "Qual \xE9 o quociente e o resto da divis\xE3o de 85 por 4?",
-    options: [
-      { id: "a", text: "Quociente 21 e resto 1" },
-      { id: "b", text: "Quociente 20 e resto 5" },
-      { id: "c", text: "Quociente 22 e resto 0" },
-      { id: "d", text: "Quociente 19 e resto 3" }
-    ],
-    correct_option_id: "a",
-    explanation: "21 x 4 = 84; 85 - 84 = resto 1."
-  },
-  {
-    id: "q-ma34-2",
-    skill_code: "MA34",
-    skill_name: "Algoritmo da Divis\xE3o por Uma Ordem",
-    track: "Matem\xE1tica",
-    level: "Navegador",
-    statement: "Uma f\xE1brica produziu 126 brinquedos e os embalou em caixas com 6 unidades cada. Quantas caixas foram preenchidas?",
-    options: [
-      { id: "a", text: "21 caixas exatas" },
-      { id: "b", text: "20 caixas" },
-      { id: "c", text: "22 caixas" },
-      { id: "d", text: "18 caixas" }
-    ],
-    correct_option_id: "a",
-    explanation: "126 \xF7 6 = 21 exatos."
-  },
-  // MA44
-  {
-    id: "q-ma44-1",
-    skill_code: "MA44",
-    skill_name: "Representa\xE7\xE3o de N\xFAmeros Fracion\xE1rios",
-    track: "Matem\xE1tica",
-    level: "Mergulhador",
-    statement: "Uma pizza foi dividida em 8 peda\xE7os iguais e foram comidos 3 peda\xE7os. Que fra\xE7\xE3o representa a parte comida?",
-    options: [
-      { id: "a", text: "3/8" },
-      { id: "b", text: "8/3" },
-      { id: "c", text: "5/8" },
-      { id: "d", text: "1/3" }
-    ],
-    correct_option_id: "a",
-    explanation: "O numerador (3) indica as partes comidas e o denominador (8) o total."
-  },
-  {
-    id: "q-ma44-2",
-    skill_code: "MA44",
-    skill_name: "Representa\xE7\xE3o de N\xFAmeros Fracion\xE1rios",
-    track: "Matem\xE1tica",
-    level: "Mergulhador",
-    statement: "Qual fra\xE7\xE3o \xE9 equivalente a 1/2?",
-    options: [
-      { id: "a", text: "2/4" },
-      { id: "b", text: "1/3" },
-      { id: "c", text: "2/5" },
-      { id: "d", text: "3/8" }
-    ],
-    correct_option_id: "a",
-    explanation: "Multiplicando numerador e denominador por 2, 1/2 = 2/4."
-  },
-  // MA53
-  {
-    id: "q-ma53-1",
-    skill_code: "MA53",
-    skill_name: "Opera\xE7\xF5es com N\xFAmeros Decimais",
-    track: "Matem\xE1tica",
-    level: "Alpinista",
-    statement: "Maria comprou um suco por R$ 4,75 e um sandu\xEDche por R$ 8,50. Quanto ela gastou no total?",
-    options: [
-      { id: "a", text: "R$ 13,25" },
-      { id: "b", text: "R$ 12,25" },
-      { id: "c", text: "R$ 13,50" },
-      { id: "d", text: "R$ 12,75" }
-    ],
-    correct_option_id: "a",
-    explanation: "4,75 + 8,50 = 13,25."
-  },
-  {
-    id: "q-ma53-2",
-    skill_code: "MA53",
-    skill_name: "Opera\xE7\xF5es com N\xFAmeros Decimais",
-    track: "Matem\xE1tica",
-    level: "Alpinista",
-    statement: "Quanto \xE9 15,6 menos 7,25?",
-    options: [
-      { id: "a", text: "8,35" },
-      { id: "b", text: "8,45" },
-      { id: "c", text: "7,35" },
-      { id: "d", text: "8,25" }
-    ],
-    correct_option_id: "a",
-    explanation: "15,60 - 7,25 = 8,35."
-  },
-  // MA71
-  {
-    id: "q-ma71-1",
-    skill_code: "MA71",
-    skill_name: "Proporcionalidade e Regra de Tr\xEAs",
-    track: "Matem\xE1tica",
-    level: "Aviador",
-    statement: "Se 3 cadernos custam R$ 18,00, quanto custar\xE3o 5 cadernos iguais a esses?",
-    options: [
-      { id: "a", text: "R$ 30,00" },
-      { id: "b", text: "R$ 24,00" },
-      { id: "c", text: "R$ 36,00" },
-      { id: "d", text: "R$ 28,00" }
-    ],
-    correct_option_id: "a",
-    explanation: "Cada caderno custa 18 \xF7 3 = 6 reais. Logo 5 x 6 = R$ 30,00."
-  },
-  {
-    id: "q-ma71-2",
-    skill_code: "MA71",
-    skill_name: "Proporcionalidade e Regra de Tr\xEAs",
-    track: "Matem\xE1tica",
-    level: "Aviador",
-    statement: "Um carro percorre 120 km com 10 litros de combust\xEDvel. Quantos quil\xF4metros ele percorrer\xE1 com 15 litros na mesma velocidade?",
-    options: [
-      { id: "a", text: "180 km" },
-      { id: "b", text: "160 km" },
-      { id: "c", text: "200 km" },
-      { id: "d", text: "150 km" }
-    ],
-    correct_option_id: "a",
-    explanation: "Consumo: 12 km por litro. Com 15 litros: 15 x 12 = 180 km."
-  },
-  // MA92
-  {
-    id: "q-ma92-1",
-    skill_code: "MA92",
-    skill_name: "Equa\xE7\xF5es de 2\xBA Grau e Bh\xE1skara",
-    track: "Matem\xE1tica",
-    level: "Astronauta",
-    statement: "Quais s\xE3o as ra\xEDzes reais da equa\xE7\xE3o quadr\xE1tica x\xB2 - 5x + 6 = 0?",
-    options: [
-      { id: "a", text: "x = 2 e x = 3" },
-      { id: "b", text: "x = 1 e x = 6" },
-      { id: "c", text: "x = -2 e x = -3" },
-      { id: "d", text: "x = 0 e x = 5" }
-    ],
-    correct_option_id: "a",
-    explanation: "Soma = 5 e Produto = 6. As solu\xE7\xF5es s\xE3o 2 e 3."
-  },
-  {
-    id: "q-ma92-2",
-    skill_code: "MA92",
-    skill_name: "Equa\xE7\xF5es de 2\xBA Grau e Bh\xE1skara",
-    track: "Matem\xE1tica",
-    level: "Astronauta",
-    statement: "Na f\xF3rmula de Bh\xE1skara, se o discriminante Delta (\u0394 = b\xB2 - 4ac) for igual a ZERO, a equa\xE7\xE3o possui:",
-    options: [
-      { id: "a", text: "Duas ra\xEDzes reais e iguais (uma \xFAnica raiz real dupla)" },
-      { id: "b", text: "Duas ra\xEDzes reais distintas" },
-      { id: "c", text: "Nenhuma raiz real" },
-      { id: "d", text: "Infinitas solu\xE7\xF5es reais" }
-    ],
-    correct_option_id: "a",
-    explanation: "\u0394 = 0 resulta em uma \xFAnica raiz real dupla."
-  },
-  // ========================== REDAÇÃO / ESCRITA ==========================
-  // E1
-  {
-    id: "q-e1-1",
-    skill_code: "E1",
-    skill_name: "Preens\xE3o e Tra\xE7ado Motor do L\xE1pis",
-    track: "Reda\xE7\xE3o",
-    level: "Desbravador",
-    statement: "Para escrever com firmeza sem cansar a m\xE3o, qual \xE9 a preens\xE3o correta recomendada para segurar o l\xE1pis?",
-    options: [
-      { id: "a", text: "Preens\xE3o em pin\xE7a tr\xEDpode (polegar, indicador e apoio do dedo m\xE9dio)" },
-      { id: "b", text: "Agarrar o l\xE1pis com a m\xE3o inteira fechada em punho" },
-      { id: "c", text: "Segurar com apenas a ponta do dedo mindinho" },
-      { id: "d", text: "Apertar com as duas m\xE3os ao mesmo tempo" }
-    ],
-    correct_option_id: "a",
-    explanation: "A pin\xE7a tr\xEDpode proporciona estabilidade e controle motor fino."
-  },
-  {
-    id: "q-e1-2",
-    skill_code: "E1",
-    skill_name: "Preens\xE3o e Tra\xE7ado Motor do L\xE1pis",
-    track: "Reda\xE7\xE3o",
-    level: "Desbravador",
-    statement: "Na escrita padr\xE3o da l\xEDngua portuguesa, em qual dire\xE7\xE3o escrevemos na folha de papel?",
-    options: [
-      { id: "a", text: "Da esquerda para a direita e de cima para baixo" },
-      { id: "b", text: "Da direita para a esquerda e de baixo para cima" },
-      { id: "c", text: "Em c\xEDrculos de dentro para fora" },
-      { id: "d", text: "Aleatoriamente em qualquer canto da folha" }
-    ],
-    correct_option_id: "a",
-    explanation: "A conven\xE7\xE3o do sistema ocidental de escrita \xE9 esquerda-direita, cima-baixo."
-  },
-  // E5
-  {
-    id: "q-e5-1",
-    skill_code: "E5",
-    skill_name: "Escrita com Correspond\xEAncia Sonora Direta",
-    track: "Reda\xE7\xE3o",
-    level: "Desbravador",
-    statement: 'Como se escreve corretamente a palavra que representa o animal "SAPO"?',
-    options: [
-      { id: "a", text: "SAPO" },
-      { id: "b", text: "SPO" },
-      { id: "c", text: "APO" },
-      { id: "d", text: "SOPO" }
-    ],
-    correct_option_id: "a",
-    explanation: "S-A-P-O possui correspond\xEAncia grafema-fonema can\xF4nica completa."
-  },
-  {
-    id: "q-e5-2",
-    skill_code: "E5",
-    skill_name: "Escrita com Correspond\xEAncia Sonora Direta",
-    track: "Reda\xE7\xE3o",
-    level: "Desbravador",
-    statement: 'Para escrever o nome do brinquedo "BOLA", qual a sequ\xEAncia correta de letras?',
-    options: [
-      { id: "a", text: "B - O - L - A" },
-      { id: "b", text: "P - O - L - A" },
-      { id: "c", text: "B - A - L - O" },
-      { id: "d", text: "B - L - A" }
-    ],
-    correct_option_id: "a",
-    explanation: "B-O-L-A."
-  },
-  // E18
-  {
-    id: "q-e18-1",
-    skill_code: "E18",
-    skill_name: "Ditado de Palavras com Regularidades",
-    track: "Reda\xE7\xE3o",
-    level: "Desbravador",
-    statement: 'De acordo com a regra ortogr\xE1fica, antes de "P" e "B" usamos sempre qual letra?',
-    options: [
-      { id: "a", text: "A letra M (como em CAMPO e POMBA)" },
-      { id: "b", text: "A letra N (como em CANPO)" },
-      { id: "c", text: "A letra R" },
-      { id: "d", text: "A letra S" }
-    ],
-    correct_option_id: "a",
-    explanation: "Regra regular contextual: usa-se M antes de P e B."
-  },
-  {
-    id: "q-e18-2",
-    skill_code: "E18",
-    skill_name: "Ditado de Palavras com Regularidades",
-    track: "Reda\xE7\xE3o",
-    level: "Desbravador",
-    statement: "Qual palavra est\xE1 escrita de forma ortograficamente correta?",
-    options: [
-      { id: "a", text: "CARRO" },
-      { id: "b", text: "CARO (com som forte inicial no meio)" },
-      { id: "c", text: "CANPO" },
-      { id: "d", text: "TAMBOR" }
-    ],
-    correct_option_id: "a",
-    explanation: "Entre duas vogais, o som forte de /R/ exige RR (CARRO)."
-  },
-  // E23
-  {
-    id: "q-e23-1",
-    skill_code: "E23",
-    skill_name: "Senten\xE7as com Sujeito e Verbo",
-    track: "Reda\xE7\xE3o",
-    level: "Mochileiro",
-    statement: "Qual das op\xE7\xF5es forma uma ora\xE7\xE3o completa com sujeito, verbo e pontua\xE7\xE3o final adequada?",
-    options: [
-      { id: "a", text: "Os alunos leram um livro fascinante na biblioteca." },
-      { id: "b", text: "O cachorro azul no gramado sem correr." },
-      { id: "c", text: "Ontem \xE0 tarde muito bonito e ensolarado." },
-      { id: "d", text: "Brinquedos da sala de jogos." }
-    ],
-    correct_option_id: "a",
-    explanation: "Possui sujeito expl\xEDcito (Os alunos), verbo conjugado (leram) e sentido pleno."
-  },
-  {
-    id: "q-e23-2",
-    skill_code: "E23",
-    skill_name: "Senten\xE7as com Sujeito e Verbo",
-    track: "Reda\xE7\xE3o",
-    level: "Mochileiro",
-    statement: 'Para completar a frase com concord\xE2ncia verbal correta: "As crian\xE7as ________ no recreio alegremente."',
-    options: [
-      { id: "a", text: "brincaram" },
-      { id: "b", text: "brincou" },
-      { id: "c", text: "brincar" },
-      { id: "d", text: "brincando" }
-    ],
-    correct_option_id: "a",
-    explanation: "Sujeito no plural (As crian\xE7as) exige verbo na 3\xAA pessoa do plural (brincaram)."
-  },
-  // E34
-  {
-    id: "q-e34-1",
-    skill_code: "E34",
-    skill_name: "Estrutura Narrativa: In\xEDcio, Meio e Fim",
-    track: "Reda\xE7\xE3o",
-    level: "Navegador",
-    statement: "Em uma reda\xE7\xE3o narrativa, qual elemento marca o desfecho da hist\xF3ria?",
-    options: [
-      { id: "a", text: "A resolu\xE7\xE3o do conflito e a conclus\xE3o das aventuras dos personagens" },
-      { id: "b", text: "A apresenta\xE7\xE3o do nome do her\xF3i na primeira linha" },
-      { id: "c", text: "O momento em que surge o primeiro perigo" },
-      { id: "d", text: "A escolha do papel onde o texto ser\xE1 impresso" }
-    ],
-    correct_option_id: "a",
-    explanation: "O desfecho encerra a narrativa demonstrando como o conflito foi superado."
-  },
-  {
-    id: "q-e34-2",
-    skill_code: "E34",
-    skill_name: "Estrutura Narrativa: In\xEDcio, Meio e Fim",
-    track: "Reda\xE7\xE3o",
-    level: "Navegador",
-    statement: "Qual express\xE3o comumente sinaliza uma transi\xE7\xE3o temporal para o cl\xEDmax da narrativa?",
-    options: [
-      { id: "a", text: "De repente / Inesperadamente" },
-      { id: "b", text: "Era uma vez h\xE1 muito tempo" },
-      { id: "c", text: "E todos viveram felizes" },
-      { id: "d", text: "Fim da hist\xF3ria" }
-    ],
-    correct_option_id: "a",
-    explanation: '"De repente" marca a ruptura do equil\xEDbrio e introduz o conflito.'
-  },
-  // E55
-  {
-    id: "q-e55-1",
-    skill_code: "E55",
-    skill_name: "Texto Argumentativo com Opini\xE3o Fundamentada",
-    track: "Reda\xE7\xE3o",
-    level: "Alpinista",
-    statement: "Para convencer a dire\xE7\xE3o da escola a ampliar a horta comunit\xE1ria, qual argumento \xE9 mais consistente?",
-    options: [
-      { id: "a", text: "A horta propicia aulas pr\xE1ticas de ci\xEAncias e promove alimenta\xE7\xE3o saud\xE1vel comprovada" },
-      { id: "b", text: "Porque eu acho as plantinhas verdes bonitas para tirar fotos" },
-      { id: "c", text: "Porque todo mundo quer sair da sala sem fazer li\xE7\xE3o" },
-      { id: "d", text: "Porque comer tomate \xE9 melhor do que matem\xE1tica" }
-    ],
-    correct_option_id: "a",
-    explanation: "Argumento pedag\xF3gico e fundamentado em benef\xEDcios reais coletivos."
-  },
-  {
-    id: "q-e55-2",
-    skill_code: "E55",
-    skill_name: "Texto Argumentativo com Opini\xE3o Fundamentada",
-    track: "Reda\xE7\xE3o",
-    level: "Alpinista",
-    statement: "Qual conectivo \xE9 adequado para introduzir a conclus\xE3o de um par\xE1grafo argumentativo?",
-    options: [
-      { id: "a", text: "Portanto / Logo" },
-      { id: "b", text: "Mas / Por\xE9m" },
-      { id: "c", text: "Por outro lado" },
-      { id: "d", text: "Primeiramente" }
-    ],
-    correct_option_id: "a",
-    explanation: '"Portanto" sintetiza a dedu\xE7\xE3o l\xF3gica e fecha o racioc\xEDnio.'
-  },
-  // E72
-  {
-    id: "q-e72-1",
-    skill_code: "E72",
-    skill_name: "Produ\xE7\xE3o Multimodal de N\xEDvel Astronauta",
-    track: "Reda\xE7\xE3o",
-    level: "Astronauta",
-    statement: "Em uma campanha comunit\xE1ria multimodal sobre reciclagem, qual combina\xE7\xE3o amplia o engajamento?",
-    options: [
-      { id: "a", text: "Texto claro aliado a infogr\xE1ficos com dados estat\xEDsticos e chamadas de a\xE7\xE3o diretas" },
-      { id: "b", text: "Apenas texto corrido em fonte ileg\xEDvel sem nenhuma ilustra\xE7\xE3o" },
-      { id: "c", text: "Apenas imagens engra\xE7adas sem qualquer informa\xE7\xE3o explicativa" },
-      { id: "d", text: "Um \xE1udio inaud\xEDvel de 10 segundos sem mensagem" }
-    ],
-    correct_option_id: "a",
-    explanation: "A multimodalidade combina recursos verbais e visuais sinergicamente."
-  },
-  {
-    id: "q-e72-2",
-    skill_code: "E72",
-    skill_name: "Produ\xE7\xE3o Multimodal de N\xEDvel Astronauta",
-    track: "Reda\xE7\xE3o",
-    level: "Astronauta",
-    statement: "Qual elemento garante coer\xEAncia tem\xE1tica em uma reportagem multim\xEDdia complexa?",
-    options: [
-      { id: "a", text: "Alinhamento rigoroso entre narrativa textual, gr\xE1ficos de apoio e legendas" },
-      { id: "b", text: "Inserir v\xEDdeos aleat\xF3rios que tratem de assuntos desconexos" },
-      { id: "c", text: "Trocar de opini\xE3o e de foco a cada par\xE1grafo sem justificativa" },
-      { id: "d", text: "N\xE3o citar a autoria das pesquisas consultadas" }
-    ],
-    correct_option_id: "a",
-    explanation: "A coes\xE3o intersemi\xF3tica assegura que todos os formatos reforcem a mesma mensagem central."
-  },
-  // ========================== INGLÊS ==========================
-  // IL2
-  {
-    id: "q-il2-1",
-    skill_code: "IL2",
-    skill_name: "Reconhecimento de Palavras em Ingl\xEAs",
-    track: "Ingl\xEAs",
-    level: "Desbravador",
-    statement: "Qual das palavras abaixo pertence \xE0 l\xEDngua inglesa e \xE9 muito usada no Brasil?",
-    options: [
-      { id: "a", text: "HOT DOG" },
-      { id: "b", text: "CACHORRO" },
-      { id: "c", text: "PANELA" },
-      { id: "d", text: "JANELA" }
-    ],
-    correct_option_id: "a",
-    explanation: '"Hot dog" \xE9 uma express\xE3o origin\xE1ria da l\xEDngua inglesa.'
-  },
-  {
-    id: "q-il2-2",
-    skill_code: "IL2",
-    skill_name: "Reconhecimento de Palavras em Ingl\xEAs",
-    track: "Ingl\xEAs",
-    level: "Desbravador",
-    statement: 'A palavra "STOP" vista em placas de tr\xE2nsito significa:',
-    options: [
-      { id: "a", text: "PARE" },
-      { id: "b", text: "SIGA" },
-      { id: "c", text: "CORRA" },
-      { id: "d", text: "PULSE" }
-    ],
-    correct_option_id: "a",
-    explanation: "STOP significa PARE em ingl\xEAs."
-  },
-  // IL3
-  {
-    id: "q-il3-1",
-    skill_code: "IL3",
-    skill_name: "Cumprimentos em Ingl\xEAs",
-    track: "Ingl\xEAs",
-    level: "Desbravador",
-    statement: "Quando voc\xEA encontra um amigo pela manh\xE3, qual cumprimento em ingl\xEAs \xE9 apropriado?",
-    options: [
-      { id: "a", text: "Good morning" },
-      { id: "b", text: "Good night" },
-      { id: "c", text: "Goodbye" },
-      { id: "d", text: "See you next year" }
-    ],
-    correct_option_id: "a",
-    explanation: '"Good morning" significa "Bom dia".'
-  },
-  {
-    id: "q-il3-2",
-    skill_code: "IL3",
-    skill_name: "Cumprimentos em Ingl\xEAs",
-    track: "Ingl\xEAs",
-    level: "Desbravador",
-    statement: "Ao se despedir de algu\xE9m no final da aula, qual express\xE3o em ingl\xEAs voc\xEA pode dizer?",
-    options: [
-      { id: "a", text: "Bye / See you soon" },
-      { id: "b", text: "Hello" },
-      { id: "c", text: "Good morning" },
-      { id: "d", text: "Welcome" }
-    ],
-    correct_option_id: "a",
-    explanation: '"Bye" \xE9 tchau/despedida.'
-  },
-  // IR10
-  {
-    id: "q-ir10-1",
-    skill_code: "IR10",
-    skill_name: "Compreens\xE3o de Adjetivos B\xE1sicos",
-    track: "Ingl\xEAs",
-    level: "Mochileiro",
-    statement: 'Na ora\xE7\xE3o "The elephant is very BIG", o que significa a palavra "BIG"?',
-    options: [
-      { id: "a", text: "Grande" },
-      { id: "b", text: "Pequeno" },
-      { id: "c", text: "R\xE1pido" },
-      { id: "d", text: "Azul" }
-    ],
-    correct_option_id: "a",
-    explanation: "Big = grande."
-  },
-  {
-    id: "q-ir10-2",
-    skill_code: "IR10",
-    skill_name: "Compreens\xE3o de Adjetivos B\xE1sicos",
-    track: "Ingl\xEAs",
-    level: "Mochileiro",
-    statement: 'O ant\xF4nimo em ingl\xEAs de "HOT" (quente) \xE9:',
-    options: [
-      { id: "a", text: "COLD" },
-      { id: "b", text: "WARM" },
-      { id: "c", text: "TALL" },
-      { id: "d", text: "FAST" }
-    ],
-    correct_option_id: "a",
-    explanation: "Hot (quente) x Cold (frio)."
-  },
-  // IS8
-  {
-    id: "q-is8-1",
-    skill_code: "IS8",
-    skill_name: "Apresenta\xE7\xE3o Pessoal em Ingl\xEAs",
-    track: "Ingl\xEAs",
-    level: "Mochileiro",
-    statement: 'Como voc\xEA responde em ingl\xEAs \xE0 pergunta: "What is your name?"',
-    options: [
-      { id: "a", text: "My name is Pedro." },
-      { id: "b", text: "I am 10 o\u2019clock." },
-      { id: "c", text: "I live in Tuesday." },
-      { id: "d", text: "Yes, please." }
-    ],
-    correct_option_id: "a",
-    explanation: '"My name is..." informa o nome pr\xF3prio.'
-  },
-  {
-    id: "q-is8-2",
-    skill_code: "IS8",
-    skill_name: "Apresenta\xE7\xE3o Pessoal em Ingl\xEAs",
-    track: "Ingl\xEAs",
-    level: "Mochileiro",
-    statement: 'Para dizer a sua idade ("Eu tenho 9 anos") em ingl\xEAs, a frase correta \xE9:',
-    options: [
-      { id: "a", text: "I am nine years old." },
-      { id: "b", text: "I have nine years." },
-      { id: "c", text: "My age nine." },
-      { id: "d", text: "Nine old years me." }
-    ],
-    correct_option_id: "a",
-    explanation: 'Em ingl\xEAs utiliza-se o verbo to be: "I am [age] years old".'
-  },
-  // ========================== DESCOBERTA / CIÊNCIAS ==========================
-  // D1
-  {
-    id: "q-d1-1",
-    skill_code: "D1",
-    skill_name: "Observa\xE7\xE3o do Ambiente e Seres Vivos",
-    track: "Descoberta",
-    level: "Desbravador",
-    statement: "Qual das op\xE7\xF5es abaixo representa um SER VIVO que nasce, cresce, se reproduz e morre?",
-    options: [
-      { id: "a", text: "Uma planta de girassol" },
-      { id: "b", text: "Uma pedra do jardim" },
-      { id: "c", text: "Um brinquedo de pl\xE1stico" },
-      { id: "d", text: "Uma po\xE7a de \xE1gua" }
-    ],
-    correct_option_id: "a",
-    explanation: "O girassol \xE9 um organismo vegetal vivo."
-  },
-  {
-    id: "q-d1-2",
-    skill_code: "D1",
-    skill_name: "Observa\xE7\xE3o do Ambiente e Seres Vivos",
-    track: "Descoberta",
-    level: "Desbravador",
-    statement: "De que as plantas precisam para realizar a fotoss\xEDntese e crescer com sa\xFAde?",
-    options: [
-      { id: "a", text: "Luz solar, \xE1gua, ar e nutrientes do solo" },
-      { id: "b", text: "Apenas escurid\xE3o total" },
-      { id: "c", text: "Suco de refrigerante e pl\xE1stico" },
-      { id: "d", text: "Frio congelante cont\xEDnuo" }
-    ],
-    correct_option_id: "a",
-    explanation: "Luz solar e \xE1gua s\xE3o vitais para a vida vegetal."
-  },
-  // D6
-  {
-    id: "q-d6-1",
-    skill_code: "D6",
-    skill_name: "Ciclo da \xC1gua e Estados F\xEDsicos",
-    track: "Descoberta",
-    level: "Mochileiro",
-    statement: "Quando a \xE1gua l\xEDquida \xE9 aquecida e se transforma em vapor, qual mudan\xE7a de estado ocorreu?",
-    options: [
-      { id: "a", text: "Evapora\xE7\xE3o / Vaporiza\xE7\xE3o" },
-      { id: "b", text: "Solidifica\xE7\xE3o" },
-      { id: "c", text: "Fus\xE3o" },
-      { id: "d", text: "Congelamento" }
-    ],
-    correct_option_id: "a",
-    explanation: "Do l\xEDquido para g\xE1s/vapor = evapora\xE7\xE3o."
-  },
-  {
-    id: "q-d6-2",
-    skill_code: "D6",
-    skill_name: "Ciclo da \xC1gua e Estados F\xEDsicos",
-    track: "Descoberta",
-    level: "Mochileiro",
-    statement: "Em que estado f\xEDsico se encontra uma pedra de gelo?",
-    options: [
-      { id: "a", text: "Estado s\xF3lido" },
-      { id: "b", text: "Estado l\xEDquido" },
-      { id: "c", text: "Estado gasoso" },
-      { id: "d", text: "Estado plasm\xE1tico" }
-    ],
-    correct_option_id: "a",
-    explanation: "Gelo \xE9 \xE1gua no estado s\xF3lido."
-  },
-  // D15
-  {
-    id: "q-d15-1",
-    skill_code: "D15",
-    skill_name: "Corpo Humano e H\xE1bitos Saud\xE1veis",
-    track: "Descoberta",
-    level: "Navegador",
-    statement: "Qual \xF3rg\xE3o do corpo humano \xE9 respons\xE1vel por bombear o sangue para todos os tecidos e \xF3rg\xE3os?",
-    options: [
-      { id: "a", text: "Cora\xE7\xE3o" },
-      { id: "b", text: "Pulm\xE3o" },
-      { id: "c", text: "Est\xF4mago" },
-      { id: "d", text: "F\xEDgado" }
-    ],
-    correct_option_id: "a",
-    explanation: "O cora\xE7\xE3o \xE9 o m\xFAsculo propulsor do sistema circulat\xF3rio."
-  },
-  {
-    id: "q-d15-2",
-    skill_code: "D15",
-    skill_name: "Corpo Humano e H\xE1bitos Saud\xE1veis",
-    track: "Descoberta",
-    level: "Navegador",
-    statement: "Por que o consumo balanceado de \xE1gua, frutas e legumes \xE9 fundamental para o organismo?",
-    options: [
-      { id: "a", text: "Fornece vitaminas, sais minerais e fibras essenciais para a imunidade e digest\xE3o" },
-      { id: "b", text: "Apenas para mudar a cor da pele" },
-      { id: "c", text: "Porque impede a respira\xE7\xE3o" },
-      { id: "d", text: "N\xE3o traz nenhum benef\xEDcio comprovado" }
-    ],
-    correct_option_id: "a",
-    explanation: "Nutrientes e hidrata\xE7\xE3o mant\xE9m a homeostase e o sistema imunol\xF3gico forte."
-  },
-  // ========================== HABILIDADES PARA A VIDA ==========================
-  // H1
-  {
-    id: "q-h1-1",
-    skill_code: "H1",
-    skill_name: "Controle de Aten\xE7\xE3o e Foco na Tarefa",
-    track: "Habilidades para a Vida",
-    level: "Desbravador",
-    statement: "Quando o professor est\xE1 explicando uma atividade nova e h\xE1 barulho no corredor, o que ajuda voc\xEA a manter o foco?",
-    options: [
-      { id: "a", text: "Olhar para o professor, ouvir a instru\xE7\xE3o com calma e pedir ajuda se tiver d\xFAvida" },
-      { id: "b", text: "Sair correndo para olhar o que est\xE1 acontecendo l\xE1 fora" },
-      { id: "c", text: "Come\xE7ar a conversar alto com o colega da frente" },
-      { id: "d", text: "Guardar o material na mochila e desistir" }
-    ],
-    correct_option_id: "a",
-    explanation: "Aten\xE7\xE3o sustentada e foco na orienta\xE7\xE3o garantem o aprendizado."
-  },
-  {
-    id: "q-h1-2",
-    skill_code: "H1",
-    skill_name: "Controle de Aten\xE7\xE3o e Foco na Tarefa",
-    track: "Habilidades para a Vida",
-    level: "Desbravador",
-    statement: "Durante a leitura individual, qual atitude demonstra persist\xEAncia e concentra\xE7\xE3o?",
-    options: [
-      { id: "a", text: "Terminar a leitura da p\xE1gina antes de mudar de atividade" },
-      { id: "b", text: "Levantar da cadeira a cada dez segundos" },
-      { id: "c", text: "Riscar a folha do livro" },
-      { id: "d", text: "Tirar o l\xE1pis da m\xE3o do colega" }
-    ],
-    correct_option_id: "a",
-    explanation: "Concluir a etapa estabelecida exercita a fun\xE7\xE3o executiva de foco."
-  },
-  // H2
-  {
-    id: "q-h2-1",
-    skill_code: "H2",
-    skill_name: "Controle Inibit\xF3rio de Impulsos",
-    track: "Habilidades para a Vida",
-    level: "Desbravador",
-    statement: "Durante uma roda de conversa, quando voc\xEA tem uma ideia interessante mas outro colega est\xE1 falando, o que deve fazer?",
-    options: [
-      { id: "a", text: "Levantar a m\xE3o, esperar a sua vez com calma e escutar o colega" },
-      { id: "b", text: "Gritar por cima da voz do colega at\xE9 ele parar" },
-      { id: "c", text: "Tapar os ouvidos e fingir que n\xE3o ouve" },
-      { id: "d", text: "Empurrar a cadeira para chamar aten\xE7\xE3o" }
-    ],
-    correct_option_id: "a",
-    explanation: "O controle inibit\xF3rio e a escuta respeitosa s\xE3o essenciais para a conviv\xEAncia."
-  },
-  {
-    id: "q-h2-2",
-    skill_code: "H2",
-    skill_name: "Controle Inibit\xF3rio de Impulsos",
-    track: "Habilidades para a Vida",
-    level: "Desbravador",
-    statement: "Em um jogo em que voc\xEA perdeu a rodada, qual \xE9 a atitude de autorregula\xE7\xE3o esperada?",
-    options: [
-      { id: "a", text: "Parabenizar o colega vencedor e planejar uma estrat\xE9gia melhor para a pr\xF3xima" },
-      { id: "b", text: "Jogar o tabuleiro no ch\xE3o e chorar com raiva" },
-      { id: "c", text: "Dizer que ningu\xE9m mais pode brincar" },
-      { id: "d", text: "Trapacear para tentar ganhar \xE0 for\xE7a" }
-    ],
-    correct_option_id: "a",
-    explanation: "Aceitar derrotas tempor\xE1rias e regular as emo\xE7\xF5es desenvolve resili\xEAncia."
-  },
-  // H6
-  {
-    id: "q-h6-1",
-    skill_code: "H6",
-    skill_name: "Nomea\xE7\xE3o de Emo\xE7\xF5es Pr\xF3prias",
-    track: "Habilidades para a Vida",
-    level: "Desbravador",
-    statement: "Quando seu cora\xE7\xE3o bate r\xE1pido, as m\xE3os suam e voc\xEA fica com medo de errar, qual emo\xE7\xE3o voc\xEA provavelmente est\xE1 sentindo?",
-    options: [
-      { id: "a", text: "Ansiedade ou inseguran\xE7a" },
-      { id: "b", text: "T\xE9dio" },
-      { id: "c", text: "Sono profundo" },
-      { id: "d", text: "Alegria euf\xF3rica" }
-    ],
-    correct_option_id: "a",
-    explanation: "Reconhecer sinais f\xEDsicos da ansiedade \xE9 o primeiro passo para autorregula\xE7\xE3o."
-  },
-  {
-    id: "q-h6-2",
-    skill_code: "H6",
-    skill_name: "Nomea\xE7\xE3o de Emo\xE7\xF5es Pr\xF3prias",
-    track: "Habilidades para a Vida",
-    level: "Desbravador",
-    statement: "Sentir frustra\xE7\xE3o ap\xF3s n\xE3o conseguir montar um quebra-cabe\xE7a na primeira tentativa \xE9:",
-    options: [
-      { id: "a", text: "Normal, e podemos respirar fundo e tentar de novo com uma nova estrat\xE9gia" },
-      { id: "b", text: "Proibido e vergonhoso" },
-      { id: "c", text: "Sinal de que voc\xEA nunca vai aprender" },
-      { id: "d", text: "Motivo para nunca mais brincar de nada" }
-    ],
-    correct_option_id: "a",
-    explanation: "Sentir frustra\xE7\xE3o \xE9 humano; a mentalidade de crescimento nos estimula a recome\xE7ar."
-  },
-  // H7
-  {
-    id: "q-h7-1",
-    skill_code: "H7",
-    skill_name: "Empatia e Percep\xE7\xE3o do Outro",
-    track: "Habilidades para a Vida",
-    level: "Mochileiro",
-    statement: "Voc\xEA repara que um colega novo est\xE1 sentado sozinho no canto do p\xE1tio com o olhar triste. Qual a\xE7\xE3o demonstra empatia?",
-    options: [
-      { id: "a", text: "Aproximar-se gentilmente, perguntar o nome dele e convid\xE1-lo para brincar" },
-      { id: "b", text: "Apontar para ele e dar risada com outros colegas" },
-      { id: "c", text: "Ignorar completamente porque ele n\xE3o \xE9 seu amigo de longa data" },
-      { id: "d", text: "Pegar o lanche dele escondido" }
-    ],
-    correct_option_id: "a",
-    explanation: "Acolher e incluir demonstra empatia ativa e sensibilidade com o pr\xF3ximo."
-  },
-  {
-    id: "q-h7-2",
-    skill_code: "H7",
-    skill_name: "Empatia e Percep\xE7\xE3o do Outro",
-    track: "Habilidades para a Vida",
-    level: "Mochileiro",
-    statement: "O que significa se colocar no lugar do outro (empatia)?",
-    options: [
-      { id: "a", text: "Tentar compreender como o outro se sente e agir com respeito e cuidado" },
-      { id: "b", text: "Usar as roupas e o material do colega" },
-      { id: "c", text: "Mandar no que o colega deve fazer" },
-      { id: "d", text: "Concordar com tudo mesmo quando algo estiver errado" }
-    ],
-    correct_option_id: "a",
-    explanation: "Empatia \xE9 a capacidade de perceber os sentimentos e perspectivas alheias."
-  },
-  // H11
-  {
-    id: "q-h11-1",
-    skill_code: "H11",
-    skill_name: "Explora\xE7\xE3o de Pontos Fortes e Metas",
-    track: "Habilidades para a Vida",
-    level: "Navegador",
-    statement: "Ao perceber que voc\xEA desenha muito bem, mas tem dificuldade em tabuada, qual \xE9 o melhor plano de autoaperfei\xE7oamento?",
-    options: [
-      { id: "a", text: "Usar a criatividade dos desenhos para criar jogos de memoriza\xE7\xE3o e treinar 15 minutos por dia" },
-      { id: "b", text: "Desistir de matem\xE1tica para sempre e s\xF3 desenhar" },
-      { id: "c", text: "Dizer que desenhar n\xE3o tem valor nenhum" },
-      { id: "d", text: "Esconder as dificuldades para ningu\xE9m descobrir" }
-    ],
-    correct_option_id: "a",
-    explanation: "Aproveitar pontos fortes para superar pontos de vulnerabilidade."
-  },
-  {
-    id: "q-h11-2",
-    skill_code: "H11",
-    skill_name: "Explora\xE7\xE3o de Pontos Fortes e Metas",
-    track: "Habilidades para a Vida",
-    level: "Navegador",
-    statement: "Uma meta de estudo eficiente deve ser:",
-    options: [
-      { id: "a", text: "Clara, realista e dividida em pequenos passos di\xE1rios" },
-      { id: "b", text: "Imposs\xEDvel de atingir para causar frustra\xE7\xE3o" },
-      { id: "c", text: "Deixar tudo para a v\xE9spera da prova" },
-      { id: "d", text: "Depender apenas da sorte" }
-    ],
-    correct_option_id: "a",
-    explanation: "Metas alcan\xE7\xE1veis e graduais estruturam o plano de desenvolvimento."
-  },
-  // H14
-  {
-    id: "q-h14-1",
-    skill_code: "H14",
-    skill_name: "Persist\xEAncia Diante de Desafios Dif\xEDceis",
-    track: "Habilidades para a Vida",
-    level: "Mergulhador",
-    statement: 'A teoria da "Mentalidade de Crescimento" (Carol Dweck) ensina que:',
-    options: [
-      { id: "a", text: "A intelig\xEAncia e as habilidades podem ser desenvolvidas com dedica\xE7\xE3o, esfor\xE7o e boas estrat\xE9gias" },
-      { id: "b", text: "Nascemos sabendo tudo e nada pode mudar" },
-      { id: "c", text: "Erros indicam falta definitiva de capacidade" },
-      { id: "d", text: "Quem se esfor\xE7a \xE9 porque n\xE3o \xE9 inteligente" }
-    ],
-    correct_option_id: "a",
-    explanation: "Dedica\xE7\xE3o e pr\xE1tica deliberada constroem novas conex\xF5es neurais."
-  },
-  {
-    id: "q-h14-2",
-    skill_code: "H14",
-    skill_name: "Persist\xEAncia Diante de Desafios Dif\xEDceis",
-    track: "Habilidades para a Vida",
-    level: "Mergulhador",
-    statement: "Quando um experimento cient\xEDfico em grupo n\xE3o d\xE1 o resultado esperado, a postura resiliente \xE9:",
-    options: [
-      { id: "a", text: "Analisar as etapas, identificar onde houve a falha e testar novamente com novos ajustes" },
-      { id: "b", text: "Culpar os colegas e abandonar o laborat\xF3rio" },
-      { id: "c", text: "Inventar dados falsos para parecer que deu certo" },
-      { id: "d", text: "Chorar e dizer que a ci\xEAncia \xE9 in\xFAtil" }
-    ],
-    correct_option_id: "a",
-    explanation: "O erro \xE9 mat\xE9ria-prima para investiga\xE7\xE3o e aprimoramento cont\xEDnuo."
-  },
-  // H16
-  {
-    id: "q-h16-1",
-    skill_code: "H16",
-    skill_name: "A\xE7\xE3o Pr\xF3-Social e Ajuda M\xFAtua",
-    track: "Habilidades para a Vida",
-    level: "Alpinista",
-    statement: "O que define um comportamento pr\xF3-social em uma comunidade escolar?",
-    options: [
-      { id: "a", text: "A\xE7\xF5es volunt\xE1rias que beneficiam outras pessoas ou o bem comum sem esperar recompensa imediata" },
-      { id: "b", text: "Ajudar algu\xE9m apenas se a pessoa pagar em dinheiro" },
-      { id: "c", text: "Cuidar exclusivamente dos pr\xF3prios pertences e interesses" },
-      { id: "d", text: "Competir contra os colegas o tempo todo" }
-    ],
-    correct_option_id: "a",
-    explanation: "Comportamento pr\xF3-social \xE9 altru\xEDsta e voltado para a coopera\xE7\xE3o coletiva."
-  },
-  {
-    id: "q-h16-2",
-    skill_code: "H16",
-    skill_name: "A\xE7\xE3o Pr\xF3-Social e Ajuda M\xFAtua",
-    track: "Habilidades para a Vida",
-    level: "Alpinista",
-    statement: "Qual iniciativa na escola expressa cidadania solid\xE1ria?",
-    options: [
-      { id: "a", text: "Organizar uma campanha de arrecada\xE7\xE3o de agasalhos e livros para fam\xEDlias do bairro" },
-      { id: "b", text: "Deixar o lixo no ch\xE3o do p\xE1tio para os funcion\xE1rios limparem" },
-      { id: "c", text: "Pegar o lanche dos menores na fila do refeit\xF3rio" },
-      { id: "d", text: "Pichar os muros da institui\xE7\xE3o" }
-    ],
-    correct_option_id: "a",
-    explanation: "Engajamento comunit\xE1rio alinhado aos Objetivos de Desenvolvimento Sustent\xE1vel (ODS)."
-  },
-  // H21
-  {
-    id: "q-h21-1",
-    skill_code: "H21",
-    skill_name: "Resolu\xE7\xE3o Positiva de Conflitos",
-    track: "Habilidades para a Vida",
-    level: "Astronauta",
-    statement: "Em uma discord\xE2ncia acalorada sobre a escolha do tema do projeto final, qual t\xE9cnica de media\xE7\xE3o pac\xEDfica \xE9 mais produtiva?",
-    options: [
-      { id: "a", text: "Escuta ativa de cada lado, identifica\xE7\xE3o dos pontos em comum e busca de um consenso negociado" },
-      { id: "b", text: "Resolver na agress\xE3o verbal e f\xEDsica" },
-      { id: "c", text: "Apenas quem gritar mais alto imp\xF5e a sua vontade" },
-      { id: "d", text: "Desfazer o grupo e n\xE3o entregar o trabalho" }
-    ],
-    correct_option_id: "a",
-    explanation: "A media\xE7\xE3o e a comunica\xE7\xE3o n\xE3o-violenta (CNV) alcan\xE7am solu\xE7\xF5es integrativas."
-  },
-  {
-    id: "q-h21-2",
-    skill_code: "H21",
-    skill_name: "Resolu\xE7\xE3o Positiva de Conflitos",
-    track: "Habilidades para a Vida",
-    level: "Astronauta",
-    statement: "A Comunica\xE7\xE3o N\xE3o-Violenta (CNV) baseia-se em quatro passos sequenciais:",
-    options: [
-      { id: "a", text: "Observa\xE7\xE3o, Sentimento, Necessidade e Pedido claro" },
-      { id: "b", text: "Acusa\xE7\xE3o, Julgamento, Exig\xEAncia e Puni\xE7\xE3o" },
-      { id: "c", text: "Sil\xEAncio, Ressentimento, Fofoca e Vingan\xE7a" },
-      { id: "d", text: "Fuga, Distanciamento, Apatia e Desprezo" }
-    ],
-    correct_option_id: "a",
-    explanation: "Os 4 pilares da CNV de Marshall Rosenberg: Observa\xE7\xE3o, Sentimento, Necessidade e Pedido."
-  }
-];
-var COMPREHENSIVE_QUESTIONS = RAW_COMPREHENSIVE_QUESTIONS.map(varyOptionsForQuestion);
-function getQuestionsForSkill(skillCode) {
-  const baseList = COMPREHENSIVE_QUESTIONS.filter((q) => q.skill_code === skillCode);
-  const poolList = getTrackSpecificPool(skillCode);
-  const combined = [...baseList];
-  for (const item of poolList) {
-    if (!combined.some((q) => q.id === item.id)) {
-      combined.push(item);
-    }
-  }
-  if (combined.length < 6) {
-    for (let i = combined.length; i < 8; i++) {
-      combined.push(generateDynamicQuestion(skillCode, i + 1));
-    }
-  }
-  return combined;
-}
+var COMPREHENSIVE_QUESTIONS = [];
+var MODULAR_BY_SKILL = /* @__PURE__ */ new Map();
+var MODULAR_BY_ID = /* @__PURE__ */ new Map();
 var DYNAMIC_QUESTION_CACHE = /* @__PURE__ */ new Map();
+function isModularQuestion(item) {
+  return "competencyCode" in item && "stem" in item;
+}
+function registerModularQuestionBank(questions) {
+  COMPREHENSIVE_QUESTIONS.length = 0;
+  MODULAR_BY_SKILL.clear();
+  MODULAR_BY_ID.clear();
+  for (const raw of questions) {
+    const q = isModularQuestion(raw) ? modularToAdaptiveQuestion(raw) : raw;
+    if (!q.id || MODULAR_BY_ID.has(q.id)) continue;
+    COMPREHENSIVE_QUESTIONS.push(q);
+    MODULAR_BY_ID.set(q.id, q);
+    const list = MODULAR_BY_SKILL.get(q.skill_code) || [];
+    list.push(q);
+    MODULAR_BY_SKILL.set(q.skill_code, list);
+  }
+}
+function getFixedQuestionsForSkill(skillCode) {
+  return [...MODULAR_BY_SKILL.get(skillCode) || []];
+}
+function getQuestionsForSkill(skillCode) {
+  const fixedList = getFixedQuestionsForSkill(skillCode);
+  const allowProcedural = isProceduralFallbackAllowed();
+  if (fixedList.length < 4) {
+    if (allowProcedural) {
+      const combined = [...fixedList];
+      for (let i = combined.length; i < 6; i++) {
+        combined.push(generateDynamicQuestion(skillCode, i + 1));
+      }
+      return combined;
+    }
+    logMapaCoverageAlert({
+      reason: fixedList.length === 0 ? "no_fixed_questions_for_skill" : "insufficient_fixed_questions_for_skill",
+      skillCode,
+      availableFixedQuestions: fixedList.length,
+      fallbackAction: fixedList.length > 0 ? "serving_available_fixed_questions_only" : "deferred_to_nearest_fixed_question_in_track"
+    });
+  }
+  return fixedList;
+}
+function findNearestFixedQuestionInTrack(skillCode, answeredQuestionIds, variantSeed) {
+  const targetNode = COMPETENCY_NODE_BY_CODE.get(skillCode);
+  const track = targetNode?.track || "Leitura";
+  const orderedTrackSkills = getOrderedSkillsForTrack(track);
+  const targetIdx = Math.max(0, orderedTrackSkills.indexOf(skillCode));
+  const skillsByDistance = orderedTrackSkills.map((code, idx) => ({ code, dist: Math.abs(idx - targetIdx) })).sort((a, b) => a.dist - b.dist || a.code.localeCompare(b.code));
+  let fallbackFixed;
+  for (const entry of skillsByDistance) {
+    const fixedPool = MODULAR_BY_SKILL.get(entry.code);
+    if (!fixedPool || fixedPool.length === 0) continue;
+    if (!fallbackFixed) {
+      fallbackFixed = fixedPool[variantSeed % fixedPool.length];
+    }
+    const unasked = fixedPool.find(
+      (q) => !answeredQuestionIds.includes(q.id) && !answeredQuestionIds.includes(`${q.id}::for-${skillCode}`)
+    );
+    if (unasked) {
+      return {
+        ...unasked,
+        id: `${unasked.id}::for-${skillCode}`,
+        skill_code: skillCode,
+        skill_name: targetNode?.name || unasked.skill_name
+      };
+    }
+  }
+  if (fallbackFixed) {
+    return {
+      ...fallbackFixed,
+      id: `${fallbackFixed.id}::for-${skillCode}-${variantSeed}`,
+      skill_code: skillCode,
+      skill_name: targetNode?.name || fallbackFixed.skill_name
+    };
+  }
+  return COMPREHENSIVE_QUESTIONS[0];
+}
 function getNextUnaskedQuestion(skillCode, answeredQuestionIds, variantSeed = 0) {
   const candidates = getQuestionsForSkill(skillCode);
   const unasked = candidates.find((q) => !answeredQuestionIds.includes(q.id));
@@ -5632,23 +4296,60 @@ function getNextUnaskedQuestion(skillCode, answeredQuestionIds, variantSeed = 0)
     DYNAMIC_QUESTION_CACHE.set(unasked.id, unasked);
     return unasked;
   }
-  const freshIndex = answeredQuestionIds.length + variantSeed + 10;
-  const generated = generateDynamicQuestion(skillCode, freshIndex);
-  DYNAMIC_QUESTION_CACHE.set(generated.id, generated);
-  return generated;
+  if (isProceduralFallbackAllowed()) {
+    const freshIndex = answeredQuestionIds.length + variantSeed + 10;
+    const generated = generateDynamicQuestion(skillCode, freshIndex);
+    DYNAMIC_QUESTION_CACHE.set(generated.id, generated);
+    return generated;
+  }
+  if (candidates.length > 0) {
+    logMapaCoverageAlert({
+      reason: "fixed_pool_exhausted_for_skill",
+      skillCode,
+      availableFixedQuestions: candidates.length,
+      fallbackAction: "rotating_fixed_questions_for_skill"
+    });
+    const lastAnsweredId = answeredQuestionIds[answeredQuestionIds.length - 1];
+    const nonRepeating = candidates.find((q) => q.id !== lastAnsweredId);
+    const chosen = nonRepeating || candidates[variantSeed % candidates.length];
+    DYNAMIC_QUESTION_CACHE.set(chosen.id, chosen);
+    return chosen;
+  }
+  const nearestFixed = findNearestFixedQuestionInTrack(
+    skillCode,
+    answeredQuestionIds,
+    variantSeed
+  );
+  if (nearestFixed) {
+    DYNAMIC_QUESTION_CACHE.set(nearestFixed.id, nearestFixed);
+    return nearestFixed;
+  }
+  const emergency = generateDynamicQuestion(skillCode, variantSeed + 1);
+  DYNAMIC_QUESTION_CACHE.set(emergency.id, emergency);
+  return emergency;
 }
 function findQuestionById(questionId) {
   if (DYNAMIC_QUESTION_CACHE.has(questionId)) {
     return DYNAMIC_QUESTION_CACHE.get(questionId);
   }
-  const staticFound = COMPREHENSIVE_QUESTIONS.find((q) => q.id === questionId);
-  if (staticFound) return staticFound;
-  for (const node of ATIVA_COMPETENCY_TREE) {
-    const pool = getTrackSpecificPool(node.code);
-    const inPool = pool.find((q) => q.id === questionId);
-    if (inPool) return inPool;
+  if (MODULAR_BY_ID.has(questionId)) {
+    return MODULAR_BY_ID.get(questionId);
   }
-  return void 0;
+  if (questionId.includes("::for-")) {
+    const [baseId, suffix] = questionId.split("::for-");
+    const baseQuestion = MODULAR_BY_ID.get(baseId);
+    if (baseQuestion) {
+      const targetSkill = suffix.split("-")[0] || baseQuestion.skill_code;
+      const targetNode = COMPETENCY_NODE_BY_CODE.get(targetSkill);
+      return {
+        ...baseQuestion,
+        id: questionId,
+        skill_code: targetSkill,
+        skill_name: targetNode?.name || baseQuestion.skill_name
+      };
+    }
+  }
+  return COMPREHENSIVE_QUESTIONS.find((q) => q.id === questionId);
 }
 var ALL_COMPETENCY_ACTIVITIES = ATIVA_COMPETENCY_TREE.map((node) => {
   const mascotMap = {
@@ -5697,12 +4398,16 @@ var ALL_COMPETENCY_ACTIVITIES = ATIVA_COMPETENCY_TREE.map((node) => {
 // src/data/adaptiveEngine.ts
 function initializeAdaptiveSession(params) {
   const track = params.track || "Leitura";
+  if (!isMapaEvaluatedTrack(track)) {
+    throw new Error(
+      `A trilha "${track}" n\xE3o participa da prova adaptativa de m\xFAltipla escolha do MAPA. Trilhas avaliadas: Leitura, Matem\xE1tica, Reda\xE7\xE3o e Ingl\xEAs.`
+    );
+  }
   const orderedSkills = getOrderedSkillsForTrack(track);
   const startingSkillCode = getStartingSkillForStudent(params.student, track);
   const initialSkillIndex = Math.max(0, orderedSkills.indexOf(startingSkillCode));
   const activeSkillCode = orderedSkills[initialSkillIndex] || orderedSkills[0];
-  const skillQuestions = getQuestionsForSkill(activeSkillCode);
-  const initialQuestion = skillQuestions[0] || COMPREHENSIVE_QUESTIONS[0];
+  const initialQuestion = getNextUnaskedQuestion(activeSkillCode, [], 0);
   const session = {
     id: params.sessionId,
     assessment_id: params.assessmentId || `mapa-${Date.now()}`,
@@ -5717,12 +4422,17 @@ function initializeAdaptiveSession(params) {
   };
   return { session, question: initialQuestion };
 }
-function processAdaptiveAnswer(session, questionId, selectedOptionId, student) {
+function processAdaptiveAnswer(session, questionId, selectedOptionId, student, overrideIsCorrect) {
   const track = session.track || "Leitura";
+  if (!isMapaEvaluatedTrack(track)) {
+    throw new Error(
+      `A trilha "${track}" n\xE3o participa da prova adaptativa de m\xFAltipla escolha do MAPA. Trilhas avaliadas: Leitura, Matem\xE1tica, Reda\xE7\xE3o e Ingl\xEAs.`
+    );
+  }
   const orderedSkills = getOrderedSkillsForTrack(track);
   const question = findQuestionById(questionId) || COMPREHENSIVE_QUESTIONS.find((q) => q.id === questionId) || getQuestionsForSkill(orderedSkills[session.current_skill_index] || "L1")[0];
   const currentSkillCode = question?.skill_code || orderedSkills[session.current_skill_index] || "L1";
-  const isCorrect = question ? question.correct_option_id === selectedOptionId || question.options.find((o) => o.id === selectedOptionId)?.text === question.options.find((o) => o.id === question.correct_option_id)?.text : false;
+  const isCorrect = typeof overrideIsCorrect === "boolean" ? overrideIsCorrect : question ? question.correct_option_id === selectedOptionId || question.options.find((o) => o.id === selectedOptionId)?.text === question.options.find((o) => o.id === question.correct_option_id)?.text : false;
   session.history.push({
     question_id: questionId,
     skill_code: currentSkillCode,
@@ -5747,8 +4457,8 @@ function processAdaptiveAnswer(session, questionId, selectedOptionId, student) {
     const missesKNext = session.skill_consecutive_misses[kNext] || 0;
     if (hitsK >= 2 && missesKNext >= 2) {
       session.is_finished = true;
-      const nodeMastered = ATIVA_COMPETENCY_TREE.find((n) => n.code === k);
-      const nodeProximal = ATIVA_COMPETENCY_TREE.find((n) => n.code === kNext);
+      const nodeMastered = MAPA_COMPETENCY_TREE.find((n) => n.code === k);
+      const nodeProximal = MAPA_COMPETENCY_TREE.find((n) => n.code === kNext);
       const determinedZdp = {
         mastered_skill: k,
         proximal_skill: kNext,
@@ -5763,7 +4473,7 @@ function processAdaptiveAnswer(session, questionId, selectedOptionId, student) {
   if (currentIdx === 0 && currentMisses >= 2) {
     session.is_finished = true;
     const baseCode = orderedSkills[0];
-    const baseNode = ATIVA_COMPETENCY_TREE.find((n) => n.code === baseCode);
+    const baseNode = MAPA_COMPETENCY_TREE.find((n) => n.code === baseCode);
     const determinedZdp = {
       mastered_skill: "Partindo do Absoluto Zero",
       proximal_skill: baseCode,
@@ -5782,7 +4492,7 @@ function processAdaptiveAnswer(session, questionId, selectedOptionId, student) {
   if (currentIdx === orderedSkills.length - 1 && currentHits >= 2) {
     session.is_finished = true;
     const topCode = orderedSkills[orderedSkills.length - 1];
-    const topNode = ATIVA_COMPETENCY_TREE.find((n) => n.code === topCode);
+    const topNode = MAPA_COMPETENCY_TREE.find((n) => n.code === topCode);
     const determinedZdp = {
       mastered_skill: topCode,
       proximal_skill: "Trilha Consolidada (Pleno Dom\xEDnio)",
@@ -5853,6 +4563,9 @@ function processAdaptiveAnswer(session, questionId, selectedOptionId, student) {
 
 // server/dataSanitizer.ts
 import crypto from "crypto";
+var CANONICAL_LEVEL_BY_CODE = new Map(
+  ATIVA_COMPETENCY_TREE.map((node) => [node.code, node.level])
+);
 function sanitizeUser(user) {
   if (!user || typeof user !== "object") {
     return user;
@@ -6015,6 +4728,396 @@ function getReconciledSkillCodes(code) {
   }
   return Array.from(result);
 }
+var EXTENDED_CODE_TO_CANONICAL = {
+  // === LEITURA (44 códigos estendidos -> 38 canônicos L1..L144) ===
+  L8: "L7",
+  L11: "L10",
+  L12: "L13",
+  L14: "L13",
+  L15: "L13",
+  L16: "L13",
+  L17: "L13",
+  L18: "L13",
+  L19: "L23",
+  L20: "L23",
+  L21: "L23",
+  L22: "L23",
+  L24: "L23",
+  L25: "L26",
+  L28: "L27",
+  L29: "L27",
+  L30: "L27",
+  L31: "L33",
+  L32: "L33",
+  L36: "L37",
+  L44: "L45",
+  L47: "L49",
+  L50: "L49",
+  L51: "L52",
+  L54: "L52",
+  L56: "L58",
+  L59: "L58",
+  L64: "L62",
+  L72: "L76",
+  L79: "L77",
+  L80: "L77",
+  L82: "L86",
+  L85: "L86",
+  L89: "L91",
+  L92: "L91",
+  L95: "L91",
+  L97: "L101",
+  L110: "L109",
+  L114: "L111",
+  L116: "L111",
+  L125: "L128",
+  L126: "L128",
+  L127: "L128",
+  L129: "L128",
+  // === MATEMÁTICA (102 códigos estendidos: MA*, MB*, MC* -> 42 canônicos MA1..MA92, MB13..MB34) ===
+  // Nota: MA07 e MA7 são colisão protegida e não são fundidos nem tocados aqui.
+  MA8: "MA9",
+  MA12: "MA11",
+  MA13: "MA11",
+  MA14: "MA15",
+  MA21: "MA20",
+  MA24: "MA23",
+  MA27: "MA26",
+  MA28: "MA26",
+  MA29: "MA30",
+  MA31: "MA30",
+  MA33: "MA34",
+  MA35: "MA34",
+  MA36: "MA34",
+  MA38: "MA41",
+  MA39: "MA41",
+  MA45: "MA44",
+  MA46: "MA44",
+  MA47: "MA44",
+  MA48: "MA44",
+  MA49: "MA53",
+  MA50: "MA53",
+  MA51: "MA53",
+  MA54: "MA53",
+  MA55: "MA53",
+  MA56: "MA53",
+  MA57: "MA53",
+  MA58: "MA62",
+  MA59: "MA62",
+  MA60: "MA62",
+  MA61: "MA62",
+  MA63: "MA62",
+  MA64: "MA65",
+  MA67: "MA66",
+  MA68: "MA66",
+  MA69: "MA71",
+  MA70: "MA71",
+  MA73: "MA74",
+  MA76: "MA75",
+  MA77: "MA75",
+  MA78: "MA75",
+  MA79: "MA81",
+  MA80: "MA81",
+  MA83: "MA82",
+  MA84: "MA82",
+  MA85: "MA82",
+  MA86: "MA82",
+  MA87: "MA82",
+  MA88: "MA92",
+  MA89: "MA92",
+  MA91: "MA92",
+  MA93: "MA92",
+  MB2: "MB13",
+  MB3: "MB13",
+  MB4: "MB13",
+  MB5: "MB13",
+  MB6: "MB13",
+  MB8: "MB13",
+  MB9: "MB13",
+  MB10: "MB13",
+  MB11: "MB13",
+  MB12: "MB13",
+  MB14: "MB13",
+  MB15: "MB17",
+  MB18: "MB17",
+  MB19: "MB17",
+  MB20: "MB21",
+  MB23: "MB22",
+  MB25: "MB24",
+  MB26: "MB24",
+  MB27: "MB29",
+  MB28: "MB29",
+  MB31: "MB29",
+  MB32: "MB34",
+  MB35: "MB34",
+  MB36: "MB34",
+  MB37: "MB34",
+  MB38: "MB34",
+  MB39: "MB34",
+  MB40: "MB34",
+  MB41: "MB34",
+  MB42: "MB34",
+  MB43: "MB34",
+  MB44: "MB34",
+  MB45: "MB34",
+  MB46: "MB34",
+  // MC* (Estatística, Tabelas, Gráficos e Probabilidade -> MB13..MB34 por progressão de complexidade)
+  MC1: "MB13",
+  MC3: "MB13",
+  MC4: "MB21",
+  MC5: "MB21",
+  MC6: "MB17",
+  MC7: "MB17",
+  MC8: "MB22",
+  MC9: "MB17",
+  MC10: "MB24",
+  MC11: "MB29",
+  MC12: "MB29",
+  MC13: "MB24",
+  MC14: "MB29",
+  MC15: "MB34",
+  MC16: "MB34",
+  MC18: "MB34",
+  MC19: "MB34",
+  // === REDAÇÃO / ESCRITA (48 códigos estendidos -> 24 canônicos E1..E72) ===
+  E3: "E2",
+  E4: "E5",
+  E6: "E5",
+  E8: "E7",
+  E9: "E7",
+  E10: "E7",
+  E11: "E7",
+  E12: "E7",
+  E13: "E18",
+  E14: "E18",
+  E15: "E18",
+  E16: "E18",
+  E17: "E18",
+  E20: "E19",
+  E22: "E21",
+  E24: "E23",
+  E25: "E23",
+  E26: "E23",
+  E27: "E30",
+  E28: "E30",
+  E29: "E30",
+  E31: "E30",
+  E32: "E33",
+  E35: "E34",
+  E36: "E34",
+  E37: "E34",
+  E38: "E40",
+  E39: "E40",
+  E41: "E40",
+  E45: "E44",
+  E48: "E47",
+  E49: "E47",
+  E50: "E47",
+  E51: "E47",
+  E52: "E55",
+  E53: "E55",
+  E54: "E55",
+  E56: "E55",
+  E61: "E60",
+  E62: "E60",
+  E63: "E60",
+  E64: "E60",
+  E65: "E69",
+  E66: "E69",
+  E67: "E69",
+  E68: "E69",
+  E70: "E69",
+  E71: "E72",
+  // === INGLÊS (106 códigos estendidos: IL*, IR*, IS*, IW* -> 46 canônicos por sub-eixo) ===
+  // Listening (IL)
+  IL1: "IL2",
+  IL4: "IL3",
+  IL5: "IL3",
+  IL6: "IL7",
+  IL10: "IL9",
+  IL11: "IL9",
+  IL12: "IL9",
+  IL13: "IL9",
+  IL14: "IL9",
+  IL15: "IL9",
+  IL16: "IL21",
+  IL17: "IL21",
+  IL18: "IL21",
+  IL19: "IL21",
+  IL20: "IL21",
+  IL24: "IL23",
+  // Reading (IR)
+  IR2: "IR1",
+  IR3: "IR1",
+  IR4: "IR1",
+  IR5: "IR7",
+  IR6: "IR7",
+  IR8: "IR7",
+  IR9: "IR10",
+  IR11: "IR10",
+  IR12: "IR10",
+  IR13: "IR10",
+  IR14: "IR10",
+  IR15: "IR10",
+  IR16: "IR21",
+  IR17: "IR21",
+  IR18: "IR21",
+  IR19: "IR21",
+  IR20: "IR21",
+  IR22: "IR21",
+  IR23: "IR24",
+  IR25: "IR24",
+  IR26: "IR24",
+  IR27: "IR24",
+  IR28: "IR24",
+  IR29: "IR33",
+  IR30: "IR33",
+  IR31: "IR33",
+  IR32: "IR33",
+  IR34: "IR33",
+  IR35: "IR36",
+  IR39: "IR38",
+  IR40: "IR38",
+  IR41: "IR38",
+  IR42: "IR44",
+  IR43: "IR44",
+  IR46: "IR45",
+  IR47: "IR48",
+  IR49: "IR48",
+  IR50: "IR48",
+  IR51: "IR48",
+  IR52: "IR48",
+  IR53: "IR48",
+  IR54: "IR48",
+  // Speaking (IS)
+  IS2: "IS1",
+  IS4: "IS3",
+  IS5: "IS6",
+  IS7: "IS6",
+  IS9: "IS8",
+  IS11: "IS10",
+  IS12: "IS10",
+  IS13: "IS15",
+  IS14: "IS15",
+  IS17: "IS16",
+  IS18: "IS19",
+  IS21: "IS20",
+  // Writing (IW)
+  IW5: "IW4",
+  IW6: "IW4",
+  IW7: "IW4",
+  IW8: "IW10",
+  IW9: "IW10",
+  IW11: "IW10",
+  IW12: "IW10",
+  IW13: "IW14",
+  IW16: "IW15",
+  IW19: "IW18",
+  IW20: "IW18",
+  IW21: "IW23",
+  IW22: "IW23",
+  IW24: "IW23",
+  IW27: "IW26",
+  IW28: "IW26",
+  IW29: "IW30",
+  IW31: "IW30",
+  IW32: "IW30",
+  IW33: "IW35",
+  IW34: "IW35",
+  IW37: "IW36",
+  IW38: "IW36",
+  IW39: "IW36",
+  IW40: "IW36",
+  IW41: "IW36",
+  IW42: "IW36",
+  IW43: "IW36",
+  IW44: "IW50",
+  IW45: "IW50",
+  IW46: "IW50",
+  IW47: "IW50",
+  IW48: "IW50",
+  IW49: "IW50",
+  IW51: "IW50",
+  IW52: "IW50",
+  // === HABILIDADES PARA A VIDA (16 códigos estendidos -> mapeamento semântico direto, preservando H01/H1, H02/H2, H06/H6, H07/H7) ===
+  H4: "H41",
+  // Confia em sua habilidade de ter sucesso -> Perspectiva otimista / autoeficácia
+  H9: "H8",
+  // Resiste a gratificação instantânea -> Autocontrole / autorregulação
+  H12: "H13",
+  // Percebe como seu comportamento afeta os outros -> Ajusta comportamento com devolutiva
+  H25: "H27",
+  // Reconhece erros e pede desculpas -> Responsabilidade relacional
+  H28: "H27",
+  // Respeita prazos de entrega -> Responsável com sua parte da tarefa
+  H29: "H21",
+  // Oferece críticas de maneira construtiva -> Comunica ideias sem magoar ou ofender
+  H32: "H31",
+  // Mantém equilíbrio em situações de estresse -> Tolerância a frustrações
+  H38: "H36",
+  // Monitora o plano para alcançar metas -> Desenvolve plano para alcançar metas
+  H39: "H37",
+  // Flexibilidade para reorganizar estratégias -> Prioridades e estratégias para metas
+  H40: "H37",
+  // Estima e controla o tempo para tarefas -> Prioridades e estratégias para metas
+  H49: "H48",
+  // Projeta a voz de acordo com o ambiente -> Fala com articulação clara
+  H50: "H48",
+  // Controla intervalos e interjeições durante a fala -> Fala com articulação clara
+  H53: "H52",
+  // Comunica com conexão, empatia e respeito -> Escolhe palavras para objetivo comunicativo
+  H54: "H52",
+  // Compreende impacto de falhas na comunicação -> Escolhe palavras para objetivo comunicativo
+  H55: "H22",
+  // Discrimina situações sociais formais e informais -> Segue regras acordadas do espaço social
+  H56: "H18"
+  // Estrutura da conversa: troca de turnos, escuta ativa -> Mantém escuta ativa
+};
+var CANONICAL_TO_EXTENDED_CODES = (() => {
+  const reverse = {};
+  for (const [extCode, canonicalCode] of Object.entries(EXTENDED_CODE_TO_CANONICAL)) {
+    if (!reverse[canonicalCode]) {
+      reverse[canonicalCode] = [];
+    }
+    reverse[canonicalCode].push(extCode);
+  }
+  return reverse;
+})();
+function resolveExtendedToCanonical(code) {
+  const normalized = normalizeSkillCode(code);
+  if (!normalized || PROTECTED_COLLISION_CODES.has(normalized)) {
+    return null;
+  }
+  return EXTENDED_CODE_TO_CANONICAL[normalized] || null;
+}
+var DESCOBERTA_SUBJECT_TO_CANONICAL = {
+  "ciencia da natureza": ["D01", "D1", "D6"],
+  "ciencias humanas": ["D12", "D1"],
+  "cidadania e direitos": ["D15", "D22"],
+  "arte e cultura": ["D5", "D01"],
+  saude: ["D1", "D12"],
+  esporte: ["D5", "D12"],
+  "bem estar": ["D1", "D8"],
+  sustentabilidade: ["D8", "D15"],
+  "astronomia e astronautica": ["D8", "D6"],
+  tecnologia: ["D18", "D22"],
+  empreendedorismo: ["D22", "D15"]
+};
+function mapDescobertaSubjectToCanonicalCompetencies(subject) {
+  const normalized = String(subject || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  if (!normalized) {
+    return ["D01", "D1"];
+  }
+  if (DESCOBERTA_SUBJECT_TO_CANONICAL[normalized]) {
+    return [...DESCOBERTA_SUBJECT_TO_CANONICAL[normalized]];
+  }
+  for (const [key, codes] of Object.entries(DESCOBERTA_SUBJECT_TO_CANONICAL)) {
+    if (normalized.includes(key) || key.includes(normalized)) {
+      return [...codes];
+    }
+  }
+  return ["D01", "D1"];
+}
 function deduceTrackFromSkillCode(code, explicitTrack) {
   if (explicitTrack) {
     if (/vida|habilidade/i.test(explicitTrack)) return "Habilidades para a Vida";
@@ -6144,7 +5247,7 @@ function sanitizeCompetencyCatalog(rawRecords, options = {}) {
         name: `${canonicalCode} - ${bestDesc ? bestDesc.length > 60 ? `${bestDesc.slice(0, 57)}...` : bestDesc : canonicalCode}`,
         description: bestDesc,
         track,
-        level: "Desbravador",
+        level: CANONICAL_LEVEL_BY_CODE.get(canonicalCode) || "Desbravador",
         skil_ids: Array.from(grp.skilIds),
         resource_ids: Array.from(grp.resourceIds),
         hasSemanticCollision: isCollision,
@@ -6418,7 +5521,7 @@ ${sentence}` : sentence;
     if (variationNotes.length > 0) {
       variations.notes = Array.from(new Set(variationNotes));
     }
-    const sectionRegex = /(?:^|[\n.\s])\s*(OBJETIVOS?|RESUMO|PREPARA[ÇC][ÃA]O(?:\s+PR[ÉE]VIA)?(?:\s*\([^)]*\))?|DESCRI[ÇC][ÃA]O(?:\s+DA\s+ATIVIDADE)?)(?:\s*:|\s*(?=\n))/gi;
+    const sectionRegex = /(?:^|[\n.\s])\s*(OBJETIVOS?|RESUMO|PREPARA[ÇC][ÃA]O(?:\s+PR[ÉE]VIA)?(?:\s*\([^)]*\))?|DESCRI[ÇC][ÃA]O(?:\s+DA\s+ATIVIDADE)?(?:\s*\([^)]*\))?)(?:\s*:|\s*(?=\n))/gi;
     let sMatch;
     const sections = [];
     while ((sMatch = sectionRegex.exec(sanitizedRaw)) !== null) {
@@ -6441,9 +5544,11 @@ ${sentence}` : sentence;
         } else if (/OBJETIVO/i.test(h)) {
           if (!objective) objective = sectionContent;
         } else if (/DESCRI/i.test(h)) {
-          description = description ? `${description}
+          if (sectionContent) {
+            description = description ? `${description}
 
 ${sectionContent}` : sectionContent;
+          }
         }
       }
     } else {
@@ -6493,16 +5598,50 @@ ${sectionContent}` : sectionContent;
           text: body
         });
       }
-    } else if (description && description.length > 20) {
-      execution_steps.push({
+    } else {
+      const numberedRegex = /(?:^|\n)\s*(\d{1,2})\s*[)\.\-–]\s+([^\n]+(?:\n(?!\s*\d{1,2}\s*[)\.\-–]\s+)[^\n]+)*)/g;
+      const numberedHits = [];
+      let nMatch;
+      while ((nMatch = numberedRegex.exec(textForMoments)) !== null) {
+        const itemText = nMatch[2].trim();
+        if (itemText.length >= 10) {
+          numberedHits.push({ num: parseInt(nMatch[1], 10), text: itemText });
+        }
+      }
+      if (numberedHits.length >= 2) {
+        numberedHits.forEach((hit, idx) => {
+          const stepNumber = idx + 1;
+          const title = stepNumber === 1 ? "Etapa 1 \u2014 Media\xE7\xE3o e Contextualiza\xE7\xE3o" : stepNumber === numberedHits.length ? `Etapa ${stepNumber} \u2014 S\xEDntese e Sistematiza\xE7\xE3o` : `Etapa ${stepNumber} \u2014 Execu\xE7\xE3o Pr\xE1tica`;
+          execution_steps.push({
+            stepNumber,
+            title,
+            instruction: hit.text
+          });
+          moments.push({ title, text: hit.text });
+        });
+      }
+    }
+  }
+  if (execution_steps.length === 0) {
+    const cleanBodySource = (description || sanitizedRaw || summary || objective || "").replace(/^(?:OBJETIVOS?|RESUMO|PREPARA[ÇC][ÃA]O(?:\s+PR[ÉE]VIA)?(?:\s*\([^)]*\))?|DESCRI[ÇC][ÃA]O(?:\s+DA\s+ATIVIDADE)?(?:\s*\([^)]*\))?)\s*:\s*/gim, "").trim();
+    const paragraphs = cleanBodySource.split(/\n{2,}/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter((p) => p.length >= 12);
+    const step1Text = preparation && preparation.length >= 12 ? `${preparation}${objective ? ` Apresente o objetivo da aula: ${objective}` : ""}` : paragraphs.length >= 2 ? paragraphs[0] : objective && objective.length >= 12 ? `Contextualize a atividade com a turma a partir do objetivo: ${objective}` : "Apresente o desafio disparador da atividade, levante conhecimentos pr\xE9vios e organize a turma para a pr\xE1tica colaborativa.";
+    const step2Text = paragraphs.length >= 2 ? paragraphs.slice(1).join("\n\n") : cleanBodySource && cleanBodySource.length >= 12 && cleanBodySource !== step1Text ? cleanBodySource : "Conduza a execu\xE7\xE3o pr\xE1tica da atividade em duplas ou pequenos grupos com media\xE7\xE3o ativa na Zona de Desenvolvimento Proximal e finalize com breve s\xEDntese coletiva.";
+    const fallbackSteps = [
+      {
         stepNumber: 1,
-        title: "Etapa 1 \u2014 Desenvolvimento Pr\xE1tico da Atividade",
-        instruction: description
-      });
-      moments.push({
-        title: "Etapa 1 \u2014 Desenvolvimento Pr\xE1tico da Atividade",
-        text: description
-      });
+        title: "Etapa 1 \u2014 Media\xE7\xE3o e Contextualiza\xE7\xE3o",
+        instruction: step1Text
+      },
+      {
+        stepNumber: 2,
+        title: "Etapa 2 \u2014 Execu\xE7\xE3o Pr\xE1tica",
+        instruction: step2Text
+      }
+    ];
+    for (const st of fallbackSteps) {
+      execution_steps.push(st);
+      moments.push({ title: st.title, text: st.instruction });
     }
   }
   let cleanObjective = objective || summary || sanitizedRaw;
@@ -6740,6 +5879,24 @@ function sanitizeDescobertaBank(rawItems) {
         instruction: split3.text
       });
     }
+    if (execution_steps.length === 0) {
+      const fallbackSteps = [
+        {
+          stepNumber: 1,
+          title: "Etapa 1 \u2014 Media\xE7\xE3o e Contextualiza\xE7\xE3o",
+          instruction: prep || obj || resumo || "Apresente o tema investigativo de Descoberta e levante hip\xF3teses iniciais com a turma."
+        },
+        {
+          stepNumber: 2,
+          title: "Etapa 2 \u2014 Execu\xE7\xE3o Pr\xE1tica",
+          instruction: resumo || obj || "Conduza a investiga\xE7\xE3o colaborativa em pequenos grupos e sistematize as conclus\xF5es coletivas."
+        }
+      ];
+      for (const st of fallbackSteps) {
+        execution_steps.push(st);
+        momentos.push({ title: st.title, text: st.instruction });
+      }
+    }
     const rawLinks = String(item.Links || item.links || "").trim();
     const mediaResources = extractMediaResources(
       { text: rawLinks, labelHint: "Link da Atividade" },
@@ -6747,10 +5904,14 @@ function sanitizeDescobertaBank(rawItems) {
       { text: resumo },
       { text: materiais }
     );
+    const assuntoPrincipal = String(
+      item["Assunto Principal"] || item.assunto_principal || "Ci\xEAncia e Descoberta"
+    ).trim();
+    const mappedDescobertaCompetencies = mapDescobertaSubjectToCanonicalCompetencies(assuntoPrincipal);
     return {
       ID: id,
       Trilha: "Descoberta",
-      "Assunto Principal": String(item["Assunto Principal"] || item.assunto_principal || "Ci\xEAncia e Descoberta").trim(),
+      "Assunto Principal": assuntoPrincipal,
       "Nome da Atividade": nome,
       "Objetivos da Atividade": obj,
       Resumo: resumo,
@@ -6762,6 +5923,9 @@ function sanitizeDescobertaBank(rawItems) {
       "Quantidade de alunos": rawQty,
       Materiais: materiais,
       Links: rawLinks,
+      Compet\u00EAncia: mappedDescobertaCompetencies[0] || "D01",
+      competencies: mappedDescobertaCompetencies,
+      reconciledCanonicalCompetencies: mappedDescobertaCompetencies,
       groupSize: groupNorm.primary,
       groupSizes: groupNorm.all,
       requiresPrintableSheet: detectRequiresPrintableSheet(nome, obj, resumo, prep, m1, m2, m3, materiais),
@@ -6791,6 +5955,12 @@ function sanitizeTrackActivityBank(rawItems, trackHint) {
       existing.mergedRowCount++;
       if (normCompCode && !existing.competencies.includes(normCompCode)) {
         existing.competencies.push(normCompCode);
+      }
+      if (normCompCode) {
+        const reconciledTarget = resolveExtendedToCanonical(normCompCode) || normCompCode;
+        if (!existing.reconciledCanonicalCompetencies.includes(reconciledTarget)) {
+          existing.reconciledCanonicalCompetencies.push(reconciledTarget);
+        }
       }
       if (rawCompCode && !existing.rawCompetencies.includes(rawCompCode)) {
         existing.rawCompetencies.push(rawCompCode);
@@ -6822,10 +5992,12 @@ function sanitizeTrackActivityBank(rawItems, trackHint) {
       { text: materiais }
     );
     const requiresPrintableSheet = detectRequiresPrintableSheet(nome, sanitizedObjectives, materiais);
+    const initialReconciled = normCompCode ? [resolveExtendedToCanonical(normCompCode) || normCompCode] : [];
     grouped.set(id, {
       id,
       ID: id,
       competencies: normCompCode ? [normCompCode] : [],
+      reconciledCanonicalCompetencies: initialReconciled,
       rawCompetencies: rawCompCode ? [rawCompCode] : [],
       skillIds: skilId ? [skilId] : [],
       "Skil ID": skilId || id,
@@ -7118,7 +6290,8 @@ var ZdpRadarQuerySchema = z.object({
     "Reda\xE7\xE3o",
     "Matem\xE1tica",
     "Ingl\xEAs",
-    "Habilidades para a Vida"
+    "Habilidades para a Vida",
+    "Descoberta"
   ]).optional().default("Leitura")
 });
 var NormalizedSkillSchema = z.string().trim().min(1, "C\xF3digo de compet\xEAncia obrigat\xF3rio.").transform((val) => normalizeSkillCode(val)).refine((val) => val.length > 0, {
@@ -7148,6 +6321,12 @@ function normalizeTrackParameter(rawTrack) {
     return {
       requestedLabel: "Habilidades para a Vida",
       canonicalTrack: "Habilidades para a Vida"
+    };
+  }
+  if (lower.includes("descoberta") || lower.includes("ciencia") || lower.includes("ci\xEAncia")) {
+    return {
+      requestedLabel: "Descoberta",
+      canonicalTrack: "Descoberta"
     };
   }
   return { requestedLabel: "Leitura", canonicalTrack: "Leitura" };
@@ -7421,16 +6600,30 @@ function rankTopActivitiesForGroup(params) {
     const rawCode = String(item["Compet\xEAncia"] || item.Competencia || "").trim();
     const normPrimary = normalizeSkillCode(rawCode);
     const itemCompetencies = Array.isArray(item.competencies) && item.competencies.length > 0 ? item.competencies.map((c) => normalizeSkillCode(c)) : normPrimary ? [normPrimary] : [];
+    const itemReconciledCanonical = Array.isArray(item.reconciledCanonicalCompetencies) && item.reconciledCanonicalCompetencies.length > 0 ? item.reconciledCanonicalCompetencies.map((c) => normalizeSkillCode(c)).filter(Boolean) : Array.from(
+      new Set(
+        itemCompetencies.map((c) => resolveExtendedToCanonical(c)).filter((c) => Boolean(c))
+      )
+    );
     let exactMatches = 0;
     let reconciledMatches = 0;
+    let extendedMatches = 0;
     for (const c of itemCompetencies) {
       if (exactSkillSet.has(c)) exactMatches++;
       else if (reconciledSkillSet.has(c)) reconciledMatches++;
     }
-    if (exactMatches === 0 && reconciledMatches === 0) {
+    if (exactMatches === 0 && reconciledMatches === 0 && itemReconciledCanonical.length > 0) {
+      for (const canon of itemReconciledCanonical) {
+        if (exactSkillSet.has(canon) || reconciledSkillSet.has(canon)) {
+          extendedMatches++;
+        }
+      }
+    }
+    if (exactMatches === 0 && reconciledMatches === 0 && extendedMatches === 0) {
       continue;
     }
-    let score = exactMatches * 100 + reconciledMatches * 60;
+    const matchTier = exactMatches > 0 ? "exact" : reconciledMatches > 0 ? "semantic_reconciled" : "extended_reconciled";
+    let score = matchTier === "exact" ? 140 + Math.min(exactMatches - 1, 3) * 15 : matchTier === "semantic_reconciled" ? 95 + Math.min(reconciledMatches - 1, 3) * 10 : 50 + Math.min(extendedMatches - 1, 3) * 8;
     const itemLevel = normalizeLevelName(
       item["N\xEDvel"] || item.Nivel || item.required_level,
       normPrimary
@@ -7471,7 +6664,9 @@ function rankTopActivitiesForGroup(params) {
       requiresPrintableSheet: requiresPrintable,
       objective: parsedObj.objective || parsedObj.summary || rawObjectives.slice(0, 220),
       materials,
-      matchScore: score
+      matchScore: score,
+      matchTier,
+      reconciledCanonicalCompetencies: itemReconciledCanonical
     });
   }
   scored.sort((a, b) => {
@@ -7579,16 +6774,22 @@ Retorne um JSON contendo:
     generatedAt: (/* @__PURE__ */ new Date()).toISOString()
   };
 }
-var PRINTABLE_CACHE_DIR = path.join(PROJECT_ROOT, ".cache");
-var PRINTABLE_CACHE_FILE = path.join(PRINTABLE_CACHE_DIR, "printable-sheets.json");
+function getPrintableCachePaths() {
+  const dir = process.env.VERCEL === "1" ? "/tmp" : path.join(PROJECT_ROOT, ".cache");
+  return {
+    dir,
+    file: path.join(dir, "printable-sheets.json")
+  };
+}
 var memoryPrintableCache = /* @__PURE__ */ new Map();
 var isDiskCacheLoaded = false;
 function loadPrintableCacheFromDisk() {
   if (isDiskCacheLoaded) return;
   isDiskCacheLoaded = true;
   try {
-    if (fs.existsSync(PRINTABLE_CACHE_FILE)) {
-      const raw = fs.readFileSync(PRINTABLE_CACHE_FILE, "utf-8");
+    const { file } = getPrintableCachePaths();
+    if (fs.existsSync(file)) {
+      const raw = fs.readFileSync(file, "utf-8");
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
         for (const [actId, doc] of Object.entries(parsed)) {
@@ -7599,22 +6800,23 @@ function loadPrintableCacheFromDisk() {
       }
     }
   } catch (err) {
-    console.warn("[PrintableCache] Falha ao ler .cache/printable-sheets.json, usando fallback em mem\xF3ria:", err);
+    console.warn("[PrintableCache] Falha ao ler cache de folhas imprim\xEDveis, usando fallback em mem\xF3ria:", err);
   }
 }
 function savePrintableCacheToDisk() {
   let tmpPath = null;
   try {
-    if (!fs.existsSync(PRINTABLE_CACHE_DIR)) {
-      fs.mkdirSync(PRINTABLE_CACHE_DIR, { recursive: true });
+    const { dir, file } = getPrintableCachePaths();
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
     }
     const serialized = {};
     for (const [k, v] of memoryPrintableCache.entries()) {
       serialized[k] = v;
     }
-    tmpPath = path.join(PRINTABLE_CACHE_DIR, `.printable-sheets.${process.pid}.${Date.now()}.tmp`);
+    tmpPath = path.join(dir, `.printable-sheets.${process.pid}.${Date.now()}.tmp`);
     fs.writeFileSync(tmpPath, JSON.stringify(serialized, null, 2), "utf-8");
-    fs.renameSync(tmpPath, PRINTABLE_CACHE_FILE);
+    fs.renameSync(tmpPath, file);
     tmpPath = null;
   } catch (err) {
     console.warn("[PrintableCache] N\xE3o foi poss\xEDvel persistir em disco, mantendo em mem\xF3ria:", err);
@@ -8026,30 +7228,1445 @@ async function generatePrintableSheetWithRepository(repository, params) {
   return sheet;
 }
 
-// server/repositories/JsonFileRepository.ts
+// server/firebaseAdmin.ts
+import { cert, getApps, initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+var cachedApp = null;
+var initAttempted = false;
+var initError = null;
+function parseServiceAccountFromEnv() {
+  const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+  if (rawJson) {
+    try {
+      const parsed = JSON.parse(rawJson);
+      const projectId2 = String(parsed.project_id || parsed.projectId || "").trim();
+      const clientEmail2 = String(parsed.client_email || parsed.clientEmail || "").trim();
+      const privateKey = String(parsed.private_key || parsed.privateKey || "").replace(/\\n/g, "\n").trim();
+      if (!projectId2 || !clientEmail2 || !privateKey) {
+        initError = "FIREBASE_SERVICE_ACCOUNT_JSON incompleto: project_id, client_email e private_key s\xE3o obrigat\xF3rios.";
+        return null;
+      }
+      return {
+        projectId: projectId2,
+        clientEmail: clientEmail2,
+        privateKey
+      };
+    } catch (err) {
+      initError = `FIREBASE_SERVICE_ACCOUNT_JSON inv\xE1lido: ${err?.message || "erro de parsing JSON"}`;
+      return null;
+    }
+  }
+  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
+  const rawPrivateKey = process.env.FIREBASE_PRIVATE_KEY?.trim();
+  if (projectId || clientEmail || rawPrivateKey) {
+    if (!projectId || !clientEmail || !rawPrivateKey) {
+      initError = "Configura\xE7\xE3o Firebase Admin incompleta: defina FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL e FIREBASE_PRIVATE_KEY.";
+      return null;
+    }
+    return {
+      projectId,
+      clientEmail,
+      privateKey: rawPrivateKey.replace(/\\n/g, "\n")
+    };
+  }
+  return null;
+}
+function getFirebaseAdminApp() {
+  if (cachedApp) return cachedApp;
+  const existingApps = getApps();
+  if (existingApps.length > 0) {
+    cachedApp = existingApps[0];
+    return cachedApp;
+  }
+  if (initAttempted) {
+    return null;
+  }
+  initAttempted = true;
+  const serviceAccount = parseServiceAccountFromEnv();
+  if (!serviceAccount) {
+    if (!initError) {
+      initError = "Credenciais do Firebase Admin n\xE3o configuradas (defina FIREBASE_SERVICE_ACCOUNT_JSON ou FIREBASE_PROJECT_ID + FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY).";
+    }
+    return null;
+  }
+  try {
+    cachedApp = initializeApp({
+      credential: cert(serviceAccount),
+      projectId: serviceAccount.projectId
+    });
+    initError = null;
+    return cachedApp;
+  } catch (err) {
+    initError = `Falha ao inicializar Firebase Admin SDK: ${err?.message || String(err)}`;
+    return null;
+  }
+}
+function getFirebaseAdminInitError() {
+  return initError;
+}
+function getFirebaseAdminProjectId() {
+  const app2 = getFirebaseAdminApp();
+  return app2?.options?.projectId ? String(app2.options.projectId) : null;
+}
+async function verifyFirebaseIdToken(idToken) {
+  const cleanToken = String(idToken || "").trim();
+  if (!cleanToken) {
+    const err = new Error("ID Token ausente.");
+    err.code = "TOKEN_MISSING";
+    throw err;
+  }
+  const app2 = getFirebaseAdminApp();
+  if (!app2) {
+    const err = new Error(
+      initError || "Firebase Admin n\xE3o configurado no servidor para validar tokens Google."
+    );
+    err.code = "FIREBASE_ADMIN_NOT_CONFIGURED";
+    throw err;
+  }
+  return getAuth(app2).verifyIdToken(cleanToken, true);
+}
+
+// server/repositories/FirestoreRepository.ts
 import crypto2 from "crypto";
+import { getFirestore } from "firebase-admin/firestore";
+var COLLECTION_CACHE_TTL_MS = 3e4;
+var USER_KEY_CACHE_TTL_MS = 3e4;
+var SESSION_CACHE_TTL_MS = 6e4;
+var HEALTH_OK_CACHE_TTL_MS = 6e4;
+var HEALTH_FAIL_CACHE_TTL_MS = 15e3;
+var AUDIT_LOGS_QUERY_LIMIT = 300;
+var FIRESTORE_IN_QUERY_MAX = 30;
+var COLLECTIONS = {
+  users: "users",
+  organizations: "organizations",
+  classes: "classes",
+  students: "students",
+  assessments: "assessments",
+  results: "results",
+  adaptiveSessions: "adaptiveSessions",
+  lessonPlans: "lessonPlans",
+  attendance: "attendance",
+  portfolio: "portfolio",
+  checkins: "checkins",
+  customActivities: "customActivities",
+  comments: "comments",
+  auditLogs: "auditLogs",
+  sessions: "sessions"
+};
+var isProductionEnv = () => process.env.NODE_ENV === "production";
+var configuredFirestoreInstances = /* @__PURE__ */ new WeakSet();
+var cachedHealthProbe = null;
+function resolveFirestoreInstance() {
+  const app2 = getFirebaseAdminApp();
+  if (!app2) return null;
+  const databaseId = process.env.FIREBASE_FIRESTORE_DATABASE_ID?.trim();
+  const db = databaseId && databaseId !== "(default)" ? getFirestore(app2, databaseId) : getFirestore(app2);
+  if (!configuredFirestoreInstances.has(db)) {
+    try {
+      db.settings({ ignoreUndefinedProperties: true });
+    } catch {
+    }
+    configuredFirestoreInstances.add(db);
+  }
+  return db;
+}
+function stripUndefinedDeep(value) {
+  if (value === null || value === void 0) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefinedDeep(item));
+  }
+  if (typeof value === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (v !== void 0) {
+        out[k] = stripUndefinedDeep(v);
+      }
+    }
+    return out;
+  }
+  return value;
+}
+function sanitizeUserForFirestore(user) {
+  const clone = { ...user };
+  delete clone.temporaryPassword;
+  delete clone.password;
+  if (isProductionEnv()) {
+    clone.demoFallbackHashes = [];
+  }
+  return stripUndefinedDeep(clone);
+}
+async function probeFirestoreConnection(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && cachedHealthProbe && cachedHealthProbe.expiresAt > now) {
+    return cachedHealthProbe.connected;
+  }
+  const db = resolveFirestoreInstance();
+  if (!db) {
+    cachedHealthProbe = { connected: false, expiresAt: now + HEALTH_FAIL_CACHE_TTL_MS };
+    return false;
+  }
+  try {
+    await db.collection(COLLECTIONS.organizations).limit(1).get();
+    cachedHealthProbe = { connected: true, expiresAt: now + HEALTH_OK_CACHE_TTL_MS };
+    return true;
+  } catch (err) {
+    console.warn(
+      "[FirestoreRepository] Probe de conex\xE3o Firestore falhou:",
+      err?.code || err?.message || err
+    );
+    cachedHealthProbe = { connected: false, expiresAt: now + HEALTH_FAIL_CACHE_TTL_MS };
+    return false;
+  }
+}
+var FirestoreRepository = class {
+  constructor() {
+    this.provider = "firestore";
+    this.organizationsMap = /* @__PURE__ */ new Map();
+    this.usersMap = /* @__PURE__ */ new Map();
+    this.classesMap = /* @__PURE__ */ new Map();
+    this.studentsMap = /* @__PURE__ */ new Map();
+    this.assessmentsMap = /* @__PURE__ */ new Map();
+    this.resultsMap = /* @__PURE__ */ new Map();
+    this.lessonPlansMap = /* @__PURE__ */ new Map();
+    this.checkinsMap = /* @__PURE__ */ new Map();
+    this.auditLogsMap = /* @__PURE__ */ new Map();
+    this.adaptiveSessionsMap = /* @__PURE__ */ new Map();
+    this.attendanceMap = /* @__PURE__ */ new Map();
+    this.portfolioMap = /* @__PURE__ */ new Map();
+    this.commentsMap = /* @__PURE__ */ new Map();
+    this.customActivitiesMap = /* @__PURE__ */ new Map();
+    // Controle de TTL por coleção + escopo (`collection:*` ou `collection:schoolId`)
+    this.scopeFreshUntil = /* @__PURE__ */ new Map();
+    // Caches pontuais de leitura por chave para evitar scans completos no plano Spark
+    this.userByIdCache = /* @__PURE__ */ new Map();
+    this.userByEmailCache = /* @__PURE__ */ new Map();
+    this.sessionCache = /* @__PURE__ */ new Map();
+    // Controle de seed seguro na primeira execução
+    this.seeded = false;
+    this.seedInFlight = null;
+    // Rastreamento de escritas pendentes (essencial para durabilidade em Vercel Serverless)
+    this.pendingWrites = /* @__PURE__ */ new Set();
+  }
+  getDb() {
+    const db = resolveFirestoreInstance();
+    if (!db) {
+      throw new Error(
+        "[FirestoreRepository] Firebase Admin SDK n\xE3o est\xE1 inicializado. Configure FIREBASE_SERVICE_ACCOUNT_JSON."
+      );
+    }
+    return db;
+  }
+  enqueueWrite(label, writeFn) {
+    let db;
+    try {
+      db = this.getDb();
+    } catch (err) {
+      console.error(`[FirestoreRepository] Grava\xE7\xE3o "${label}" abortada (SDK indispon\xEDvel):`, err);
+      return;
+    }
+    const promise = writeFn(db).catch((err) => {
+      console.error(`[FirestoreRepository] Erro ao gravar "${label}" no Firestore:`, err);
+      throw err;
+    }).finally(() => {
+      this.pendingWrites.delete(promise);
+    });
+    this.pendingWrites.add(promise);
+  }
+  hasPendingWrites() {
+    return this.pendingWrites.size > 0;
+  }
+  async flushPendingWrites() {
+    while (this.pendingWrites.size > 0) {
+      const batch = Array.from(this.pendingWrites);
+      const results = await Promise.allSettled(batch);
+      const firstRejected = results.find((r) => r.status === "rejected");
+      if (firstRejected) {
+        throw firstRejected.reason;
+      }
+    }
+  }
+  async checkConnection() {
+    return probeFirestoreConnection();
+  }
+  persist() {
+  }
+  // ===========================================================================
+  // SEED AUTOMÁTICO SEGURO NA PRIMEIRA EXECUÇÃO (1 LEITURA)
+  // ===========================================================================
+  async ensureSeeded() {
+    if (this.seeded) return;
+    if (this.seedInFlight) return this.seedInFlight;
+    this.seedInFlight = (async () => {
+      const db = this.getDb();
+      const usersProbe = await db.collection(COLLECTIONS.users).limit(1).get();
+      if (!usersProbe.empty) {
+        this.seeded = true;
+        return;
+      }
+      const orgsProbe = await db.collection(COLLECTIONS.organizations).limit(1).get();
+      let initialOrg = SEED_ORGANIZATIONS[0];
+      if (orgsProbe.empty) {
+        await db.collection(COLLECTIONS.organizations).doc(initialOrg.id).set(stripUndefinedDeep(initialOrg));
+      } else {
+        const doc = orgsProbe.docs[0];
+        initialOrg = { id: doc.id, ...doc.data() };
+      }
+      this.organizationsMap.set(initialOrg.id, initialOrg);
+      const envAdminPass = process.env.ADMIN_INITIAL_PASSWORD?.trim();
+      let passwordHash;
+      if (envAdminPass) {
+        passwordHash = hashPasswordScrypt(envAdminPass).encoded;
+      } else if (isProductionEnv()) {
+        const lockSecret = crypto2.randomBytes(24).toString("hex");
+        console.warn(
+          "[FirestoreRepository] AVISO DE SEGURAN\xC7A: ADMIN_INITIAL_PASSWORD n\xE3o definida em produ\xE7\xE3o. Gerado hash aleat\xF3rio de bloqueio para o Master Admin."
+        );
+        passwordHash = hashPasswordScrypt(lockSecret).encoded;
+      } else {
+        passwordHash = hashPasswordScrypt("123").encoded;
+      }
+      const masterAdmin = {
+        id: "user-admin",
+        name: "Luiz Arruda",
+        email: "luiz@atiiva.com",
+        googleEmail: "luizarrudag13@gmail.com",
+        role: "ADMIN",
+        school_id: initialOrg.id,
+        schoolName: initialOrg.name,
+        avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=LuizArruda&backgroundColor=0f172a",
+        allowedTeams: ["*"],
+        status: "active",
+        passwordHash,
+        demoFallbackHashes: [],
+        created_at: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      await db.collection(COLLECTIONS.users).doc(masterAdmin.id).set(sanitizeUserForFirestore(masterAdmin));
+      this.cacheUserRecord(masterAdmin);
+      this.seeded = true;
+      console.log(
+        `[FirestoreRepository] Seed inicial seguro conclu\xEDdo: organiza\xE7\xE3o "${initialOrg.id}" e Master Admin ("luiz@atiiva.com") criados.`
+      );
+    })().catch((err) => {
+      console.error("[FirestoreRepository] Erro durante seed inicial:", err);
+      throw err;
+    }).finally(() => {
+      this.seedInFlight = null;
+    });
+    return this.seedInFlight;
+  }
+  // ===========================================================================
+  // CACHE HELPERS & TTL CONTROL
+  // ===========================================================================
+  isScopeFresh(collection, scopeKey) {
+    const now = Date.now();
+    const globalUntil = this.scopeFreshUntil.get(`${collection}:*`) || 0;
+    if (globalUntil > now) return true;
+    const scopedUntil = this.scopeFreshUntil.get(`${collection}:${scopeKey}`) || 0;
+    return scopedUntil > now;
+  }
+  markScopeFresh(collection, scopeKey) {
+    this.scopeFreshUntil.set(`${collection}:${scopeKey}`, Date.now() + COLLECTION_CACHE_TTL_MS);
+  }
+  invalidateCollectionScope(collection) {
+    const prefix = `${collection}:`;
+    for (const key of this.scopeFreshUntil.keys()) {
+      if (key.startsWith(prefix)) {
+        this.scopeFreshUntil.delete(key);
+      }
+    }
+  }
+  cacheUserRecord(user) {
+    this.usersMap.set(user.id, user);
+    const expiresAt = Date.now() + USER_KEY_CACHE_TTL_MS;
+    this.userByIdCache.set(user.id, { value: user, expiresAt });
+    if (user.email) {
+      this.userByEmailCache.set(user.email.trim().toLowerCase(), { value: user, expiresAt });
+    }
+    if (user.googleEmail) {
+      this.userByEmailCache.set(user.googleEmail.trim().toLowerCase(), { value: user, expiresAt });
+    }
+  }
+  invalidateUserCaches(user) {
+    if (!user) return;
+    if (user.id) this.userByIdCache.delete(user.id);
+    if (user.email) this.userByEmailCache.delete(user.email.trim().toLowerCase());
+    if (user.googleEmail) this.userByEmailCache.delete(user.googleEmail.trim().toLowerCase());
+  }
+  // ===========================================================================
+  // HYDRATION POR ROTA (ESTRATÉGIA DE ECONOMIA SPARK)
+  // ===========================================================================
+  async hydrateOrganizations() {
+    if (this.isScopeFresh("organizations", "*")) return;
+    const db = this.getDb();
+    const snap = await db.collection(COLLECTIONS.organizations).get();
+    this.organizationsMap.clear();
+    for (const doc of snap.docs) {
+      const data = doc.data();
+      this.organizationsMap.set(doc.id, { ...data, id: data.id || doc.id });
+    }
+    this.markScopeFresh("organizations", "*");
+  }
+  async hydrateUsers(schoolId, isGlobalAdmin = false) {
+    const scopeKey = !isGlobalAdmin && schoolId && schoolId !== "*" ? schoolId : "*";
+    if (this.isScopeFresh("users", scopeKey)) return;
+    const db = this.getDb();
+    const snap = scopeKey === "*" ? await db.collection(COLLECTIONS.users).get() : await db.collection(COLLECTIONS.users).where("school_id", "==", scopeKey).get();
+    if (scopeKey === "*") {
+      this.usersMap.clear();
+    }
+    for (const doc of snap.docs) {
+      const raw = doc.data();
+      const record = { ...raw, id: raw.id || doc.id };
+      this.cacheUserRecord(record);
+    }
+    this.markScopeFresh("users", scopeKey);
+  }
+  async hydrateClasses(schoolId, isGlobalAdmin = false) {
+    const scopeKey = !isGlobalAdmin && schoolId && schoolId !== "*" ? schoolId : "*";
+    if (this.isScopeFresh("classes", scopeKey)) return;
+    const db = this.getDb();
+    const snap = scopeKey === "*" ? await db.collection(COLLECTIONS.classes).get() : await db.collection(COLLECTIONS.classes).where("school_id", "==", scopeKey).get();
+    if (scopeKey === "*") {
+      this.classesMap.clear();
+    }
+    for (const doc of snap.docs) {
+      const data = doc.data();
+      this.classesMap.set(doc.id, { ...data, id: data.id || doc.id });
+    }
+    this.markScopeFresh("classes", scopeKey);
+  }
+  getScopedClassIds(schoolId, isGlobalAdmin = false) {
+    if (isGlobalAdmin || !schoolId || schoolId === "*") return null;
+    const ids = [];
+    for (const cls of this.classesMap.values()) {
+      const clsSchoolId = cls.school_id || this.findOrganizationByName(cls.school_name || "")?.id || "org-1";
+      if (clsSchoolId === schoolId) {
+        ids.push(cls.id);
+      }
+    }
+    return ids;
+  }
+  async hydrateClassScopedCollection(collection, targetMap, schoolId, isGlobalAdmin = false, transform) {
+    const scopedClassIds = this.getScopedClassIds(schoolId, isGlobalAdmin);
+    const canUseInFilter = scopedClassIds !== null && scopedClassIds.length <= FIRESTORE_IN_QUERY_MAX;
+    const scopeKey = canUseInFilter ? `school:${schoolId}` : "*";
+    if (this.isScopeFresh(collection, scopeKey)) return;
+    if (canUseInFilter && scopedClassIds.length === 0) {
+      this.markScopeFresh(collection, scopeKey);
+      return;
+    }
+    const db = this.getDb();
+    const snap = canUseInFilter ? await db.collection(COLLECTIONS[collection]).where("class_id", "in", scopedClassIds).get() : await db.collection(COLLECTIONS[collection]).get();
+    if (!canUseInFilter) {
+      targetMap.clear();
+    }
+    for (const doc of snap.docs) {
+      const raw = doc.data();
+      const normalized = { ...raw, id: raw.id || doc.id };
+      targetMap.set(normalized.id, transform ? transform(normalized) : normalized);
+    }
+    this.markScopeFresh(collection, scopeKey);
+  }
+  getScopedStudentIds(schoolId, isGlobalAdmin = false) {
+    const scopedClassIds = this.getScopedClassIds(schoolId, isGlobalAdmin);
+    if (scopedClassIds === null) return null;
+    const classSet = new Set(scopedClassIds);
+    const ids = [];
+    for (const s of this.studentsMap.values()) {
+      if (classSet.has(s.class_id)) {
+        ids.push(s.id);
+      }
+    }
+    return ids;
+  }
+  async hydrateStudentScopedCollection(collection, targetMap, schoolId, isGlobalAdmin = false, transform) {
+    const scopedStudentIds = this.getScopedStudentIds(schoolId, isGlobalAdmin);
+    const canUseInFilter = scopedStudentIds !== null && scopedStudentIds.length <= FIRESTORE_IN_QUERY_MAX;
+    const scopeKey = canUseInFilter ? `school:${schoolId}` : "*";
+    if (this.isScopeFresh(collection, scopeKey)) return;
+    if (canUseInFilter && scopedStudentIds.length === 0) {
+      this.markScopeFresh(collection, scopeKey);
+      return;
+    }
+    const db = this.getDb();
+    const snap = canUseInFilter ? await db.collection(COLLECTIONS[collection]).where("student_id", "in", scopedStudentIds).get() : await db.collection(COLLECTIONS[collection]).get();
+    if (!canUseInFilter) {
+      targetMap.clear();
+    }
+    for (const doc of snap.docs) {
+      const raw = doc.data();
+      const normalized = { ...raw, id: raw.id || doc.id };
+      targetMap.set(normalized.id, transform ? transform(normalized) : normalized);
+    }
+    this.markScopeFresh(collection, scopeKey);
+  }
+  async hydrateCustomActivities(schoolId, isGlobalAdmin = false) {
+    const scopeKey = !isGlobalAdmin && schoolId && schoolId !== "*" ? schoolId : "*";
+    if (this.isScopeFresh("customActivities", scopeKey)) return;
+    const db = this.getDb();
+    const snap = scopeKey === "*" ? await db.collection(COLLECTIONS.customActivities).get() : await db.collection(COLLECTIONS.customActivities).where("school_id", "==", scopeKey).get();
+    if (scopeKey === "*") {
+      this.customActivitiesMap.clear();
+    }
+    for (const doc of snap.docs) {
+      const raw = doc.data();
+      const record = {
+        ...raw,
+        id: raw.id || doc.id,
+        skill_code: normalizeSkillCode(raw.skill_code) || raw.skill_code,
+        media_resources: Array.isArray(raw.media_resources) ? raw.media_resources : extractMediaResources(raw.links, raw.description, raw.materials)
+      };
+      this.customActivitiesMap.set(record.id, record);
+    }
+    this.markScopeFresh("customActivities", scopeKey);
+  }
+  async hydrateComments() {
+    if (this.isScopeFresh("comments", "*")) return;
+    const db = this.getDb();
+    const snap = await db.collection(COLLECTIONS.comments).get();
+    this.commentsMap.clear();
+    for (const doc of snap.docs) {
+      const raw = doc.data();
+      this.commentsMap.set(doc.id, { ...raw, id: raw.id || doc.id });
+    }
+    this.markScopeFresh("comments", "*");
+  }
+  async hydrateAuditLogs(schoolId, isGlobalAdmin = false) {
+    const scopeKey = !isGlobalAdmin && schoolId && schoolId !== "*" ? schoolId : "*";
+    if (this.isScopeFresh("auditLogs", scopeKey)) return;
+    const db = this.getDb();
+    const snap = scopeKey === "*" ? await db.collection(COLLECTIONS.auditLogs).orderBy("createdAt", "desc").limit(AUDIT_LOGS_QUERY_LIMIT).get() : await db.collection(COLLECTIONS.auditLogs).where("school_id", "==", scopeKey).limit(AUDIT_LOGS_QUERY_LIMIT).get();
+    if (scopeKey === "*") {
+      this.auditLogsMap.clear();
+    }
+    for (const doc of snap.docs) {
+      const raw = doc.data();
+      const entry = {
+        id: raw.id || doc.id,
+        timestamp: raw.timestamp || raw.createdAt || (/* @__PURE__ */ new Date()).toISOString(),
+        actor_user_id: raw.actor_user_id,
+        actor_role: raw.actor_role,
+        actor_email: raw.actor_email,
+        school_id: raw.school_id,
+        action: raw.action,
+        resource_type: raw.resource_type,
+        resource_id: raw.resource_id,
+        ip_address: raw.ip_address,
+        metadata: raw.metadata
+      };
+      this.auditLogsMap.set(entry.id, entry);
+    }
+    this.markScopeFresh("auditLogs", scopeKey);
+  }
+  /**
+   * Hidrata apenas as coleções estritamente necessárias para a rota Express atual,
+   * respeitando o cache TTL de 30s e filtrando por school_id / class_id quando aplicável.
+   */
+  async ensureReadyForRoute(routePath, options) {
+    const cleanPath = String(routePath || "").toLowerCase();
+    if (cleanPath === "/health" || cleanPath.startsWith("/docs") || cleanPath === "/auth/me" || cleanPath === "/auth/logout" || cleanPath.startsWith("/competencies") || cleanPath.startsWith("/bank/")) {
+      return;
+    }
+    await this.ensureSeeded();
+    if (cleanPath === "/auth/login" || cleanPath === "/auth/google") {
+      await this.hydrateOrganizations();
+      return;
+    }
+    const schoolId = options?.schoolId;
+    const isGlobalAdmin = Boolean(options?.isGlobalAdmin);
+    await Promise.all([
+      this.hydrateOrganizations(),
+      this.hydrateClasses(schoolId, isGlobalAdmin)
+    ]);
+    if (cleanPath.startsWith("/organizations") || cleanPath.startsWith("/classes")) {
+      if (cleanPath.startsWith("/classes")) {
+        await this.hydrateUsers(schoolId, isGlobalAdmin);
+      }
+      return;
+    }
+    if (cleanPath.startsWith("/auth/switch-profile") || cleanPath.startsWith("/users")) {
+      await Promise.all([
+        this.hydrateUsers(schoolId, isGlobalAdmin),
+        this.hydrateClassScopedCollection("students", this.studentsMap, schoolId, isGlobalAdmin)
+      ]);
+      return;
+    }
+    if (cleanPath.startsWith("/students")) {
+      await Promise.all([
+        this.hydrateClassScopedCollection("students", this.studentsMap, schoolId, isGlobalAdmin),
+        options?.method === "DELETE" ? this.hydrateUsers(schoolId, isGlobalAdmin) : Promise.resolve()
+      ]);
+      return;
+    }
+    if (cleanPath.startsWith("/assessments") || cleanPath.startsWith("/results")) {
+      await this.hydrateClassScopedCollection("students", this.studentsMap, schoolId, isGlobalAdmin);
+      await Promise.all([
+        this.hydrateClassScopedCollection(
+          "assessments",
+          this.assessmentsMap,
+          schoolId,
+          isGlobalAdmin,
+          (a) => ({
+            ...a,
+            skill_codes: (a.skill_codes || []).map((sk) => normalizeSkillCode(sk)).filter(Boolean)
+          })
+        ),
+        this.hydrateStudentScopedCollection(
+          "results",
+          this.resultsMap,
+          schoolId,
+          isGlobalAdmin,
+          (r) => ({
+            ...r,
+            mastered_skills: (r.mastered_skills || []).map((sk) => normalizeSkillCode(sk)).filter(Boolean)
+          })
+        )
+      ]);
+      return;
+    }
+    if (cleanPath.startsWith("/adaptive") || cleanPath.startsWith("/mapa")) {
+      await this.hydrateClassScopedCollection("students", this.studentsMap, schoolId, isGlobalAdmin);
+      await Promise.all([
+        this.hydrateClassScopedCollection(
+          "assessments",
+          this.assessmentsMap,
+          schoolId,
+          isGlobalAdmin
+        ),
+        this.hydrateStudentScopedCollection(
+          "adaptiveSessions",
+          this.adaptiveSessionsMap,
+          schoolId,
+          isGlobalAdmin
+        ),
+        this.hydrateStudentScopedCollection("results", this.resultsMap, schoolId, isGlobalAdmin)
+      ]);
+      return;
+    }
+    if (cleanPath.startsWith("/lesson-plans")) {
+      await Promise.all([
+        this.hydrateUsers(schoolId, isGlobalAdmin),
+        this.hydrateClassScopedCollection("students", this.studentsMap, schoolId, isGlobalAdmin)
+      ]);
+      await Promise.all([
+        this.hydrateClassScopedCollection(
+          "lessonPlans",
+          this.lessonPlansMap,
+          schoolId,
+          isGlobalAdmin,
+          (p) => this.hydrateLessonPlan(p)
+        ),
+        this.hydrateClassScopedCollection("checkins", this.checkinsMap, schoolId, isGlobalAdmin)
+      ]);
+      return;
+    }
+    if (cleanPath.startsWith("/attendance")) {
+      await Promise.all([
+        this.hydrateClassScopedCollection("students", this.studentsMap, schoolId, isGlobalAdmin),
+        this.hydrateClassScopedCollection("attendance", this.attendanceMap, schoolId, isGlobalAdmin)
+      ]);
+      return;
+    }
+    if (cleanPath.startsWith("/portfolio")) {
+      await Promise.all([
+        this.hydrateUsers(schoolId, isGlobalAdmin),
+        this.hydrateClassScopedCollection("students", this.studentsMap, schoolId, isGlobalAdmin)
+      ]);
+      await this.hydrateStudentScopedCollection(
+        "portfolio",
+        this.portfolioMap,
+        schoolId,
+        isGlobalAdmin
+      );
+      return;
+    }
+    if (cleanPath.startsWith("/comments")) {
+      await Promise.all([
+        this.hydrateUsers(schoolId, isGlobalAdmin),
+        this.hydrateComments()
+      ]);
+      return;
+    }
+    if (cleanPath.startsWith("/planner") || cleanPath.startsWith("/activities") || cleanPath.startsWith("/custom-activities")) {
+      await Promise.all([
+        this.hydrateCustomActivities(schoolId, isGlobalAdmin),
+        this.hydrateClassScopedCollection("students", this.studentsMap, schoolId, isGlobalAdmin),
+        cleanPath.includes("/search") ? this.hydrateClassScopedCollection(
+          "lessonPlans",
+          this.lessonPlansMap,
+          schoolId,
+          isGlobalAdmin,
+          (p) => this.hydrateLessonPlan(p)
+        ) : Promise.resolve()
+      ]);
+      return;
+    }
+    if (cleanPath.startsWith("/zdp") || cleanPath.startsWith("/analytics") || cleanPath.startsWith("/dashboard")) {
+      await this.hydrateClassScopedCollection("students", this.studentsMap, schoolId, isGlobalAdmin);
+      await Promise.all([
+        this.hydrateStudentScopedCollection("results", this.resultsMap, schoolId, isGlobalAdmin),
+        this.hydrateClassScopedCollection(
+          "lessonPlans",
+          this.lessonPlansMap,
+          schoolId,
+          isGlobalAdmin,
+          (p) => this.hydrateLessonPlan(p)
+        ),
+        this.hydrateCustomActivities(schoolId, isGlobalAdmin)
+      ]);
+      return;
+    }
+    if (cleanPath.startsWith("/audit-logs")) {
+      await this.hydrateAuditLogs(schoolId, isGlobalAdmin);
+      return;
+    }
+  }
+  // ===========================================================================
+  // PERSISTENT SESSIONS (COLEÇÃO `sessions`, TTL 12h + CACHE 60s EM MEMÓRIA)
+  // ===========================================================================
+  async getSession(token) {
+    const cleanToken = String(token || "").trim();
+    if (!cleanToken) return void 0;
+    const now = Date.now();
+    const cached = this.sessionCache.get(cleanToken);
+    if (cached && cached.expiresAt > now) {
+      if (!cached.value) return void 0;
+      if (cached.value.expiresAt <= now) {
+        this.sessionCache.delete(cleanToken);
+        void this.deleteSession(cleanToken);
+        return void 0;
+      }
+      return cached.value;
+    }
+    const db = this.getDb();
+    const doc = await db.collection(COLLECTIONS.sessions).doc(cleanToken).get();
+    if (!doc.exists) {
+      this.sessionCache.set(cleanToken, { value: null, expiresAt: now + 1e4 });
+      return void 0;
+    }
+    const data = doc.data();
+    const session = {
+      token: data.token || cleanToken,
+      userId: String(data.userId || ""),
+      createdAt: Number(data.createdAt || 0),
+      expiresAt: Number(data.expiresAt || 0)
+    };
+    if (!session.userId || session.expiresAt <= now) {
+      this.sessionCache.delete(cleanToken);
+      void db.collection(COLLECTIONS.sessions).doc(cleanToken).delete().catch(() => {
+      });
+      return void 0;
+    }
+    this.sessionCache.set(cleanToken, {
+      value: session,
+      expiresAt: Math.min(session.expiresAt, now + SESSION_CACHE_TTL_MS)
+    });
+    return session;
+  }
+  async saveSession(session) {
+    const db = this.getDb();
+    const payload = stripUndefinedDeep({
+      token: session.token,
+      userId: session.userId,
+      createdAt: session.createdAt,
+      expiresAt: session.expiresAt,
+      createdAtIso: new Date(session.createdAt).toISOString(),
+      expiresAtIso: new Date(session.expiresAt).toISOString()
+    });
+    await db.collection(COLLECTIONS.sessions).doc(session.token).set(payload);
+    const now = Date.now();
+    this.sessionCache.set(session.token, {
+      value: session,
+      expiresAt: Math.min(session.expiresAt, now + SESSION_CACHE_TTL_MS)
+    });
+  }
+  async deleteSession(token) {
+    const cleanToken = String(token || "").trim();
+    if (!cleanToken) return false;
+    this.sessionCache.delete(cleanToken);
+    try {
+      const db = this.getDb();
+      await db.collection(COLLECTIONS.sessions).doc(cleanToken).delete();
+      return true;
+    } catch (err) {
+      console.warn("[FirestoreRepository] Aviso ao remover sess\xE3o:", err);
+      return false;
+    }
+  }
+  // ===========================================================================
+  // ORGANIZATIONS
+  // ===========================================================================
+  getOrganizations() {
+    return Array.from(this.organizationsMap.values());
+  }
+  findOrganizationById(id) {
+    return this.organizationsMap.get(id);
+  }
+  findOrganizationByName(name) {
+    const clean = String(name || "").trim().toLowerCase();
+    if (!clean) return void 0;
+    for (const org of this.organizationsMap.values()) {
+      if (org.name.trim().toLowerCase() === clean) return org;
+    }
+    return void 0;
+  }
+  createOrganization(org) {
+    this.organizationsMap.set(org.id, org);
+    this.invalidateCollectionScope("organizations");
+    this.enqueueWrite(`organizations/${org.id}`, async (db) => {
+      await db.collection(COLLECTIONS.organizations).doc(org.id).set(stripUndefinedDeep(org));
+    });
+    return org;
+  }
+  // ===========================================================================
+  // USERS & CREDENTIAL MIGRATION
+  // ===========================================================================
+  resolveUserSchoolId(user) {
+    if (user.school_id) return user.school_id;
+    if (user.schoolName) {
+      const matchedOrg = this.findOrganizationByName(user.schoolName);
+      if (matchedOrg) return matchedOrg.id;
+    }
+    const firstOrg = this.organizationsMap.values().next().value;
+    return firstOrg?.id || "org-1";
+  }
+  migrateUserRecord(rawUser, existingRecord) {
+    const emailLower = String(rawUser.email || existingRecord?.email || "").trim().toLowerCase();
+    const isMasterAdmin = emailLower === "luiz@atiiva.com" || rawUser.id === "user-admin" || existingRecord?.id === "user-admin";
+    let passwordHash = isScryptEncoded(rawUser.passwordHash) ? rawUser.passwordHash : isScryptEncoded(existingRecord?.passwordHash) ? existingRecord.passwordHash : void 0;
+    const incomingPlain = typeof rawUser.password === "string" && rawUser.password.trim() ? rawUser.password.trim() : typeof rawUser.temporaryPassword === "string" && rawUser.temporaryPassword.trim() ? rawUser.temporaryPassword.trim() : void 0;
+    if (incomingPlain && !isScryptEncoded(incomingPlain)) {
+      passwordHash = hashPasswordScrypt(incomingPlain).encoded;
+    } else if (incomingPlain && isScryptEncoded(incomingPlain)) {
+      passwordHash = incomingPlain;
+    }
+    if (!passwordHash) {
+      if (isMasterAdmin) {
+        const envAdminPass = process.env.ADMIN_INITIAL_PASSWORD?.trim();
+        if (envAdminPass) {
+          passwordHash = hashPasswordScrypt(envAdminPass).encoded;
+        } else if (isProductionEnv()) {
+          passwordHash = hashPasswordScrypt(crypto2.randomBytes(24).toString("hex")).encoded;
+        } else {
+          passwordHash = hashPasswordScrypt("123").encoded;
+        }
+      } else if (isProductionEnv()) {
+        passwordHash = hashPasswordScrypt(crypto2.randomBytes(24).toString("hex")).encoded;
+      } else {
+        passwordHash = hashPasswordScrypt("Ativa@123").encoded;
+      }
+    }
+    const resolvedSchoolId = this.resolveUserSchoolId({
+      school_id: rawUser.school_id || existingRecord?.school_id,
+      schoolName: rawUser.schoolName || existingRecord?.schoolName
+    });
+    const baseRecord = {
+      ...existingRecord || {},
+      ...rawUser,
+      id: isMasterAdmin ? "user-admin" : rawUser.id || existingRecord?.id || `user-${Date.now()}`,
+      name: isMasterAdmin ? "Luiz Arruda" : rawUser.name || existingRecord?.name || "Educador ATIVA",
+      email: isMasterAdmin ? "luiz@atiiva.com" : emailLower,
+      googleEmail: isMasterAdmin ? "luizarrudag13@gmail.com" : rawUser.googleEmail ? String(rawUser.googleEmail).trim().toLowerCase() : existingRecord?.googleEmail ? String(existingRecord.googleEmail).trim().toLowerCase() : void 0,
+      role: isMasterAdmin ? "ADMIN" : (rawUser.role || existingRecord?.role || "PROFESSOR") === "ADMIN" ? "COORDENADOR" : rawUser.role || existingRecord?.role || "PROFESSOR",
+      school_id: resolvedSchoolId,
+      schoolName: rawUser.schoolName || existingRecord?.schoolName || this.organizationsMap.get(resolvedSchoolId)?.name || "Escola Municipal de Tempo Integral Futuro Ativo",
+      allowedTeams: isMasterAdmin ? ["*"] : rawUser.allowedTeams || existingRecord?.allowedTeams || ["class-1"],
+      status: isMasterAdmin ? "active" : rawUser.status || existingRecord?.status || "active",
+      passwordHash,
+      demoFallbackHashes: []
+    };
+    delete baseRecord.temporaryPassword;
+    delete baseRecord.password;
+    return baseRecord;
+  }
+  getUsers() {
+    return Array.from(this.usersMap.values());
+  }
+  findUserById(id) {
+    const cached = this.userByIdCache.get(id);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.value || void 0;
+    }
+    return this.usersMap.get(id);
+  }
+  findUserByEmail(email) {
+    const lower = String(email || "").trim().toLowerCase();
+    if (!lower) return void 0;
+    const cached = this.userByEmailCache.get(lower);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.value || void 0;
+    }
+    for (const u of this.usersMap.values()) {
+      if (u.email.toLowerCase() === lower || u.googleEmail?.toLowerCase() === lower) {
+        return u;
+      }
+    }
+    return void 0;
+  }
+  findUserByIdentifier(identifier) {
+    const term = String(identifier || "").trim().toLowerCase();
+    if (!term) return void 0;
+    const byEmail = this.findUserByEmail(term);
+    if (byEmail) return byEmail;
+    for (const u of this.usersMap.values()) {
+      if (u.registration_number && u.registration_number.toLowerCase() === term) {
+        return u;
+      }
+    }
+    return void 0;
+  }
+  findMasterAdmin() {
+    const byId = this.findUserById("user-admin");
+    if (byId) return byId;
+    return this.findUserByEmail("luiz@atiiva.com");
+  }
+  async findUserByIdAsync(id) {
+    const cleanId = String(id || "").trim();
+    if (!cleanId) return void 0;
+    const now = Date.now();
+    const cached = this.userByIdCache.get(cleanId);
+    if (cached && cached.expiresAt > now) {
+      return cached.value || void 0;
+    }
+    await this.ensureSeeded();
+    if (this.isScopeFresh("users", "*")) {
+      const hit = this.usersMap.get(cleanId) || null;
+      this.userByIdCache.set(cleanId, { value: hit, expiresAt: now + USER_KEY_CACHE_TTL_MS });
+      return hit || void 0;
+    }
+    const db = this.getDb();
+    const doc = await db.collection(COLLECTIONS.users).doc(cleanId).get();
+    if (!doc.exists) {
+      this.userByIdCache.set(cleanId, { value: null, expiresAt: now + 1e4 });
+      return void 0;
+    }
+    const raw = doc.data();
+    const record = { ...raw, id: raw.id || doc.id };
+    this.cacheUserRecord(record);
+    return record;
+  }
+  async findUserByEmailAsync(email) {
+    const lower = String(email || "").trim().toLowerCase();
+    if (!lower) return void 0;
+    const now = Date.now();
+    const cached = this.userByEmailCache.get(lower);
+    if (cached && cached.expiresAt > now) {
+      return cached.value || void 0;
+    }
+    await this.ensureSeeded();
+    const memHit = this.findUserByEmail(lower);
+    if (memHit && this.isScopeFresh("users", "*")) {
+      this.userByEmailCache.set(lower, { value: memHit, expiresAt: now + USER_KEY_CACHE_TTL_MS });
+      return memHit;
+    }
+    const db = this.getDb();
+    const byEmailSnap = await db.collection(COLLECTIONS.users).where("email", "==", lower).limit(1).get();
+    if (!byEmailSnap.empty) {
+      const doc = byEmailSnap.docs[0];
+      const raw = doc.data();
+      const record = { ...raw, id: raw.id || doc.id };
+      this.cacheUserRecord(record);
+      return record;
+    }
+    const byGoogleSnap = await db.collection(COLLECTIONS.users).where("googleEmail", "==", lower).limit(1).get();
+    if (!byGoogleSnap.empty) {
+      const doc = byGoogleSnap.docs[0];
+      const raw = doc.data();
+      const record = { ...raw, id: raw.id || doc.id };
+      this.cacheUserRecord(record);
+      return record;
+    }
+    this.userByEmailCache.set(lower, { value: null, expiresAt: now + 1e4 });
+    return void 0;
+  }
+  async findUserByIdentifierAsync(identifier) {
+    const rawTerm = String(identifier || "").trim();
+    const term = rawTerm.toLowerCase();
+    if (!term) return void 0;
+    const byEmail = await this.findUserByEmailAsync(term);
+    if (byEmail) return byEmail;
+    const db = this.getDb();
+    const regSnap = await db.collection(COLLECTIONS.users).where("registration_number", "==", rawTerm.toUpperCase()).limit(1).get();
+    if (!regSnap.empty) {
+      const doc = regSnap.docs[0];
+      const raw = doc.data();
+      const record = { ...raw, id: raw.id || doc.id };
+      this.cacheUserRecord(record);
+      return record;
+    }
+    if (rawTerm !== rawTerm.toUpperCase()) {
+      const exactRegSnap = await db.collection(COLLECTIONS.users).where("registration_number", "==", rawTerm).limit(1).get();
+      if (!exactRegSnap.empty) {
+        const doc = exactRegSnap.docs[0];
+        const raw = doc.data();
+        const record = { ...raw, id: raw.id || doc.id };
+        this.cacheUserRecord(record);
+        return record;
+      }
+    }
+    return void 0;
+  }
+  async findMasterAdminAsync() {
+    const byId = await this.findUserByIdAsync("user-admin");
+    if (byId) return byId;
+    return this.findUserByEmailAsync("luiz@atiiva.com");
+  }
+  saveUser(user, _options) {
+    const previous = this.usersMap.get(user.id);
+    this.invalidateUserCaches(previous);
+    this.invalidateUserCaches(user);
+    const normalized = {
+      ...user,
+      email: String(user.email || "").trim().toLowerCase(),
+      googleEmail: user.googleEmail ? String(user.googleEmail).trim().toLowerCase() : void 0
+    };
+    delete normalized.temporaryPassword;
+    delete normalized.password;
+    this.cacheUserRecord(normalized);
+    this.invalidateCollectionScope("users");
+    this.enqueueWrite(`users/${normalized.id}`, async (db) => {
+      await db.collection(COLLECTIONS.users).doc(normalized.id).set(sanitizeUserForFirestore(normalized));
+    });
+    return normalized;
+  }
+  upsertUsers(incomingUsers) {
+    let changed = false;
+    for (const u of incomingUsers) {
+      if (!u || typeof u.email !== "string" || !u.email.trim()) continue;
+      if (u.isExternalGuest) continue;
+      const normalizedEmail = u.email.trim().toLowerCase();
+      const safeIncoming = {
+        ...u,
+        email: normalizedEmail,
+        role: u.role === "ADMIN" && normalizedEmail !== "luiz@atiiva.com" ? "COORDENADOR" : u.role
+      };
+      const existing = this.findUserByEmail(normalizedEmail);
+      const migrated = this.migrateUserRecord(safeIncoming, existing);
+      this.saveUser(migrated);
+      changed = true;
+    }
+    return { changed, count: this.usersMap.size };
+  }
+  deleteUser(id) {
+    const deleted = this.usersMap.get(id);
+    if (!deleted) return void 0;
+    this.usersMap.delete(id);
+    this.invalidateUserCaches(deleted);
+    this.invalidateCollectionScope("users");
+    this.enqueueWrite(`delete users/${id}`, async (db) => {
+      await db.collection(COLLECTIONS.users).doc(id).delete();
+    });
+    return deleted;
+  }
+  deleteUsersByStudentId(studentId) {
+    const toRemove = [];
+    for (const u of this.usersMap.values()) {
+      if (u.studentId === studentId) {
+        toRemove.push(u);
+      }
+    }
+    for (const u of toRemove) {
+      this.deleteUser(u.id);
+    }
+    return toRemove.length;
+  }
+  // ===========================================================================
+  // CLASSES
+  // ===========================================================================
+  getClasses() {
+    return Array.from(this.classesMap.values());
+  }
+  findClassById(id) {
+    return this.classesMap.get(id);
+  }
+  saveClass(classroom) {
+    const normalized = {
+      ...classroom,
+      school_id: classroom.school_id || this.findOrganizationByName(classroom.school_name || "")?.id || this.organizationsMap.values().next().value?.id || "org-1"
+    };
+    this.classesMap.set(normalized.id, normalized);
+    this.invalidateCollectionScope("classes");
+    this.enqueueWrite(`classes/${normalized.id}`, async (db) => {
+      await db.collection(COLLECTIONS.classes).doc(normalized.id).set(stripUndefinedDeep(normalized));
+    });
+    return normalized;
+  }
+  // ===========================================================================
+  // STUDENTS
+  // ===========================================================================
+  getStudents() {
+    return Array.from(this.studentsMap.values());
+  }
+  findStudentById(id) {
+    return this.studentsMap.get(id);
+  }
+  getStudentsByClassId(classId) {
+    return Array.from(this.studentsMap.values()).filter((s) => s.class_id === classId);
+  }
+  saveStudent(student) {
+    this.studentsMap.set(student.id, student);
+    this.invalidateCollectionScope("students");
+    this.enqueueWrite(`students/${student.id}`, async (db) => {
+      await db.collection(COLLECTIONS.students).doc(student.id).set(stripUndefinedDeep(student));
+    });
+    return student;
+  }
+  deleteStudent(id) {
+    const deleted = this.studentsMap.get(id);
+    if (!deleted) return void 0;
+    this.studentsMap.delete(id);
+    this.invalidateCollectionScope("students");
+    this.enqueueWrite(`delete students/${id}`, async (db) => {
+      await db.collection(COLLECTIONS.students).doc(id).delete();
+    });
+    return deleted;
+  }
+  // ===========================================================================
+  // ASSESSMENTS & RESULTS
+  // ===========================================================================
+  getAssessments() {
+    return Array.from(this.assessmentsMap.values());
+  }
+  findAssessmentById(id) {
+    return this.assessmentsMap.get(id);
+  }
+  saveAssessment(assessment, _options) {
+    const normalized = {
+      ...assessment,
+      skill_codes: (assessment.skill_codes || []).map((sk) => normalizeSkillCode(sk)).filter(Boolean)
+    };
+    this.assessmentsMap.set(normalized.id, normalized);
+    this.invalidateCollectionScope("assessments");
+    this.enqueueWrite(`assessments/${normalized.id}`, async (db) => {
+      await db.collection(COLLECTIONS.assessments).doc(normalized.id).set(stripUndefinedDeep(normalized));
+    });
+    return normalized;
+  }
+  getResults() {
+    return Array.from(this.resultsMap.values()).sort(
+      (a, b) => String(b.evaluation_date || "").localeCompare(String(a.evaluation_date || ""))
+    );
+  }
+  getResultsByStudentId(studentId) {
+    return this.getResults().filter((r) => r.student_id === studentId);
+  }
+  addResult(result) {
+    const normalized = {
+      ...result,
+      mastered_skills: (result.mastered_skills || []).map((sk) => normalizeSkillCode(sk)).filter(Boolean)
+    };
+    this.resultsMap.set(normalized.id, normalized);
+    this.invalidateCollectionScope("results");
+    this.enqueueWrite(`results/${normalized.id}`, async (db) => {
+      await db.collection(COLLECTIONS.results).doc(normalized.id).set(stripUndefinedDeep(normalized));
+    });
+    return normalized;
+  }
+  // ===========================================================================
+  // LESSON PLANS & CHECK-INS
+  // ===========================================================================
+  hydrateLessonPlan(plan) {
+    const officialClass = this.classesMap.get(plan.class_id);
+    const resolvedTeacherId = plan.teacher_id || officialClass?.teacher_id || "teacher-1";
+    const officialTeacher = this.usersMap.get(resolvedTeacherId);
+    const validStudentIds = [];
+    const hydratedStudentNames = [];
+    for (const sid of plan.target_student_ids || []) {
+      const std = this.studentsMap.get(sid);
+      if (std) {
+        validStudentIds.push(std.id);
+        hydratedStudentNames.push(std.name);
+      }
+    }
+    const normalizedTargetSkills = Array.from(
+      new Set((plan.target_skills || []).map((sk) => normalizeSkillCode(sk)).filter(Boolean))
+    );
+    const normalizeMoment = (m, momentNumber) => {
+      const existingMedia = Array.isArray(m.media_resources) ? m.media_resources : [];
+      const extractedMedia = existingMedia.length > 0 ? existingMedia : extractMediaResources(
+        m.links,
+        m.description,
+        Array.isArray(m.materials) ? m.materials.join(" ") : m.materials
+      );
+      return {
+        ...m,
+        moment: momentNumber,
+        skill_code: m.skill_code ? normalizeSkillCode(m.skill_code) : void 0,
+        duration_minutes: Math.max(0, Number(m.duration_minutes) || 0),
+        links: m.links ? String(m.links).trim() : void 0,
+        media_resources: extractedMedia,
+        execution_steps: Array.isArray(m.execution_steps) ? m.execution_steps : void 0
+      };
+    };
+    const hydratedMoments = plan.moments ? {
+      moment1: normalizeMoment(plan.moments.moment1, 1),
+      moment2: normalizeMoment(plan.moments.moment2, 2),
+      moment3: normalizeMoment(plan.moments.moment3, 3),
+      moment4: normalizeMoment(plan.moments.moment4, 4)
+    } : plan.moments;
+    const momentsSum = hydratedMoments ? (hydratedMoments.moment1.duration_minutes || 0) + (hydratedMoments.moment2.duration_minutes || 0) + (hydratedMoments.moment3.duration_minutes || 0) + (hydratedMoments.moment4.duration_minutes || 0) : Number(plan.total_duration_minutes) || 80;
+    return {
+      ...plan,
+      class_id: officialClass?.id || plan.class_id,
+      class_name: officialClass ? officialClass.name : plan.class_name,
+      teacher_id: officialTeacher?.id || resolvedTeacherId,
+      teacher_name: officialTeacher ? officialTeacher.name : plan.teacher_name,
+      target_student_ids: validStudentIds.length > 0 ? validStudentIds : plan.target_student_ids || [],
+      target_student_names: hydratedStudentNames.length > 0 ? hydratedStudentNames : plan.target_student_names || [],
+      target_skills: normalizedTargetSkills.length > 0 ? normalizedTargetSkills : ["L1"],
+      total_duration_minutes: Math.min(90, Number(plan.total_duration_minutes) || momentsSum || 80),
+      moments: hydratedMoments
+    };
+  }
+  getLessonPlans() {
+    return Array.from(this.lessonPlansMap.values()).sort(
+      (a, b) => String(b.created_at || b.date || "").localeCompare(String(a.created_at || a.date || ""))
+    );
+  }
+  findLessonPlanById(id) {
+    return this.lessonPlansMap.get(id);
+  }
+  saveLessonPlan(plan) {
+    const hydrated = this.hydrateLessonPlan(plan);
+    this.lessonPlansMap.set(hydrated.id, hydrated);
+    this.invalidateCollectionScope("lessonPlans");
+    this.enqueueWrite(`lessonPlans/${hydrated.id}`, async (db) => {
+      await db.collection(COLLECTIONS.lessonPlans).doc(hydrated.id).set(stripUndefinedDeep(hydrated));
+    });
+    return hydrated;
+  }
+  deleteLessonPlan(id) {
+    const existing = this.lessonPlansMap.get(id);
+    if (!existing) return void 0;
+    const deleted = this.hydrateLessonPlan(existing);
+    this.lessonPlansMap.delete(id);
+    this.invalidateCollectionScope("lessonPlans");
+    this.enqueueWrite(`delete lessonPlans/${id}`, async (db) => {
+      await db.collection(COLLECTIONS.lessonPlans).doc(id).delete();
+    });
+    return deleted;
+  }
+  getCheckins(planId) {
+    let list = Array.from(this.checkinsMap.values()).sort(
+      (a, b) => String(b.created_at || b.completed_at || "").localeCompare(
+        String(a.created_at || a.completed_at || "")
+      )
+    );
+    if (planId) {
+      list = list.filter((c) => c.plan_id === planId);
+    }
+    return list;
+  }
+  saveCheckin(checkin) {
+    this.checkinsMap.set(checkin.id, checkin);
+    this.invalidateCollectionScope("checkins");
+    this.enqueueWrite(`checkins/${checkin.id}`, async (db) => {
+      await db.collection(COLLECTIONS.checkins).doc(checkin.id).set(stripUndefinedDeep(checkin));
+    });
+    return checkin;
+  }
+  // ===========================================================================
+  // CUSTOM ACTIVITIES (ACERVO DA ESCOLA + ATIVIDADES IA)
+  // ===========================================================================
+  getCustomActivities(schoolId, track) {
+    let list = Array.from(this.customActivitiesMap.values()).sort(
+      (a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))
+    );
+    if (schoolId && schoolId !== "*") {
+      list = list.filter((a) => a.school_id === schoolId);
+    }
+    if (track) {
+      const lowerTrack = track.trim().toLowerCase();
+      list = list.filter((a) => (a.track || "").toLowerCase() === lowerTrack);
+    }
+    return list;
+  }
+  saveCustomActivity(activity) {
+    const normalized = {
+      ...activity,
+      skill_code: normalizeSkillCode(activity.skill_code) || activity.skill_code,
+      media_resources: Array.isArray(activity.media_resources) && activity.media_resources.length > 0 ? activity.media_resources : extractMediaResources(activity.links, activity.description, activity.materials)
+    };
+    this.customActivitiesMap.set(normalized.id, normalized);
+    this.invalidateCollectionScope("customActivities");
+    this.enqueueWrite(`customActivities/${normalized.id}`, async (db) => {
+      await db.collection(COLLECTIONS.customActivities).doc(normalized.id).set(stripUndefinedDeep(normalized));
+    });
+    return normalized;
+  }
+  // ===========================================================================
+  // ADAPTIVE SESSIONS
+  // ===========================================================================
+  getAdaptiveSessions() {
+    const out = {};
+    for (const [id, session] of this.adaptiveSessionsMap.entries()) {
+      out[id] = session;
+    }
+    return out;
+  }
+  getAdaptiveSessionById(sessionId) {
+    return this.adaptiveSessionsMap.get(sessionId);
+  }
+  findUnfinishedAdaptiveSession(studentId, track, assessmentId) {
+    for (const s of this.adaptiveSessionsMap.values()) {
+      if (s.student_id === studentId && (!assessmentId || s.assessment_id === assessmentId) && s.track === track && !s.is_finished) {
+        return s;
+      }
+    }
+    return void 0;
+  }
+  saveAdaptiveSession(session) {
+    this.adaptiveSessionsMap.set(session.id, session);
+    this.invalidateCollectionScope("adaptiveSessions");
+    this.enqueueWrite(`adaptiveSessions/${session.id}`, async (db) => {
+      await db.collection(COLLECTIONS.adaptiveSessions).doc(session.id).set(stripUndefinedDeep(session));
+    });
+    return session;
+  }
+  // ===========================================================================
+  // AUDIT LOGS (LGPD Art. 14 — APPEND-ONLY NO FIRESTORE, SEM TETO CIRCULAR DE 2.000)
+  // ===========================================================================
+  getAuditLogs(filter) {
+    let logs = Array.from(this.auditLogsMap.values()).sort(
+      (a, b) => String(b.timestamp || "").localeCompare(String(a.timestamp || ""))
+    );
+    if (filter?.school_id && filter.school_id !== "*") {
+      logs = logs.filter((l) => l.school_id === filter.school_id);
+    }
+    if (filter?.actor_user_id) {
+      logs = logs.filter((l) => l.actor_user_id === filter.actor_user_id);
+    }
+    if (filter?.action) {
+      logs = logs.filter((l) => l.action === filter.action);
+    }
+    if (filter?.resource_type) {
+      logs = logs.filter((l) => l.resource_type === filter.resource_type);
+    }
+    if (filter?.limit && filter.limit > 0) {
+      logs = logs.slice(0, filter.limit);
+    }
+    return logs;
+  }
+  appendAuditLog(entry) {
+    const timestamp = entry.timestamp || (/* @__PURE__ */ new Date()).toISOString();
+    const record = {
+      id: entry.id || `audit-${Date.now()}-${crypto2.randomBytes(3).toString("hex")}`,
+      timestamp,
+      actor_user_id: entry.actor_user_id,
+      actor_role: entry.actor_role,
+      actor_email: entry.actor_email,
+      school_id: entry.school_id,
+      action: entry.action,
+      resource_type: entry.resource_type,
+      resource_id: entry.resource_id,
+      ip_address: entry.ip_address,
+      metadata: entry.metadata
+    };
+    this.auditLogsMap.set(record.id, record);
+    this.invalidateCollectionScope("auditLogs");
+    this.enqueueWrite(`auditLogs/${record.id}`, async (db) => {
+      await db.collection(COLLECTIONS.auditLogs).doc(record.id).set(stripUndefinedDeep({ ...record, createdAt: timestamp }));
+    });
+    return record;
+  }
+  // ===========================================================================
+  // SUPPORTING COLLECTIONS (ATTENDANCE, PORTFOLIO, COMMENTS)
+  // ===========================================================================
+  getAttendance() {
+    return Array.from(this.attendanceMap.values()).sort(
+      (a, b) => String(b.date || "").localeCompare(String(a.date || ""))
+    );
+  }
+  saveAttendance(record) {
+    let resolvedId = record.id;
+    for (const existing of this.attendanceMap.values()) {
+      if (existing.class_id === record.class_id && existing.date === record.date) {
+        resolvedId = existing.id;
+        break;
+      }
+    }
+    const normalized = { ...record, id: resolvedId };
+    this.attendanceMap.set(normalized.id, normalized);
+    this.invalidateCollectionScope("attendance");
+    this.enqueueWrite(`attendance/${normalized.id}`, async (db) => {
+      await db.collection(COLLECTIONS.attendance).doc(normalized.id).set(stripUndefinedDeep(normalized));
+    });
+    return normalized;
+  }
+  getPortfolio() {
+    return Array.from(this.portfolioMap.values()).sort(
+      (a, b) => String(b.date || "").localeCompare(String(a.date || ""))
+    );
+  }
+  addPortfolioItem(item) {
+    this.portfolioMap.set(item.id, item);
+    this.invalidateCollectionScope("portfolio");
+    this.enqueueWrite(`portfolio/${item.id}`, async (db) => {
+      await db.collection(COLLECTIONS.portfolio).doc(item.id).set(stripUndefinedDeep(item));
+    });
+    return item;
+  }
+  getComments(activityId) {
+    const all = Array.from(this.commentsMap.values()).sort(
+      (a, b) => String(a.created_at || "").localeCompare(String(b.created_at || ""))
+    );
+    if (activityId) {
+      return all.filter((c) => c.activity_id === activityId);
+    }
+    return all;
+  }
+  addComment(comment) {
+    this.commentsMap.set(comment.id, comment);
+    this.invalidateCollectionScope("comments");
+    this.enqueueWrite(`comments/${comment.id}`, async (db) => {
+      await db.collection(COLLECTIONS.comments).doc(comment.id).set(stripUndefinedDeep(comment));
+    });
+    return comment;
+  }
+  deleteComment(id) {
+    const deleted = this.commentsMap.get(id);
+    if (!deleted) return void 0;
+    this.commentsMap.delete(id);
+    this.invalidateCollectionScope("comments");
+    this.enqueueWrite(`delete comments/${id}`, async (db) => {
+      await db.collection(COLLECTIONS.comments).doc(id).delete();
+    });
+    return deleted;
+  }
+};
+
+// server/repositories/JsonFileRepository.ts
+import crypto3 from "crypto";
 import fs2 from "fs";
 import path2 from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
 var __filename2 = fileURLToPath2(import.meta.url);
 var __dirname2 = path2.dirname(__filename2);
-var DEFAULT_STORE_PATH = path2.resolve(__dirname2, "..", "..", "data", "db_store.json");
+var SOURCE_STORE_PATH = path2.resolve(__dirname2, "..", "..", "data", "db_store.json");
+var VERCEL_TMP_STORE_PATH = "/tmp/atiiva_db_store.json";
 var MAX_AUDIT_LOGS = 2e3;
-var isProductionEnv = () => process.env.NODE_ENV === "production";
+var isVercelRuntime = () => process.env.VERCEL === "1";
+var isProductionEnv2 = () => process.env.NODE_ENV === "production";
+function resolveDefaultStorePath() {
+  return isVercelRuntime() ? VERCEL_TMP_STORE_PATH : SOURCE_STORE_PATH;
+}
 var DEMO_SEED_PASSWORD_HASHES = {};
-if (!isProductionEnv()) {
+if (!isProductionEnv2()) {
   for (const su of SEED_USERS) {
     const plainSeedPass = (su.temporaryPassword || "Ativa@123").trim();
     DEMO_SEED_PASSWORD_HASHES[su.id] = hashPasswordScrypt(plainSeedPass).encoded;
     DEMO_SEED_PASSWORD_HASHES[su.email.toLowerCase()] = DEMO_SEED_PASSWORD_HASHES[su.id];
   }
 }
-var COMMON_PREVIEW_DEMO_HASHES = isProductionEnv() ? [] : [
+var COMMON_PREVIEW_DEMO_HASHES = isProductionEnv2() ? [] : [
   hashPasswordScrypt("123").encoded,
   hashPasswordScrypt("Ativa@123").encoded
 ];
 var JsonFileRepository = class {
-  constructor(storePath = DEFAULT_STORE_PATH) {
+  constructor(storePath) {
     this.provider = "json";
     this.organizations = [...SEED_ORGANIZATIONS];
     this.users = [];
@@ -8064,9 +8681,36 @@ var JsonFileRepository = class {
     this.portfolio = [...SEED_PORTFOLIO];
     this.comments = [...SEED_COMMENTS];
     this.customActivities = [];
-    this.storePath = path2.resolve(storePath);
+    this.checkins = [];
+    this.sessions = {};
+    const resolvedPath = path2.resolve(storePath || resolveDefaultStorePath());
+    this.storePath = resolvedPath;
     this.dataDir = path2.dirname(this.storePath);
+    if (isVercelRuntime() && !storePath) {
+      this.bootstrapVercelTmpStore();
+    }
     this.loadFromDisk();
+  }
+  bootstrapVercelTmpStore() {
+    try {
+      if (fs2.existsSync(this.storePath)) {
+        return;
+      }
+      const candidateSourcePaths = [
+        SOURCE_STORE_PATH,
+        path2.resolve(process.cwd(), "data", "db_store.json")
+      ];
+      for (const candidate of candidateSourcePaths) {
+        if (candidate !== this.storePath && fs2.existsSync(candidate)) {
+          const initialRaw = fs2.readFileSync(candidate, "utf-8");
+          this.ensureDataDir();
+          fs2.writeFileSync(this.storePath, initialRaw, { encoding: "utf-8", mode: 384 });
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn("[JsonFileRepository] Aviso ao inicializar /tmp/atiiva_db_store.json na Vercel:", err);
+    }
   }
   ensureDataDir() {
     if (!fs2.existsSync(this.dataDir)) {
@@ -8100,10 +8744,12 @@ var JsonFileRepository = class {
         attendance: this.attendance,
         portfolio: this.portfolio,
         comments: this.comments,
-        customActivities: this.customActivities
+        customActivities: this.customActivities,
+        checkins: this.checkins,
+        sessions: this.sessions
       };
       const serialized = JSON.stringify(snapshot, null, 2);
-      const uniqueSuffix = `${process.pid}.${Date.now()}.${crypto2.randomBytes(4).toString("hex")}`;
+      const uniqueSuffix = `${process.pid}.${Date.now()}.${crypto3.randomBytes(4).toString("hex")}`;
       tempFilePath = path2.join(this.dataDir, `.db_store.${uniqueSuffix}.tmp`);
       fs2.writeFileSync(tempFilePath, serialized, { encoding: "utf-8", mode: 384 });
       fs2.renameSync(tempFilePath, this.storePath);
@@ -8247,6 +8893,19 @@ var JsonFileRepository = class {
         if (Array.isArray(data.comments)) {
           this.comments = data.comments;
         }
+        if (Array.isArray(data.checkins)) {
+          this.checkins = data.checkins;
+        }
+        if (data.sessions && typeof data.sessions === "object") {
+          const now = Date.now();
+          const active = {};
+          for (const [tok, sess] of Object.entries(data.sessions)) {
+            if (sess && sess.userId && Number(sess.expiresAt) > now) {
+              active[tok] = { ...sess, token: sess.token || tok };
+            }
+          }
+          this.sessions = active;
+        }
         this.persist();
         return;
       }
@@ -8304,8 +8963,8 @@ var JsonFileRepository = class {
         const envAdminPass = process.env.ADMIN_INITIAL_PASSWORD?.trim();
         if (envAdminPass) {
           passwordHash = hashPasswordScrypt(envAdminPass).encoded;
-        } else if (isProductionEnv()) {
-          const ephemeralSecret = crypto2.randomBytes(24).toString("hex");
+        } else if (isProductionEnv2()) {
+          const ephemeralSecret = crypto3.randomBytes(24).toString("hex");
           console.warn(
             "[JsonFileRepository] AVISO DE SEGURAN\xC7A: ADMIN_INITIAL_PASSWORD n\xE3o definida em produ\xE7\xE3o. Gerado hash aleat\xF3rio de bloqueio para o Master Admin."
           );
@@ -8313,16 +8972,16 @@ var JsonFileRepository = class {
         } else {
           passwordHash = hashPasswordScrypt("123").encoded;
         }
-      } else if (seedMatch && !isProductionEnv()) {
+      } else if (seedMatch && !isProductionEnv2()) {
         passwordHash = DEMO_SEED_PASSWORD_HASHES[seedMatch.id] || hashPasswordScrypt(seedMatch.temporaryPassword || "Ativa@123").encoded;
-      } else if (isProductionEnv()) {
-        passwordHash = hashPasswordScrypt(crypto2.randomBytes(24).toString("hex")).encoded;
+      } else if (isProductionEnv2()) {
+        passwordHash = hashPasswordScrypt(crypto3.randomBytes(24).toString("hex")).encoded;
       } else {
         passwordHash = hashPasswordScrypt("Ativa@123").encoded;
       }
     }
     const fallbackHashes = /* @__PURE__ */ new Set();
-    if (!isProductionEnv()) {
+    if (!isProductionEnv2()) {
       if (seedMatch && DEMO_SEED_PASSWORD_HASHES[seedMatch.id]) {
         fallbackHashes.add(DEMO_SEED_PASSWORD_HASHES[seedMatch.id]);
       }
@@ -8379,6 +9038,47 @@ var JsonFileRepository = class {
     return this.users.find(
       (u) => u.email?.toLowerCase() === "luiz@atiiva.com" || u.id === "user-admin"
     );
+  }
+  async findUserByIdAsync(id) {
+    return this.findUserById(id);
+  }
+  async findUserByEmailAsync(email) {
+    return this.findUserByEmail(email);
+  }
+  async findUserByIdentifierAsync(identifier) {
+    return this.findUserByIdentifier(identifier);
+  }
+  async findMasterAdminAsync() {
+    return this.findMasterAdmin();
+  }
+  async getSession(token) {
+    const cleanToken = String(token || "").trim();
+    if (!cleanToken) return void 0;
+    const sess = this.sessions[cleanToken];
+    if (!sess) return void 0;
+    if (sess.expiresAt <= Date.now()) {
+      delete this.sessions[cleanToken];
+      this.persist();
+      return void 0;
+    }
+    return sess;
+  }
+  async saveSession(session) {
+    const now = Date.now();
+    for (const [tok, existing] of Object.entries(this.sessions)) {
+      if (existing.expiresAt <= now) {
+        delete this.sessions[tok];
+      }
+    }
+    this.sessions[session.token] = session;
+    this.persist();
+  }
+  async deleteSession(token) {
+    const cleanToken = String(token || "").trim();
+    if (!cleanToken || !this.sessions[cleanToken]) return false;
+    delete this.sessions[cleanToken];
+    this.persist();
+    return true;
   }
   saveUser(user, options) {
     const idx = this.users.findIndex((u) => u.id === user.id);
@@ -8594,6 +9294,22 @@ var JsonFileRepository = class {
     this.persist();
     return deleted;
   }
+  getCheckins(planId) {
+    if (planId) {
+      return this.checkins.filter((c) => c.plan_id === planId);
+    }
+    return this.checkins;
+  }
+  saveCheckin(checkin) {
+    const idx = this.checkins.findIndex((c) => c.id === checkin.id);
+    if (idx >= 0) {
+      this.checkins[idx] = checkin;
+    } else {
+      this.checkins.unshift(checkin);
+    }
+    this.persist();
+    return checkin;
+  }
   // ===========================================================================
   // CUSTOM ACTIVITIES (ACERVO DA ESCOLA)
   // ===========================================================================
@@ -8666,7 +9382,7 @@ var JsonFileRepository = class {
   }
   appendAuditLog(entry) {
     const record = {
-      id: entry.id || `audit-${Date.now()}-${crypto2.randomBytes(3).toString("hex")}`,
+      id: entry.id || `audit-${Date.now()}-${crypto3.randomBytes(3).toString("hex")}`,
       timestamp: entry.timestamp || (/* @__PURE__ */ new Date()).toISOString(),
       actor_user_id: entry.actor_user_id,
       actor_role: entry.actor_role,
@@ -8729,12 +9445,35 @@ var JsonFileRepository = class {
     this.persist();
     return deleted;
   }
+  // ===========================================================================
+  // SERVERLESS LIFECYCLE & HEALTH HOOKS (NO-OP PARA JSON LOCAL)
+  // ===========================================================================
+  async ensureReadyForRoute(_routePath, _options) {
+  }
+  hasPendingWrites() {
+    return false;
+  }
+  async flushPendingWrites() {
+  }
+  async checkConnection() {
+    return true;
+  }
 };
 
 // server/repositories/index.ts
 var singletonRepository = null;
 function createDataRepository(providerOverride) {
   const provider = String(providerOverride || process.env.DB_PROVIDER || "json").trim().toLowerCase();
+  if (provider === "firestore") {
+    const adminApp = getFirebaseAdminApp();
+    if (!adminApp) {
+      console.warn(
+        '[DataRepositoryFactory] DB_PROVIDER="firestore" configurado, mas Firebase Admin SDK n\xE3o foi inicializado (verifique FIREBASE_SERVICE_ACCOUNT_JSON). Utilizando JsonFileRepository como fallback seguro.'
+      );
+      return new JsonFileRepository();
+    }
+    return new FirestoreRepository();
+  }
   if (provider === "json" || !provider) {
     return new JsonFileRepository();
   }
@@ -8756,98 +9495,187 @@ function getDataRepository() {
   return singletonRepository;
 }
 
-// server/firebaseAdmin.ts
-import { cert, getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
-var cachedApp = null;
-var initAttempted = false;
-var initError = null;
-function parseServiceAccountFromEnv() {
-  const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
-  if (rawJson) {
-    try {
-      const parsed = JSON.parse(rawJson);
-      const projectId2 = String(parsed.project_id || parsed.projectId || "").trim();
-      const clientEmail2 = String(parsed.client_email || parsed.clientEmail || "").trim();
-      const privateKey = String(parsed.private_key || parsed.privateKey || "").replace(/\\n/g, "\n").trim();
-      if (!projectId2 || !clientEmail2 || !privateKey) {
-        initError = "FIREBASE_SERVICE_ACCOUNT_JSON incompleto: project_id, client_email e private_key s\xE3o obrigat\xF3rios.";
-        return null;
+// server/mapaQuestionLoader.ts
+import fs3 from "fs";
+import path3 from "path";
+import { fileURLToPath as fileURLToPath3 } from "url";
+var VALID_MAPA_QUESTION_FORMATS = [
+  "multiple_choice",
+  "visual_svg",
+  "audio_listen",
+  "speech_record"
+];
+var VALID_MAPA_AUDIO_LANGS = ["pt-BR", "en-US"];
+var __filename3 = fileURLToPath3(import.meta.url);
+var __dirname3 = path3.dirname(__filename3);
+var MAPA_TRACK_FILES = {
+  Leitura: "mapa_questoes_leitura.json",
+  Matem\u00E1tica: "mapa_questoes_matematica.json",
+  Reda\u00E7\u00E3o: "mapa_questoes_escrita.json",
+  Ingl\u00EAs: "mapa_questoes_ingles.json"
+};
+var cachedModularByTrack = null;
+var cachedAdaptiveAll = null;
+var isRegisteredInBank = false;
+function resolveMapaQuestionFormat(item) {
+  if (item && typeof item.format === "string" && VALID_MAPA_QUESTION_FORMATS.includes(item.format)) {
+    return item.format;
+  }
+  return "multiple_choice";
+}
+function validateMapaQuestionSchema(item) {
+  if (!item || typeof item !== "object") {
+    return { valid: false, format: "multiple_choice", reason: "item_not_object" };
+  }
+  if (item.format !== void 0 && (typeof item.format !== "string" || !VALID_MAPA_QUESTION_FORMATS.includes(item.format))) {
+    return { valid: false, format: "multiple_choice", reason: "invalid_format" };
+  }
+  const format = resolveMapaQuestionFormat(item);
+  if (typeof item.id !== "string" || item.id.trim().length === 0) {
+    return { valid: false, format, reason: "missing_id" };
+  }
+  if (typeof item.competencyCode !== "string" || item.competencyCode.trim().length === 0) {
+    return { valid: false, format, reason: "missing_competency_code" };
+  }
+  if (typeof item.stem !== "string" || item.stem.trim().length === 0) {
+    return { valid: false, format, reason: "missing_stem" };
+  }
+  if (typeof item.explanation !== "string") {
+    return { valid: false, format, reason: "missing_explanation" };
+  }
+  if (format === "speech_record") {
+    if (typeof item.expectedSpeech !== "string" || item.expectedSpeech.trim().length === 0) {
+      return { valid: false, format, reason: "missing_expected_speech" };
+    }
+    if (item.speechRubric !== void 0 && (typeof item.speechRubric !== "string" || item.speechRubric.trim().length === 0)) {
+      return { valid: false, format, reason: "invalid_speech_rubric" };
+    }
+    if (item.audioLang !== void 0 && !VALID_MAPA_AUDIO_LANGS.includes(item.audioLang)) {
+      return { valid: false, format, reason: "invalid_audio_lang" };
+    }
+    if (item.options !== void 0) {
+      if (!Array.isArray(item.options)) {
+        return { valid: false, format, reason: "invalid_options_array" };
       }
-      return {
-        projectId: projectId2,
-        clientEmail: clientEmail2,
-        privateKey
-      };
-    } catch (err) {
-      initError = `FIREBASE_SERVICE_ACCOUNT_JSON inv\xE1lido: ${err?.message || "erro de parsing JSON"}`;
-      return null;
+      if (item.options.length > 0 && (typeof item.correctIndex !== "number" || item.correctIndex < 0 || item.correctIndex >= item.options.length)) {
+        return { valid: false, format, reason: "invalid_correct_index" };
+      }
+    }
+    return { valid: true, format };
+  }
+  if (!Array.isArray(item.options) || item.options.length < 2) {
+    return { valid: false, format, reason: "insufficient_options" };
+  }
+  if (typeof item.correctIndex !== "number" || item.correctIndex < 0 || item.correctIndex >= item.options.length) {
+    return { valid: false, format, reason: "invalid_correct_index" };
+  }
+  if (format === "visual_svg") {
+    if (typeof item.visualSvg !== "string" || !isSafeInlineSvg(item.visualSvg)) {
+      return { valid: false, format, reason: "invalid_or_unsafe_visual_svg" };
     }
   }
-  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
-  const rawPrivateKey = process.env.FIREBASE_PRIVATE_KEY?.trim();
-  if (projectId || clientEmail || rawPrivateKey) {
-    if (!projectId || !clientEmail || !rawPrivateKey) {
-      initError = "Configura\xE7\xE3o Firebase Admin incompleta: defina FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL e FIREBASE_PRIVATE_KEY.";
-      return null;
+  if (format === "audio_listen") {
+    if (typeof item.audioText !== "string" || item.audioText.trim().length === 0) {
+      return { valid: false, format, reason: "missing_audio_text" };
     }
-    return {
-      projectId,
-      clientEmail,
-      privateKey: rawPrivateKey.replace(/\\n/g, "\n")
-    };
+    if (item.audioLang !== void 0 && !VALID_MAPA_AUDIO_LANGS.includes(item.audioLang)) {
+      return { valid: false, format, reason: "invalid_audio_lang" };
+    }
+  }
+  return { valid: true, format };
+}
+function normalizeLoadedQuestion(item) {
+  const format = resolveMapaQuestionFormat(item);
+  const normalized = {
+    ...item,
+    format
+  };
+  if (typeof item.visualSvg === "string" && item.visualSvg.trim().length > 0) {
+    normalized.visualSvg = sanitizeInlineSvg(item.visualSvg);
+  }
+  if (format === "speech_record" && !Array.isArray(normalized.options)) {
+    normalized.options = [];
+  }
+  return normalized;
+}
+function resolveDataFilePath(fileName) {
+  const candidates = [
+    path3.join(__dirname3, "..", "data", fileName),
+    path3.join(process.cwd(), "data", fileName),
+    path3.join(__dirname3, "data", fileName)
+  ];
+  for (const candidate of candidates) {
+    if (fs3.existsSync(candidate)) {
+      return candidate;
+    }
   }
   return null;
 }
-function getFirebaseAdminApp() {
-  if (cachedApp) return cachedApp;
-  const existingApps = getApps();
-  if (existingApps.length > 0) {
-    cachedApp = existingApps[0];
-    return cachedApp;
+function loadModularMapaQuestionsByTrack(forceReload = false) {
+  if (cachedModularByTrack && !forceReload) {
+    return cachedModularByTrack;
   }
-  if (initAttempted) {
-    return null;
-  }
-  initAttempted = true;
-  const serviceAccount = parseServiceAccountFromEnv();
-  if (!serviceAccount) {
-    if (!initError) {
-      initError = "Credenciais do Firebase Admin n\xE3o configuradas (defina FIREBASE_SERVICE_ACCOUNT_JSON ou FIREBASE_PROJECT_ID + FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY).";
+  const byTrack = /* @__PURE__ */ new Map();
+  for (const [track, fileName] of Object.entries(MAPA_TRACK_FILES)) {
+    const filePath = resolveDataFilePath(fileName);
+    if (!filePath) {
+      console.warn(
+        JSON.stringify({
+          level: "warn",
+          event: "MAPA_MODULAR_FILE_MISSING",
+          track,
+          fileName,
+          timestamp: (/* @__PURE__ */ new Date()).toISOString()
+        })
+      );
+      byTrack.set(track, []);
+      continue;
     }
-    return null;
+    try {
+      const raw = fs3.readFileSync(filePath, "utf-8");
+      const parsed = JSON.parse(raw);
+      const validItems = Array.isArray(parsed) ? parsed.filter((item) => validateMapaQuestionSchema(item).valid).map((item) => normalizeLoadedQuestion(item)) : [];
+      byTrack.set(track, validItems);
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          event: "MAPA_MODULAR_FILE_PARSE_ERROR",
+          track,
+          fileName,
+          error: err?.message || String(err),
+          timestamp: (/* @__PURE__ */ new Date()).toISOString()
+        })
+      );
+      byTrack.set(track, []);
+    }
   }
-  try {
-    cachedApp = initializeApp({
-      credential: cert(serviceAccount),
-      projectId: serviceAccount.projectId
-    });
-    initError = null;
-    return cachedApp;
-  } catch (err) {
-    initError = `Falha ao inicializar Firebase Admin SDK: ${err?.message || String(err)}`;
-    return null;
-  }
+  cachedModularByTrack = byTrack;
+  cachedAdaptiveAll = null;
+  isRegisteredInBank = false;
+  return byTrack;
 }
-async function verifyFirebaseIdToken(idToken) {
-  const cleanToken = String(idToken || "").trim();
-  if (!cleanToken) {
-    throw new Error("ID Token ausente.");
+function ensureServerMapaBankLoaded(forceReload = false) {
+  if (isRegisteredInBank && cachedAdaptiveAll && !forceReload) {
+    return cachedAdaptiveAll;
   }
-  const app2 = getFirebaseAdminApp();
-  if (!app2) {
-    throw new Error(
-      initError || "Firebase Admin n\xE3o configurado no servidor para validar tokens Google."
-    );
+  const byTrack = loadModularMapaQuestionsByTrack(forceReload);
+  const allModular = [];
+  for (const items of byTrack.values()) {
+    allModular.push(...items);
   }
-  return getAuth(app2).verifyIdToken(cleanToken, true);
+  const allAdaptive = allModular.map(modularToAdaptiveQuestion);
+  registerModularQuestionBank(allAdaptive);
+  cachedAdaptiveAll = allAdaptive;
+  isRegisteredInBank = true;
+  return allAdaptive;
 }
 
 // server.ts
 dotenv.config();
-var __filename3 = fileURLToPath3(import.meta.url);
-var __dirname3 = path3.dirname(__filename3);
+ensureServerMapaBankLoaded();
+var __filename4 = fileURLToPath4(import.meta.url);
+var __dirname4 = path4.dirname(__filename4);
 var app = express();
 app.set("trust proxy", 1);
 var PORT = Number(process.env.PORT) || 3e3;
@@ -8861,12 +9689,110 @@ app.use((req, res, next) => {
   next();
 });
 var repo = getDataRepository();
+app.get("/api/health", async (_req, res) => {
+  const firebaseAdminProjectId = getFirebaseAdminProjectId();
+  const firestoreConnected = repo.provider === "firestore" ? await repo.checkConnection() : firebaseAdminProjectId ? await probeFirestoreConnection() : false;
+  res.json({
+    ok: true,
+    vercel: process.env.VERCEL === "1",
+    firebaseAdminInitialized: Boolean(firebaseAdminProjectId),
+    firestoreConnected,
+    dbProvider: repo.provider
+  });
+});
 var dbActivities = [
   ...SEED_ACTIVITIES,
   ...ALL_COMPETENCY_ACTIVITIES.filter(
     (a) => !SEED_ACTIVITIES.some((sa) => sa.skill_code === a.skill_code)
   )
 ];
+function activityToCustomActivityRecord(activity, user, schoolId) {
+  const normalizedSkill = normalizeSkillCode(activity.skill_code || activity.target_skill_code || "L2") || "L2";
+  const materialsStr = Array.isArray(activity.materials) ? activity.materials.map((m) => String(m || "").trim()).filter(Boolean).join(", ") : String(activity.materials || "").trim();
+  const rawGuide = activity.full_guide;
+  const executionSteps = Array.isArray(activity.execution_steps) && activity.execution_steps.length > 0 ? activity.execution_steps : [
+    {
+      stepNumber: 1,
+      title: "Etapa 1 \u2014 Prepara\xE7\xE3o",
+      durationMinutes: 5,
+      instruction: rawGuide?.preparation || "Preparar materiais e organizar a sala em ilhas colaborativas."
+    },
+    {
+      stepNumber: 2,
+      title: "Etapa 2 \u2014 Primeiro Momento",
+      durationMinutes: 10,
+      instruction: rawGuide?.first_moment || "Acolhimento, contextualiza\xE7\xE3o e desafio disparador."
+    },
+    {
+      stepNumber: 3,
+      title: "Etapa 3 \u2014 Pr\xE1tica Colaborativa",
+      durationMinutes: Math.max(15, (Number(activity.duration_minutes) || 45) - 25),
+      instruction: rawGuide?.second_moment || "Investiga\xE7\xE3o pr\xE1tica em duplas ou pequenos grupos com media\xE7\xE3o."
+    },
+    {
+      stepNumber: 4,
+      title: "Etapa 4 \u2014 Revis\xE3o e S\xEDntese",
+      durationMinutes: 10,
+      instruction: rawGuide?.review || "Roda de partilha e sistematiza\xE7\xE3o coletiva dos aprendizados."
+    }
+  ];
+  const title = String(activity.activity_name || activity.title || "").trim() || `Atividade ${normalizedSkill}`;
+  const description = String(activity.description || "").trim() || title;
+  const links = typeof activity.links === "string" ? activity.links.trim() : "";
+  return {
+    id: activity.id || `custom-act-${Date.now()}-${crypto4.randomBytes(3).toString("hex")}`,
+    school_id: schoolId,
+    created_by_user_id: user.id,
+    created_by_name: user.name,
+    created_at: (/* @__PURE__ */ new Date()).toISOString(),
+    track: activity.track || "Leitura",
+    skill_code: normalizedSkill,
+    skill_name: activity.skill_name || normalizedSkill,
+    title,
+    description,
+    materials: materialsStr || "Papel sulfite, l\xE1pis e cart\xF5es",
+    duration_minutes: Math.max(5, Math.min(90, Number(activity.duration_minutes) || 45)),
+    required_level: activity.required_level || "Desbravador",
+    target_group_size: String(activity.suggested_group_size || "Duplas").trim(),
+    execution_steps: executionSteps,
+    scaffolding: activity.differentiation?.support || void 0,
+    challenge: activity.differentiation?.challenge || void 0,
+    links: links || void 0,
+    media_resources: extractMediaResources(links, description, materialsStr),
+    requires_printable_sheet: detectRequiresPrintableSheet(title, description, materialsStr),
+    created_by_ai: Boolean(activity.created_by_ai)
+  };
+}
+function customActivityToActivity(ca) {
+  const steps = Array.isArray(ca.execution_steps) ? ca.execution_steps : [];
+  return {
+    id: ca.id,
+    skill_code: ca.skill_code,
+    target_skill_code: ca.skill_code,
+    skill_name: ca.skill_name || ca.skill_code,
+    description: ca.description,
+    activity_name: ca.title,
+    title: ca.title,
+    track: ca.track,
+    required_level: ca.required_level,
+    duration_minutes: ca.duration_minutes,
+    age_group: "6 a 14 anos",
+    suggested_group_size: ca.target_group_size || "Duplas",
+    materials: ca.materials ? ca.materials.split(",").map((m) => m.trim()).filter(Boolean) : [],
+    character_mascot: ca.created_by_ai ? "Guima" : "Ali",
+    created_by_ai: ca.created_by_ai,
+    full_guide: {
+      preparation: steps[0]?.instruction || "Preparar materiais e organizar a sala em ilhas colaborativas.",
+      first_moment: steps[1]?.instruction || ca.description,
+      second_moment: steps[2]?.instruction || "Execu\xE7\xE3o pr\xE1tica colaborativa com media\xE7\xE3o docente.",
+      review: steps[3]?.instruction || "Roda de s\xEDntese e registro formativo."
+    },
+    differentiation: {
+      support: ca.scaffolding || "Fornecer apoio visual e media\xE7\xE3o guiada na Zona de Desenvolvimento Proximal.",
+      challenge: ca.challenge || "Propor amplia\xE7\xE3o criativa e tutoria colaborativa entre pares."
+    }
+  };
+}
 function resolveUserSchoolId(user) {
   return repo.resolveUserSchoolId(user);
 }
@@ -8894,25 +9820,20 @@ function verifyUserPassword(user, candidatePassword) {
   return false;
 }
 var SESSION_TTL_MS = 12 * 60 * 60 * 1e3;
-var activeSessions = /* @__PURE__ */ new Map();
-function issueSessionToken(userId) {
+async function issueSessionToken(userId) {
   const now = Date.now();
-  for (const [tok, sess] of activeSessions.entries()) {
-    if (sess.expiresAt <= now) {
-      activeSessions.delete(tok);
-    }
-  }
-  const token = crypto3.randomBytes(32).toString("hex");
-  activeSessions.set(token, {
+  const token = crypto4.randomBytes(32).toString("hex");
+  await repo.saveSession({
+    token,
     userId,
     createdAt: now,
     expiresAt: now + SESSION_TTL_MS
   });
   return token;
 }
-function revokeSessionToken(token) {
+async function revokeSessionToken(token) {
   if (!token) return false;
-  return activeSessions.delete(token);
+  return repo.deleteSession(token);
 }
 function extractBearerToken(req) {
   const authHeader = (req.header("authorization") || "").trim();
@@ -8933,131 +9854,199 @@ var ai = new GoogleGenAI2({
     }
   }
 });
-function extractUserFromRequest(req) {
+async function extractUserFromRequest(req) {
+  if (req.authUser) return req.authUser;
   const token = extractBearerToken(req);
   if (!token) return void 0;
-  const session = activeSessions.get(token);
+  const session = await repo.getSession(token);
   if (!session) return void 0;
   if (session.expiresAt <= Date.now()) {
-    activeSessions.delete(token);
+    await repo.deleteSession(token);
     return void 0;
   }
-  return repo.findUserById(session.userId);
+  return repo.findUserByIdAsync(session.userId);
 }
-function requireAuth(req, res, next) {
-  const user = extractUserFromRequest(req);
-  if (!user) {
-    return res.status(401).json({
-      error: "N\xE3o autenticado: Token de sess\xE3o ausente, expirado ou inv\xE1lido. Fa\xE7a login novamente."
+app.use("/api", (_req, res, next) => {
+  const originalJson = res.json.bind(res);
+  let jsonSent = false;
+  res.json = ((body) => {
+    if (jsonSent) return res;
+    jsonSent = true;
+    if (!repo.hasPendingWrites()) {
+      return originalJson(body);
+    }
+    repo.flushPendingWrites().then(() => {
+      if (!res.headersSent) {
+        originalJson(body);
+      }
+    }).catch((err) => {
+      console.error("[PersistenceFlush] Falha ao confirmar grava\xE7\xE3o no banco de dados:", err);
+      if (!res.headersSent) {
+        res.status(500);
+        originalJson({
+          error: "Falha ao confirmar a grava\xE7\xE3o dos dados no banco. Tente novamente."
+        });
+      }
     });
-  }
-  if (user.status === "blocked") {
-    return res.status(403).json({
-      error: "Acesso bloqueado: As credenciais desta conta foram revogadas pelo Administrador Global do Sistema."
-    });
-  }
-  req.authUser = user;
+    return res;
+  });
   next();
+});
+app.use("/api", async (req, res, next) => {
+  try {
+    if (req.path === "/health" || req.path.startsWith("/docs")) {
+      return next();
+    }
+    const authUser = await extractUserFromRequest(req);
+    if (authUser) {
+      req.authUser = authUser;
+    }
+    const isMutationMethod = ["POST", "PUT", "PATCH", "DELETE"].includes(req.method.toUpperCase());
+    if (isMutationMethod) {
+      const openPaths = ["/auth/login", "/auth/google", "/auth/logout", "/activities/search"];
+      const isPrintableSheetRead = /^\/activities\/[^/]+\/printable-sheet$/i.test(req.path) && String(req.query.forceRegenerate || "").toLowerCase() !== "true" && req.body?.forceRegenerate !== true;
+      if (!openPaths.includes(req.path) && !isPrintableSheetRead && authUser?.isExternalGuest) {
+        return res.status(403).json({
+          error: "Acesso negado (HTTP 403 Forbidden \u2014 Modo Visualiza\xE7\xE3o): Professor Convidado n\xE3o possui permiss\xE3o para executar opera\xE7\xF5es de escrita.",
+          isGuestBlocked: true
+        });
+      }
+    }
+    const roleUpper = String(authUser?.role || "").trim().toUpperCase();
+    const isGlobalAdmin = Boolean(
+      authUser && (roleUpper === "ADMIN" || authUser.id === "user-admin" || authUser.email?.toLowerCase() === "luiz@atiiva.com")
+    );
+    await repo.ensureReadyForRoute(req.path, {
+      schoolId: authUser?.school_id,
+      isGlobalAdmin,
+      userId: authUser?.id,
+      method: req.method.toUpperCase()
+    });
+    return next();
+  } catch (err) {
+    console.error("[ApiHydrationMiddleware] Erro ao preparar contexto de dados:", err?.message || err);
+    return res.status(503).json({
+      error: "Servi\xE7o de dados temporariamente indispon\xEDvel. Tente novamente em instantes."
+    });
+  }
+});
+async function requireAuth(req, res, next) {
+  try {
+    const user = req.authUser || await extractUserFromRequest(req);
+    if (!user) {
+      return res.status(401).json({
+        error: "N\xE3o autenticado: Token de sess\xE3o ausente, expirado ou inv\xE1lido. Fa\xE7a login novamente."
+      });
+    }
+    if (user.status === "blocked") {
+      return res.status(403).json({
+        error: "Acesso bloqueado: As credenciais desta conta foram revogadas pelo Administrador Global do Sistema."
+      });
+    }
+    req.authUser = user;
+    next();
+  } catch (err) {
+    console.error("[requireAuth] Erro ao validar sess\xE3o:", err);
+    return res.status(500).json({ error: "Erro interno ao validar sess\xE3o de autentica\xE7\xE3o." });
+  }
 }
-function requireWriteAccess(req, res, next) {
-  const user = req.authUser || extractUserFromRequest(req);
-  if (!user) {
-    return res.status(401).json({
-      error: "N\xE3o autenticado: Fa\xE7a login para executar esta opera\xE7\xE3o."
-    });
+async function requireWriteAccess(req, res, next) {
+  try {
+    const user = req.authUser || await extractUserFromRequest(req);
+    if (!user) {
+      return res.status(401).json({
+        error: "N\xE3o autenticado: Fa\xE7a login para executar esta opera\xE7\xE3o."
+      });
+    }
+    if (user.isExternalGuest) {
+      return res.status(403).json({
+        error: "Acesso negado (HTTP 403 Forbidden \u2014 Modo Visualiza\xE7\xE3o): Contas de Professor Convidado possuem acesso estritamente somente-leitura e n\xE3o podem criar, editar ou excluir dados.",
+        isGuestBlocked: true
+      });
+    }
+    const roleUpper = String(user.role || "").toUpperCase();
+    if (roleUpper === "ALUNO" || roleUpper === "STUDENT") {
+      return res.status(403).json({
+        error: "Acesso negado (HTTP 403 Forbidden \u2014 RBAC): Contas com perfil ALUNO n\xE3o possuem permiss\xE3o de escrita em rotas docentes ou administrativas."
+      });
+    }
+    req.authUser = user;
+    next();
+  } catch (err) {
+    console.error("[requireWriteAccess] Erro ao validar permiss\xE3o de escrita:", err);
+    return res.status(500).json({ error: "Erro interno ao validar permiss\xE3o de escrita." });
   }
-  if (user.isExternalGuest) {
-    return res.status(403).json({
-      error: "Acesso negado (HTTP 403 Forbidden \u2014 Modo Visualiza\xE7\xE3o): Contas de Professor Convidado possuem acesso estritamente somente-leitura e n\xE3o podem criar, editar ou excluir dados.",
-      isGuestBlocked: true
-    });
-  }
-  const roleUpper = String(user.role || "").toUpperCase();
-  if (roleUpper === "ALUNO" || roleUpper === "STUDENT") {
-    return res.status(403).json({
-      error: "Acesso negado (HTTP 403 Forbidden \u2014 RBAC): Contas com perfil ALUNO n\xE3o possuem permiss\xE3o de escrita em rotas docentes ou administrativas."
-    });
-  }
-  req.authUser = user;
-  next();
 }
 function requireRole(...allowedRoles) {
   const normalizedAllowed = new Set(
     allowedRoles.map((r) => String(r || "").trim().toUpperCase()).filter(Boolean)
   );
-  return (req, res, next) => {
-    const user = req.authUser || extractUserFromRequest(req);
+  return async (req, res, next) => {
+    try {
+      const user = req.authUser || await extractUserFromRequest(req);
+      if (!user) {
+        return res.status(401).json({
+          error: "N\xE3o autenticado: Fa\xE7a login para acessar este recurso."
+        });
+      }
+      const roleUpper = String(user.role || "").trim().toUpperCase();
+      const isMasterAdmin = roleUpper === "ADMIN" || user.id === "user-admin" || user.email?.toLowerCase() === "luiz@atiiva.com";
+      const effectiveRole = isMasterAdmin ? "ADMIN" : roleUpper;
+      if (!normalizedAllowed.has(effectiveRole)) {
+        return res.status(403).json({
+          error: `Acesso negado (HTTP 403 Forbidden \u2014 RBAC): Esta opera\xE7\xE3o exige um dos perfis autorizados (${Array.from(normalizedAllowed).join(", ")}).`
+        });
+      }
+      req.authUser = user;
+      next();
+    } catch (err) {
+      console.error("[requireRole] Erro ao validar papel do usu\xE1rio:", err);
+      return res.status(500).json({ error: "Erro interno ao validar perfil de acesso." });
+    }
+  };
+}
+async function requireSchoolScope(req, res, next) {
+  try {
+    const user = req.authUser || await extractUserFromRequest(req);
     if (!user) {
       return res.status(401).json({
-        error: "N\xE3o autenticado: Fa\xE7a login para acessar este recurso."
+        error: "N\xE3o autenticado: Fa\xE7a login para consultar recursos com escopo escolar."
       });
     }
-    const roleUpper = String(user.role || "").trim().toUpperCase();
-    const isMasterAdmin = roleUpper === "ADMIN" || user.id === "user-admin" || user.email?.toLowerCase() === "luiz@atiiva.com";
-    const effectiveRole = isMasterAdmin ? "ADMIN" : roleUpper;
-    if (!normalizedAllowed.has(effectiveRole)) {
-      return res.status(403).json({
-        error: `Acesso negado (HTTP 403 Forbidden \u2014 RBAC): Esta opera\xE7\xE3o exige um dos perfis autorizados (${Array.from(normalizedAllowed).join(", ")}).`
-      });
+    const roleUpper = String(user.role || "").toUpperCase();
+    const isGlobalAdmin = roleUpper === "ADMIN" || user.id === "user-admin" || user.email?.toLowerCase() === "luiz@atiiva.com";
+    const userSchoolId = resolveUserSchoolId(user);
+    const allowedTeams = Array.isArray(user.allowedTeams) ? user.allowedTeams : [];
+    const allClasses = repo.getClasses();
+    if (isGlobalAdmin) {
+      req.schoolScope = {
+        isGlobalAdmin: true,
+        schoolId: "*",
+        allowedTeams: ["*"],
+        allowedClassIds: new Set(allClasses.map((c) => c.id))
+      };
+      return next();
     }
-    req.authUser = user;
-    next();
-  };
-}
-function requireSchoolScope(req, res, next) {
-  const user = req.authUser || extractUserFromRequest(req);
-  if (!user) {
-    return res.status(401).json({
-      error: "N\xE3o autenticado: Fa\xE7a login para consultar recursos com escopo escolar."
+    const schoolClasses = allClasses.filter((cls) => {
+      const clsSchoolId = cls.school_id || repo.findOrganizationByName(cls.school_name || "")?.id || "org-1";
+      return clsSchoolId === userSchoolId;
     });
-  }
-  const roleUpper = String(user.role || "").toUpperCase();
-  const isGlobalAdmin = roleUpper === "ADMIN" || user.id === "user-admin" || user.email?.toLowerCase() === "luiz@atiiva.com";
-  const userSchoolId = resolveUserSchoolId(user);
-  const allowedTeams = Array.isArray(user.allowedTeams) ? user.allowedTeams : [];
-  const allClasses = repo.getClasses();
-  if (isGlobalAdmin) {
+    const hasWildcardTeam = allowedTeams.includes("*") || roleUpper === "DIRETOR";
+    const scopedClasses = hasWildcardTeam ? schoolClasses : schoolClasses.filter(
+      (cls) => allowedTeams.includes(cls.id) || cls.teacher_id === user.id
+    );
     req.schoolScope = {
-      isGlobalAdmin: true,
-      schoolId: "*",
-      allowedTeams: ["*"],
-      allowedClassIds: new Set(allClasses.map((c) => c.id))
+      isGlobalAdmin: false,
+      schoolId: userSchoolId,
+      allowedTeams,
+      allowedClassIds: new Set(scopedClasses.map((c) => c.id))
     };
-    return next();
+    next();
+  } catch (err) {
+    console.error("[requireSchoolScope] Erro ao resolver escopo escolar:", err);
+    return res.status(500).json({ error: "Erro interno ao resolver escopo escolar." });
   }
-  const schoolClasses = allClasses.filter((cls) => {
-    const clsSchoolId = cls.school_id || repo.findOrganizationByName(cls.school_name || "")?.id || "org-1";
-    return clsSchoolId === userSchoolId;
-  });
-  const hasWildcardTeam = allowedTeams.includes("*") || roleUpper === "DIRETOR";
-  const scopedClasses = hasWildcardTeam ? schoolClasses : schoolClasses.filter(
-    (cls) => allowedTeams.includes(cls.id) || cls.teacher_id === user.id
-  );
-  req.schoolScope = {
-    isGlobalAdmin: false,
-    schoolId: userSchoolId,
-    allowedTeams,
-    allowedClassIds: new Set(scopedClasses.map((c) => c.id))
-  };
-  next();
 }
-app.use("/api", (req, res, next) => {
-  const isMutationMethod = ["POST", "PUT", "PATCH", "DELETE"].includes(req.method.toUpperCase());
-  if (!isMutationMethod) return next();
-  const openPaths = ["/auth/login", "/auth/google", "/auth/logout", "/activities/search"];
-  const isPrintableSheetRead = /^\/activities\/[^/]+\/printable-sheet$/i.test(req.path) && String(req.query.forceRegenerate || "").toLowerCase() !== "true" && req.body?.forceRegenerate !== true;
-  if (openPaths.includes(req.path) || isPrintableSheetRead) {
-    return next();
-  }
-  const user = extractUserFromRequest(req);
-  if (user?.isExternalGuest) {
-    return res.status(403).json({
-      error: "Acesso negado (HTTP 403 Forbidden \u2014 Modo Visualiza\xE7\xE3o): Professor Convidado n\xE3o possui permiss\xE3o para executar opera\xE7\xF5es de escrita.",
-      isGuestBlocked: true
-    });
-  }
-  next();
-});
 var KnowledgeTrackSchema = z2.enum([
   "Leitura",
   "Matem\xE1tica",
@@ -9305,144 +10294,191 @@ var swaggerSpec = {
   }
 };
 app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-app.post("/api/auth/login", (req, res) => {
-  const { identifier, email, registration_number, password } = req.body;
-  const term = (identifier || email || registration_number || "").trim().toLowerCase();
-  if (!term) {
-    return res.status(400).json({
-      error: "Por favor, informe seu e-mail institucional ou n\xFAmero de matr\xEDcula."
-    });
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    const { identifier, email, registration_number, password } = req.body;
+    const term = (identifier || email || registration_number || "").trim().toLowerCase();
+    if (!term) {
+      return res.status(400).json({
+        error: "Por favor, informe seu e-mail institucional ou n\xFAmero de matr\xEDcula."
+      });
+    }
+    const cleanPass = (password || "").trim();
+    if (!cleanPass) {
+      return res.status(400).json({
+        error: "Por favor, informe sua senha de acesso."
+      });
+    }
+    let user = await repo.findUserByIdentifierAsync(term);
+    if (!user && (term === "luiz@atiiva.com" || term === "luiz@ativa.com" || term === "luizarrudag13@gmail.com" || term === "luiz.arruda@edu.pbh.gov.br")) {
+      user = await repo.findMasterAdminAsync();
+    }
+    if (!user) {
+      return res.status(401).json({
+        error: "Nenhuma conta encontrada com este e-mail ou matr\xEDcula. Verifique os dados digitados."
+      });
+    }
+    if (user.status === "blocked") {
+      return res.status(403).json({
+        error: "Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global do Sistema."
+      });
+    }
+    const isMatch = verifyUserPassword(user, cleanPass);
+    if (!isMatch) {
+      return res.status(401).json({
+        error: "Senha incorreta para esta conta. Verifique sua senha e tente novamente."
+      });
+    }
+    const token = await issueSessionToken(user.id);
+    return res.json({ token, user: sanitizeUser(user) });
+  } catch (err) {
+    console.error("[Auth/Login] Erro interno em POST /api/auth/login:", err?.message || err);
+    return res.status(500).json({ error: "Erro interno ao concluir o login. Tente novamente." });
   }
-  const cleanPass = (password || "").trim();
-  if (!cleanPass) {
-    return res.status(400).json({
-      error: "Por favor, informe sua senha de acesso."
-    });
-  }
-  let user = repo.findUserByIdentifier(term);
-  if (!user && (term === "luiz@atiiva.com" || term === "luiz@ativa.com" || term === "luizarrudag13@gmail.com" || term === "luiz.arruda@edu.pbh.gov.br")) {
-    user = repo.findMasterAdmin();
-  }
-  if (!user) {
-    return res.status(401).json({
-      error: "Nenhuma conta encontrada com este e-mail ou matr\xEDcula. Verifique os dados digitados."
-    });
-  }
-  if (user.status === "blocked") {
-    return res.status(403).json({
-      error: "Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global do Sistema."
-    });
-  }
-  const isMatch = verifyUserPassword(user, cleanPass);
-  if (!isMatch) {
-    return res.status(401).json({
-      error: "Senha incorreta para esta conta. Verifique sua senha e tente novamente."
-    });
-  }
-  const token = issueSessionToken(user.id);
-  res.json({ token, user: sanitizeUser(user) });
 });
 app.post("/api/auth/google", async (req, res) => {
-  const rawIdToken = typeof req.body?.idToken === "string" ? req.body.idToken.trim() : "";
-  const avatar = typeof req.body?.avatar === "string" ? req.body.avatar : void 0;
-  if (!rawIdToken) {
-    return res.status(401).json({
-      error: "Token de autentica\xE7\xE3o Google (idToken) ausente. Fa\xE7a login novamente com sua conta Google."
-    });
-  }
-  let verifiedEmail = "";
-  let verifiedPicture;
   try {
-    const decoded = await verifyFirebaseIdToken(rawIdToken);
-    verifiedEmail = String(decoded.email || "").trim().toLowerCase();
-    verifiedPicture = typeof decoded.picture === "string" ? decoded.picture : void 0;
+    const rawIdToken = typeof req.body?.idToken === "string" ? req.body.idToken.trim() : "";
+    const avatar = typeof req.body?.avatar === "string" ? req.body.avatar : void 0;
+    if (!rawIdToken) {
+      return res.status(401).json({
+        code: "TOKEN_MISSING",
+        error: "Token de autentica\xE7\xE3o Google (idToken) ausente. Fa\xE7a login novamente com sua conta Google.",
+        message: "Token de autentica\xE7\xE3o Google (idToken) ausente. Fa\xE7a login novamente com sua conta Google."
+      });
+    }
+    let verifiedEmail = "";
+    let verifiedPicture;
+    try {
+      const decoded = await verifyFirebaseIdToken(rawIdToken);
+      const identityEmails = decoded?.firebase?.identities?.email;
+      const fallbackIdentityEmail = Array.isArray(identityEmails) && typeof identityEmails[0] === "string" ? identityEmails[0] : "";
+      verifiedEmail = String(decoded.email || fallbackIdentityEmail || "").trim().toLowerCase();
+      verifiedPicture = typeof decoded.picture === "string" ? decoded.picture : void 0;
+    } catch (err) {
+      const errCode = typeof err?.code === "string" ? err.code : "";
+      const errMsg = typeof err?.message === "string" ? err.message : String(err || "");
+      console.warn("[Auth/Google] Falha na verifica\xE7\xE3o criptogr\xE1fica do idToken:", {
+        code: errCode || "unknown",
+        message: errMsg,
+        adminProjectId: getFirebaseAdminProjectId(),
+        adminInitError: getFirebaseAdminInitError()
+      });
+      if (errCode === "FIREBASE_ADMIN_NOT_CONFIGURED") {
+        return res.status(503).json({
+          code: "FIREBASE_ADMIN_NOT_CONFIGURED",
+          error: "Servi\xE7o de valida\xE7\xE3o Google (Firebase Admin) n\xE3o est\xE1 configurado no servidor.",
+          message: "Servi\xE7o de valida\xE7\xE3o Google (Firebase Admin) n\xE3o est\xE1 configurado no servidor."
+        });
+      }
+      const mappedCode = errCode === "auth/id-token-expired" ? "TOKEN_EXPIRED" : errCode === "auth/id-token-revoked" ? "TOKEN_REVOKED" : "TOKEN_VERIFICATION_FAILED";
+      const friendlyMsg = mappedCode === "TOKEN_EXPIRED" ? "Sua sess\xE3o do Google expirou durante o login. Clique novamente para autenticar." : mappedCode === "TOKEN_REVOKED" ? "A sess\xE3o Google foi revogada. Fa\xE7a login novamente com sua conta Google." : "Token Google inv\xE1lido, expirado ou n\xE3o verific\xE1vel pelo servidor. Fa\xE7a login novamente.";
+      return res.status(401).json({
+        code: mappedCode,
+        firebaseErrorCode: errCode || void 0,
+        error: friendlyMsg,
+        message: friendlyMsg
+      });
+    }
+    if (!verifiedEmail) {
+      return res.status(401).json({
+        code: "TOKEN_VERIFICATION_FAILED",
+        error: "O token Google verificado n\xE3o cont\xE9m um e-mail v\xE1lido.",
+        message: "O token Google verificado n\xE3o cont\xE9m um e-mail v\xE1lido."
+      });
+    }
+    let user = await repo.findUserByEmailAsync(verifiedEmail);
+    if (!user && (verifiedEmail === "luizarrudag13@gmail.com" || verifiedEmail === "luiz@atiiva.com" || verifiedEmail === "luiz@ativa.com" || verifiedEmail === "luiz.arruda@edu.pbh.gov.br")) {
+      user = await repo.findMasterAdminAsync();
+    }
+    if (!user) {
+      return res.status(403).json({
+        code: "ACCOUNT_NOT_REGISTERED",
+        error: "ACCOUNT_NOT_REGISTERED",
+        email: verifiedEmail,
+        message: "Sua conta Google ainda n\xE3o est\xE1 cadastrada na plataforma ATIVA. Entre em contato com nosso time comercial para liberar o acesso da sua escola."
+      });
+    }
+    if (user.status === "blocked") {
+      return res.status(403).json({
+        code: "ACCOUNT_BLOCKED",
+        error: "Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global do Sistema.",
+        message: "Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global do Sistema."
+      });
+    }
+    const resolvedAvatar = verifiedPicture || avatar;
+    if (resolvedAvatar && (!user.avatar || user.avatar.includes("dicebear"))) {
+      user.avatar = resolvedAvatar;
+      repo.saveUser(user);
+    }
+    const token = await issueSessionToken(user.id);
+    return res.json({ token, user: sanitizeUser(user) });
   } catch (err) {
-    console.warn("[Auth/Google] Falha na verifica\xE7\xE3o criptogr\xE1fica do idToken:", err?.message || err);
-    return res.status(401).json({
-      error: "Token Google inv\xE1lido, expirado ou n\xE3o verific\xE1vel pelo servidor. Fa\xE7a login novamente."
+    console.error("[Auth/Google] Erro interno inesperado em POST /api/auth/google:", err?.message || err);
+    return res.status(500).json({
+      code: "SERVER_INTERNAL_ERROR",
+      error: "Erro interno no servidor ao concluir o login com o Google. Tente novamente.",
+      message: "Erro interno no servidor ao concluir o login com o Google. Tente novamente."
     });
   }
-  if (!verifiedEmail) {
-    return res.status(401).json({
-      error: "O token Google verificado n\xE3o cont\xE9m um e-mail v\xE1lido."
-    });
-  }
-  let user = repo.findUserByEmail(verifiedEmail);
-  if (!user && (verifiedEmail === "luizarrudag13@gmail.com" || verifiedEmail === "luiz@atiiva.com" || verifiedEmail === "luiz@ativa.com" || verifiedEmail === "luiz.arruda@edu.pbh.gov.br")) {
-    user = repo.findMasterAdmin();
-  }
-  if (!user) {
-    return res.status(403).json({
-      error: "ACCOUNT_NOT_REGISTERED",
-      email: verifiedEmail,
-      message: "Sua conta Google ainda n\xE3o est\xE1 cadastrada na plataforma ATIVA. Entre em contato com nosso time comercial para liberar o acesso da sua escola."
-    });
-  }
-  if (user.status === "blocked") {
-    return res.status(403).json({
-      error: "Acesso bloqueado: As credenciais desta conta foram revogadas ou bloqueadas pelo Administrador Global do Sistema."
-    });
-  }
-  const resolvedAvatar = verifiedPicture || avatar;
-  if (resolvedAvatar && (!user.avatar || user.avatar.includes("dicebear"))) {
-    user.avatar = resolvedAvatar;
-    repo.saveUser(user);
-  }
-  const token = issueSessionToken(user.id);
-  res.json({ token, user: sanitizeUser(user) });
 });
 app.get("/api/auth/me", requireAuth, (req, res) => {
   res.json({ user: sanitizeUser(req.authUser) });
 });
-app.post("/api/auth/logout", (req, res) => {
+app.post("/api/auth/logout", async (req, res) => {
   const token = extractBearerToken(req);
   if (token) {
-    revokeSessionToken(token);
+    await revokeSessionToken(token);
   }
   res.json({ success: true });
 });
-app.post("/api/auth/switch-profile", requireAuth, requireRole("ADMIN"), (req, res) => {
-  const currentUser = req.authUser;
-  const currentRole = String(currentUser.role || "").toUpperCase();
-  const isProduction = process.env.NODE_ENV === "production";
-  if (isProduction) {
-    return res.status(403).json({
-      error: "Acesso negado (HTTP 403 Forbidden \u2014 Hardening de Produ\xE7\xE3o): A altern\xE2ncia de perfil \xE9 desabilitada em produ\xE7\xE3o."
-    });
-  }
-  const targetUserId = String(req.body?.userId || "").trim();
-  if (!targetUserId) {
-    return res.status(400).json({ error: "ID do usu\xE1rio alvo \xE9 obrigat\xF3rio." });
-  }
-  const targetUser = repo.findUserById(targetUserId);
-  if (!targetUser) {
-    return res.status(404).json({ error: "Usu\xE1rio alvo n\xE3o encontrado." });
-  }
-  if (targetUser.status === "blocked") {
-    return res.status(403).json({ error: "Conta alvo bloqueada pelo Administrador." });
-  }
-  const targetRole = String(targetUser.role || "").toUpperCase();
-  const oldToken = extractBearerToken(req);
-  if (oldToken) {
-    revokeSessionToken(oldToken);
-  }
-  const newToken = issueSessionToken(targetUser.id);
-  repo.appendAuditLog({
-    actor_user_id: currentUser.id,
-    actor_role: currentRole,
-    actor_email: currentUser.email,
-    school_id: resolveUserSchoolId(currentUser),
-    action: "AUTH_SWITCH_PROFILE",
-    resource_type: "user",
-    resource_id: targetUser.id,
-    ip_address: getRequestIp(req),
-    metadata: {
-      targetRole,
-      environment: process.env.NODE_ENV || "development"
+app.post(
+  "/api/auth/switch-profile",
+  requireAuth,
+  requireRole("ADMIN"),
+  async (req, res) => {
+    const currentUser = req.authUser;
+    const currentRole = String(currentUser.role || "").toUpperCase();
+    const isProduction = process.env.NODE_ENV === "production";
+    if (isProduction) {
+      return res.status(403).json({
+        error: "Acesso negado (HTTP 403 Forbidden \u2014 Hardening de Produ\xE7\xE3o): A altern\xE2ncia de perfil \xE9 desabilitada em produ\xE7\xE3o."
+      });
     }
-  });
-  res.json({ token: newToken, user: sanitizeUser(targetUser) });
-});
+    const targetUserId = String(req.body?.userId || "").trim();
+    if (!targetUserId) {
+      return res.status(400).json({ error: "ID do usu\xE1rio alvo \xE9 obrigat\xF3rio." });
+    }
+    const targetUser = await repo.findUserByIdAsync(targetUserId);
+    if (!targetUser) {
+      return res.status(404).json({ error: "Usu\xE1rio alvo n\xE3o encontrado." });
+    }
+    if (targetUser.status === "blocked") {
+      return res.status(403).json({ error: "Conta alvo bloqueada pelo Administrador." });
+    }
+    const targetRole = String(targetUser.role || "").toUpperCase();
+    const oldToken = extractBearerToken(req);
+    if (oldToken) {
+      await revokeSessionToken(oldToken);
+    }
+    const newToken = await issueSessionToken(targetUser.id);
+    repo.appendAuditLog({
+      actor_user_id: currentUser.id,
+      actor_role: currentRole,
+      actor_email: currentUser.email,
+      school_id: resolveUserSchoolId(currentUser),
+      action: "AUTH_SWITCH_PROFILE",
+      resource_type: "user",
+      resource_id: targetUser.id,
+      ip_address: getRequestIp(req),
+      metadata: {
+        targetRole,
+        environment: process.env.NODE_ENV || "development"
+      }
+    });
+    return res.json({ token: newToken, user: sanitizeUser(targetUser) });
+  }
+);
 app.post("/api/users/sync", requireAuth, requireRole("ADMIN"), (req, res) => {
   const { users } = req.body;
   if (Array.isArray(users)) {
@@ -10277,9 +11313,10 @@ app.get("/api/planner/recommend", requireAuth, requireSchoolScope, (req, res) =>
   const targetedStudents = repo.getStudents().filter(
     (s) => studentIds.includes(s.id) && (scope.isGlobalAdmin || scope.allowedClassIds.has(s.class_id))
   );
-  let matchedActivity = dbActivities.find(
+  const customSchoolActivities = repo.getCustomActivities(scope.isGlobalAdmin ? "*" : scope.schoolId).map(customActivityToActivity);
+  let matchedActivity = customSchoolActivities.find(
     (a) => a.skill_code === skillCode || a.target_skill_code === skillCode
-  );
+  ) || dbActivities.find((a) => a.skill_code === skillCode || a.target_skill_code === skillCode);
   if (!matchedActivity) {
     matchedActivity = dbActivities[0];
   }
@@ -10382,7 +11419,11 @@ Instru\xE7\xF5es adicionais do professor: ${aiSafe.sanitizedPrompt || "Atividade
               challenge: parsed.differentiation?.challenge || "Propor que criem uma nova varia\xE7\xE3o do desafio."
             }
           };
-          dbActivities.unshift(createdActivity);
+          const currentUser2 = req.authUser;
+          const targetSchoolId2 = scope.isGlobalAdmin ? resolveUserSchoolId(currentUser2) : scope.schoolId;
+          repo.saveCustomActivity(
+            activityToCustomActivityRecord(createdActivity, currentUser2, targetSchoolId2)
+          );
           return res.json(createdActivity);
         } catch (aiErr) {
           console.warn("[Gemini AI /api/planner/generate-ai] Falha na chamada ao Gemini, retornando fallback expl\xEDcito:", aiErr);
@@ -10420,7 +11461,11 @@ Instru\xE7\xF5es adicionais do professor: ${aiSafe.sanitizedPrompt || "Atividade
           challenge: "Estimular a tutoria entre pares e a formula\xE7\xE3o de problemas correlatos."
         }
       };
-      dbActivities.unshift(fallbackActivity);
+      const currentUser = req.authUser;
+      const targetSchoolId = scope.isGlobalAdmin ? resolveUserSchoolId(currentUser) : scope.schoolId;
+      repo.saveCustomActivity(
+        activityToCustomActivityRecord(fallbackActivity, currentUser, targetSchoolId)
+      );
       return res.json(fallbackActivity);
     } catch (err) {
       console.error("Erro no endpoint generate-ai:", err);
@@ -10432,22 +11477,27 @@ app.post(
   "/api/planner/save-activity",
   requireAuth,
   requireWriteAccess,
+  requireSchoolScope,
   (req, res) => {
+    const currentUser = req.authUser;
+    const scope = req.schoolScope;
     const activity = {
       ...req.body,
+      id: req.body?.id || `act-saved-${Date.now()}-${crypto4.randomBytes(3).toString("hex")}`,
       skill_code: req.body.skill_code ? normalizeSkillCode(req.body.skill_code) : req.body.skill_code
     };
-    const existingIdx = dbActivities.findIndex((a) => a.id === activity.id);
-    if (existingIdx >= 0) {
-      dbActivities[existingIdx] = activity;
-    } else {
-      dbActivities.unshift(activity);
-    }
+    const targetSchoolId = scope.isGlobalAdmin ? resolveUserSchoolId(currentUser) : scope.schoolId;
+    repo.saveCustomActivity(activityToCustomActivityRecord(activity, currentUser, targetSchoolId));
     res.json(activity);
   }
 );
-app.get("/api/activities", (_req, res) => {
-  res.json(dbActivities);
+app.get("/api/activities", (req, res) => {
+  const authUser = req.authUser;
+  const schoolId = authUser ? resolveUserSchoolId(authUser) : void 0;
+  const persistedCustom = repo.getCustomActivities(schoolId).map(customActivityToActivity);
+  const seenIds = new Set(persistedCustom.map((a) => a.id));
+  const combined = [...persistedCustom, ...dbActivities.filter((a) => !seenIds.has(a.id))];
+  res.json(combined);
 });
 function isValidExternalLink2(link) {
   if (!link || typeof link !== "string") return false;
@@ -10471,15 +11521,15 @@ function loadCompetencyDictionary() {
   }
   try {
     const compCandidates = [
-      path3.join(__dirname3, "data", "banco_de_competencia.json"),
-      path3.join(__dirname3, "banco_de_competencia.json"),
-      path3.join(__dirname3, "public", "data", "banco_de_competencia.json"),
-      path3.join(__dirname3, "data", "banco_de_compet\xEAncia.json")
+      path4.join(__dirname4, "data", "banco_de_competencia.json"),
+      path4.join(__dirname4, "banco_de_competencia.json"),
+      path4.join(__dirname4, "public", "data", "banco_de_competencia.json"),
+      path4.join(__dirname4, "data", "banco_de_compet\xEAncia.json")
     ];
     let rawComp = "[]";
     for (const p of compCandidates) {
-      if (fs3.existsSync(p)) {
-        rawComp = fs3.readFileSync(p, "utf8");
+      if (fs4.existsSync(p)) {
+        rawComp = fs4.readFileSync(p, "utf8");
         break;
       }
     }
@@ -10505,16 +11555,16 @@ var cachedAcolhimento = null;
 function getAcolhimentoActivitiesLazy() {
   if (cachedAcolhimento && cachedAcolhimento.length > 0) return cachedAcolhimento;
   const candidatePaths = [
-    path3.join(__dirname3, "data", "banco_atividades_acolhimento_momento1.json"),
-    path3.join(__dirname3, "banco_atividades_acolhimento_momento1.json"),
-    path3.join(__dirname3, "public", "data", "banco_atividades_acolhimento_momento1.json"),
-    path3.join(process.cwd(), "data", "banco_atividades_acolhimento_momento1.json"),
-    path3.join(process.cwd(), "public", "data", "banco_atividades_acolhimento_momento1.json")
+    path4.join(__dirname4, "data", "banco_atividades_acolhimento_momento1.json"),
+    path4.join(__dirname4, "banco_atividades_acolhimento_momento1.json"),
+    path4.join(__dirname4, "public", "data", "banco_atividades_acolhimento_momento1.json"),
+    path4.join(process.cwd(), "data", "banco_atividades_acolhimento_momento1.json"),
+    path4.join(process.cwd(), "public", "data", "banco_atividades_acolhimento_momento1.json")
   ];
   let raw = "[]";
   for (const p of candidatePaths) {
-    if (fs3.existsSync(p)) {
-      raw = fs3.readFileSync(p, "utf8");
+    if (fs4.existsSync(p)) {
+      raw = fs4.readFileSync(p, "utf8");
       break;
     }
   }
@@ -10556,14 +11606,14 @@ function getTrackActivitiesLazy(track) {
   const targetFilename = cleanTrack ? fileMap[cleanTrack] : null;
   if (targetFilename) {
     const candidatePaths = [
-      path3.join(__dirname3, "data", targetFilename),
-      path3.join(__dirname3, targetFilename),
-      path3.join(__dirname3, "public", "data", targetFilename)
+      path4.join(__dirname4, "data", targetFilename),
+      path4.join(__dirname4, targetFilename),
+      path4.join(__dirname4, "public", "data", targetFilename)
     ];
     let raw = "[]";
     for (const p of candidatePaths) {
-      if (fs3.existsSync(p)) {
-        raw = fs3.readFileSync(p, "utf8");
+      if (fs4.existsSync(p)) {
+        raw = fs4.readFileSync(p, "utf8");
         break;
       }
     }
@@ -10595,14 +11645,14 @@ function getTrackActivitiesLazy(track) {
     return cachedTrackBanks.get("ALL");
   }
   const candidateAllPaths = [
-    path3.join(__dirname3, "data", "banco_de_atividades.json"),
-    path3.join(__dirname3, "banco_de_atividades.json"),
-    path3.join(__dirname3, "public", "data", "banco_de_atividades.json")
+    path4.join(__dirname4, "data", "banco_de_atividades.json"),
+    path4.join(__dirname4, "banco_de_atividades.json"),
+    path4.join(__dirname4, "public", "data", "banco_de_atividades.json")
   ];
   let rawAll = "[]";
   for (const p of candidateAllPaths) {
-    if (fs3.existsSync(p)) {
-      rawAll = fs3.readFileSync(p, "utf8");
+    if (fs4.existsSync(p)) {
+      rawAll = fs4.readFileSync(p, "utf8");
       break;
     }
   }
@@ -10662,6 +11712,11 @@ var handleActivitySearch = (req, res) => {
     const subjectParam = String(
       queryParams.subject || queryParams.theme || queryParams.assunto_principal || queryParams.assuntoPrincipal || ""
     ).trim();
+    const skillCodesParamDescoberta = queryParams.skill_codes || queryParams.skillCodes || "";
+    const targetCodesDescoberta = Array.isArray(skillCodesParamDescoberta) ? skillCodesParamDescoberta : String(skillCodesParamDescoberta).split(",").map((s) => s.trim()).filter(Boolean);
+    const exactDescobertaSet = new Set(targetCodesDescoberta.map((c) => normalizeSkillCode(c)).filter(Boolean));
+    const reconciledDescobertaSet = new Set(targetCodesDescoberta.flatMap((c) => getReconciledSkillCodes(c)));
+    const { dict: descobertaCompDict } = loadCompetencyDictionary();
     const descobertaBank = getTrackActivitiesLazy("Descoberta");
     let filteredDescoberta = descobertaBank;
     if (subjectParam && subjectParam.toLowerCase() !== "todos" && subjectParam.toLowerCase() !== "all") {
@@ -10674,12 +11729,14 @@ var handleActivitySearch = (req, res) => {
     if (searchQuery) {
       const normSearch = searchQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
       filteredDescoberta = filteredDescoberta.filter((item) => {
+        const mappedCodes = Array.isArray(item.competencies) && item.competencies.length > 0 ? item.competencies : mapDescobertaSubjectToCanonicalCompetencies(String(item["Assunto Principal"] || item.assunto_principal || ""));
         const hay = [
           item["Nome da Atividade"] || item.Nome_da_Atividade,
           item["Objetivos da Atividade"] || item.Objetivos_da_Atividade,
           item.Resumo || item.resumo,
           item["Assunto Principal"],
-          item.ID
+          item.ID,
+          ...mappedCodes
         ].filter(Boolean).join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         return hay.includes(normSearch);
       });
@@ -10689,16 +11746,34 @@ var handleActivitySearch = (req, res) => {
       const duration = !isNaN(rawDur) && rawDur > 0 ? rawDur : 50;
       return duration <= maxDuration;
     });
-    const total2 = filteredDescoberta.length;
+    let scoredDescoberta = filteredDescoberta.map((item) => {
+      const assunto = String(item["Assunto Principal"] || item.assunto_principal || "");
+      const itemCompetencies = Array.isArray(item.competencies) && item.competencies.length > 0 ? item.competencies : mapDescobertaSubjectToCanonicalCompetencies(assunto);
+      const hasExact = exactDescobertaSet.size > 0 && itemCompetencies.some((c) => exactDescobertaSet.has(c));
+      const hasSemantic = !hasExact && reconciledDescobertaSet.size > 0 && itemCompetencies.some((c) => reconciledDescobertaSet.has(c));
+      const matchTier = hasExact ? "exact" : hasSemantic ? "semantic_reconciled" : "none";
+      const matchScore = exactDescobertaSet.size === 0 ? 85 : hasExact ? 95 : hasSemantic ? 88 : 65;
+      return { item, itemCompetencies, matchTier, matchScore };
+    });
+    if (!searchQuery && reconciledDescobertaSet.size > 0) {
+      const matchedOnly = scoredDescoberta.filter((e) => e.matchTier !== "none");
+      if (matchedOnly.length > 0) {
+        scoredDescoberta = matchedOnly;
+      }
+      scoredDescoberta.sort((a, b) => b.matchScore - a.matchScore);
+    }
+    const total2 = scoredDescoberta.length;
     const totalPages2 = Math.ceil(total2 / limit) || 1;
     const startIndex2 = (page - 1) * limit;
-    const pageItems = filteredDescoberta.slice(startIndex2, startIndex2 + limit);
-    const items2 = pageItems.map((item) => {
+    const pageEntries = scoredDescoberta.slice(startIndex2, startIndex2 + limit);
+    const items2 = pageEntries.map(({ item, itemCompetencies, matchTier, matchScore }) => {
       const actName = String(item["Nome da Atividade"] || item.Nome_da_Atividade || "").trim();
       const rawDur = Number(item["Dura\xE7\xE3o sugerida"] ?? item.Duracao_sugerida) || 50;
       const detailedDesc = String(item["Objetivos da Atividade"] || item.Objetivos_da_Atividade || "");
       const mats = String(item.Materiais || "Materiais manipul\xE1veis investigativos de Descoberta");
       const assunto = String(item["Assunto Principal"] || item.assunto_principal || "Ci\xEAncia e Descoberta");
+      const primaryCode = itemCompetencies[0] || "D01";
+      const primaryCompEntry = descobertaCompDict.get(primaryCode);
       const m1Raw = item["Momento 1 da Atividade"] || item.momento_1_atividade || "";
       const m2Raw = item["Momento 2 da Atividade"] || item.momento_2_atividade || "";
       const m3Raw = item["Momento 3 da Atividade"] || item.momento_3_atividade || "";
@@ -10724,7 +11799,7 @@ var handleActivitySearch = (req, res) => {
           text: match ? match[2].trim() : String(m3Raw).trim()
         });
       }
-      const executionSteps = Array.isArray(item.execution_steps) && item.execution_steps.length > 0 ? item.execution_steps : dedicatedMoments.map((m, idx) => {
+      const rawSteps = Array.isArray(item.execution_steps) && item.execution_steps.length > 0 ? item.execution_steps : dedicatedMoments.map((m, idx) => {
         const norm = normalizeStepTitleToEtapa(m.title, idx + 1);
         return {
           stepNumber: idx + 1,
@@ -10733,6 +11808,7 @@ var handleActivitySearch = (req, res) => {
           instruction: m.text
         };
       });
+      const executionSteps = rawSteps.length > 0 ? rawSteps : parseStructuredActivityObjectives(detailedDesc, { resumo: item.Resumo || item.resumo }).execution_steps;
       const cleanMoments = executionSteps.map((st) => ({
         title: st.title,
         text: st.instruction
@@ -10744,11 +11820,13 @@ var handleActivitySearch = (req, res) => {
         id: item.ID,
         ID: item.ID,
         Skil_ID: item.ID,
-        skill_code: item.ID,
-        competency_code: "DESCOBERTA",
-        Competencia: "DESCOBERTA",
-        competency_name: assunto,
-        Descricao_da_competencia: `Trilha Descoberta: Investiga\xE7\xE3o cient\xEDfica e interdisciplinar em ${assunto}.`,
+        skill_code: primaryCode,
+        competency_code: primaryCode,
+        Competencia: primaryCode,
+        competency_name: primaryCompEntry?.name || assunto,
+        competencies: itemCompetencies,
+        reconciledCanonicalCompetencies: itemCompetencies,
+        Descricao_da_competencia: primaryCompEntry?.description || `Trilha Descoberta: Investiga\xE7\xE3o cient\xEDfica e interdisciplinar em ${assunto}.`,
         Nome_da_Atividade: actName,
         name: actName,
         title: actName,
@@ -10796,16 +11874,18 @@ var handleActivitySearch = (req, res) => {
         requiresPrintableSheet: typeof item.requiresPrintableSheet === "boolean" ? item.requiresPrintableSheet : detectRequiresPrintableSheet(actName, detailedDesc, mats),
         Mascote: "Milo",
         created_by_ai: false,
-        matchScore: 85,
-        articulated_skills: ["DESCOBERTA"],
-        articulated_competencies: [
-          {
-            code: "DESCOBERTA",
-            name: assunto,
-            role: "focal",
-            differentiation_note: "Desafio investigativo interdisciplinar"
-          }
-        ]
+        matchScore,
+        matchTier,
+        articulated_skills: itemCompetencies,
+        articulated_competencies: itemCompetencies.map((code, idx) => {
+          const compEntry = descobertaCompDict.get(code);
+          return {
+            code,
+            name: compEntry?.name || `${code} - ${assunto}`,
+            role: idx === 0 ? "focal" : "apoio",
+            differentiation_note: idx === 0 ? `Desafio investigativo interdisciplinar (${assunto})` : "Compet\xEAncia articulada da trilha Descoberta"
+          };
+        })
       };
     });
     return res.json({
@@ -10818,41 +11898,48 @@ var handleActivitySearch = (req, res) => {
       criteria: {
         track: "Descoberta",
         subject: subjectParam,
+        skill_codes: targetCodesDescoberta,
         moment: momentParam,
         source_file: "banco_atividades_descoberta.json"
       }
     });
   }
-  const authUser = extractUserFromRequest(req);
+  const authUser = req.authUser;
   const schoolIdForCustom = authUser ? resolveUserSchoolId(authUser) : void 0;
-  const customSchoolActivities = repo.getCustomActivities(schoolIdForCustom, track || void 0).map((ca) => ({
-    id: ca.id,
-    ID: ca.id,
-    competencies: [normalizeSkillCode(ca.skill_code) || ca.skill_code],
-    rawCompetencies: [ca.skill_code],
-    skillIds: [ca.id, ca.skill_code],
-    "Skil ID": ca.skill_code,
-    Compet\u00EAncia: ca.skill_code,
-    "Descri\xE7\xE3o da compet\xEAncia": ca.skill_name || ca.description,
-    "Nome da Atividade": ca.title,
-    "Objetivos da Atividade": ca.description,
-    Resumo: ca.description,
-    Materiais: ca.materials,
-    "Dura\xE7\xE3o sugerida": ca.duration_minutes,
-    Links: ca.links || "",
-    "N\xEDvel": ca.required_level,
-    "Quantidade de alunos": ca.target_group_size,
-    groupSize: normalizeStudentGroupSize(ca.target_group_size).primary,
-    groupSizes: normalizeStudentGroupSize(ca.target_group_size).all,
-    requiresPrintableSheet: !!ca.requires_printable_sheet,
-    execution_steps: ca.execution_steps || [],
-    mediaResources: ca.media_resources || [],
-    Scaffolding: ca.scaffolding,
-    Challenge: ca.challenge,
-    track: ca.track,
-    created_by_ai: ca.created_by_ai,
-    is_custom_school_activity: true
-  }));
+  const customSchoolActivities = repo.getCustomActivities(schoolIdForCustom, track || void 0).map((ca) => {
+    const normCode = normalizeSkillCode(ca.skill_code) || ca.skill_code;
+    const canonCode = resolveExtendedToCanonical(normCode);
+    const customSteps = Array.isArray(ca.execution_steps) && ca.execution_steps.length > 0 ? ca.execution_steps : parseStructuredActivityObjectives(ca.description || "").execution_steps;
+    return {
+      id: ca.id,
+      ID: ca.id,
+      competencies: [normCode],
+      reconciledCanonicalCompetencies: canonCode ? [canonCode] : [],
+      rawCompetencies: [ca.skill_code],
+      skillIds: [ca.id, ca.skill_code],
+      "Skil ID": ca.skill_code,
+      Compet\u00EAncia: ca.skill_code,
+      "Descri\xE7\xE3o da compet\xEAncia": ca.skill_name || ca.description,
+      "Nome da Atividade": ca.title,
+      "Objetivos da Atividade": ca.description,
+      Resumo: ca.description,
+      Materiais: ca.materials,
+      "Dura\xE7\xE3o sugerida": ca.duration_minutes,
+      Links: ca.links || "",
+      "N\xEDvel": ca.required_level,
+      "Quantidade de alunos": ca.target_group_size,
+      groupSize: normalizeStudentGroupSize(ca.target_group_size).primary,
+      groupSizes: normalizeStudentGroupSize(ca.target_group_size).all,
+      requiresPrintableSheet: !!ca.requires_printable_sheet,
+      execution_steps: customSteps,
+      mediaResources: ca.media_resources || [],
+      Scaffolding: ca.scaffolding,
+      Challenge: ca.challenge,
+      track: ca.track,
+      created_by_ai: ca.created_by_ai,
+      is_custom_school_activity: true
+    };
+  });
   const bank = [...customSchoolActivities, ...getTrackActivitiesLazy(track)];
   const { dict } = loadCompetencyDictionary();
   const skillCodesParam = queryParams.skill_codes || queryParams.skillCodes || "";
@@ -10875,9 +11962,13 @@ var handleActivitySearch = (req, res) => {
     }
   }
   const targetCodes = Array.isArray(skillCodesParam) ? skillCodesParam : String(skillCodesParam).split(",").map((s) => s.trim()).filter(Boolean);
+  const exactTargetCodeSet = new Set(
+    targetCodes.map((c) => normalizeSkillCode(c)).filter(Boolean)
+  );
   const normalizedTargetCodes = Array.from(
     new Set(targetCodes.flatMap((c) => getReconciledSkillCodes(c)))
   );
+  const reconciledTargetCodeSet = new Set(normalizedTargetCodes);
   const targetSkilIds = Array.isArray(skilIdsParam) ? skilIdsParam : String(skilIdsParam).split(",").map((s) => s.trim()).filter(Boolean);
   const targetLevels = Array.isArray(studentLevelsParam) ? studentLevelsParam : String(studentLevelsParam).split(",").map((s) => s.trim()).filter(Boolean);
   const levelOrder = [
@@ -10921,11 +12012,16 @@ var handleActivitySearch = (req, res) => {
     }
     return actLevel;
   };
-  const computeActivityMatchScore = (item, itemCompetencies, itemSkillIds, itemId, actLevel, duration) => {
-    const matchCode = normalizedTargetCodes.length > 0 && itemCompetencies.some((c) => normalizedTargetCodes.includes(c));
+  const computeActivityMatchScore = (item, itemCompetencies, itemReconciledCanonical, itemSkillIds, itemId, actLevel, duration) => {
     const matchSkilId = targetSkilIds.length > 0 && (itemSkillIds.some((sid) => targetSkilIds.includes(sid)) || targetSkilIds.includes(itemId));
-    const matchesSkill = matchCode || matchSkilId;
-    const skillScore = normalizedTargetCodes.length === 0 && targetSkilIds.length === 0 ? 30 : matchesSkill ? 40 : 12;
+    const hasExactCodeMatch = exactTargetCodeSet.size > 0 && itemCompetencies.some((c) => exactTargetCodeSet.has(c));
+    const hasSemanticReconciledMatch = !hasExactCodeMatch && reconciledTargetCodeSet.size > 0 && itemCompetencies.some((c) => reconciledTargetCodeSet.has(c));
+    const hasExtendedReconciledMatch = !hasExactCodeMatch && !hasSemanticReconciledMatch && reconciledTargetCodeSet.size > 0 && itemReconciledCanonical.some(
+      (canon) => exactTargetCodeSet.has(canon) || reconciledTargetCodeSet.has(canon)
+    );
+    const matchTier = hasExactCodeMatch || matchSkilId ? "exact" : hasSemanticReconciledMatch ? "semantic_reconciled" : hasExtendedReconciledMatch ? "extended_reconciled" : "none";
+    const matchesSkill = matchTier !== "none";
+    const skillScore = normalizedTargetCodes.length === 0 && targetSkilIds.length === 0 ? 30 : matchTier === "exact" ? 40 : matchTier === "semantic_reconciled" ? 35 : matchTier === "extended_reconciled" ? 30 : 12;
     const actIdx = Math.max(0, levelOrder.indexOf(actLevel));
     let minLevelDistance = 0;
     if (targetLevels.length > 0) {
@@ -10959,7 +12055,7 @@ var handleActivitySearch = (req, res) => {
     const recentPenalty = wasRecentlyUsed ? 12 : 0;
     const rawTotal = skillScore + levelScore + groupScore + durationScore - recentPenalty;
     const score = Math.max(5, Math.min(100, Math.round(rawTotal)));
-    return { score, matchesSkill, minLevelDistance };
+    return { score, matchesSkill, matchTier, minLevelDistance };
   };
   const candidatesWithScore = [];
   for (const item of bank) {
@@ -10967,6 +12063,11 @@ var handleActivitySearch = (req, res) => {
     const cleanUpper = rawCode.toUpperCase();
     const itemNormCode = normalizeSkillCode(cleanUpper);
     const itemCompetencies = Array.isArray(item.competencies) && item.competencies.length > 0 ? item.competencies : itemNormCode ? [itemNormCode] : [];
+    const itemReconciledCanonical = Array.isArray(item.reconciledCanonicalCompetencies) && item.reconciledCanonicalCompetencies.length > 0 ? item.reconciledCanonicalCompetencies : Array.from(
+      new Set(
+        itemCompetencies.map((c) => resolveExtendedToCanonical(c)).filter((c) => Boolean(c))
+      )
+    );
     const itemSkillIds = Array.isArray(item.skillIds) && item.skillIds.length > 0 ? item.skillIds : [String(item["Skil ID"] || item.Skil_ID || "").trim()].filter(Boolean);
     const itemId = String(item.ID || "").trim();
     let itemTrack = item.track || "Habilidades para a Vida";
@@ -11008,9 +12109,10 @@ var handleActivitySearch = (req, res) => {
       }
     }
     const actLevel = resolveActivityLevel(item, cleanUpper);
-    const { score, matchesSkill, minLevelDistance } = computeActivityMatchScore(
+    const { score, matchesSkill, matchTier, minLevelDistance } = computeActivityMatchScore(
       item,
       itemCompetencies,
+      itemReconciledCanonical,
       itemSkillIds,
       itemId,
       actLevel,
@@ -11020,6 +12122,7 @@ var handleActivitySearch = (req, res) => {
       item,
       matchScore: score,
       matchesSkill,
+      matchTier,
       minLevelDistance
     });
   }
@@ -11038,12 +12141,22 @@ var handleActivitySearch = (req, res) => {
       }
     }
   }
-  strictCandidates.sort((a, b) => b.matchScore - a.matchScore);
+  const tierPriority = {
+    exact: 3,
+    semantic_reconciled: 2,
+    extended_reconciled: 1,
+    none: 0
+  };
+  strictCandidates.sort((a, b) => {
+    const tierDiff = tierPriority[b.matchTier] - tierPriority[a.matchTier];
+    if (tierDiff !== 0) return tierDiff;
+    return b.matchScore - a.matchScore;
+  });
   const total = strictCandidates.length;
   const totalPages = Math.ceil(total / limit) || 1;
   const startIndex = (page - 1) * limit;
   const rawPageEntries = strictCandidates.slice(startIndex, startIndex + limit);
-  const items = rawPageEntries.map(({ item, matchScore }) => {
+  const items = rawPageEntries.map(({ item, matchScore, matchTier }) => {
     const rawCode = String(item["Compet\xEAncia"] || item.Competencia || "").trim();
     const cleanUpper = rawCode.toUpperCase();
     const primaryCode = normalizeSkillCode(cleanUpper) || rawCode;
@@ -11095,6 +12208,11 @@ var handleActivitySearch = (req, res) => {
     const rawLinkField = String(item.Links || item.links || item.Link || item.link || "").trim();
     const validLinkStr = isValidExternalLink2(rawLinkField) ? rawLinkField : "";
     const mediaResources = Array.isArray(item.mediaResources) && item.mediaResources.length > 0 ? item.mediaResources : extractMediaResources(rawLinkField, rawDescText, mats);
+    const reconciledCanonicalCompetencies = Array.isArray(item.reconciledCanonicalCompetencies) && item.reconciledCanonicalCompetencies.length > 0 ? item.reconciledCanonicalCompetencies : Array.from(
+      new Set(
+        competencies.map((c) => resolveExtendedToCanonical(c)).filter((c) => Boolean(c))
+      )
+    );
     return {
       id: item.ID,
       ID: item.ID,
@@ -11104,6 +12222,8 @@ var handleActivitySearch = (req, res) => {
       Competencia: primaryCode,
       competency_name: primaryCode,
       competencies,
+      reconciledCanonicalCompetencies,
+      matchTier,
       Descricao_da_competencia: desc,
       Nome_da_Atividade: actName,
       name: actName,
@@ -11223,6 +12343,21 @@ function findSanitizedActivityById(activityId, trackHint) {
     (item) => String(item.ID || item.id || "").trim().toUpperCase() === cleanId.toUpperCase()
   );
   if (acolhimentoHit) return acolhimentoHit;
+  const customHit = repo.getCustomActivities().find((ca) => String(ca.id || "").trim().toUpperCase() === cleanId.toUpperCase());
+  if (customHit) {
+    return {
+      ID: customHit.id,
+      id: customHit.id,
+      Compet\u00EAncia: customHit.skill_code,
+      "Nome da Atividade": customHit.title,
+      "Objetivos da Atividade": customHit.description,
+      Materiais: customHit.materials,
+      "Dura\xE7\xE3o sugerida": customHit.duration_minutes || 35,
+      N\u00EDvel: customHit.required_level,
+      track: customHit.track,
+      execution_steps: customHit.execution_steps
+    };
+  }
   const seedHit = dbActivities.find(
     (a) => String(a.id || "").trim().toUpperCase() === cleanId.toUpperCase() || String(a.skill_code || "").trim().toUpperCase() === cleanId.toUpperCase()
   );
@@ -11264,7 +12399,7 @@ app.get(
     const parsedTrack = ZdpRadarQuerySchema.safeParse({ track: rawTrackParam });
     if (!parsedTrack.success) {
       return res.status(400).json({
-        error: "Par\xE2metro track inv\xE1lido. Valores aceitos: Leitura, Escrita, Matem\xE1tica, Ingl\xEAs ou Habilidades para a Vida.",
+        error: "Par\xE2metro track inv\xE1lido. Valores aceitos: Leitura, Escrita, Matem\xE1tica, Ingl\xEAs, Habilidades para a Vida ou Descoberta.",
         details: parsedTrack.error.flatten()
       });
     }
@@ -11710,7 +12845,7 @@ app.post(
     ];
     const mediaResources = Array.isArray(data.media_resources) && data.media_resources.length > 0 ? data.media_resources : extractMediaResources(data.links, data.description, materialsStr);
     const record = {
-      id: data.id || `ACT-SCHOOL-${Date.now()}-${crypto3.randomBytes(2).toString("hex").toUpperCase()}`,
+      id: data.id || `ACT-SCHOOL-${Date.now()}-${crypto4.randomBytes(2).toString("hex").toUpperCase()}`,
       school_id: schoolId,
       created_by_user_id: user.id,
       created_by_name: user.name,
@@ -11990,7 +13125,7 @@ app.post(
       });
     }
     const checkinRecord = {
-      id: `checkin-${Date.now()}-${crypto3.randomBytes(3).toString("hex")}`,
+      id: `checkin-${Date.now()}-${crypto4.randomBytes(3).toString("hex")}`,
       plan_id: existingPlan.id,
       class_id: existingPlan.class_id,
       teacher_id: currentUser.id,
@@ -12001,6 +13136,7 @@ app.post(
       completed_at: normalizedCompletedAt,
       created_at: (/* @__PURE__ */ new Date()).toISOString()
     };
+    repo.saveCheckin(checkinRecord);
     const updatedPlan = repo.saveLessonPlan({
       ...existingPlan,
       checkins: [checkinRecord, ...existingPlan.checkins || []],
@@ -12196,6 +13332,11 @@ app.post("/api/adaptive-test/start", requireAuth, requireSchoolScope, (req, res)
     });
   }
   const targetTrack = track || "Leitura";
+  if (!isMapaEvaluatedTrack(targetTrack)) {
+    return res.status(400).json({
+      error: `A trilha "${targetTrack}" n\xE3o participa da prova adaptativa de m\xFAltipla escolha do MAPA. Utilize Leitura, Matem\xE1tica, Reda\xE7\xE3o ou Ingl\xEAs.`
+    });
+  }
   const matchedAssessment = assessment_id ? repo.findAssessmentById(String(assessment_id)) : void 0;
   if (matchedAssessment && !scope.isGlobalAdmin && matchedAssessment.class_id && !scope.allowedClassIds.has(matchedAssessment.class_id)) {
     return res.status(403).json({
@@ -12220,6 +13361,7 @@ app.post("/api/adaptive-test/start", requireAuth, requireSchoolScope, (req, res)
       });
     }
   }
+  ensureServerMapaBankLoaded();
   const existingSession = repo.findUnfinishedAdaptiveSession(
     String(student_id || ""),
     targetTrack,
@@ -12251,7 +13393,15 @@ app.post("/api/adaptive-test/answer", requireAuth, requireSchoolScope, (req, res
       isGuestBlocked: true
     });
   }
-  const { session_id, question_id, selected_option_id, student_id, track } = req.body;
+  ensureServerMapaBankLoaded();
+  const {
+    session_id,
+    question_id,
+    selected_option_id,
+    student_id,
+    track,
+    override_is_correct
+  } = req.body;
   let session = session_id ? repo.getAdaptiveSessionById(String(session_id)) : void 0;
   if (!session) {
     const allStudents = repo.getStudents();
@@ -12261,13 +13411,24 @@ app.post("/api/adaptive-test/answer", requireAuth, requireSchoolScope, (req, res
         error: "Acesso negado (403 Forbidden): este estudante n\xE3o pertence ao seu escopo de escola ou turma."
       });
     }
+    const requestedTrack = track || "Leitura";
+    if (!isMapaEvaluatedTrack(requestedTrack)) {
+      return res.status(400).json({
+        error: `A trilha "${requestedTrack}" n\xE3o participa da prova adaptativa de m\xFAltipla escolha do MAPA. Utilize Leitura, Matem\xE1tica, Reda\xE7\xE3o ou Ingl\xEAs.`
+      });
+    }
     const recovered = initializeAdaptiveSession({
       sessionId: session_id || `session-${Date.now()}`,
       assessmentId: "mapa-auto",
       student: targetStudent2,
-      track: track || "Leitura"
+      track: requestedTrack
     });
     session = repo.saveAdaptiveSession(recovered.session);
+  }
+  if (!isMapaEvaluatedTrack(session.track)) {
+    return res.status(400).json({
+      error: `A trilha "${session.track}" n\xE3o participa da prova adaptativa de m\xFAltipla escolha do MAPA. Utilize Leitura, Matem\xE1tica, Reda\xE7\xE3o ou Ingl\xEAs.`
+    });
   }
   const targetStudent = repo.findStudentById(session.student_id);
   if (targetStudent && !scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
@@ -12275,11 +13436,17 @@ app.post("/api/adaptive-test/answer", requireAuth, requireSchoolScope, (req, res
       error: "Acesso negado (403 Forbidden): este estudante n\xE3o pertence ao seu escopo de escola ou turma."
     });
   }
+  const answeredQuestion = question_id ? findQuestionById(String(question_id)) : void 0;
+  const questionFormat = answeredQuestion?.format || "multiple_choice";
+  const userRoleUpper = String(currentUser.role || "").trim().toUpperCase();
+  const isEducatorOrAdmin = userRoleUpper !== "ALUNO" && userRoleUpper !== "STUDENT";
+  const safeOverrideIsCorrect = typeof override_is_correct === "boolean" && (questionFormat === "speech_record" || questionFormat === "audio_listen" || isEducatorOrAdmin) ? override_is_correct : void 0;
   const outcome = processAdaptiveAnswer(
     session,
     question_id,
     selected_option_id,
-    targetStudent
+    targetStudent,
+    safeOverrideIsCorrect
   );
   repo.saveAdaptiveSession(outcome.session);
   let updatedStudent = targetStudent;
@@ -12298,7 +13465,196 @@ app.post("/api/adaptive-test/answer", requireAuth, requireSchoolScope, (req, res
     updatedStudent
   });
 });
+var ALLOWED_SPEECH_MIME_TYPES = /* @__PURE__ */ new Set([
+  "audio/webm",
+  "audio/ogg",
+  "audio/mp4",
+  "audio/m4a",
+  "audio/x-m4a",
+  "audio/wav",
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/aac",
+  "audio/flac",
+  "audio/opus"
+]);
+var evaluateSpeechRequestSchema = z2.object({
+  audioBase64: z2.string().min(16, "\xC1udio vazio ou muito curto.").max(56e5, "\xC1udio excede o limite m\xE1ximo permitido (~15s)."),
+  mimeType: z2.string().min(5).max(120),
+  expectedSpeech: z2.string().trim().min(1, "Texto/fala esperada \xE9 obrigat\xF3rio.").max(1500),
+  speechRubric: z2.string().trim().max(1500).optional().default(""),
+  competencyCode: z2.string().trim().min(1).max(32),
+  track: z2.string().trim().min(1).max(40)
+});
+app.post(
+  "/api/adaptive-test/evaluate-speech",
+  requireAuth,
+  requireSchoolScope,
+  async (req, res) => {
+    const currentUser = req.authUser;
+    if (currentUser.isExternalGuest) {
+      return res.status(403).json({
+        error: "Acesso negado (403 Forbidden): contas em modo Professor Convidado (somente leitura) n\xE3o podem enviar \xE1udio para avalia\xE7\xE3o.",
+        isGuestBlocked: true
+      });
+    }
+    const parsedBody = evaluateSpeechRequestSchema.safeParse(req.body);
+    if (!parsedBody.success) {
+      if (req.body && typeof req.body === "object" && "audioBase64" in req.body) {
+        req.body.audioBase64 = "";
+      }
+      return res.status(400).json({
+        error: "Payload inv\xE1lido para avalia\xE7\xE3o de fala.",
+        details: parsedBody.error.issues.map((i) => i.message)
+      });
+    }
+    const { audioBase64, mimeType, expectedSpeech, speechRubric, competencyCode, track } = parsedBody.data;
+    if (!isMapaEvaluatedTrack(track)) {
+      if (req.body && typeof req.body === "object" && "audioBase64" in req.body) {
+        req.body.audioBase64 = "";
+      }
+      return res.status(400).json({
+        error: `A trilha "${track}" n\xE3o participa da avalia\xE7\xE3o MAPA. Utilize Leitura, Matem\xE1tica, Reda\xE7\xE3o ou Ingl\xEAs.`
+      });
+    }
+    const normalizedMime = mimeType.split(";")[0].trim().toLowerCase();
+    if (!ALLOWED_SPEECH_MIME_TYPES.has(normalizedMime)) {
+      if (req.body && typeof req.body === "object" && "audioBase64" in req.body) {
+        req.body.audioBase64 = "";
+      }
+      return res.status(400).json({
+        error: `Formato de \xE1udio n\xE3o suportado (${normalizedMime}). Use grava\xE7\xE3o do microfone ou avalie presencialmente.`
+      });
+    }
+    const geminiMimeType = normalizedMime === "audio/mp4" || normalizedMime === "audio/x-m4a" ? "audio/m4a" : normalizedMime;
+    let ephemeralAudioBase64 = audioBase64.replace(/^data:audio\/[a-z0-9.+-]+(?:;[^,]*)?;base64,/i, "").replace(/\s+/g, "");
+    try {
+      if (!ephemeralAudioBase64 || !/^[A-Za-z0-9+/=]+$/.test(ephemeralAudioBase64)) {
+        return res.status(400).json({
+          error: "Conte\xFAdo de \xE1udio em base64 inv\xE1lido."
+        });
+      }
+      const estimatedBytes = Math.floor(ephemeralAudioBase64.length * 3 / 4);
+      if (estimatedBytes < 100 || estimatedBytes > 4 * 1024 * 1024) {
+        return res.status(400).json({
+          error: "O clipe de \xE1udio deve ter entre 1 segundo e 15 segundos (m\xE1ximo de 4 MB)."
+        });
+      }
+      if (!process.env.GEMINI_API_KEY) {
+        return res.status(503).json({
+          error: 'Avalia\xE7\xE3o autom\xE1tica de fala indispon\xEDvel no servidor no momento. Utilize a op\xE7\xE3o "Sem microfone / Avaliar presencialmente".'
+        });
+      }
+      const systemInstruction = `Voc\xEA \xE9 um avaliador pedag\xF3gico especialista da metodologia ATIIVA (alinhada \xE0 BNCC e \xE0 Teoria Hist\xF3rico-Cultural de Vygotsky) para crian\xE7as e adolescentes do Ensino Fundamental.
+Sua tarefa \xE9 escutar um clipe curto de \xE1udio enviado de forma estritamente ef\xEAmera (sem dados pessoais do aluno \u2014 LGPD Art. 14) e avaliar se o estudante demonstrou dom\xEDnio na leitura em voz alta ou pron\xFAncia oral esperada.
+
+Diretrizes obrigat\xF3rias:
+- Avalie compreens\xE3o, precis\xE3o da leitura/fala em rela\xE7\xE3o ao texto esperado e cumprimento da rubrica pedag\xF3gica.
+- Seja acolhedor e adequado \xE0 faixa et\xE1ria: n\xE3o penalize sotaques regionais brasileiros ou pequenas varia\xE7\xF5es naturais de fala infantil quando a palavra/frase estiver compreens\xEDvel e correta.
+- Se o \xE1udio estiver silencioso, inaud\xEDvel, vazio ou totalmente diferente do esperado, marque mastered=false e score baixo.
+- Considere mastered=true quando o estudante atingir profici\xEAncia satisfat\xF3ria (score >= 70) nos crit\xE9rios essenciais da rubrica.
+- Escreva o feedback SEMPRE em portugu\xEAs do Brasil, em 1 ou 2 frases curtas, claras e encorajadoras.
+- Responda estritamente em JSON v\xE1lido no formato: { "mastered": boolean, "score": number, "feedback": string }.`;
+      const evaluationPrompt = `Avalie o \xE1udio recebido para o MAPA Adaptativo (sem dados pessoais \u2014 LGPD Art. 14):
+- Trilha: ${track}
+- Compet\xEAncia can\xF4nica: ${competencyCode}
+- Fala / Leitura esperada: "${expectedSpeech}"
+- Rubrica pedag\xF3gica: ${speechRubric || "Pron\xFAncia compreens\xEDvel, flu\xEAncia adequada \xE0 etapa e fidelidade ao conte\xFAdo esperado."}
+
+Retorne apenas o JSON com mastered (boolean), score (inteiro de 0 a 100) e feedback (string curta em portugu\xEAs).`;
+      const interaction = await ai.interactions.create({
+        model: "gemini-2.5-flash",
+        store: false,
+        system_instruction: systemInstruction,
+        input: [
+          {
+            type: "audio",
+            mime_type: geminiMimeType,
+            data: ephemeralAudioBase64
+          },
+          {
+            type: "text",
+            text: evaluationPrompt
+          }
+        ],
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: {
+            type: "object",
+            properties: {
+              mastered: { type: "boolean" },
+              score: { type: "number" },
+              feedback: { type: "string" }
+            },
+            required: ["mastered", "score", "feedback"]
+          }
+        },
+        generation_config: {
+          max_output_tokens: 400
+        }
+      });
+      const rawText = (interaction.steps || []).flatMap(
+        (step) => step.type === "model_output" && Array.isArray(step.content) ? step.content : []
+      ).filter(
+        (part) => part.type === "text" && typeof part.text === "string"
+      ).map((part) => part.text).join("").trim();
+      if (!rawText) {
+        return res.status(502).json({
+          error: 'N\xE3o foi poss\xEDvel obter a avalia\xE7\xE3o do \xE1udio no momento. Tente gravar novamente ou use "Sem microfone / Avaliar presencialmente".'
+        });
+      }
+      const cleanedJson = rawText.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "").trim();
+      const resultObj = JSON.parse(cleanedJson);
+      const numericScore = Number(resultObj?.score);
+      const clampedScore = Number.isFinite(numericScore) ? Math.max(0, Math.min(100, Math.round(numericScore))) : resultObj?.mastered ? 85 : 45;
+      const mastered = typeof resultObj?.mastered === "boolean" ? resultObj.mastered : clampedScore >= 70;
+      const feedback = typeof resultObj?.feedback === "string" && resultObj.feedback.trim().length > 0 ? resultObj.feedback.trim().slice(0, 400) : mastered ? "Excelente leitura e pron\xFAncia! O estudante demonstrou dom\xEDnio nesta compet\xEAncia." : "Ainda em desenvolvimento: vale praticar novamente a pron\xFAncia e o ritmo com apoio do educador.";
+      return res.json({
+        mastered,
+        score: clampedScore,
+        feedback
+      });
+    } catch (err) {
+      console.error("[EvaluateSpeech] Falha ef\xEAmera ao avaliar fala com Gemini 2.5 Flash:", {
+        competencyCode,
+        track,
+        mimeType: geminiMimeType,
+        message: err?.message || "Erro desconhecido"
+      });
+      return res.status(502).json({
+        error: 'N\xE3o foi poss\xEDvel processar o \xE1udio com a IA agora. Tente novamente ou use "Sem microfone / Avaliar presencialmente".'
+      });
+    } finally {
+      ephemeralAudioBase64 = null;
+      if (req.body && typeof req.body === "object" && "audioBase64" in req.body) {
+        req.body.audioBase64 = "";
+      }
+    }
+  }
+);
+function isBlockedSensitivePath(rawPath) {
+  let decoded = rawPath;
+  try {
+    decoded = decodeURIComponent(rawPath);
+  } catch {
+    decoded = rawPath;
+  }
+  let normalized = decoded.replace(/\\/g, "/").replace(/\/+/g, "/");
+  const fsPrefix = `/@fs${__dirname4.replace(/\\/g, "/")}`;
+  if (normalized.toLowerCase().startsWith(fsPrefix.toLowerCase())) {
+    normalized = normalized.slice(fsPrefix.length) || "/";
+  }
+  normalized = path4.posix.normalize(normalized);
+  return /(?:^|\/)db_store\.json(?:\/|$)/i.test(normalized) || /^\/\.cache(?:\/|$)/i.test(normalized) || /^\/server(?:\.ts|\.js)?(?:\/|$)/i.test(normalized) || /^\/database(?:\/|$)/i.test(normalized) || /(?:^|\/)\.env(?:\.[^/]*)?(?:\/|$)/i.test(normalized);
+}
 async function startServer() {
+  app.use((req, res, next) => {
+    if (isBlockedSensitivePath(req.path)) {
+      return res.status(404).type("text/plain").send("Not Found");
+    }
+    next();
+  });
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
@@ -12307,19 +13663,28 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path3.resolve(__dirname3, "dist")));
+    app.use(express.static(path4.resolve(__dirname4, "dist")));
     app.get("*", (_req, res) => {
-      res.sendFile(path3.resolve(__dirname3, "dist", "index.html"));
+      res.sendFile(path4.resolve(__dirname4, "dist", "index.html"));
     });
   }
   app.listen(PORT, () => {
+    const fbProjectId = getFirebaseAdminProjectId();
+    const fbInitErr = getFirebaseAdminInitError();
     console.log(`\u{1F680} ATIVA Full-Stack Server rodando na porta ${PORT}`);
     console.log(`\u{1F4D6} Swagger API Docs dispon\xEDvel em: http://localhost:${PORT}/api/docs`);
+    console.log(
+      fbProjectId ? `\u{1F510} Firebase Admin SDK pronto (projectId=${fbProjectId})` : `\u26A0\uFE0F Firebase Admin SDK indispon\xEDvel: ${fbInitErr || "n\xE3o configurado"}`
+    );
   });
 }
-startServer();
+if (process.env.VERCEL !== "1") {
+  startServer();
+}
+var server_default = app;
 export {
-  activeSessions,
+  app,
+  server_default as default,
   requireAuth,
   requireRole,
   requireSchoolScope,

@@ -19,6 +19,7 @@ import {
   normalizeSkillCode,
   normalizeStudentGroupSize,
   parseStructuredActivityObjectives,
+  resolveExtendedToCanonical,
   sanitizePresentationText,
 } from './dataSanitizer.js';
 import { anonymizeForAI, scrubPiiFromText } from './aiPrivacy.js';
@@ -57,7 +58,8 @@ export type SupportedZdpRadarTrack =
   | 'Redação'
   | 'Matemática'
   | 'Inglês'
-  | 'Habilidades para a Vida';
+  | 'Habilidades para a Vida'
+  | 'Descoberta';
 
 export interface ZdpRadarCompetencyColumn {
   code: string;
@@ -99,6 +101,8 @@ export interface RankedSuggestedActivity {
   objective: string;
   materials: string;
   matchScore: number;
+  matchTier?: 'exact' | 'semantic_reconciled' | 'extended_reconciled';
+  reconciledCanonicalCompetencies?: string[];
 }
 
 export interface SuggestedProductiveGroup {
@@ -207,6 +211,7 @@ export const ZdpRadarQuerySchema = z.object({
       'Matemática',
       'Inglês',
       'Habilidades para a Vida',
+      'Descoberta',
     ])
     .optional()
     .default('Leitura'),
@@ -268,6 +273,12 @@ export function normalizeTrackParameter(rawTrack?: string): {
     return {
       requestedLabel: 'Habilidades para a Vida',
       canonicalTrack: 'Habilidades para a Vida',
+    };
+  }
+  if (lower.includes('descoberta') || lower.includes('ciencia') || lower.includes('ciência')) {
+    return {
+      requestedLabel: 'Descoberta',
+      canonicalTrack: 'Descoberta',
     };
   }
   return { requestedLabel: 'Leitura', canonicalTrack: 'Leitura' };
@@ -670,19 +681,58 @@ export function rankTopActivitiesForGroup(params: {
         ? [normPrimary]
         : [];
 
-    // Pontuação por interseção de competências
+    const itemReconciledCanonical: string[] =
+      Array.isArray(item.reconciledCanonicalCompetencies) &&
+      item.reconciledCanonicalCompetencies.length > 0
+        ? item.reconciledCanonicalCompetencies
+            .map((c: string) => normalizeSkillCode(c))
+            .filter(Boolean)
+        : Array.from(
+            new Set(
+              itemCompetencies
+                .map((c) => resolveExtendedToCanonical(c))
+                .filter((c): c is string => Boolean(c))
+            )
+          );
+
+    // Pontuação por interseção de competências em 3 camadas:
+    // Camada 1: Match canônico exato (prioridade máxima garantida)
+    // Camada 2: Equivalência semântica protegida (ex.: H01<->H6, MA7<->MA07, D1<->D01)
+    // Camada 3: Reconciliação segura de código estendido (EXTENDED_CODE_TO_CANONICAL)
     let exactMatches = 0;
     let reconciledMatches = 0;
+    let extendedMatches = 0;
+
     for (const c of itemCompetencies) {
       if (exactSkillSet.has(c)) exactMatches++;
       else if (reconciledSkillSet.has(c)) reconciledMatches++;
     }
 
-    if (exactMatches === 0 && reconciledMatches === 0) {
+    if (exactMatches === 0 && reconciledMatches === 0 && itemReconciledCanonical.length > 0) {
+      for (const canon of itemReconciledCanonical) {
+        if (exactSkillSet.has(canon) || reconciledSkillSet.has(canon)) {
+          extendedMatches++;
+        }
+      }
+    }
+
+    if (exactMatches === 0 && reconciledMatches === 0 && extendedMatches === 0) {
       continue;
     }
 
-    let score = exactMatches * 100 + reconciledMatches * 60;
+    const matchTier: 'exact' | 'semantic_reconciled' | 'extended_reconciled' =
+      exactMatches > 0
+        ? 'exact'
+        : reconciledMatches > 0
+        ? 'semantic_reconciled'
+        : 'extended_reconciled';
+
+    let score =
+      matchTier === 'exact'
+        ? 140 + Math.min(exactMatches - 1, 3) * 15
+        : matchTier === 'semantic_reconciled'
+        ? 95 + Math.min(reconciledMatches - 1, 3) * 10
+        : 50 + Math.min(extendedMatches - 1, 3) * 8;
 
     // Pontuação por proximidade de Nível ZDP
     const itemLevel = normalizeLevelName(
@@ -740,6 +790,8 @@ export function rankTopActivitiesForGroup(params: {
       objective: parsedObj.objective || parsedObj.summary || rawObjectives.slice(0, 220),
       materials,
       matchScore: score,
+      matchTier,
+      reconciledCanonicalCompetencies: itemReconciledCanonical,
     });
   }
 

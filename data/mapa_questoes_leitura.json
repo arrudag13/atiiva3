@@ -1,0 +1,2491 @@
+[
+  {
+    "id": "q-l1-1",
+    "competencyCode": "L1",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual das palavras abaixo começa com o mesmo som da palavra \"BOLA\"?",
+    "options": [
+      "PATO",
+      "BONECA",
+      "CASA",
+      "GATO"
+    ],
+    "correctIndex": 1,
+    "explanation": "\"BONECA\" e \"BOLA\" iniciam com a mesma sílaba e com o mesmo som fonêmico /b/."
+  },
+  {
+    "id": "q-l1-2",
+    "competencyCode": "L1",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Descubra a palavra que começa com o mesmo som de \"PIPA\":",
+    "options": [
+      "BALA",
+      "DADO",
+      "PATO",
+      "MESA"
+    ],
+    "correctIndex": 2,
+    "explanation": "\"PIPA\" e \"PATO\" começam com o fonema /p/."
+  },
+  {
+    "id": "q-l1-3",
+    "competencyCode": "L1",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual palavra começa com o mesmo som de \"TATU\"?",
+    "options": [
+      "DADO",
+      "SAPO",
+      "FOCA",
+      "TAPETE"
+    ],
+    "correctIndex": 3,
+    "explanation": "\"TATU\" e \"TAPETE\" começam com a sílaba TA (/t/)."
+  },
+  {
+    "id": "q-l2-1",
+    "competencyCode": "L2",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual palavra termina com o mesmo som (rima) de \"PÃO\"?",
+    "options": [
+      "PÉ",
+      "BOLO",
+      "CHÃO",
+      "SOL"
+    ],
+    "correctIndex": 2,
+    "explanation": "\"PÃO\" e \"CHÃO\" terminam com a mesma terminação nasal \"-ÃO\"."
+  },
+  {
+    "id": "q-l2-2",
+    "competencyCode": "L2",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual das palavras abaixo rima com \"FIM\"?",
+    "options": [
+      "CASA",
+      "GATO",
+      "LUA",
+      "SIM"
+    ],
+    "correctIndex": 3,
+    "explanation": "\"FIM\" e \"SIM\" terminam com a sonoridade idêntica \"-IM\"."
+  },
+  {
+    "id": "q-l2-3",
+    "competencyCode": "L2",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual palavra abaixo rima com \"CORAÇÃO\"?",
+    "options": [
+      "BALÃO",
+      "MENINO",
+      "FLOR",
+      "RIO"
+    ],
+    "correctIndex": 0,
+    "explanation": "\"CORAÇÃO\" e \"BALÃO\" compartilham o som final rimado \"-ÃO\"."
+  },
+  {
+    "id": "q-l3-1",
+    "competencyCode": "L3",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Identifique o grupo que contém apenas LETRAS do nosso alfabeto:",
+    "options": [
+      "3, 7, 9, 2",
+      "★, ♣, ♠, ♦",
+      "@, #, $, %",
+      "B, M, A, T"
+    ],
+    "correctIndex": 3,
+    "explanation": "B, M, A, T são símbolos gráficos alfabéticos."
+  },
+  {
+    "id": "q-l3-2",
+    "competencyCode": "L3",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual dos seguintes caracteres é uma letra?",
+    "options": [
+      "R",
+      "8",
+      "?",
+      "+"
+    ],
+    "correctIndex": 0,
+    "explanation": "\"R\" é uma consoante do alfabeto."
+  },
+  {
+    "id": "q-l3-3",
+    "competencyCode": "L3",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual das opções possui SOMENTE letras maiúsculas?",
+    "options": [
+      "4 - 5 - 6 - 7",
+      "G - H - J - K",
+      "! - ? - . - ,",
+      "○ - □ - △ - ☆"
+    ],
+    "correctIndex": 1,
+    "explanation": "G, H, J, K são letras do alfabeto da Língua Portuguesa."
+  },
+  {
+    "id": "q-l5-1",
+    "competencyCode": "L5",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual conjunto é composto EXCLUSIVAMENTE por vogais?",
+    "options": [
+      "B, C, D, F, G",
+      "A, E, I, O, U",
+      "A, B, C, D, E",
+      "M, N, P, T, L"
+    ],
+    "correctIndex": 1,
+    "explanation": "A, E, I, O, U são as cinco vogais nucleares da língua portuguesa."
+  },
+  {
+    "id": "q-l5-2",
+    "competencyCode": "L5",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Na palavra \"PIPOCA\", quais são as vogais presentes?",
+    "options": [
+      "P, C",
+      "A, E, I",
+      "I, O, A",
+      "P, P, C"
+    ],
+    "correctIndex": 2,
+    "explanation": "Em \"P-I-P-O-C-A\", as vogais são I, O e A."
+  },
+  {
+    "id": "q-l7-1",
+    "competencyCode": "L7",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual palavra começa com a consoante \"S\"?",
+    "options": [
+      "BONECA",
+      "PETECA",
+      "NAVIO",
+      "SAPATO"
+    ],
+    "correctIndex": 3,
+    "explanation": "SAPATO inicia com a letra S."
+  },
+  {
+    "id": "q-l7-2",
+    "competencyCode": "L7",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Identifique a palavra que começa com a consoante \"V\":",
+    "options": [
+      "VACA",
+      "MACA",
+      "FACA",
+      "JACA"
+    ],
+    "correctIndex": 0,
+    "explanation": "VACA inicia com a consoante V."
+  },
+  {
+    "id": "q-l9-1",
+    "competencyCode": "L9",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual som vocálico você ouve no início da palavra \"URSO\"?",
+    "options": [
+      "Som da letra A",
+      "Som da letra U",
+      "Som da letra O",
+      "Som da letra E"
+    ],
+    "correctIndex": 1,
+    "explanation": "\"URSO\" começa com a vogal U."
+  },
+  {
+    "id": "q-l10-1",
+    "competencyCode": "L10",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual letra representa o som inicial de \"DADO\"?",
+    "options": [
+      "B",
+      "P",
+      "T",
+      "D"
+    ],
+    "correctIndex": 3,
+    "explanation": "A consoante D faz o fonema /d/."
+  },
+  {
+    "id": "q-l10-2",
+    "competencyCode": "L10",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual letra faz o som inicial de \"NAVIO\"?",
+    "options": [
+      "N",
+      "M",
+      "V",
+      "L"
+    ],
+    "correctIndex": 0,
+    "explanation": "NAVIO começa com a letra N."
+  },
+  {
+    "id": "q-l13-1",
+    "competencyCode": "L13",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Juntando as sílabas \"BO\" e \"LO\", qual palavra nós formamos?",
+    "options": [
+      "LAMA",
+      "BOCA",
+      "BOLO",
+      "LOBO"
+    ],
+    "correctIndex": 2,
+    "explanation": "\"BO\" + \"LO\" = BOLO."
+  },
+  {
+    "id": "q-l13-2",
+    "competencyCode": "L13",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Juntando as sílabas \"PA\" e \"TO\", qual palavra é formada?",
+    "options": [
+      "BATO",
+      "SAPO",
+      "TETO",
+      "PATO"
+    ],
+    "correctIndex": 3,
+    "explanation": "\"PA\" + \"TO\" = PATO."
+  },
+  {
+    "id": "q-l26-1",
+    "competencyCode": "L26",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "No texto: \"O coelhinho Zezé pulava alegre na grama e encontrou uma cenoura.\" Quem é o personagem principal?",
+    "options": [
+      "O coelhinho Zezé",
+      "A grama",
+      "A árvore",
+      "O fazendeiro"
+    ],
+    "correctIndex": 0,
+    "explanation": "O texto foca nas ações do coelhinho Zezé."
+  },
+  {
+    "id": "q-l27-1",
+    "competencyCode": "L27",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "\"Lavar as mãos antes das refeições evita doenças e nos mantém com boa saúde.\" Qual é o assunto principal deste aviso?",
+    "options": [
+      "O preço do sabonete",
+      "A importância da higiene das mãos",
+      "Tipos de alimentos no prato",
+      "A hora do recreio"
+    ],
+    "correctIndex": 1,
+    "explanation": "A ideia central é a necessidade e o benefício de lavar as mãos."
+  },
+  {
+    "id": "q-l27-2",
+    "competencyCode": "L27",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "\"Economizar água ao escovar os dentes protege o planeta.\" Qual o tema central da frase?",
+    "options": [
+      "Comprar pasta de dente",
+      "O tamanho da torneira",
+      "Preservação da água",
+      "A cor da toalha"
+    ],
+    "correctIndex": 2,
+    "explanation": "O tema principal é o uso consciente e a preservação da água."
+  },
+  {
+    "id": "q-l34-1",
+    "competencyCode": "L34",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual é o antônimo da palavra \"POSSÍVEL\" formado pelo prefixo de negação?",
+    "options": [
+      "DESPOSSÍVEL",
+      "IMPOSSÍVEL",
+      "FACÍLIMO",
+      "POSSIVELMENTE"
+    ],
+    "correctIndex": 1,
+    "explanation": "O prefixo im- antes de p forma a negação \"impossível\"."
+  },
+  {
+    "id": "q-l34-2",
+    "competencyCode": "L34",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual palavra tem o mesmo significado (sinônimo) de \"ALEGRE\"?",
+    "options": [
+      "TRISTE",
+      "BRAVO",
+      "FELIZ",
+      "CANSADO"
+    ],
+    "correctIndex": 2,
+    "explanation": "Alegre e feliz são vocábulos sinônimos."
+  },
+  {
+    "id": "q-l37-1",
+    "competencyCode": "L37",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Na placa: \"SILÊNCIO: HOSPITAL EM FRENTE\". O que as pessoas devem fazer naquele local?",
+    "options": [
+      "Evitar fazer barulho",
+      "Correr depressa",
+      "Ligar o som alto",
+      "Buzinar forte"
+    ],
+    "correctIndex": 0,
+    "explanation": "A palavra SILÊNCIO indica instrução direta de manter a calma e não fazer barulho."
+  },
+  {
+    "id": "q-l37-2",
+    "competencyCode": "L37",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "No bilhete: \"Mamãe, fui à casa do vovô e volto às 17h. Beijos, Lucas.\" A que horas Lucas volta?",
+    "options": [
+      "Às 12h",
+      "Às 17h",
+      "Amanhã de manhã",
+      "À noite"
+    ],
+    "correctIndex": 1,
+    "explanation": "A informação explícita no bilhete indica o horário exato: 17h."
+  },
+  {
+    "id": "q-l38-1",
+    "competencyCode": "L38",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "stem": "A palavra \"BORBOLETA\" possui quantas sílabas?",
+    "options": [
+      "2 sílabas (Dissílaba)",
+      "4 sílabas (Polissílaba)",
+      "3 sílabas (Trissílaba)",
+      "1 sílaba (Monossílaba)"
+    ],
+    "correctIndex": 1,
+    "explanation": "BOR-BO-LE-TA tem 4 partes sonoras, sendo polissílaba."
+  },
+  {
+    "id": "q-l38-2",
+    "competencyCode": "L38",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "stem": "A palavra \"SOL\" é classificada como:",
+    "options": [
+      "Dissílaba",
+      "Trissílaba",
+      "Monossílaba",
+      "Polissílaba"
+    ],
+    "correctIndex": 2,
+    "explanation": "Possui apenas 1 emissão de voz silábica."
+  },
+  {
+    "id": "q-l38-3",
+    "competencyCode": "L38",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "stem": "A palavra \"ESCOLA\" é classificada como:",
+    "options": [
+      "Dissílaba (2 sílabas)",
+      "Monossílaba (1 sílaba)",
+      "Polissílaba (4+ sílabas)",
+      "Trissílaba (3 sílabas)"
+    ],
+    "correctIndex": 3,
+    "explanation": "ES-CO-LA tem 3 sílabas: trissílaba."
+  },
+  {
+    "id": "q-l41-1",
+    "competencyCode": "L41",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "stem": "Na frase \"O cachorro correu no jardim\", quais palavras são substantivos (nomes)?",
+    "options": [
+      "Correu e no",
+      "Cachorro e jardim",
+      "O e cachorro",
+      "Apenas correu"
+    ],
+    "correctIndex": 1,
+    "explanation": "Cachorro (ser) e jardim (lugar) dão nome e são substantivos."
+  },
+  {
+    "id": "q-l41-2",
+    "competencyCode": "L41",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "stem": "Qual das seguintes palavras nomeia um sentimento (substantivo abstrato)?",
+    "options": [
+      "Pular",
+      "Azul",
+      "Amizade",
+      "Rapidamente"
+    ],
+    "correctIndex": 2,
+    "explanation": "\"Amizade\" é o substantivo que nomeia o laço de afeto."
+  },
+  {
+    "id": "q-l42-1",
+    "competencyCode": "L42",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "stem": "\"O viajante estava exausto após caminhar 20 quilômetros sob o sol forte.\" Pelo contexto, o que significa \"exausto\"?",
+    "options": [
+      "Com muito frio",
+      "Muito alegre",
+      "Muito cansado",
+      "Com pressa"
+    ],
+    "correctIndex": 2,
+    "explanation": "Caminhar 20km no sol gera fadiga extrema, logo exausto = muito cansado."
+  },
+  {
+    "id": "q-l42-2",
+    "competencyCode": "L42",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "stem": "\"O pássaro construiu um ninho minúsculo, menor que uma moeda de dez centavos.\" O que significa a palavra \"minúsculo\"?",
+    "options": [
+      "Gigantesco",
+      "Colorido",
+      "Perigoso",
+      "Muito pequeno"
+    ],
+    "correctIndex": 3,
+    "explanation": "Comparar com uma moeda de dez centavos evidencia que é muito pequeno."
+  },
+  {
+    "id": "q-l49-1",
+    "competencyCode": "L49",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "stem": "\"Promoção de Livros: Na compra de 2 livros infantis, ganhe um marcador de páginas ilustrado. Válido até sexta-feira.\" O que o cliente ganha de brinde?",
+    "options": [
+      "Dois cadernos de desenho",
+      "Um marcador de páginas ilustrado",
+      "Um estojo de canetinhas",
+      "Um terceiro livro de graça"
+    ],
+    "correctIndex": 1,
+    "explanation": "O texto explicita: ganhe um marcador de páginas ilustrado."
+  },
+  {
+    "id": "q-l52-1",
+    "competencyCode": "L52",
+    "track": "Leitura",
+    "level": "Navegador",
+    "stem": "\"Mariana comprou uma bicicleta nova. Ela passeia no parque todas as manhãs.\" A palavra \"Ela\" substitui qual termo?",
+    "options": [
+      "A bicicleta",
+      "Mariana",
+      "A manhã",
+      "O parque"
+    ],
+    "correctIndex": 1,
+    "explanation": "\"Ela\" é pronome que retoma anaforicamente Mariana para evitar repetição."
+  },
+  {
+    "id": "q-l52-2",
+    "competencyCode": "L52",
+    "track": "Leitura",
+    "level": "Navegador",
+    "stem": "\"Os cientistas descobriram um novo planeta. O corpo celeste possui atmosfera parecida com a Terra.\" O termo \"O corpo celeste\" refere-se a:",
+    "options": [
+      "Aos cientistas",
+      "Ao telescópio",
+      "Ao novo planeta descoberto",
+      "Ao laboratório"
+    ],
+    "correctIndex": 2,
+    "explanation": "Expressão sinônima coesiva para retomar o planeta."
+  },
+  {
+    "id": "q-l62-1",
+    "competencyCode": "L62",
+    "track": "Leitura",
+    "level": "Navegador",
+    "stem": "Qual das alternativas expressa uma OPINIÃO e não um fato comprovável?",
+    "options": [
+      "O sorvete de baunilha é o mais saboroso de todos.",
+      "A água congela a zero graus Celsius.",
+      "O Brasil é um país da América do Sul.",
+      "Um triângulo possui três lados."
+    ],
+    "correctIndex": 0,
+    "explanation": "A preferência por sabor é subjetiva (opinião/juízo de valor)."
+  },
+  {
+    "id": "q-l62-2",
+    "competencyCode": "L62",
+    "track": "Leitura",
+    "level": "Navegador",
+    "stem": "Qual frase contém estritamente um FATO objetivo?",
+    "options": [
+      "A aula de história foi chata.",
+      "A Terra orbita ao redor do Sol.",
+      "Aquele filme é o melhor já feito.",
+      "O inverno é a estação mais bonita."
+    ],
+    "correctIndex": 1,
+    "explanation": "A translação da Terra ao redor do Sol é um fato científico mensurável."
+  },
+  {
+    "id": "q-l66-2",
+    "competencyCode": "L66",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "stem": "Quando um narrador relata a história em primeira pessoa (\"Eu caminhei pela floresta\"), dizemos que é:",
+    "options": [
+      "Narrador-observador neutro",
+      "Narrador-personagem",
+      "Narrador-onisciente",
+      "Leitor participativo"
+    ],
+    "correctIndex": 1,
+    "explanation": "Narrador-personagem participa ativamente dos acontecimentos da trama."
+  },
+  {
+    "id": "q-l86-2",
+    "competencyCode": "L86",
+    "track": "Leitura",
+    "level": "Alpinista",
+    "stem": "\"Segundo a Organização Mundial da Saúde, a prática de atividades físicas reduz o estresse.\" Esse argumento é sustentado por:",
+    "options": [
+      "Crença popular infundada",
+      "Intuição pessoal do autor",
+      "Comparação ficcional",
+      "Argumento de autoridade"
+    ],
+    "correctIndex": 3,
+    "explanation": "Citar uma instituição de referência médica configura argumento de autoridade."
+  },
+  {
+    "id": "q-l105-1",
+    "competencyCode": "L105",
+    "track": "Leitura",
+    "level": "Aviador",
+    "stem": "\"Como a chuva foi torrencial durante toda a tarde, o evento na praça pública teve de ser cancelado.\" Qual relação a conjunção \"Como\" estabelece?",
+    "options": [
+      "Relação de tempo futuro",
+      "Relação de proporção inversa",
+      "Relação de causa",
+      "Relação de finalidade"
+    ],
+    "correctIndex": 2,
+    "explanation": "A chuva foi o motivo (causa) determinante do cancelamento."
+  },
+  {
+    "id": "q-l105-2",
+    "competencyCode": "L105",
+    "track": "Leitura",
+    "level": "Aviador",
+    "stem": "\"Embora o desafio fosse complexo, os alunos conseguiram montar o protótipo com sucesso.\" O conectivo \"Embora\" introduz uma ideia de:",
+    "options": [
+      "Conclusão lógica simples",
+      "Condição necessária",
+      "Explicação causal",
+      "Concessão (oposição superada)"
+    ],
+    "correctIndex": 3,
+    "explanation": "Indica uma adversidade que não impediu o resultado positivo."
+  },
+  {
+    "id": "q-l1-pool-4",
+    "competencyCode": "L1",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual das palavras abaixo começa com o mesmo som de \"MACACO\"?",
+    "options": [
+      "FACA",
+      "MALA",
+      "VACA",
+      "LATA"
+    ],
+    "correctIndex": 1,
+    "explanation": "\"MACACO\" e \"MALA\" compartilham o som inicial /m/."
+  },
+  {
+    "id": "q-l1-pool-5",
+    "competencyCode": "L1",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Identifique a palavra que inicia com o mesmo som de \"SAPO\":",
+    "options": [
+      "SACOLA",
+      "ZEBRA",
+      "GATO",
+      "RATO"
+    ],
+    "correctIndex": 0,
+    "explanation": "\"SAPO\" e \"SACOLA\" começam com o som /s/."
+  },
+  {
+    "id": "q-l1-pool-6",
+    "competencyCode": "L1",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual palavra começa com o mesmo som de \"GATO\"?",
+    "options": [
+      "JACARÉ",
+      "CASA",
+      "RATO",
+      "GOIABA"
+    ],
+    "correctIndex": 3,
+    "explanation": "\"GATO\" e \"GOIABA\" começam com o fonema /g/."
+  },
+  {
+    "id": "q-l1-pool-7",
+    "competencyCode": "L1",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual das palavras abaixo tem o mesmo som inicial de \"FOCA\"?",
+    "options": [
+      "PATO",
+      "BALA",
+      "FADA",
+      "VACA"
+    ],
+    "correctIndex": 2,
+    "explanation": "\"FOCA\" e \"FADA\" começam com o fonema /f/."
+  },
+  {
+    "id": "q-l1-pool-8",
+    "competencyCode": "L1",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Descubra a palavra que começa com o mesmo som de \"LUA\":",
+    "options": [
+      "TELA",
+      "LÁPIS",
+      "RUA",
+      "SUCO"
+    ],
+    "correctIndex": 1,
+    "explanation": "\"LUA\" e \"LÁPIS\" iniciam com a consoante /l/."
+  },
+  {
+    "id": "q-l2-pool-4",
+    "competencyCode": "L2",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual palavra rima com \"PANELA\"?",
+    "options": [
+      "CADERNO",
+      "JANELA",
+      "PORTA",
+      "MESA"
+    ],
+    "correctIndex": 1,
+    "explanation": "\"PANELA\" e \"JANELA\" rimam com \"-ELA\"."
+  },
+  {
+    "id": "q-l2-pool-5",
+    "competencyCode": "L2",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Descubra a palavra que rima com \"CANETA\":",
+    "options": [
+      "BORBOLETA",
+      "LÁPIS",
+      "LIVRO",
+      "MOCHILA"
+    ],
+    "correctIndex": 0,
+    "explanation": "\"CANETA\" e \"BORBOLETA\" rimam com a terminação \"-ETA\"."
+  },
+  {
+    "id": "q-l2-pool-6",
+    "competencyCode": "L2",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual palavra abaixo rima com \"DENTE\"?",
+    "options": [
+      "BOCA",
+      "OLHO",
+      "NARIZ",
+      "PENTE"
+    ],
+    "correctIndex": 3,
+    "explanation": "\"DENTE\" e \"PENTE\" compartilham a terminação \"-ENTE\"."
+  },
+  {
+    "id": "q-l2-pool-7",
+    "competencyCode": "L2",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual palavra rima com \"JARDIM\"?",
+    "options": [
+      "GRAMA",
+      "ÁRVORE",
+      "PUDIM",
+      "FLOR"
+    ],
+    "correctIndex": 2,
+    "explanation": "\"JARDIM\" e \"PUDIM\" rimam com a terminação sonora \"-IM\"."
+  },
+  {
+    "id": "q-l2-pool-8",
+    "competencyCode": "L2",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual palavra rima com \"CASTELO\"?",
+    "options": [
+      "TORRE",
+      "MARTELO",
+      "REI",
+      "RAINHA"
+    ],
+    "correctIndex": 1,
+    "explanation": "\"CASTELO\" e \"MARTELO\" rimam com a terminação \"-ELO\"."
+  },
+  {
+    "id": "q-l3-pool-4",
+    "competencyCode": "L3",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Em qual das alternativas encontramos apenas letras minúsculas?",
+    "options": [
+      "&, %, $, #",
+      "p, q, r, s",
+      "P, Q, R, S",
+      "1, 2, 3, 4"
+    ],
+    "correctIndex": 1,
+    "explanation": "p, q, r, s são caracteres alfabéticos minúsculos."
+  },
+  {
+    "id": "q-l5-pool-2",
+    "competencyCode": "L5",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual das letras abaixo é uma VOGAL?",
+    "options": [
+      "P",
+      "T",
+      "M",
+      "E"
+    ],
+    "correctIndex": 3,
+    "explanation": "\"E\" é uma vogal; P, T, M são consoantes."
+  },
+  {
+    "id": "q-l5-pool-4",
+    "competencyCode": "L5",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual das palavras abaixo começa com uma VOGAL?",
+    "options": [
+      "DADO",
+      "AMIGO",
+      "BOLA",
+      "CASA"
+    ],
+    "correctIndex": 1,
+    "explanation": "\"AMIGO\" inicia com a vogal A."
+  },
+  {
+    "id": "q-l6-pool-1",
+    "competencyCode": "L6",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual das letras abaixo é uma CONSOANTE?",
+    "options": [
+      "D",
+      "A",
+      "E",
+      "O"
+    ],
+    "correctIndex": 0,
+    "explanation": "\"D\" é uma consoante; A, E, O são vogais."
+  },
+  {
+    "id": "q-l6-pool-3",
+    "competencyCode": "L6",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual das palavras abaixo começa com uma CONSOANTE?",
+    "options": [
+      "IGLU",
+      "UVA",
+      "NAVIO",
+      "ELEFANTE"
+    ],
+    "correctIndex": 2,
+    "explanation": "\"NAVIO\" começa com a consoante N."
+  },
+  {
+    "id": "q-l7-pool-4",
+    "competencyCode": "L7",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "stem": "Qual letra completa a palavra \"_APO\" para formar o nome de um anfíbio verde que pula?",
+    "options": [
+      "R",
+      "S",
+      "L",
+      "P"
+    ],
+    "correctIndex": 1,
+    "explanation": "S + APO = SAPO."
+  },
+  {
+    "id": "q-l4-v2-1",
+    "competencyCode": "L4",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Na roda de chamada, a estudante ANA procura o próprio crachá sobre a mesa. Qual etiqueta mostra exatamente as letras do nome ANA na ordem correta?",
+    "options": [
+      "AMA",
+      "ANA",
+      "NAA",
+      "A4A"
+    ],
+    "correctIndex": 1,
+    "explanation": "O crachá correto apresenta exclusivamente as letras A, N e A na sequência exata do nome ANA."
+  },
+  {
+    "id": "q-l4-v2-2",
+    "competencyCode": "L4",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "PEDRO está organizando os cadernos pela letra inicial do próprio nome. Qual letra inicia o crachá de PEDRO?",
+    "options": [
+      "B",
+      "D",
+      "P",
+      "R"
+    ],
+    "correctIndex": 2,
+    "explanation": "A primeira letra do nome PEDRO é a consoante P."
+  },
+  {
+    "id": "q-l4-v2-3",
+    "competencyCode": "L4",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Uma letra caiu da etiqueta do estojo de SOFIA e ficou assim: \"S O _ I A\". Qual letra falta para completar o nome dela?",
+    "options": [
+      "F",
+      "V",
+      "T",
+      "P"
+    ],
+    "correctIndex": 0,
+    "explanation": "Inserindo a letra F entre O e I recompõe-se corretamente o nome SOFIA."
+  },
+  {
+    "id": "q-l4-v2-4",
+    "competencyCode": "L4",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Na estante da sala há quatro crachás de alunos: MARIA, JOÃO, CLARA e LUCAS. Qual desses nomes termina com a letra S?",
+    "options": [
+      "MARIA",
+      "JOÃO",
+      "CLARA",
+      "LUCAS"
+    ],
+    "correctIndex": 3,
+    "explanation": "LUCAS é o único crachá da lista cuja letra final é S."
+  },
+  {
+    "id": "q-l6-v2-1",
+    "competencyCode": "L6",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Na lista de objetos da sala de aula (URSO, ILHA, BOLA, OVO), qual palavra começa com uma consoante?",
+    "options": [
+      "URSO",
+      "ILHA",
+      "BOLA",
+      "OVO"
+    ],
+    "correctIndex": 2,
+    "explanation": "BOLA inicia com a consoante frequente B; as demais palavras iniciam com vogais (U, I, O)."
+  },
+  {
+    "id": "q-l6-v2-2",
+    "competencyCode": "L6",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "No jogo das letras da turma foram sorteadas quatro fichas: A, E, T e U. Qual ficha traz uma consoante?",
+    "options": [
+      "A",
+      "T",
+      "E",
+      "U"
+    ],
+    "correctIndex": 1,
+    "explanation": "T faz parte do grupo de consoantes frequentes (M, N, P, B, T, D, L), enquanto A, E e U são vogais."
+  },
+  {
+    "id": "q-l7-v2-1",
+    "competencyCode": "L7",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Na barraca de frutas da feira há quatro plaquinhas: ABACAXI, GOIABA, UVA e AMORA. Qual dessas palavras começa com a consoante \"G\"?",
+    "options": [
+      "ABACAXI",
+      "UVA",
+      "GOIABA",
+      "AMORA"
+    ],
+    "correctIndex": 2,
+    "explanation": "GOIABA inicia com a consoante frequente G; as demais começam com vogais."
+  },
+  {
+    "id": "q-l9-v2-1",
+    "competencyCode": "L9",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ouça com atenção a palavra: ABELHA. Repito: ABELHA.",
+    "stem": "Ouça o áudio com atenção. Qual vogal representa o som que você ouve bem no início dessa palavra?",
+    "options": [
+      "A",
+      "E",
+      "I",
+      "O"
+    ],
+    "correctIndex": 0,
+    "explanation": "A palavra falada no áudio (ABELHA) inicia com o fonema vocálico /a/, representado pela letra A."
+  },
+  {
+    "id": "q-l9-v2-2",
+    "competencyCode": "L9",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ouça com atenção a palavra: IGREJA. Repito: IGREJA.",
+    "stem": "Ouça o áudio com atenção. Qual vogal corresponde ao primeiro som da palavra falada?",
+    "options": [
+      "E",
+      "I",
+      "U",
+      "A"
+    ],
+    "correctIndex": 1,
+    "explanation": "A palavra falada no áudio (IGREJA) inicia com o som vocálico /i/, associado à letra I."
+  },
+  {
+    "id": "q-l9-v2-3",
+    "competencyCode": "L9",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ouça com atenção a palavra: OVELHA. Repito: OVELHA.",
+    "stem": "Ouça o áudio com atenção. Qual vogal faz o som inicial da palavra que você acabou de ouvir?",
+    "options": [
+      "U",
+      "A",
+      "I",
+      "O"
+    ],
+    "correctIndex": 3,
+    "explanation": "A palavra falada no áudio (OVELHA) começa com o som vocálico /o/, representado pela letra O."
+  },
+  {
+    "id": "q-l10-v2-1",
+    "competencyCode": "L10",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ouça com atenção a palavra: PANELA. Repito: PANELA.",
+    "stem": "Ouça o áudio com atenção. Qual consoante representa o primeiro som da palavra que você ouviu?",
+    "options": [
+      "B",
+      "P",
+      "T",
+      "M"
+    ],
+    "correctIndex": 1,
+    "explanation": "A palavra falada (PANELA) inicia com o fonema bilabial surdo /p/, representado pela letra P."
+  },
+  {
+    "id": "q-l10-v2-2",
+    "competencyCode": "L10",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ouça com atenção a palavra: LIMÃO. Repito: LIMÃO.",
+    "stem": "Ouça o áudio com atenção. Qual consoante produz o som inicial da palavra falada?",
+    "options": [
+      "L",
+      "N",
+      "D",
+      "B"
+    ],
+    "correctIndex": 0,
+    "explanation": "A palavra falada (LIMÃO) inicia com o fonema lateral /l/, representado pela letra L."
+  },
+  {
+    "id": "q-l13-v2-1",
+    "competencyCode": "L13",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ouça os dois pedacinhos e junte na sua cabeça: BA ... LA. Repito: BA ... LA.",
+    "stem": "Ouça as sílabas faladas no áudio. Ao juntar esses dois pedacinhos na ordem ouvida, qual palavra formamos?",
+    "options": [
+      "PALA",
+      "BALA",
+      "BOLA",
+      "LATA"
+    ],
+    "correctIndex": 1,
+    "explanation": "A síntese silábica de BA + LA forma a palavra BALA."
+  },
+  {
+    "id": "q-l13-v2-2",
+    "competencyCode": "L13",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ouça os dois pedacinhos e junte na sua cabeça: LA ... TA. Repito: LA ... TA.",
+    "stem": "Ouça as sílabas faladas no áudio. Qual palavra é formada ao unir esses dois pedacinhos?",
+    "options": [
+      "MATA",
+      "PATA",
+      "TALA",
+      "LATA"
+    ],
+    "correctIndex": 3,
+    "explanation": "A composição das sílabas canônicas LA + TA resulta na palavra LATA."
+  },
+  {
+    "id": "q-l23-v2-1",
+    "competencyCode": "L23",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "pt-BR",
+    "stem": "Toque no microfone e leia em voz alta, com calma e clareza, a lista de palavras conhecidas do dia a dia escolar:",
+    "expectedSpeech": "casa, bola, livro, escola, amigo, mesa",
+    "speechRubric": "O estudante deve ler em voz alta ao menos 5 das 6 palavras de alta ocorrência (casa, bola, livro, escola, amigo, mesa) com decodificação compreensível e sem silabação excessiva.",
+    "explanation": "Avalia a fluência e automatização na leitura de palavras frequentes do cotidiano escolar."
+  },
+  {
+    "id": "q-l23-v2-2",
+    "competencyCode": "L23",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "pt-BR",
+    "stem": "Toque no microfone e leia em voz alta a lista de palavras sobre animais e natureza:",
+    "expectedSpeech": "gato, pato, lua, sol, chuva, flor",
+    "speechRubric": "O estudante deve decodificar de forma fluida e reconhecível ao menos 5 das 6 palavras da lista (gato, pato, lua, sol, chuva, flor), respeitando encontros como CH e FL.",
+    "explanation": "Verifica reconhecimento automático de palavras conhecidas de sílabas simples e complexas iniciais."
+  },
+  {
+    "id": "q-l23-v2-3",
+    "competencyCode": "L23",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "pt-BR",
+    "stem": "Toque no microfone e leia em voz alta a lista de palavras de alimentos conhecidos:",
+    "expectedSpeech": "bolo, leite, pão, sopa, fruta, água",
+    "speechRubric": "O estudante deve pronunciar corretamente ao menos 5 das 6 palavras familiares (bolo, leite, pão, sopa, fruta, água), demonstrando leitura contínua.",
+    "explanation": "Acompanha a fluência em palavras de alta frequência com ditongos e acentuação usual."
+  },
+  {
+    "id": "q-l23-v2-4",
+    "competencyCode": "L23",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "pt-BR",
+    "stem": "Toque no microfone e leia em voz alta a lista de palavras de objetos e passeios:",
+    "expectedSpeech": "pipa, dado, janela, sapato, menino, parque",
+    "speechRubric": "O estudante deve ler de modo inteligível e com ritmo regular ao menos 5 das 6 palavras (pipa, dado, janela, sapato, menino, parque).",
+    "explanation": "Mensura precisão e fluência leitora em palavras dissílabas e trissílabas conhecidas."
+  },
+  {
+    "id": "q-l26-v2-1",
+    "competencyCode": "L26",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Leia a historinha: \"A gatinha Mimi subiu devagar pelo muro do quintal, encontrou um passarinho assustado perto do galho e ficou olhando até a mãe dele voltar.\" Quem é o personagem principal dessa história?",
+    "options": [
+      "O muro do quintal",
+      "A gatinha Mimi",
+      "O galho da árvore",
+      "O vizinho da rua"
+    ],
+    "correctIndex": 1,
+    "explanation": "Todas as ações centrais do relato (subir o muro, encontrar e observar) são conduzidas pela gatinha Mimi."
+  },
+  {
+    "id": "q-l26-v2-2",
+    "competencyCode": "L26",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Leia o texto: \"Todo domingo de manhã, o menino Beto rega seu vaso de girassol na varanda. Quando a primeira flor amarela abriu, Beto chamou a avó para ver.\" Quem é o personagem principal do texto?",
+    "options": [
+      "A varanda da casa",
+      "O domingo de manhã",
+      "O menino Beto",
+      "O regador azul"
+    ],
+    "correctIndex": 2,
+    "explanation": "O menino Beto é o protagonista em torno do qual se desenrolam os acontecimentos da narrativa."
+  },
+  {
+    "id": "q-l26-v2-3",
+    "competencyCode": "L26",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Leia o texto: \"A tartaruga Lili saiu cedo de casa com sua cesta de morangos. Mesmo andando devagarinho pela trilha, Lili chegou na hora certa para o piquenique.\" Quem é o personagem principal?",
+    "options": [
+      "A tartaruga Lili",
+      "A cesta de morangos",
+      "A trilha da floresta",
+      "O vento da manhã"
+    ],
+    "correctIndex": 0,
+    "explanation": "A tartaruga Lili é quem protagoniza o trajeto e a chegada ao piquenique."
+  },
+  {
+    "id": "q-l27-v2-1",
+    "competencyCode": "L27",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Leia o cartaz da escola: \"Dormir cedo ajuda o corpo a descansar, melhora a memória e dá mais energia para brincar e aprender no dia seguinte.\" Qual é o assunto principal desse cartaz?",
+    "options": [
+      "A cor do travesseiro das crianças",
+      "A importância de dormir bem",
+      "Os brinquedos preferidos do recreio",
+      "Como arrumar a mochila escolar"
+    ],
+    "correctIndex": 1,
+    "explanation": "O cartaz explica os benefícios do descanso noturno para a saúde e a aprendizagem."
+  },
+  {
+    "id": "q-l27-v2-2",
+    "competencyCode": "L27",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Leia o aviso do bairro: \"Separar garrafas plásticas, latinhas e papéis limpos na lixeira correta permite transformar materiais usados em novos produtos e mantém as ruas limpas.\" Qual é o assunto principal desse texto?",
+    "options": [
+      "O preço dos brinquedos na loja",
+      "A hora em que o ônibus passa",
+      "A limpeza das salas de aula",
+      "O cuidado com a reciclagem do lixo"
+    ],
+    "correctIndex": 3,
+    "explanation": "O texto gira em torno da separação de resíduos recicláveis e seus benefícios ambientais."
+  },
+  {
+    "id": "q-l33-v2-1",
+    "competencyCode": "L33",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "pt-BR",
+    "stem": "Toque no microfone e leia a frase completa em voz alta, com calma e atenção:",
+    "expectedSpeech": "A menina leu um livro bonito no jardim da escola.",
+    "speechRubric": "O estudante deve ler a sentença completa de forma autônoma e compreensível, mantendo a sequência das palavras e entonação natural de frase declarativa.",
+    "explanation": "Avalia leitura autônoma de sentença curta de tema escolar familiar."
+  },
+  {
+    "id": "q-l33-v2-2",
+    "competencyCode": "L33",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "pt-BR",
+    "stem": "Toque no microfone e leia em voz alta esta frase sobre uma brincadeira no quintal:",
+    "expectedSpeech": "O cachorro correu atrás da bola amarela no quintal.",
+    "speechRubric": "O estudante deve ler a sentença inteira com precisão e fluência adequada ao nível Desbravador, reconhecendo dígrafos como CH, RR e QU.",
+    "explanation": "Verifica autonomia leitora em frase curta com vocabulário familiar e dígrafos frequentes."
+  },
+  {
+    "id": "q-l33-v2-3",
+    "competencyCode": "L33",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "pt-BR",
+    "stem": "Toque no microfone e leia em voz alta esta frase sobre um dia de passeio:",
+    "expectedSpeech": "Hoje o sol brilhou forte e as crianças brincaram no parque.",
+    "speechRubric": "O estudante deve ler toda a frase com ritmo compreensível, articulando corretamente palavras como brilhou, crianças e parque.",
+    "explanation": "Mede autonomia na leitura de sentença coordenada sobre situação cotidiana."
+  },
+  {
+    "id": "q-l33-v2-4",
+    "competencyCode": "L33",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "speech_record",
+    "audioLang": "pt-BR",
+    "stem": "Toque no microfone e leia em voz alta esta frase sobre a hora do lanche:",
+    "expectedSpeech": "Pedro levou sua mochila azul e uma maçã doce para o lanche.",
+    "speechRubric": "O estudante deve ler a frase completa de forma clara e contínua, pronunciando adequadamente palavras como mochila, maçã e lanche.",
+    "explanation": "Avalia leitura autônoma de frase completa com apoio semântico familiar."
+  },
+  {
+    "id": "q-l34-v2-1",
+    "competencyCode": "L34",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Leia a frase: \"O quebra-cabeça da turma ficou ____ porque ainda faltavam três peças.\" Qual antônimo de \"COMPLETO\", formado com prefixo de negação, preenche corretamente a lacuna?",
+    "options": [
+      "INCOMPLETO",
+      "DESCOMPLETO",
+      "COMPLETADO",
+      "RECOMPLETO"
+    ],
+    "correctIndex": 0,
+    "explanation": "O acréscimo do prefixo de negação in- forma o antônimo INCOMPLETO."
+  },
+  {
+    "id": "q-l34-v2-2",
+    "competencyCode": "L34",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Leia a frase: \"Na corrida da gincana, a bicicleta vermelha foi muito RÁPIDA.\" Qual palavra tem o mesmo significado (sinônimo) de \"RÁPIDA\"?",
+    "options": [
+      "LENTA",
+      "PESADA",
+      "VELOZ",
+      "PEQUENA"
+    ],
+    "correctIndex": 2,
+    "explanation": "RÁPIDA e VELOZ são palavras sinônimas que expressam alta velocidade."
+  },
+  {
+    "id": "q-l37-v2-1",
+    "competencyCode": "L37",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho da cantiga popular: \"Borboletinha tá na cozinha, fazendo chocolate para a madrinha.\" De acordo com a cantiga, o que a borboletinha está fazendo?",
+    "options": [
+      "Suco de laranja",
+      "Bolo de cenoura",
+      "Pão de queijo",
+      "Chocolate"
+    ],
+    "correctIndex": 3,
+    "explanation": "A cantiga informa explicitamente que a borboletinha está fazendo chocolate."
+  },
+  {
+    "id": "q-l37-v2-2",
+    "competencyCode": "L37",
+    "track": "Leitura",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Leia a placa na entrada da escola: \"BIBLIOTECA ABERTA DAS 8H ÀS 16H — DEVOLVA OS LIVROS NA CAIXA VERDE.\" Segundo a placa, onde os alunos devem devolver os livros?",
+    "options": [
+      "Na caixa verde",
+      "Na mesa da cantina",
+      "No armário azul",
+      "Na quadra de esportes"
+    ],
+    "correctIndex": 0,
+    "explanation": "A instrução explícita na placa indica que a devolução deve ser feita na caixa verde."
+  },
+  {
+    "id": "q-l38-v2-1",
+    "competencyCode": "L38",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "No bilhete da professora está escrito: \"Tragam seu LIVRO favorito para a roda de leitura.\" Como a palavra \"LIVRO\" é classificada quanto ao número de sílabas?",
+    "options": [
+      "Monossílaba (1 sílaba)",
+      "Dissílaba (2 sílabas)",
+      "Trissílaba (3 sílabas)",
+      "Polissílaba (4 ou mais sílabas)"
+    ],
+    "correctIndex": 1,
+    "explanation": "LI-VRO possui 2 sílabas, sendo classificada como dissílaba."
+  },
+  {
+    "id": "q-l39-v2-1",
+    "competencyCode": "L39",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia o aviso do mural: \"Oficina de MÚSICA toda quarta-feira no pátio.\" Em \"MÚSICA\" (MÚ-SI-CA), a sílaba tônica é a antepenúltima. Portanto, essa palavra é classificada como:",
+    "options": [
+      "Oxítona",
+      "Paroxítona",
+      "Proparoxítona",
+      "Monossílaba"
+    ],
+    "correctIndex": 2,
+    "explanation": "Palavras cuja sílaba mais forte é a antepenúltima (MÚ-si-ca) são proparoxítonas."
+  },
+  {
+    "id": "q-l39-v2-2",
+    "competencyCode": "L39",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "No cardápio da padaria está escrito: \"Pão na chapa e CAFÉ com leite.\" Como a sílaba tônica de \"CAFÉ\" é a última (FÉ), essa palavra é classificada como:",
+    "options": [
+      "Oxítona",
+      "Paroxítona",
+      "Proparoxítona",
+      "Átona"
+    ],
+    "correctIndex": 0,
+    "explanation": "Quando a sílaba tônica recai na última sílaba (ca-FÉ), a palavra é oxítona."
+  },
+  {
+    "id": "q-l39-v2-3",
+    "competencyCode": "L39",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia o recado no quadro: \"Entregue seu CADERNO organizado na sexta-feira.\" Em \"CADERNO\" (CA-DER-NO), a sílaba mais forte é a penúltima (DER). Logo, CADERNO é uma palavra:",
+    "options": [
+      "Oxítona",
+      "Proparoxítona",
+      "Monossílaba",
+      "Paroxítona"
+    ],
+    "correctIndex": 3,
+    "explanation": "Palavras com a sílaba tônica na penúltima posição (ca-DER-no) são paroxítonas."
+  },
+  {
+    "id": "q-l39-v2-4",
+    "competencyCode": "L39",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia a frase: \"A chuva começou a cair e Ana fechou a JANELA.\" Qual é a sílaba tônica (pronunciada com mais força) da palavra \"JANELA\"?",
+    "options": [
+      "JA",
+      "NE",
+      "LA",
+      "ELA"
+    ],
+    "correctIndex": 1,
+    "explanation": "Ao pronunciar JA-NE-LA, a sílaba emitida com maior intensidade é NE (paroxítona)."
+  },
+  {
+    "id": "q-l41-v2-1",
+    "competencyCode": "L41",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia a frase: \"Na terça-feira, Beatriz visitou o museu de ciências em Recife.\" Quais palavras dessa frase são substantivos próprios (nomes específicos de pessoa e cidade)?",
+    "options": [
+      "Beatriz e Recife",
+      "visitou e ciências",
+      "museu e terça-feira",
+      "na e em"
+    ],
+    "correctIndex": 0,
+    "explanation": "Beatriz (nome de pessoa) e Recife (nome de cidade) são substantivos próprios grafados com inicial maiúscula."
+  },
+  {
+    "id": "q-l41-v2-2",
+    "competencyCode": "L41",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia a frase: \"A professora explicou o experimento com muita calma.\" Qual palavra é o substantivo que nomeia quem realizou a ação?",
+    "options": [
+      "explicou",
+      "muita",
+      "professora",
+      "com"
+    ],
+    "correctIndex": 2,
+    "explanation": "\"Professora\" é o substantivo comum que nomeia o sujeito que executa a ação de explicar."
+  },
+  {
+    "id": "q-l42-v2-1",
+    "competencyCode": "L42",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho: \"Antes de subir ao palco para recitar seu poema, Lucas ficou trêmulo e com as mãos geladas, pois nunca havia falado para tanta gente.\" Pelo contexto, o que significa \"trêmulo\"?",
+    "options": [
+      "Com muito sono",
+      "Nervoso e tremendo de emoção",
+      "Irritado com a plateia",
+      "Distraído com o relógio"
+    ],
+    "correctIndex": 1,
+    "explanation": "As pistas \"mãos geladas\" e \"nunca havia falado para tanta gente\" permitem inferir que trêmulo indica nervosismo e tremor."
+  },
+  {
+    "id": "q-l42-v2-2",
+    "competencyCode": "L42",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho: \"Como não chovia na região havia três meses, o solo da horta ficou árido e cheio de rachaduras.\" Pelo contexto da frase, a palavra \"árido\" significa:",
+    "options": [
+      "Alagado de água",
+      "Coberto de folhas verdes",
+      "Muito seco",
+      "Escuro e gelado"
+    ],
+    "correctIndex": 2,
+    "explanation": "A ausência de chuva por três meses e o solo com rachaduras indicam que árido significa muito seco."
+  },
+  {
+    "id": "q-l45-v2-1",
+    "competencyCode": "L45",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia a receita de Vitamina de Banana:\nIngredientes: 2 bananas maduras, 1 copo de leite e 1 colher de aveia.\nModo de preparo:\n1. Descasque e pique as bananas em rodelas.\n2. Coloque todos os ingredientes no liquidificador.\n3. Bata por 1 minuto e sirva gelado.\nDe acordo com a receita, o que deve ser feito ANTES de colocar os ingredientes no liquidificador?",
+    "options": [
+      "Bater o leite por 1 minuto",
+      "Descascar e picar as bananas em rodelas",
+      "Servir a vitamina gelada",
+      "Ferver a aveia na panela"
+    ],
+    "correctIndex": 1,
+    "explanation": "O passo 1 instrui explicitamente a descascar e picar as bananas antes do passo 2."
+  },
+  {
+    "id": "q-l45-v2-2",
+    "competencyCode": "L45",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia as regras do jogo \"Trilha das Sílabas\":\n- Cada jogador lança o dado na sua vez e anda o número sorteado.\n- Quem cair na casa AZUL avança duas casas extras.\n- Quem cair na casa VERMELHA fica uma rodada sem jogar.\n- Vence quem chegar primeiro à casa 30.\nSegundo as regras, o que acontece quando o jogador cai na casa AZUL?",
+    "options": [
+      "Fica uma rodada sem jogar",
+      "Volta para o início da trilha",
+      "Avança duas casas extras",
+      "Passa o dado para o colega"
+    ],
+    "correctIndex": 2,
+    "explanation": "A segunda regra define diretamente que cair na casa AZUL dá direito a avançar duas casas extras."
+  },
+  {
+    "id": "q-l45-v2-3",
+    "competencyCode": "L45",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia o manual \"Como montar um chapéu de dobradura\":\nPasso 1: Pegue uma folha retangular de papel.\nPasso 2: Dobre a folha ao meio de cima para baixo.\nPasso 3: Dobre as duas pontas superiores para o centro formando um triângulo.\nPasso 4: Dobre as abas de baixo para cima e abra o chapéu.\nQual ação deve ser executada exatamente no Passo 3?",
+    "options": [
+      "Dobrar as duas pontas superiores para o centro",
+      "Cortar a folha em quatro quadrados",
+      "Abrir o chapéu imediatamente",
+      "Pintar as abas de baixo antes de dobrar"
+    ],
+    "correctIndex": 0,
+    "explanation": "O Passo 3 descreve a dobra das duas pontas superiores em direção ao centro formando um triângulo."
+  },
+  {
+    "id": "q-l45-v2-4",
+    "competencyCode": "L45",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia as instruções do experimento \"Feijão no Algodão\":\n1. Forre o fundo de um copo transparente com algodão.\n2. Coloque três grãos de feijão sobre o algodão.\n3. Deixe o copo perto de uma janela iluminada.\n4. Pingue pouca água todos os dias para manter o algodão úmido, sem encharcar.\nConforme o texto, qual cuidado diário ajuda o feijão a brotar?",
+    "options": [
+      "Guardar o copo dentro de uma gaveta escura",
+      "Encher o copo completamente até a borda",
+      "Trocar os grãos de feijão todos os dias",
+      "Pingar pouca água para manter o algodão úmido sem encharcar"
+    ],
+    "correctIndex": 3,
+    "explanation": "O passo 4 orienta a umedecer o algodão diariamente com pouca água, evitando encharcar."
+  },
+  {
+    "id": "q-l49-v2-1",
+    "competencyCode": "L49",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia a carta:\n\"Curitiba, 12 de maio.\nQuerida tia Helena,\nQuero te convidar para a Feira de Ciências da minha escola. Minha turma vai apresentar um projeto sobre energia solar no sábado, às 9h, no ginásio.\nUm abraço,\nClara.\"\nDe acordo com a carta, em que dia e horário acontecerá a apresentação da turma de Clara?",
+    "options": [
+      "Na sexta-feira, às 14h",
+      "No sábado, às 9h",
+      "No domingo, às 12h",
+      "Na terça-feira, às 8h"
+    ],
+    "correctIndex": 1,
+    "explanation": "Clara informa explicitamente na carta que a apresentação ocorrerá no sábado, às 9h."
+  },
+  {
+    "id": "q-l49-v2-2",
+    "competencyCode": "L49",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia a ficha da receita:\n\"Salada de Frutas da Turma\nIngredientes: 2 maçãs, 1 cacho de uvas, 3 bananas e suco de 2 laranjas.\nTempo de preparo: 15 minutos.\nRendimento: 6 porções.\"\nSegundo a ficha da receita, quantas porções essa salada de frutas rende?",
+    "options": [
+      "2 porções",
+      "3 porções",
+      "6 porções",
+      "15 porções"
+    ],
+    "correctIndex": 2,
+    "explanation": "A informação explícita no campo \"Rendimento\" indica exatamente 6 porções."
+  },
+  {
+    "id": "q-l49-v2-3",
+    "competencyCode": "L49",
+    "track": "Leitura",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia a propaganda:\n\"FEIRA DE TROCA DE GIBIS!\nVenha renovar sua coleção com outros leitores!\nLocal: Praça das Flores.\nData: Domingo, das 10h às 14h.\nEntrada gratuita — traga até 5 gibis em bom estado.\"\nOnde acontecerá a Feira de Troca de Gibis?",
+    "options": [
+      "Na Praça das Flores",
+      "Na Biblioteca Municipal",
+      "No Ginásio da Escola",
+      "No Teatro Central"
+    ],
+    "correctIndex": 0,
+    "explanation": "O anúncio explicita no campo \"Local\" que o evento ocorrerá na Praça das Flores."
+  },
+  {
+    "id": "q-l52-v2-1",
+    "competencyCode": "L52",
+    "track": "Leitura",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho: \"Durante o passeio ao jardim botânico, os estudantes observaram orquídeas raras e fotografaram as estufas. Em seguida, a guia pediu que eles guardassem os cadernos de campo antes de entrar no viveiro.\" A palavra \"eles\" substitui qual termo mencionado anteriormente?",
+    "options": [
+      "Os estudantes",
+      "As orquídeas raras",
+      "Os cadernos de campo",
+      "As estufas"
+    ],
+    "correctIndex": 0,
+    "explanation": "O pronome \"eles\" retoma \"os estudantes\", únicos sujeitos capazes de guardar os cadernos de campo."
+  },
+  {
+    "id": "q-l52-v2-2",
+    "competencyCode": "L52",
+    "track": "Leitura",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho: \"O tamanduá-bandeira não possui dentes, mas compensa essa característica com uma língua comprida e pegajosa, capaz de capturar milhares de formigas por dia.\" No texto, a expressão \"essa característica\" refere-se a:",
+    "options": [
+      "A capacidade de capturar milhares de formigas",
+      "O fato de o animal não possuir dentes",
+      "O comprimento da língua pegajosa",
+      "O hábito de caçar durante o dia"
+    ],
+    "correctIndex": 1,
+    "explanation": "\"Essa característica\" retoma diretamente a informação anterior de que o tamanduá-bandeira não possui dentes."
+  },
+  {
+    "id": "q-l58-v2-1",
+    "competencyCode": "L58",
+    "track": "Leitura",
+    "level": "Navegador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 215\" role=\"img\" aria-label=\"Gráfico de livros lidos no mês pela turma\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"207\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"28\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"13\" font-weight=\"700\" fill=\"#0f172a\">Livros lidos pela turma em outubro</text><line x1=\"44\" y1=\"166\" x2=\"332\" y2=\"166\" stroke=\"#64748b\" stroke-width=\"1.5\"/><line x1=\"44\" y1=\"46\" x2=\"44\" y2=\"166\" stroke=\"#64748b\" stroke-width=\"1.5\"/><rect x=\"62\" y=\"94\" width=\"44\" height=\"72\" rx=\"6\" fill=\"#3b82f6\"/><text x=\"84\" y=\"88\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#1d4ed8\">18</text><text x=\"84\" y=\"184\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#334155\">Aventura</text><rect x=\"130\" y=\"118\" width=\"44\" height=\"48\" rx=\"6\" fill=\"#10b981\"/><text x=\"152\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#047857\">12</text><text x=\"152\" y=\"184\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#334155\">Fábulas</text><rect x=\"198\" y=\"70\" width=\"44\" height=\"96\" rx=\"6\" fill=\"#6366f1\"/><text x=\"220\" y=\"64\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#4338ca\">24</text><text x=\"220\" y=\"184\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#334155\">HQ</text><rect x=\"266\" y=\"130\" width=\"44\" height=\"36\" rx=\"6\" fill=\"#f59e0b\"/><text x=\"288\" y=\"124\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#b45309\">9</text><text x=\"288\" y=\"184\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#334155\">Ciências</text></svg>",
+    "stem": "Observe o gráfico de livros lidos pela turma em outubro. Qual gênero foi o mais lido e quantos livros ele teve a mais do que Fábulas?",
+    "options": [
+      "Aventura, com 6 livros a mais que Fábulas",
+      "HQ, com 15 livros a mais que Fábulas",
+      "HQ, com 12 livros a mais que Fábulas",
+      "Fábulas, com 3 livros a mais que Ciências"
+    ],
+    "correctIndex": 2,
+    "explanation": "A maior barra do gráfico corresponde a HQ (24 livros). Subtraindo Fábulas (12), obtém-se 24 - 12 = 12 livros a mais."
+  },
+  {
+    "id": "q-l58-v2-2",
+    "competencyCode": "L58",
+    "track": "Leitura",
+    "level": "Navegador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 205\" role=\"img\" aria-label=\"Cartaz da Feira Troca-Livros da escola\"><rect x=\"6\" y=\"6\" width=\"348\" height=\"193\" rx=\"16\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"2\"/><rect x=\"6\" y=\"6\" width=\"348\" height=\"46\" rx=\"14\" fill=\"#2563eb\"/><text x=\"180\" y=\"35\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"16\" font-weight=\"800\" fill=\"#ffffff\">FEIRA TROCA-LIVROS</text><rect x=\"26\" y=\"68\" width=\"112\" height=\"76\" rx=\"12\" fill=\"#ffffff\" stroke=\"#93c5fd\" stroke-width=\"1.5\"/><path d=\"M46 122 Q64 114 82 122 L82 86 Q64 78 46 86 Z\" fill=\"#bfdbfe\" stroke=\"#1d4ed8\" stroke-width=\"1.5\"/><path d=\"M82 122 Q100 114 118 122 L118 86 Q100 78 82 86 Z\" fill=\"#dbeafe\" stroke=\"#1d4ed8\" stroke-width=\"1.5\"/><rect x=\"154\" y=\"68\" width=\"180\" height=\"40\" rx=\"10\" fill=\"#f59e0b\"/><text x=\"244\" y=\"93\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"800\" fill=\"#ffffff\">TRAGA 1, LEVE 1!</text><text x=\"244\" y=\"128\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#1e3a8a\">Livros infantis em bom estado</text><rect x=\"22\" y=\"158\" width=\"316\" height=\"28\" rx=\"8\" fill=\"#dbeafe\"/><text x=\"180\" y=\"176\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#1e40af\">Sábado • 9h às 13h • Pátio Central • Entrada Livre</text></svg>",
+    "stem": "Analise o cartaz da campanha escolar. Combinando o destaque visual e o rodapé do anúncio, o que o visitante precisa fazer para levar um livro para casa?",
+    "options": [
+      "Pagar uma taxa de entrada na portaria do Pátio Central",
+      "Fazer inscrição online durante a semana para retirar dois livros",
+      "Comparecer no domingo à tarde para doar livros didáticos usados",
+      "Levar um livro infantil em bom estado para trocar no sábado, das 9h às 13h"
+    ],
+    "correctIndex": 3,
+    "explanation": "O selo \"TRAGA 1, LEVE 1!\", o subtítulo \"Livros infantis em bom estado\" e o rodapé informam que a troca ocorre no sábado, das 9h às 13h, com entrada livre."
+  },
+  {
+    "id": "q-l58-v2-3",
+    "competencyCode": "L58",
+    "track": "Leitura",
+    "level": "Navegador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 195\" role=\"img\" aria-label=\"Tirinha em dois quadrinhos sobre torneira pingando\"><rect x=\"6\" y=\"8\" width=\"168\" height=\"178\" rx=\"10\" fill=\"#ffffff\" stroke=\"#334155\" stroke-width=\"2\"/><rect x=\"186\" y=\"8\" width=\"168\" height=\"178\" rx=\"10\" fill=\"#ffffff\" stroke=\"#334155\" stroke-width=\"2\"/><text x=\"18\" y=\"24\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#64748b\">8h da manhã</text><rect x=\"18\" y=\"32\" width=\"144\" height=\"42\" rx=\"10\" fill=\"#f1f5f9\" stroke=\"#94a3b8\" stroke-width=\"1.2\"/><text x=\"90\" y=\"50\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#0f172a\">Só uma gotinha</text><text x=\"90\" y=\"64\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#0f172a\">não faz diferença...</text><rect x=\"48\" y=\"100\" width=\"42\" height=\"14\" rx=\"4\" fill=\"#94a3b8\"/><rect x=\"84\" y=\"100\" width=\"12\" height=\"24\" rx=\"3\" fill=\"#94a3b8\"/><circle cx=\"90\" cy=\"138\" r=\"4\" fill=\"#0284c7\"/><circle cx=\"90\" cy=\"156\" r=\"4\" fill=\"#0284c7\"/><text x=\"198\" y=\"24\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#64748b\">Fim do dia</text><rect x=\"198\" y=\"32\" width=\"144\" height=\"42\" rx=\"10\" fill=\"#fef3c7\" stroke=\"#f59e0b\" stroke-width=\"1.2\"/><text x=\"270\" y=\"50\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#92400e\">Ué?! Já transbordou</text><text x=\"270\" y=\"64\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#92400e\">o balde inteiro?!</text><path d=\"M234 118 L244 172 L296 172 L306 118 Z\" fill=\"#e2e8f0\" stroke=\"#475569\" stroke-width=\"2\"/><path d=\"M237 126 L245 170 L295 170 L303 126 Z\" fill=\"#38bdf8\"/><ellipse cx=\"270\" cy=\"175\" rx=\"46\" ry=\"6\" fill=\"#7dd3fc\"/></svg>",
+    "stem": "Observe as imagens e os balões dos dois quadrinhos da tirinha. Qual mensagem principal essa tirinha constrói?",
+    "options": [
+      "Pequenos vazamentos contínuos provocam grande desperdício de água ao longo do dia",
+      "Os baldes usados na limpeza costumam ter tamanho pequeno demais",
+      "Abrir a torneira pela manhã melhora a pressão da água no fim da tarde",
+      "A água das gotas evapora rapidamente antes de encher qualquer recipiente"
+    ],
+    "correctIndex": 0,
+    "explanation": "O contraste entre o primeiro quadrinho (subestimar o gotejamento) e o segundo (balde transbordando no fim do dia) mostra o impacto acumulado do desperdício."
+  },
+  {
+    "id": "q-l58-v2-4",
+    "competencyCode": "L58",
+    "track": "Leitura",
+    "level": "Navegador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 215\" role=\"img\" aria-label=\"Gráfico de frutas escolhidas no recreio pelo 5º ano\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"207\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"28\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"13\" font-weight=\"700\" fill=\"#0f172a\">Frutas escolhidas no recreio (5º ano)</text><line x1=\"40\" y1=\"166\" x2=\"332\" y2=\"166\" stroke=\"#64748b\" stroke-width=\"1.5\"/><line x1=\"40\" y1=\"46\" x2=\"40\" y2=\"166\" stroke=\"#64748b\" stroke-width=\"1.5\"/><rect x=\"58\" y=\"106\" width=\"46\" height=\"60\" rx=\"6\" fill=\"#ef4444\"/><text x=\"81\" y=\"100\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#b91c1c\">15</text><text x=\"81\" y=\"184\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#334155\">Maçã</text><rect x=\"128\" y=\"54\" width=\"46\" height=\"112\" rx=\"6\" fill=\"#eab308\"/><text x=\"151\" y=\"48\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#a16207\">28</text><text x=\"151\" y=\"184\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#334155\">Banana</text><rect x=\"198\" y=\"86\" width=\"46\" height=\"80\" rx=\"6\" fill=\"#8b5cf6\"/><text x=\"221\" y=\"80\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#6d28d9\">20</text><text x=\"221\" y=\"184\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#334155\">Uva</text><rect x=\"268\" y=\"138\" width=\"46\" height=\"28\" rx=\"6\" fill=\"#22c55e\"/><text x=\"291\" y=\"132\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"700\" fill=\"#15803d\">7</text><text x=\"291\" y=\"184\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#334155\">Pera</text></svg>",
+    "stem": "Com base nos dados apresentados no gráfico sobre o lanche do 5º ano, qual afirmação é verdadeira?",
+    "options": [
+      "A maçã foi mais escolhida do que a uva",
+      "A banana teve exatamente o quádruplo de escolhas em relação à pera",
+      "Todas as frutas listadas receberam mais de 10 escolhas",
+      "A soma de maçã e pera supera a quantidade de escolhas da banana"
+    ],
+    "correctIndex": 1,
+    "explanation": "Banana recebeu 28 escolhas e pera recebeu 7; como 7 × 4 = 28, a banana teve exatamente o quádruplo de escolhas da pera."
+  },
+  {
+    "id": "q-l62-v2-1",
+    "competencyCode": "L62",
+    "track": "Leitura",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia a notícia escolar: \"Na última segunda-feira, a Escola Municipal Horizonte inaugurou uma quadra coberta de 450 metros quadrados. A obra durou cinco meses e recebeu iluminação em LED. Para o estudante Rafael, do 5º ano, esse foi o melhor presente que a escola já recebeu.\" Qual trecho expressa uma OPINIÃO?",
+    "options": [
+      "A escola inaugurou uma quadra coberta na última segunda-feira",
+      "A quadra possui 450 metros quadrados e iluminação em LED",
+      "Esse foi o melhor presente que a escola já recebeu",
+      "A obra de construção durou cinco meses"
+    ],
+    "correctIndex": 2,
+    "explanation": "Classificar a quadra como \"o melhor presente\" expressa um juízo de valor pessoal (opinião), enquanto data, área, iluminação e duração são fatos verificáveis."
+  },
+  {
+    "id": "q-l62-v2-2",
+    "competencyCode": "L62",
+    "track": "Leitura",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia o folheto turístico: \"O Parque das Aves abriga mais de 1.300 animais de 140 espécies diferentes. Suas trilhas sombreadas tornam o passeio inesquecível e o mais encantador da cidade. O espaço funciona todos os dias, das 8h30 às 16h30.\" Qual informação do texto é um FATO objetivo comprovável?",
+    "options": [
+      "O passeio pelas trilhas é inesquecível",
+      "O parque é o local mais encantador da cidade",
+      "Todos os visitantes preferem o passeio pela manhã",
+      "O parque abriga mais de 1.300 animais de 140 espécies diferentes"
+    ],
+    "correctIndex": 3,
+    "explanation": "O número de animais e espécies é um dado objetivo verificável; \"inesquecível\" e \"mais encantador\" são avaliações subjetivas."
+  },
+  {
+    "id": "q-l66-v2-1",
+    "competencyCode": "L66",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho do conto: \"No fim da tarde, as crianças procuravam a chave do bicicletário junto aos bancos da praça. De repente, Marina apontou para o canteiro:\n— Olhem ali perto das margaridas! A chave está brilhando na grama!\nTodos correram aliviados.\" Qual recurso narrativo introduz a fala de Marina e em que espaço a cena acontece?",
+    "options": [
+      "Discurso direto marcado por travessão, ambientado na praça",
+      "Discurso indireto, ambientado no interior de uma escola",
+      "Narrador-personagem em monólogo, ambientado em uma biblioteca",
+      "Discurso indireto livre, ambientado em uma estação de trem"
+    ],
+    "correctIndex": 0,
+    "explanation": "O travessão introduz a fala literal da personagem (discurso direto), e o texto situa explicitamente a cena na praça."
+  },
+  {
+    "id": "q-l66-v2-2",
+    "competencyCode": "L66",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho narrativo: \"Naquela tarde chuvosa de abril, o velho relojoeiro contou ao neto que o grande relógio da estação havia parado exatamente no dia em que a linha férrea fechou.\" Como a fala do relojoeiro foi apresentada no texto?",
+    "options": [
+      "Em discurso direto, reproduzindo exatamente as palavras do personagem entre aspas",
+      "Em discurso indireto, pois o narrador relata a fala do personagem sem reproduzi-la literalmente",
+      "Em diálogo teatral, indicando o nome do personagem antes de cada fala",
+      "Em primeira pessoa, já que o próprio relojoeiro narra a história"
+    ],
+    "correctIndex": 1,
+    "explanation": "O verbo de elocução seguido de \"que\" (\"contou ao neto que...\") caracteriza o discurso indireto conduzido pelo narrador."
+  },
+  {
+    "id": "q-l66-v2-3",
+    "competencyCode": "L66",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho narrativo: \"Os barcos costumavam regressar com segurança à vila dos pescadores toda noite. Porém, na madrugada de sábado, uma neblina densa cobriu o mar e o farol da ilha apagou de repente. Sem a luz guia, Seu Antônio precisou usar uma antiga bússola de latão para conduzir a embarcação até o cais.\" Qual acontecimento constitui o conflito gerador desse enredo?",
+    "options": [
+      "A rotina tranquila dos barcos regressando toda noite à vila",
+      "A chegada segura de Seu Antônio ao cais da vila",
+      "O farol da ilha apagar subitamente durante uma neblina densa",
+      "O fato de a bússola antiga ser feita de latão"
+    ],
+    "correctIndex": 2,
+    "explanation": "O apagamento do farol em meio à neblina quebra o equilíbrio inicial da narrativa e dispara a ação de busca pelo cais."
+  },
+  {
+    "id": "q-l67-v2-1",
+    "competencyCode": "L67",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia o texto: \"CONVOCAÇÃO — Prezados pais e responsáveis, convidamos todos para a reunião do Conselho de Classe do 2º bimestre, que será realizada no dia 18/06, às 18h30, no auditório da escola. Pauta: desempenho pedagógico e projetos do semestre. Atenciosamente, Direção Escolar.\" Qual é o gênero, o destinatário e a função social desse texto?",
+    "options": [
+      "Notícia jornalística voltada ao público geral para relatar um evento já ocorrido",
+      "Crônica narrativa dirigida aos estudantes para entreter sobre a vida escolar",
+      "Regulamento interno destinado a professores para definir normas disciplinares",
+      "Comunicado/convocação escolar destinado aos responsáveis para informar pauta e convidar para reunião"
+    ],
+    "correctIndex": 3,
+    "explanation": "O texto tem estrutura e vocativo de comunicado/convocação escolar dirigido aos pais e responsáveis com finalidade informativa e convocatória."
+  },
+  {
+    "id": "q-l67-v2-2",
+    "competencyCode": "L67",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia o texto: \"FOTOSSÍNTESE (substantivo feminino). Processo físico-químico realizado por plantas, algas e algumas bactérias que utilizam energia luminosa, água e gás carbônico para produzir glicose e liberar oxigênio na atmosfera.\" Qual é o gênero e a finalidade social desse texto?",
+    "options": [
+      "Verbete de dicionário ou enciclopédia, cuja função é definir de forma objetiva um conceito para consulta",
+      "Receita instrucional, destinada a ensinar como cultivar plantas em laboratório",
+      "Anúncio publicitário, criado para convencer o leitor a comprar fertilizantes",
+      "Artigo de opinião, escrito para defender um ponto de vista pessoal sobre ecologia"
+    ],
+    "correctIndex": 0,
+    "explanation": "A entrada em destaque seguida de classe gramatical e definição objetiva caracteriza um verbete voltado à consulta informativa."
+  },
+  {
+    "id": "q-l67-v2-3",
+    "competencyCode": "L67",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia o texto: \"PROTETOR SOLAR INFANTIL FPS 50 — Modo de usar: aplique abundantemente sobre a pele seca 30 minutos antes da exposição ao sol. Reaplique a cada 2 horas ou após nadar e transpirar intensamente. Uso externo. Evite contato com os olhos.\" Qual é a função social predominante desse texto?",
+    "options": [
+      "Narrar experiências de férias de famílias na praia",
+      "Orientar consumidores sobre a forma correta e segura de utilizar o produto",
+      "Divulgar resultados de uma pesquisa médica sobre dermatologia",
+      "Reivindicar junto à prefeitura a criação de áreas sombreadas"
+    ],
+    "correctIndex": 1,
+    "explanation": "Trata-se de um rótulo instrucional com verbos no imperativo cujo objetivo é orientar o uso seguro e eficaz pelo consumidor."
+  },
+  {
+    "id": "q-l67-v2-4",
+    "competencyCode": "L67",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia o texto: \"À Secretaria Municipal de Trânsito. Nós, moradores da Rua das Palmeiras, solicitamos a pintura urgente de uma faixa de pedestres e a instalação de sinalização em frente à Escola Estadual Aurora, pois os veículos trafegam em alta velocidade nos horários de entrada e saída das crianças. Aguardamos providências.\" Qual é o gênero e o propósito comunicativo desse texto?",
+    "options": [
+      "Bilhete informal entre vizinhos para combinar caronas escolares",
+      "Relatório técnico da prefeitura anunciando a conclusão de uma obra viária",
+      "Carta de reclamação/solicitação dirigida a um órgão público para reivindicar solução a um problema coletivo",
+      "Propaganda educativa sobre normas de segurança para motoristas"
+    ],
+    "correctIndex": 2,
+    "explanation": "O texto formaliza uma reivindicação coletiva endereçada à administração pública, traço típico da carta de reclamação/solicitação."
+  },
+  {
+    "id": "q-l76-v2-1",
+    "competencyCode": "L76",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Compare os dois textos sobre o mesmo episódio:\nTexto 1 (Boletim da Defesa Civil Municipal): \"Os pluviômetros registraram 48 mm de chuva nas últimas 3 horas. Há risco moderado de alagamento na Avenida Sul; equipes técnicas monitoram o local.\"\nTexto 2 (Mensagem encaminhada em aplicativo sem autoria): \"URGENTE!! Repassem para todo mundo!! A cidade inteira vai ficar 10 dias sem água e luz por causa de um ciclone gigante amanhã!!\"\nPor que o Texto 1 apresenta maior confiabilidade informativa que o Texto 2?",
+    "options": [
+      "Porque o Texto 1 usa mais pontos de exclamação e letras maiúsculas para chamar atenção",
+      "Porque o Texto 2 circula apenas em jornais impressos e demora a ser atualizado",
+      "Porque o Texto 1 evita informar qualquer localização da cidade afetada",
+      "Porque o Texto 1 apresenta órgão oficial identificável e dados medidos, enquanto o Texto 2 é anônimo e alarmista"
+    ],
+    "correctIndex": 3,
+    "explanation": "Fontes institucionais verificáveis e dados objetivos (48 mm em 3 horas) conferem confiabilidade, ao contrário de correntes anônimas e alarmistas."
+  },
+  {
+    "id": "q-l76-v2-2",
+    "competencyCode": "L76",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Compare as duas publicações sobre a previsão do tempo:\nTexto 1 (Portal de notícias): \"Segundo o Instituto Nacional de Meteorologia, uma frente fria deve derrubar as temperaturas mínimas para 11 °C na região Sul entre quinta e sexta-feira.\"\nTexto 2 (Postagem de perfil anônimo em rede social): \"Frio congelante histórico vai cobrir o Brasil inteiro de neve amanhã! Compartilhe antes que apaguem!\"\nQual característica compromete diretamente a confiabilidade do Texto 2?",
+    "options": [
+      "O tom sensacionalista, generalização exagerada e ausência de fonte científica verificável",
+      "A citação explícita de um instituto público de meteorologia",
+      "A apresentação de temperaturas mínimas medidas em graus Celsius",
+      "A limitação da previsão exclusivamente à região Sul do país"
+    ],
+    "correctIndex": 0,
+    "explanation": "O Texto 2 recorre ao sensacionalismo (\"Brasil inteiro de neve\"), apelo conspiratório (\"antes que apaguem\") e omite qualquer fonte confiável."
+  },
+  {
+    "id": "q-l76-v2-3",
+    "competencyCode": "L76",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Compare os dois relatos sobre a nova ciclovia da cidade:\nTexto 1 (Reportagem de jornal local): \"A Secretaria de Mobilidade inaugurou 4 km de ciclovia na Avenida Central. Ciclistas celebram a segurança do trajeto, enquanto alguns comerciantes pedem ajustes nas vagas de carga e descarga.\"\nTexto 2 (Publicação em blog pessoal): \"Essa ciclovia é um desastre completo que ninguém pediu e só serve para atrapalhar quem dirige pela avenida.\"\nEm comparação ao Texto 2, o Texto 1 demonstra maior rigor jornalístico porque:",
+    "options": [
+      "Defende exclusivamente a opinião dos comerciantes contra os ciclistas",
+      "Apresenta dados concretos e escuta diferentes pontos de vista sobre o mesmo fato",
+      "Substitui informações sobre a obra por adjetivos emocionais",
+      "Oculta qual órgão público foi responsável pela inauguração"
+    ],
+    "correctIndex": 1,
+    "explanation": "O Texto 1 combina dado verificável (4 km) com pluralidade de fontes (órgão público, ciclistas e comerciantes), diferenciando-se do relato unilateral do blog."
+  },
+  {
+    "id": "q-l76-v2-4",
+    "competencyCode": "L76",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Compare os dois registros:\nTexto 1 (Arquivo de jornal de março de 2022): \"Foto mostra a Ponte do Rio Claro interditada durante obras de reforço estrutural concluídas em junho de 2022.\"\nTexto 2 (Postagem viral publicada hoje em rede social): \"Atenção! A Ponte do Rio Claro caiu hoje cedo!\" — acompanhada exatamente da mesma foto de março de 2022.\nA comparação entre os dois textos permite identificar qual prática de desinformação no Texto 2?",
+    "options": [
+      "Atualização em tempo real confirmada por engenheiros da prefeitura",
+      "Erro simples de digitação no nome do rio mencionado",
+      "Uso de imagem antiga fora de contexto temporal para induzir o leitor ao erro",
+      "Divergência de opinião entre dois especialistas em engenharia"
+    ],
+    "correctIndex": 2,
+    "explanation": "Reaproveitar uma fotografia de 2022 como se retratasse um desabamento atual configura descontextualização típica de desinformação."
+  },
+  {
+    "id": "q-l77-v2-1",
+    "competencyCode": "L77",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho: \"Ao chegar da escola, Danilo enfiou o boletim no fundo da mochila, respondeu com voz baixa quando o pai perguntou como fora a prova de matemática e pediu licença para ir dormir mais cedo.\" Que informação está IMPLÍCITA no comportamento de Danilo?",
+    "options": [
+      "Ele esqueceu o boletim na sala de aula da professora",
+      "Ele estava empolgado para comemorar sua nota máxima no jantar",
+      "A escola cancelou a entrega de boletins naquele bimestre",
+      "Ele provavelmente não foi bem na avaliação e receia mostrar o resultado ao pai"
+    ],
+    "correctIndex": 3,
+    "explanation": "Esconder o boletim, falar baixo ao ser questionado e retirar-se cedo são pistas que permitem inferir desempenho abaixo do esperado e receio da reação paterna."
+  },
+  {
+    "id": "q-l77-v2-2",
+    "competencyCode": "L77",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia o texto: \"As abelhas visitam milhares de flores para coletar néctar e, nesse movimento, transferem pólen de uma planta para outra, garantindo a formação de frutas, sementes e legumes. Quando agrotóxicos são aplicados sem controle nas lavouras, colmeias inteiras desaparecem, reduzindo drasticamente as colheitas seguintes.\" Qual é o tema principal desse texto?",
+    "options": [
+      "O papel essencial das abelhas na polinização e o impacto negativo dos agrotóxicos na produção de alimentos",
+      "A receita tradicional de colheita de mel em fazendas",
+      "As diferenças anatômicas entre abelhas e outros insetos voadores",
+      "O aumento do preço das frutas nos supermercados urbanos"
+    ],
+    "correctIndex": 0,
+    "explanation": "O texto articula a função ecológica da polinização realizada pelas abelhas com a ameaça representada pelo uso descontrolado de agrotóxicos."
+  },
+  {
+    "id": "q-l77-v2-3",
+    "competencyCode": "L77",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia o diálogo:\n\"— Thiago, você já finalizou a pesquisa de História que precisa entregar amanhã?\n— Mãe, olha que incrível o vídeo do gatinho tocando piano que meu amigo mandou!\"\nO que se pode inferir implicitamente da resposta de Thiago?",
+    "options": [
+      "O trabalho de História era justamente sobre gatos pianistas",
+      "Ele ainda não concluiu a pesquisa e tentou mudar de assunto para evitar a cobrança",
+      "Ele já entregou a pesquisa na semana passada",
+      "A mãe não permitiu que ele fizesse a tarefa de casa"
+    ],
+    "correctIndex": 1,
+    "explanation": "Desviar bruscamente para um assunto irrelevante diante de uma cobrança direta sugere que a tarefa ainda não foi concluída."
+  },
+  {
+    "id": "q-l77-v2-4",
+    "competencyCode": "L77",
+    "track": "Leitura",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho: \"Antes de sair de casa, Helena vestiu a capa impermeável, calçou as botas de borracha e conferiu se o guarda-chuva cabia na bolsa. Pela janela, viu a calçada escura refletindo os faróis dos carros.\" O que o texto permite concluir implicitamente sobre o clima naquele momento?",
+    "options": [
+      "Faz calor intenso com céu limpo e seco",
+      "Neva fortemente nas ruas do bairro",
+      "Está chovendo na cidade no momento da saída de Helena",
+      "A previsão indica seca prolongada durante toda a semana"
+    ],
+    "correctIndex": 2,
+    "explanation": "Capa impermeável, botas de borracha, guarda-chuva e calçada molhada refletindo faróis são indícios implícitos de chuva."
+  },
+  {
+    "id": "q-l86-v2-1",
+    "competencyCode": "L86",
+    "track": "Leitura",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia a carta de leitor: \"Como moradora do bairro Jardim Europa há doze anos, defendo que a biblioteca municipal passe a funcionar também aos sábados. Muitos trabalhadores e estudantes só dispõem de tempo livre no fim de semana, e levantamentos do Instituto Pró-Livro indicam que a ampliação de horários eleva a frequência de leitores em até 30%.\" Qual é a TESE defendida pela autora da carta?",
+    "options": [
+      "A autora mora no bairro Jardim Europa há doze anos",
+      "O Instituto Pró-Livro realiza levantamentos periódicos sobre hábitos culturais",
+      "Os estudantes não gostam de frequentar bibliotecas durante a semana",
+      "A biblioteca municipal deve ampliar seu funcionamento para abrir aos sábados"
+    ],
+    "correctIndex": 3,
+    "explanation": "A tese é o ponto de vista central defendido (abertura aos sábados); o tempo de residência é contextualização e o dado do instituto é argumento de sustentação."
+  },
+  {
+    "id": "q-l86-v2-2",
+    "competencyCode": "L86",
+    "track": "Leitura",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de artigo de opinião: \"Restringir o uso recreativo de celulares durante as aulas não significa rejeitar a tecnologia, mas proteger a atenção. Um relatório global publicado pela UNESCO aponta que uma única notificação pode fazer o estudante levar até vinte minutos para recuperar o foco pleno na atividade.\" Que estratégia argumentativa sustenta a tese do autor?",
+    "options": [
+      "Apresentação de evidência científica oriunda de uma instituição internacional de referência",
+      "Relato de memória pessoal sem comprovação externa",
+      "Ataque pessoal aos fabricantes de aparelhos celulares",
+      "Comparação ficcional baseada em obras literárias"
+    ],
+    "correctIndex": 0,
+    "explanation": "O autor apoia sua tese com argumento de autoridade e evidência empírica proveniente de relatório da UNESCO."
+  },
+  {
+    "id": "q-l86-v2-3",
+    "competencyCode": "L86",
+    "track": "Leitura",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de resenha crítica sobre uma animação: \"Embora a trilha sonora seja envolvente e os cenários exibam notável riqueza visual, o roteiro perde consistência no ato final ao resolver o conflito principal de modo apressado e pouco verossímil.\" Como o resenhista constrói sua avaliação da obra?",
+    "options": [
+      "Rejeita integralmente o filme, afirmando que todos os aspectos técnicos falharam",
+      "Reconhece qualidades técnicas da produção, mas critica uma fragilidade estrutural no desfecho",
+      "Limita-se a resumir o enredo sem emitir qualquer julgamento crítico",
+      "Atribui o problema do roteiro exclusivamente à escolha da trilha sonora"
+    ],
+    "correctIndex": 1,
+    "explanation": "A estrutura concessiva (\"Embora...\") permite ponderar pontos positivos (trilha e cenários) antes de apresentar a crítica central ao desfecho do roteiro."
+  },
+  {
+    "id": "q-l91-v2-1",
+    "competencyCode": "L91",
+    "track": "Leitura",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho: \"O aplicativo prometia entregar o lanche em 'incríveis' vinte minutos, mas a encomenda chegou fria quase duas horas depois.\" Qual efeito de sentido o uso das aspas na palavra 'incríveis' produz no texto?",
+    "options": [
+      "Indica uma citação técnica retirada de um manual de culinária",
+      "Mostra que o autor elogia sinceramente a rapidez do serviço de entrega",
+      "Reforça ironia, destacando o contraste entre a promessa exagerada e o atraso real",
+      "Assinala que a palavra pertence a um idioma estrangeiro sem tradução"
+    ],
+    "correctIndex": 2,
+    "explanation": "As aspas criam distanciamento irônico em relação ao adjetivo promocional, confrontando-o com a espera de duas horas."
+  },
+  {
+    "id": "q-l91-v2-2",
+    "competencyCode": "L91",
+    "track": "Leitura",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia a fala: \"Eu até pensava em revelar onde escondi o diário antigo, mas... deixa para lá, melhor guardarmos esse mistério por mais um tempo.\" Que efeito de sentido as reticências (...) constroem nessa frase?",
+    "options": [
+      "Indicam enumeração completa de vários objetos escondidos",
+      "Demonstram certeza absoluta e urgência em revelar o segredo",
+      "Substituem obrigatoriamente uma pergunta direta ao interlocutor",
+      "Marcam hesitação e interrupção voluntária do pensamento antes da mudança de decisão"
+    ],
+    "correctIndex": 3,
+    "explanation": "As reticências sinalizam uma pausa de dúvida/hesitação que prepara o recuo do falante."
+  },
+  {
+    "id": "q-l91-v2-3",
+    "competencyCode": "L91",
+    "track": "Leitura",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de reclamação: \"Após meses anunciando a inauguração de um grande centro cultural, a construtora entregou apenas uma salinha abafada e mal iluminada.\" Nesse contexto, o emprego do diminutivo \"salinha\" expressa principalmente:",
+    "options": [
+      "Desvalorização e frustração diante de um espaço considerado muito aquém do prometido",
+      "Carinho e acolhimento afetivo pelo ambiente inaugurado",
+      "Indicação neutra da metragem exata do imóvel sem juízo de valor",
+      "Elogio à economia de energia obtida pela pouca iluminação"
+    ],
+    "correctIndex": 0,
+    "explanation": "Associado a \"apenas\", \"abafada\" e \"mal iluminada\", o diminutivo assume valor depreciativo/pejorativo, reforçando a frustração."
+  },
+  {
+    "id": "q-l91-v2-4",
+    "competencyCode": "L91",
+    "track": "Leitura",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia a frase: \"Você realmente deixou o portão da garagem aberto sabendo que o cachorro escapa para a avenida?!\" Qual efeito expressivo a combinação dos sinais \"?!\" acrescenta ao enunciado?",
+    "options": [
+      "Dúvida neutra e curiosidade calma sobre o fechamento do portão",
+      "Indignação e espanto diante de uma atitude considerada imprudente",
+      "Aprovação silenciosa de quem concorda com a escolha feita",
+      "Sinalização de que a frase ficou incompleta por falta de informação"
+    ],
+    "correctIndex": 1,
+    "explanation": "A junção de interrogação e exclamação intensifica a carga emotiva da pergunta, revelando indignação e espanto."
+  },
+  {
+    "id": "q-l101-v2-1",
+    "competencyCode": "L101",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o período: \"O projeto de reflorestamento obteve aprovação unânime na assembleia; contudo, o repasse dos recursos só será liberado no próximo semestre.\" Sem alterar o sentido original, a conjunção \"contudo\" pode ser substituída por:",
+    "options": [
+      "Portanto",
+      "Porque",
+      "Entretanto",
+      "Conforme"
+    ],
+    "correctIndex": 2,
+    "explanation": "\"Contudo\" e \"entretanto\" são conjunções coordenativas adversativas que introduzem oposição/ressalva em relação à aprovação imediata."
+  },
+  {
+    "id": "q-l101-v2-2",
+    "competencyCode": "L101",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o período: \"Os sensores acusaram queda brusca de pressão na tubulação principal; logo, a equipe técnica acionou o desligamento preventivo.\" Que relação lógico-semântica a conjunção \"logo\" estabelece entre as duas orações?",
+    "options": [
+      "Oposição entre fatos contraditórios",
+      "Condição hipotética para que os sensores funcionem",
+      "Alternância excludente entre duas escolhas técnicas",
+      "Conclusão lógica decorrente do problema detectado na primeira oração"
+    ],
+    "correctIndex": 3,
+    "explanation": "A conjunção coordenativa conclusiva \"logo\" apresenta a decisão técnica como consequência lógica da queda de pressão."
+  },
+  {
+    "id": "q-l101-v2-3",
+    "competencyCode": "L101",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia a frase: \"Os biólogos instalaram câmeras noturnas na reserva para monitorar o deslocamento das onças-pintadas sem interferir no habitat.\" Nesse enunciado, a preposição \"para\" introduz uma ideia de:",
+    "options": [
+      "Finalidade ou objetivo da instalação das câmeras",
+      "Causa anterior que obrigou o fechamento da reserva",
+      "Tempo exato em que os animais aparecem à noite",
+      "Oposição entre pesquisa científica e preservação"
+    ],
+    "correctIndex": 0,
+    "explanation": "A preposição \"para\" seguida de infinitivo (\"para monitorar\") expressa a finalidade da ação principal."
+  },
+  {
+    "id": "q-l101-v2-4",
+    "competencyCode": "L101",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o comunicado: \"Caso o volume dos reservatórios permaneça abaixo de 40%, o município adotará rodízio de abastecimento nos bairros centrais.\" A conjunção \"Caso\" estabelece que o rodízio ocorrerá sob qual relação?",
+    "options": [
+      "Fato já consumado e irreversível no município",
+      "Condição eventual necessária para que a medida seja aplicada",
+      "Comparação entre dois reservatórios de cidades diferentes",
+      "Concessão que impede a adoção de medidas de economia"
+    ],
+    "correctIndex": 1,
+    "explanation": "\"Caso\" é conjunção subordinativa condicional, vinculando a adoção do rodízio à persistência do nível abaixo de 40%."
+  },
+  {
+    "id": "q-l105-v2-1",
+    "competencyCode": "L105",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho informativo: \"A substituição de áreas arborizadas por asfalto escuro eleva em até 5 °C a temperatura nos centros urbanos, formando as chamadas ilhas de calor. Diante desse cenário, diversas cidades têm implantado corredores verdes e telhados vegetados, reduzindo a retenção térmica e o consumo de energia.\" Qual relação lógico-discursiva organiza as duas frases do texto?",
+    "options": [
+      "Sequência cronológica de eventos históricos sem vínculo causal",
+      "Contradição entre duas teorias climáticas incompatíveis",
+      "Apresentação de um problema ambiental seguida de uma solução adotada e seus resultados",
+      "Enumeração de opiniões pessoais sem explicação de causas ou efeitos"
+    ],
+    "correctIndex": 2,
+    "explanation": "A primeira frase caracteriza o problema (ilhas de calor) e a segunda articula a solução urbana (corredores verdes e telhados vegetados) e seus benefícios."
+  },
+  {
+    "id": "q-l105-v2-2",
+    "competencyCode": "L105",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho científico: \"O descarte irregular de embalagens plásticas fragmentou-se em partículas microscópicas ao longo de décadas nos oceanos, de modo que hoje esses resíduos já são detectados na cadeia alimentar marinha.\" No período, a locução \"de modo que\" introduz:",
+    "options": [
+      "Uma justificativa econômica favorável ao uso de embalagens sintéticas",
+      "Uma hipótese descartada pelos pesquisadores marinhos",
+      "Uma comparação entre oceanos e rios de água doce",
+      "Uma consequência direta da fragmentação do plástico descartado"
+    ],
+    "correctIndex": 3,
+    "explanation": "\"De modo que\" atua como conectivo consecutivo, introduzindo o efeito resultante da degradação dos resíduos plásticos."
+  },
+  {
+    "id": "q-l107-v2-1",
+    "competencyCode": "L107",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de crônica: \"A reunião convocada para 'resolver tudo em quinze minutos' entrou pela terceira hora com um feito notável: decidiu-se criar uma comissão especial encarregada de agendar a próxima reunião.\" Em que consiste a ironia presente no trecho?",
+    "options": [
+      "No contraste entre a promessa de rapidez e o resultado improdutivo, chamado sarcasticamente de 'feito notável'",
+      "Na admiração genuína do narrador pela eficiência da nova comissão",
+      "Na confusão acidental sobre o horário de início da reunião no calendário",
+      "Na defesa da criação de comissões longas para tomar melhores decisões"
+    ],
+    "correctIndex": 0,
+    "explanation": "Chamar de \"feito notável\" uma reunião de três horas que apenas marcou outra reunião cria forte ironia crítica à burocracia."
+  },
+  {
+    "id": "q-l107-v2-2",
+    "competencyCode": "L107",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de crônica: \"O aplicativo do celular garantiu 0% de probabilidade de chuva. Saí confiante, sem guarda-chuva, e recebi um temporal tão generoso que parecia um pedido pessoal de desculpas das nuvens.\" Que recurso constrói o humor irônico da passagem?",
+    "options": [
+      "A explicação meteorológica rigorosa sobre a formação de nuvens de tempestade",
+      "A quebra de expectativa entre a previsão de 0% de chuva e o temporal, qualificado ironicamente como 'generoso'",
+      "O erro do narrador ao esquecer de carregar a bateria do celular em casa",
+      "A satisfação literal do personagem por tomar banho de chuva sem guarda-chuva"
+    ],
+    "correctIndex": 1,
+    "explanation": "O humor nasce da contradição entre a certeza numérica do aplicativo (0%) e a chuva intensa, intensificada pelo adjetivo irônico \"generoso\"."
+  },
+  {
+    "id": "q-l107-v2-3",
+    "competencyCode": "L107",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de crônica: \"Comprei uma cafeteira tão inteligente que, para passar um simples café preto, exige cadastro, senha forte, atualização de sistema e conexão Wi-Fi; enquanto ela reiniciava pela segunda vez, já fervi água e coei duas xícaras no velho coador de pano.\" O efeito de humor do texto decorre principalmente:",
+    "options": [
+      "Da incapacidade do narrador de aprender a usar qualquer aparelho elétrico",
+      "Da preferência culinária por café sem açúcar preparado em leiteiras antigas",
+      "Da inversão irônica pela qual o excesso de 'inteligência' tecnológica torna a tarefa mais lenta que o método tradicional",
+      "De um defeito de fabricação na rede elétrica da residência do narrador"
+    ],
+    "correctIndex": 2,
+    "explanation": "O texto explora o paradoxo cômico de um aparelho dito \"inteligente\" perder em praticidade para o método simples e tradicional."
+  },
+  {
+    "id": "q-l107-v2-4",
+    "competencyCode": "L107",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de conto cotidiano: \"Depois de ouvir durante quarenta e cinco minutos a gravação eletrônica repetir que 'sua ligação é muito importante para nós', desliguei profundamente emocionado com tanto carinho.\" O que a expressão \"profundamente emocionado com tanto carinho\" revela?",
+    "options": [
+      "Gratidão sincera do cliente pela atenção dedicada pela empresa",
+      "Alívio por ter solucionado o problema rapidamente pelo telefone",
+      "Confusão sobre quem estava falando do outro lado da linha",
+      "Sarcasmo diante da demora impessoal que contradiz a mensagem gravada"
+    ],
+    "correctIndex": 3,
+    "explanation": "A hipérbole afetiva (\"profundamente emocionado com tanto carinho\") inverte o sentido literal para criticar ironicamente o descaso da espera."
+  },
+  {
+    "id": "q-l109-v2-1",
+    "competencyCode": "L109",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Compare dois textos sobre a mesma Feira Literária:\nTexto A (Caderno de Economia): \"A 12ª Feira Literária movimentou R$ 8,4 milhões em vendas, gerou 600 empregos temporários e elevou em 22% o faturamento das livrarias locais.\"\nTexto B (Caderno de Educação): \"Com 45 oficinas gratuitas de leitura e rodas de conversa com autores brasileiros, a 12ª Feira Literária recebeu 12 mil estudantes da rede pública.\"\nComparando os dois textos, conclui-se que ambos tratam do mesmo evento, porém:",
+    "options": [
+      "O Texto A prioriza o recorte econômico, enquanto o Texto B destaca o alcance cultural e pedagógico",
+      "Apresentam informações contraditórias sobre a edição da feira",
+      "O Texto B nega que houve venda de livros durante a programação",
+      "Apenas o Texto A utiliza dados numéricos para sustentar a notícia"
+    ],
+    "correctIndex": 0,
+    "explanation": "Ambos são informativos e usam dados numéricos, mas selecionam ângulos distintos: impacto financeiro (Texto A) versus formação leitora (Texto B)."
+  },
+  {
+    "id": "q-l109-v2-2",
+    "competencyCode": "L109",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Compare as duas manchetes sobre o mesmo fato:\nTexto A: \"Tarifa do metrô dispara novamente e sufoca o orçamento do trabalhador.\"\nTexto B: \"Reajuste anual de 4,2% na tarifa do metrô acompanha a inflação acumulada e entra em vigor em maio.\"\nQual diferença no tratamento linguístico distingue os dois textos?",
+    "options": [
+      "O Texto A informa o percentual exato do aumento, enquanto o Texto B omite esse dado",
+      "O Texto A emprega vocabulário emotivo e crítico, enquanto o Texto B adota tom técnico e informativo",
+      "O Texto B defende explicitamente que o reajuste é injusto para os passageiros",
+      "Os dois textos noticiam serviços de transporte completamente diferentes"
+    ],
+    "correctIndex": 1,
+    "explanation": "Verbos carregados de avaliação (\"dispara\", \"sufoca\") marcam o enfoque crítico do Texto A, em contraste com a neutralidade técnica do Texto B."
+  },
+  {
+    "id": "q-l109-v2-3",
+    "competencyCode": "L109",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Compare os dois trechos sobre inteligência artificial na saúde:\nTexto A (Revista de Tecnologia): \"Novos algoritmos já analisam radiografias em segundos, ampliando a rapidez na triagem de pacientes em hospitais lotados.\"\nTexto B (Coluna de Bioética): \"Mesmo agilizando exames de imagem, sistemas automatizados não substituem o diagnóstico clínico humano e exigem regras rígidas para proteger a privacidade dos prontuários.\"\nComo o Texto B se posiciona em relação ao Texto A?",
+    "options": [
+      "Nega que os algoritmos consigam analisar exames de imagem com rapidez",
+      "Repete exatamente os mesmos argumentos do Texto A sem acrescentar novo ponto de vista",
+      "Amplia o debate ao reconhecer o benefício técnico, mas impor ressalvas éticas e limites clínicos",
+      "Propõe o abandono imediato de exames de radiografia em hospitais públicos"
+    ],
+    "correctIndex": 2,
+    "explanation": "O Texto B não nega o ganho de agilidade citado no Texto A, mas introduz ponderações sobre supervisão médica e privacidade de dados."
+  },
+  {
+    "id": "q-l109-v2-4",
+    "competencyCode": "L109",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Compare as duas matérias sobre a reforma da Praça Central:\nTexto A (Portal institucional): \"A revitalização da Praça Central entregou pista de skate moderna, quadra poliesportiva e novo paisagismo com 80 mudas nativas.\"\nTexto B (Jornal comunitário): \"Moradores elogiaram os novos equipamentos esportivos da Praça Central, mas cobraram a instalação de rampas de acessibilidade e piso tátil, ausentes no projeto entregue.\"\nO que caracteriza o tratamento da informação no Texto B em comparação ao Texto A?",
+    "options": [
+      "Desconsidera por completo a existência da pista de skate e da quadra",
+      "Afirma que nenhuma árvore foi plantada na reforma da praça",
+      "Substitui a notícia local por um debate sobre trânsito nas rodovias",
+      "Recorta uma lacuna de acessibilidade omitida na divulgação institucional do Texto A"
+    ],
+    "correctIndex": 3,
+    "explanation": "Enquanto o Texto A foca exclusivamente nos itens entregues, o Texto B amplia a cobertura incorporando a cobrança comunitária por acessibilidade."
+  },
+  {
+    "id": "q-l111-v2-1",
+    "competencyCode": "L111",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho literário: \"Quando o vento de agosto atravessava o vale, as árvores centenárias sussurravam segredos antigos ao rio cansado.\" Ao atribuir ações e estados humanos (\"sussurravam\", \"cansado\") a seres inanimados, o texto emprega qual figura de linguagem?",
+    "options": [
+      "Personificação",
+      "Antítese",
+      "Onomatopeia",
+      "Pleonasmo"
+    ],
+    "correctIndex": 0,
+    "explanation": "Atribuir fala (\"sussurravam\") e cansaço a árvores e rios caracteriza a personificação (prosopopeia)."
+  },
+  {
+    "id": "q-l111-v2-2",
+    "competencyCode": "L111",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho: \"Naqueles dois minutos finais da partida decisiva, a arquibancada viveu o silêncio da derrota e o grito da vitória.\" A aproximação proposital de termos de sentidos opostos (silêncio/grito, derrota/vitória) caracteriza qual figura de linguagem?",
+    "options": [
+      "Metáfora",
+      "Antítese",
+      "Personificação",
+      "Eufemismo"
+    ],
+    "correctIndex": 1,
+    "explanation": "A contraposição expressiva de ideias opostas no mesmo enunciado configura antítese."
+  },
+  {
+    "id": "q-l111-v2-3",
+    "competencyCode": "L111",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho: \"Para a jovem historiadora, cada livro raro guardado naquele arquivo era uma janela aberta para séculos esquecidos.\" Ao identificar diretamente o livro com \"uma janela aberta\", sem uso de termo comparativo explícito, o autor constrói uma:",
+    "options": [
+      "Antítese",
+      "Personificação",
+      "Metáfora",
+      "Hipérbato"
+    ],
+    "correctIndex": 2,
+    "explanation": "A transferência implícita de sentido entre \"livro\" e \"janela aberta\" (sem \"como\") é uma metáfora."
+  },
+  {
+    "id": "q-l111-v2-4",
+    "competencyCode": "L111",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia a frase jornalística: \"Após meses de impasses, o acordo assinado pelas associações finalmente construiu uma ponte entre as duas comunidades vizinhas.\" Nesse contexto, a expressão \"construiu uma ponte\" funciona como metáfora porque:",
+    "options": [
+      "Informa literalmente que foi erguida uma obra de concreto sobre um rio",
+      "Aproxima dois termos opostos para criar contradição no texto",
+      "Atribui sentimentos humanos a uma estrutura de engenharia",
+      "Emprega a imagem concreta de ligação física para representar a reaproximação simbólica entre os grupos"
+    ],
+    "correctIndex": 3,
+    "explanation": "A metáfora projeta a função física de ligar margens separadas para expressar o restabelecimento do diálogo comunitário."
+  },
+  {
+    "id": "q-l128-v2-1",
+    "competencyCode": "L128",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho: \"Em Belém, Dona Rosa pediu 'macaxeira' na feira; em São Paulo, seu primo comprou 'mandioca'; em Florianópolis, a vizinha preparou um bolo de 'aipim'.\" A coexistência desses três nomes diferentes para a mesma raiz exemplifica:",
+    "options": [
+      "Variação linguística regional, refletindo a diversidade cultural do Brasil",
+      "Erro ortográfico que deve ser corrigido pela gramática escolar",
+      "Variação histórica restrita a textos antigos do século XIX",
+      "Linguagem técnica usada exclusivamente por agrônomos"
+    ],
+    "correctIndex": 0,
+    "explanation": "Macaxeira, mandioca e aipim representam variação diatópica (regional), igualmente legítimas na língua portuguesa falada no Brasil."
+  },
+  {
+    "id": "q-l128-v2-2",
+    "competencyCode": "L128",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Compare as duas frases:\nCarta de 1890: \"Vossa Mercê há de relevar a demora desta missiva.\"\nMensagem de 2026: \"Você pode desculpar a demora desta mensagem?\"\nA transformação observada de \"Vossa Mercê\" em \"Você\" e de \"missiva\" em \"mensagem\" ilustra:",
+    "options": [
+      "Empobrecimento gramatical causado apenas por aplicativos digitais",
+      "Variação linguística histórica, evidenciando que a língua se transforma ao longo do tempo",
+      "Variação exclusivamente regional entre o campo e a cidade",
+      "Incapacidade de comunicação em língua portuguesa no século XIX"
+    ],
+    "correctIndex": 1,
+    "explanation": "As mudanças lexicais e pronominais entre 1890 e 2026 exemplificam a variação diacrônica (histórica), natural em qualquer língua viva."
+  },
+  {
+    "id": "q-l128-v2-3",
+    "competencyCode": "L128",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia as duas mensagens escritas pelo mesmo estudante:\nPara um amigo: \"E aí, mano, bora revisar biologia mais tarde?\"\nPara a coordenação escolar: \"Prezada coordenadora, gostaria de confirmar o horário da monitoria de Biologia.\"\nO que explica a diferença de linguagem utilizada pelo estudante?",
+    "options": [
+      "Desconhecimento das regras formais ao falar com o amigo",
+      "Troca de idioma entre duas regiões diferentes do país",
+      "Adequação situacional do registro linguístico ao interlocutor e ao grau de formalidade",
+      "Uso obrigatório de gírias em qualquer comunicação escrita"
+    ],
+    "correctIndex": 2,
+    "explanation": "A variação diafásica (situacional) demonstra competência comunicativa ao ajustar o registro (informal x formal) ao contexto e ao destinatário."
+  },
+  {
+    "id": "q-l128-v2-4",
+    "competencyCode": "L128",
+    "track": "Leitura",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Leia a situação: \"Em uma entrevista à rádio local, um agricultor afirmou: 'Nós plantemo o milho cedo porque a terra tava boa de chuva'. Um ouvinte criticou a entrevista dizendo que o agricultor 'não sabe falar português'.\" À luz da compreensão das variações linguísticas, como deve ser avaliada a crítica do ouvinte?",
+    "options": [
+      "É correta, pois apenas a norma escrita acadêmica permite comunicação compreensível",
+      "Comprova que o agricultor falou em um idioma estrangeiro incompreensível",
+      "Indica que expressões regionais devem ser proibidas em entrevistas de rádio",
+      "Manifesta preconceito linguístico, já que a variedade social empregada pelo agricultor é coerente e cumpre plenamente a comunicação"
+    ],
+    "correctIndex": 3,
+    "explanation": "Desqualificar um falante nativo por empregar uma variedade não padrão configura preconceito linguístico; a fala tem lógica própria e comunica com clareza."
+  },
+  {
+    "id": "q-l144-v2-1",
+    "competencyCode": "L144",
+    "track": "Leitura",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de editorial: \"As plataformas digitais prometem ampliar horizontes ao disponibilizar milhões de conteúdos em segundos. Contudo, quando seus algoritmos priorizam exclusivamente o tempo de permanência do usuário, tendem a recomendar ideias semelhantes às que ele já defende, reduzindo o contato com argumentos divergentes e fragilizando o debate público.\" Qual é a crítica central articulada pelo editorial?",
+    "options": [
+      "Embora ampliem o volume de acesso, algoritmos orientados à retenção podem criar bolhas informacionais que empobrecem o debate plural",
+      "A internet oferece poucos conteúdos disponíveis para pesquisa escolar",
+      "Os usuários não deveriam utilizar plataformas digitais para ler notícias ou estudar",
+      "A exposição a ideias divergentes é a principal causa da desinformação nas redes"
+    ],
+    "correctIndex": 0,
+    "explanation": "O editorial contrapõe a promessa de amplitude informativa ao efeito colateral de bolhas de confirmação gerado por algoritmos focados em retenção."
+  },
+  {
+    "id": "q-l144-v2-2",
+    "competencyCode": "L144",
+    "track": "Leitura",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de divulgação científica: \"Um levantamento nacional observou que municípios com maior número de bibliotecas públicas registram menores índices de evasão escolar. Os pesquisadores, porém, advertem que apenas construir prédios não garante a permanência dos jovens na escola, pois esses mesmos municípios costumam investir simultaneamente em transporte, alimentação e formação docente.\" Qual postura de pensamento crítico os pesquisadores demonstram?",
+    "options": [
+      "Concluem que bibliotecas públicas não têm qualquer importância para a educação",
+      "Evitam confundir correlação com causalidade única, reconhecendo a interação de múltiplos fatores sociais",
+      "Descartam os dados do levantamento por considerá-los impossíveis de medir",
+      "Afirmam que o transporte escolar substitui integralmente o acesso aos livros"
+    ],
+    "correctIndex": 1,
+    "explanation": "Os pesquisadores aplicam rigor analítico ao distinguir correlação estatística de causa isolada, apontando variáveis concomitantes."
+  },
+  {
+    "id": "q-l144-v2-3",
+    "competencyCode": "L144",
+    "track": "Leitura",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de crônica ensaística: \"Demolir um cinema de rua centenário para erguer um estacionamento costuma ser defendido em nome do 'progresso'. Todavia, uma cidade que apaga sistematicamente seus espaços de encontro ganha vagas de concreto enquanto perde o fio que conecta suas gerações.\" Que estratégia crítica sustenta o posicionamento do autor?",
+    "options": [
+      "Defende que cidades modernas não precisam de áreas para circulação de veículos",
+      "Apoia a substituição de cinemas antigos por estacionamentos mais lucrativos",
+      "Questiona uma visão reducionista de progresso ao contrapor ganho utilitário imediato e perda da memória coletiva",
+      "Argumenta que somente construções recentes possuem valor cultural para os jovens"
+    ],
+    "correctIndex": 2,
+    "explanation": "O uso irônico de 'progresso' e a antítese entre concreto e memória coletiva questionam critérios estritamente utilitários no planejamento urbano."
+  },
+  {
+    "id": "q-l144-v2-4",
+    "competencyCode": "L144",
+    "track": "Leitura",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Leia a peça publicitária de uma fabricante de bebidas:\nChamada principal em destaque: \"NOSSO COMPROMISSO COM O PLANETA É TOTAL: AGORA 100% DAS TAMPINHAS SÃO RECICLÁVEIS!\"\nNota em letras miúdas no rodapé: \"Garrafa produzida com plástico virgem não retornável; coleta seletiva própria disponível apenas em 3 capitais.\"\nAnalisando criticamente o contraste entre a chamada e o rodapé, identifica-se:",
+    "options": [
+      "Transparência exemplar que comprova impacto ambiental nulo da embalagem completa",
+      "Erro de impressão sem relação com a intenção comercial do anúncio",
+      "Comprovação de que todo o plástico da garrafa é recolhido em 100% do território nacional",
+      "Estratégia persuasiva que destaca uma medida parcial para projetar imagem sustentável ampla, minimizando limitações ambientais relevantes"
+    ],
+    "correctIndex": 3,
+    "explanation": "O contraste evidencia prática de 'greenwashing': exalta-se um atributo secundário (tampinha) enquanto se relega ao rodapé o impacto principal (plástico virgem e coleta restrita)."
+  }
+]

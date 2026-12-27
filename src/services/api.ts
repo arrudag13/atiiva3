@@ -12,6 +12,7 @@ import type {
   Organization,
   PedagogicalComment,
   PortfolioItem,
+  SpeechEvaluationResult,
   Student,
   StudentLevel,
   User,
@@ -37,7 +38,13 @@ import {
   ALL_COMPETENCY_ACTIVITIES,
   getNextUnaskedQuestion,
   getOrderedSkillsForTrack,
+  registerModularQuestionBank,
+  type ModularMapaQuestion,
 } from '../data/allCompetencyBank.ts';
+import mapaLeituraJson from '../../data/mapa_questoes_leitura.json';
+import mapaMatematicaJson from '../../data/mapa_questoes_matematica.json';
+import mapaEscritaJson from '../../data/mapa_questoes_escrita.json';
+import mapaInglesJson from '../../data/mapa_questoes_ingles.json';
 import { initializeAdaptiveSession, processAdaptiveAnswer } from '../data/adaptiveEngine.ts';
 import {
   authFetch,
@@ -46,6 +53,13 @@ import {
   getSessionToken,
   setSessionToken,
 } from './dataService.ts';
+
+registerModularQuestionBank([
+  ...(mapaLeituraJson as ModularMapaQuestion[]),
+  ...(mapaMatematicaJson as ModularMapaQuestion[]),
+  ...(mapaEscritaJson as ModularMapaQuestion[]),
+  ...(mapaInglesJson as ModularMapaQuestion[]),
+]);
 
 export {
   authFetch,
@@ -1442,12 +1456,53 @@ class ApiService {
     return ALL_COMPETENCY_ACTIVITIES;
   }
 
+  async evaluateSpeech(payload: {
+    audioBase64: string;
+    mimeType: string;
+    expectedSpeech: string;
+    speechRubric?: string;
+    competencyCode: string;
+    track: KnowledgeTrack;
+  }): Promise<SpeechEvaluationResult> {
+    if (this.isCurrentUserExternalGuest()) {
+      throw new Error(
+        'Você não consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.'
+      );
+    }
+
+    const res = await authFetch('/api/adaptive-test/evaluate-speech', {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(
+        data?.error ||
+          'Não foi possível avaliar a gravação de áudio no momento. Use "Sem microfone / Avaliar presencialmente".'
+      );
+    }
+
+    return {
+      mastered: Boolean(data.mastered),
+      score: typeof data.score === 'number' ? data.score : data.mastered ? 85 : 45,
+      feedback:
+        typeof data.feedback === 'string' && data.feedback.trim().length > 0
+          ? data.feedback
+          : data.mastered
+          ? 'Domínio demonstrado na leitura/fala.'
+          : 'Em desenvolvimento na fluência/pronúncia.',
+    };
+  }
+
   async answerAdaptiveQuestion(payload: {
     session_id: string;
     question_id: string;
     selected_option_id: string;
     student_id?: string;
     track?: KnowledgeTrack;
+    override_is_correct?: boolean;
   }): Promise<{
     session: AdaptiveTestSession;
     isFinished: boolean;
@@ -1500,7 +1555,8 @@ class ApiService {
       session,
       payload.question_id,
       payload.selected_option_id,
-      currentStd
+      currentStd,
+      payload.override_is_correct
     );
     setStored(`adaptive_session_${session.id}`, outcome.session);
 

@@ -203,6 +203,37 @@ export interface PortfolioItem {
   tags?: string[];
 }
 
+export type MapaQuestionFormat =
+  | 'multiple_choice'
+  | 'visual_svg'
+  | 'audio_listen'
+  | 'speech_record';
+
+export type MapaAudioLang = 'pt-BR' | 'en-US';
+
+export interface MapaQuestion {
+  id: string;
+  competencyCode: string;
+  track: KnowledgeTrack;
+  level: StudentLevel;
+  stem: string;
+  format?: MapaQuestionFormat;
+  options?: string[];
+  correctIndex?: number;
+  explanation: string;
+  visualSvg?: string;
+  audioText?: string;
+  audioLang?: MapaAudioLang;
+  expectedSpeech?: string;
+  speechRubric?: string;
+}
+
+export interface SpeechEvaluationResult {
+  mastered: boolean;
+  score: number;
+  feedback: string;
+}
+
 export interface AdaptiveQuestion {
   id: string;
   skill_code: string;
@@ -216,6 +247,12 @@ export interface AdaptiveQuestion {
   }[];
   correct_option_id: string;
   explanation: string;
+  format?: MapaQuestionFormat;
+  visual_svg?: string;
+  audio_text?: string;
+  audio_lang?: MapaAudioLang;
+  expected_speech?: string;
+  speech_rubric?: string;
 }
 
 export interface AdaptiveTestSession {

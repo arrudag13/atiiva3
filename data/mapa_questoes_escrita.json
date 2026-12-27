@@ -1,0 +1,1564 @@
+[
+  {
+    "id": "q-e1-v2-1",
+    "competencyCode": "E1",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 170\" role=\"img\" aria-label=\"Quatro amostras de pressão e firmeza no traçado da letra bastão A em pauta\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"162\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"23\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Amostras de pressão e traçado na pauta (letra bastão)</text><rect x=\"16\" y=\"34\" width=\"156\" height=\"54\" rx=\"8\" fill=\"#ffffff\" stroke=\"#e2e8f0\" stroke-width=\"1.2\"/><text x=\"26\" y=\"50\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"800\" fill=\"#1e293b\">Traçado A</text><line x1=\"26\" y1=\"78\" x2=\"162\" y2=\"78\" stroke=\"#93c5fd\" stroke-width=\"1.5\"/><text x=\"94\" y=\"76\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"22\" font-weight=\"700\" fill=\"#1e293b\" letter-spacing=\"8\">A A A</text><rect x=\"188\" y=\"34\" width=\"156\" height=\"54\" rx=\"8\" fill=\"#ffffff\" stroke=\"#e2e8f0\" stroke-width=\"1.2\"/><text x=\"198\" y=\"50\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"800\" fill=\"#1e293b\">Traçado B</text><line x1=\"198\" y1=\"78\" x2=\"334\" y2=\"78\" stroke=\"#93c5fd\" stroke-width=\"1.5\"/><text x=\"266\" y=\"76\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"22\" font-weight=\"300\" fill=\"#cbd5e1\" letter-spacing=\"8\">A A A</text><rect x=\"16\" y=\"100\" width=\"156\" height=\"54\" rx=\"8\" fill=\"#ffffff\" stroke=\"#e2e8f0\" stroke-width=\"1.2\"/><text x=\"26\" y=\"116\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"800\" fill=\"#1e293b\">Traçado C</text><line x1=\"26\" y1=\"144\" x2=\"162\" y2=\"144\" stroke=\"#93c5fd\" stroke-width=\"1.5\"/><text x=\"94\" y=\"143\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"24\" font-weight=\"900\" fill=\"#0f172a\" stroke=\"#0f172a\" stroke-width=\"3.2\" letter-spacing=\"6\">A A A</text><rect x=\"188\" y=\"100\" width=\"156\" height=\"54\" rx=\"8\" fill=\"#ffffff\" stroke=\"#e2e8f0\" stroke-width=\"1.2\"/><text x=\"198\" y=\"116\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"800\" fill=\"#1e293b\">Traçado D</text><line x1=\"198\" y1=\"144\" x2=\"334\" y2=\"144\" stroke=\"#93c5fd\" stroke-width=\"1.5\"/><text x=\"224\" y=\"132\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"700\" fill=\"#334155\">A</text><text x=\"258\" y=\"150\" font-family=\"sans-serif\" font-size=\"26\" font-weight=\"700\" fill=\"#334155\">A</text><text x=\"298\" y=\"128\" font-family=\"sans-serif\" font-size=\"18\" font-weight=\"700\" fill=\"#334155\">A</text></svg>",
+    "stem": "Observe as quatro amostras de escrita em letra bastão na pauta desenhada acima. Qual amostra demonstra pressão adequada sobre o papel e firmeza no traçado?",
+    "options": [
+      "Traçado A",
+      "Traçado B",
+      "Traçado C",
+      "Traçado D"
+    ],
+    "correctIndex": 0,
+    "explanation": "O Traçado A mostra letras legíveis, com pressão equilibrada (nem fraca demais como em B, nem borrada/pesada como em C) e apoiadas corretamente na linha de base."
+  },
+  {
+    "id": "q-e1-v2-2",
+    "competencyCode": "E1",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 156\" role=\"img\" aria-label=\"Comparação entre pega trípode correta com três dedos próximos à ponta e pega inadequada com punho fechado\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"148\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"23\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Preensão do lápis sobre o papel</text><rect x=\"18\" y=\"34\" width=\"154\" height=\"106\" rx=\"10\" fill=\"#ecfdf5\" stroke=\"#10b981\" stroke-width=\"1.8\"/><text x=\"95\" y=\"51\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10.5\" font-weight=\"800\" fill=\"#065f46\">Pega trípode</text><line x1=\"62\" y1=\"118\" x2=\"128\" y2=\"62\" stroke=\"#eab308\" stroke-width=\"8\" stroke-linecap=\"round\"/><polygon points=\"56,123 66,119 60,113\" fill=\"#1e293b\"/><circle cx=\"78\" cy=\"96\" r=\"7\" fill=\"#fed7aa\" stroke=\"#ea580c\" stroke-width=\"1.5\"/><circle cx=\"88\" cy=\"108\" r=\"7\" fill=\"#fed7aa\" stroke=\"#ea580c\" stroke-width=\"1.5\"/><circle cx=\"94\" cy=\"92\" r=\"7\" fill=\"#fed7aa\" stroke=\"#ea580c\" stroke-width=\"1.5\"/><text x=\"95\" y=\"133\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#065f46\">3 dedos próximos à ponta</text><rect x=\"188\" y=\"34\" width=\"154\" height=\"106\" rx=\"10\" fill=\"#fef2f2\" stroke=\"#ef4444\" stroke-width=\"1.8\"/><text x=\"265\" y=\"51\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10.5\" font-weight=\"800\" fill=\"#991b1b\">Punho fechado</text><line x1=\"265\" y1=\"118\" x2=\"265\" y2=\"60\" stroke=\"#eab308\" stroke-width=\"8\" stroke-linecap=\"round\"/><polygon points=\"265,124 261,115 269,115\" fill=\"#1e293b\"/><rect x=\"242\" y=\"76\" width=\"46\" height=\"30\" rx=\"10\" fill=\"#fed7aa\" stroke=\"#dc2626\" stroke-width=\"1.5\"/><text x=\"265\" y=\"133\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#991b1b\">Mão fechada vertical</text></svg>",
+    "stem": "Observe os dois desenhos de preensão do lápis. Qual postura descreve corretamente a pega trípode recomendada para escrever letras bastão com controle e conforto?",
+    "options": [
+      "Segurar o lápis com o punho totalmente fechado usando toda a palma da mão",
+      "Segurar o lápis bem longe da ponta, encostado na borracha",
+      "Apoiar o lápis com firmeza suave entre o polegar, o indicador e o dedo médio, próximo à ponta",
+      "Pressionar o lápis com toda força até marcar ou rasgar o papel"
+    ],
+    "correctIndex": 2,
+    "explanation": "A pega trípode utiliza polegar, indicador e dedo médio próximos à ponta do lápis, garantindo precisão sem cansar a mão."
+  },
+  {
+    "id": "q-e1-v2-3",
+    "competencyCode": "E1",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 156\" role=\"img\" aria-label=\"Direção correta do traçado da letra bastão E com setas numeradas de cima para baixo e da esquerda para a direita\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"148\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"23\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Ordem e direção do traçado da letra bastão E</text><line x1=\"60\" y1=\"48\" x2=\"300\" y2=\"48\" stroke=\"#bfdbfe\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\"/><line x1=\"60\" y1=\"88\" x2=\"300\" y2=\"88\" stroke=\"#bfdbfe\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\"/><line x1=\"60\" y1=\"128\" x2=\"300\" y2=\"128\" stroke=\"#60a5fa\" stroke-width=\"2\"/><line x1=\"152\" y1=\"48\" x2=\"152\" y2=\"128\" stroke=\"#1e3a8a\" stroke-width=\"5\" stroke-linecap=\"round\"/><line x1=\"152\" y1=\"48\" x2=\"208\" y2=\"48\" stroke=\"#1e3a8a\" stroke-width=\"5\" stroke-linecap=\"round\"/><line x1=\"152\" y1=\"88\" x2=\"198\" y2=\"88\" stroke=\"#1e3a8a\" stroke-width=\"5\" stroke-linecap=\"round\"/><line x1=\"152\" y1=\"128\" x2=\"208\" y2=\"128\" stroke=\"#1e3a8a\" stroke-width=\"5\" stroke-linecap=\"round\"/><line x1=\"134\" y1=\"52\" x2=\"134\" y2=\"122\" stroke=\"#ea580c\" stroke-width=\"2.2\"/><polygon points=\"134,126 129,117 139,117\" fill=\"#ea580c\"/><circle cx=\"118\" cy=\"88\" r=\"10\" fill=\"#fff7ed\" stroke=\"#ea580c\" stroke-width=\"1.8\"/><text x=\"118\" y=\"92\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#c2410c\">1</text><line x1=\"164\" y1=\"38\" x2=\"206\" y2=\"38\" stroke=\"#16a34a\" stroke-width=\"2\"/><polygon points=\"210,38 202,34 202,42\" fill=\"#16a34a\"/><text x=\"220\" y=\"52\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#15803d\">2</text><text x=\"210\" y=\"92\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#15803d\">3</text><text x=\"220\" y=\"132\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#15803d\">4</text></svg>",
+    "stem": "Observe as setas numeradas na figura que indicam como traçar a letra bastão E. Qual orientação facilita o controle motor na escrita de letras bastão?",
+    "options": [
+      "Começar sempre de baixo para cima e da direita para a esquerda",
+      "Traçar a linha vertical de cima para baixo e os traços horizontais da esquerda para a direita",
+      "Fazer vários rabiscos circulares até formar a letra",
+      "Escrever com o papel balançando sem apoiar o braço na mesa"
+    ],
+    "correctIndex": 1,
+    "explanation": "Na escrita em letra bastão, iniciar os traços verticais de cima para baixo e os horizontais da esquerda para a direita melhora a coordenação e a legibilidade."
+  },
+  {
+    "id": "q-e1-v2-4",
+    "competencyCode": "E1",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 166\" role=\"img\" aria-label=\"Quatro cartões com a palavra BOLA em letra bastão para avaliar alinhamento e pressão\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"158\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"23\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Compare os quatro cartões na linha de base</text><rect x=\"16\" y=\"34\" width=\"156\" height=\"54\" rx=\"8\" fill=\"#ffffff\" stroke=\"#e2e8f0\" stroke-width=\"1.2\"/><text x=\"26\" y=\"48\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"800\" fill=\"#1e293b\">Cartão A</text><line x1=\"26\" y1=\"78\" x2=\"162\" y2=\"78\" stroke=\"#93c5fd\" stroke-width=\"1.5\"/><text x=\"94\" y=\"76\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"22\" font-weight=\"800\" fill=\"#1e293b\" letter-spacing=\"-7\">BOLA</text><rect x=\"188\" y=\"34\" width=\"156\" height=\"54\" rx=\"8\" fill=\"#ffffff\" stroke=\"#e2e8f0\" stroke-width=\"1.2\"/><text x=\"198\" y=\"48\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"800\" fill=\"#1e293b\">Cartão B</text><line x1=\"198\" y1=\"78\" x2=\"334\" y2=\"78\" stroke=\"#93c5fd\" stroke-width=\"1.5\"/><text x=\"220\" y=\"64\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"700\" fill=\"#1e293b\">B</text><text x=\"246\" y=\"84\" font-family=\"sans-serif\" font-size=\"24\" font-weight=\"700\" fill=\"#1e293b\">O</text><text x=\"278\" y=\"62\" font-family=\"sans-serif\" font-size=\"15\" font-weight=\"700\" fill=\"#1e293b\">L</text><text x=\"302\" y=\"82\" font-family=\"sans-serif\" font-size=\"25\" font-weight=\"700\" fill=\"#1e293b\">A</text><rect x=\"16\" y=\"98\" width=\"156\" height=\"54\" rx=\"8\" fill=\"#ffffff\" stroke=\"#e2e8f0\" stroke-width=\"1.2\"/><text x=\"26\" y=\"112\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"800\" fill=\"#1e293b\">Cartão C</text><line x1=\"26\" y1=\"142\" x2=\"162\" y2=\"142\" stroke=\"#93c5fd\" stroke-width=\"1.5\"/><text x=\"94\" y=\"140\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"21\" font-weight=\"300\" fill=\"#cbd5e1\" letter-spacing=\"4\">BOLA</text><rect x=\"188\" y=\"98\" width=\"156\" height=\"54\" rx=\"8\" fill=\"#ffffff\" stroke=\"#e2e8f0\" stroke-width=\"1.2\"/><text x=\"198\" y=\"112\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"800\" fill=\"#1e293b\">Cartão D</text><line x1=\"198\" y1=\"142\" x2=\"334\" y2=\"142\" stroke=\"#93c5fd\" stroke-width=\"1.5\"/><text x=\"266\" y=\"140\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"22\" font-weight=\"700\" fill=\"#0f172a\" letter-spacing=\"5\">BOLA</text></svg>",
+    "stem": "Compare os quatro cartões com a palavra escrita em letra bastão. Qual cartão apresenta traçado legível, espaçamento equilibrado entre as letras e apoio correto na linha de base?",
+    "options": [
+      "Cartão A",
+      "Cartão B",
+      "Cartão C",
+      "Cartão D"
+    ],
+    "correctIndex": 3,
+    "explanation": "O Cartão D mantém as letras proporcionais, apoiadas na linha de base e com pressão firme e uniforme (sem sobreposição como em A, desalinhamento como em B ou fraqueza como em C)."
+  },
+  {
+    "id": "q-e2-v2-1",
+    "competencyCode": "E2",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 174\" role=\"img\" aria-label=\"Letra de referência G em caixa alta e quatro cartões com letras minúsculas\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"166\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"22\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Encontre a mesma letra em tipografia minúscula</text><rect x=\"148\" y=\"30\" width=\"64\" height=\"54\" rx=\"10\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"2\"/><text x=\"180\" y=\"70\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"36\" font-weight=\"800\" fill=\"#1d4ed8\">G</text><rect x=\"18\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"55\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão A</text><text x=\"55\" y=\"144\" text-anchor=\"middle\" font-family=\"serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">q</text><rect x=\"102\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"139\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão B</text><text x=\"139\" y=\"144\" text-anchor=\"middle\" font-family=\"serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">g</text><rect x=\"186\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"223\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão C</text><text x=\"223\" y=\"144\" text-anchor=\"middle\" font-family=\"serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">d</text><rect x=\"270\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"307\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão D</text><text x=\"307\" y=\"144\" text-anchor=\"middle\" font-family=\"serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">p</text></svg>",
+    "stem": "Observe a letra maiúscula destacada no alto da imagem. Qual cartão mostra a MESMA letra escrita em tipografia minúscula de imprensa?",
+    "options": [
+      "Cartão A",
+      "Cartão B",
+      "Cartão C",
+      "Cartão D"
+    ],
+    "correctIndex": 1,
+    "explanation": "O Cartão B mostra a letra 'g' minúscula em tipografia serifada, correspondente à letra maiúscula 'G'."
+  },
+  {
+    "id": "q-e2-v2-2",
+    "competencyCode": "E2",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 174\" role=\"img\" aria-label=\"Letra de referência B em caixa alta e quatro cartões com letras minúsculas\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"166\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"22\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Encontre a mesma letra em tipografia minúscula</text><rect x=\"148\" y=\"30\" width=\"64\" height=\"54\" rx=\"10\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"2\"/><text x=\"180\" y=\"70\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"36\" font-weight=\"800\" fill=\"#1d4ed8\">B</text><rect x=\"18\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"55\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão A</text><text x=\"55\" y=\"144\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">b</text><rect x=\"102\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"139\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão B</text><text x=\"139\" y=\"144\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">d</text><rect x=\"186\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"223\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão C</text><text x=\"223\" y=\"144\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">p</text><rect x=\"270\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"307\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão D</text><text x=\"307\" y=\"144\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">q</text></svg>",
+    "stem": "Observe a letra maiúscula no topo da imagem. Qual cartão abaixo traz a grafia correta dessa MESMA letra em forma minúscula?",
+    "options": [
+      "Cartão A",
+      "Cartão B",
+      "Cartão C",
+      "Cartão D"
+    ],
+    "correctIndex": 0,
+    "explanation": "O Cartão A apresenta a letra 'b' (haste à esquerda com barriga voltada para a direita), correspondente a 'B'. Os demais mostram d, p e q."
+  },
+  {
+    "id": "q-e2-v2-3",
+    "competencyCode": "E2",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 144\" role=\"img\" aria-label=\"Quatro estilos tipográficos diferentes da letra M\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"136\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"24\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Observe os quatro cartões com estilos gráficos diferentes</text><rect x=\"18\" y=\"38\" width=\"74\" height=\"86\" rx=\"10\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"55\" y=\"90\" text-anchor=\"middle\" font-family=\"sans-serif\" font-style=\"normal\" font-size=\"42\" font-weight=\"800\" fill=\"#1e3a8a\">M</text><text x=\"55\" y=\"114\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#64748b\">Bastão</text><rect x=\"102\" y=\"38\" width=\"74\" height=\"86\" rx=\"10\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"139\" y=\"90\" text-anchor=\"middle\" font-family=\"sans-serif\" font-style=\"normal\" font-size=\"42\" font-weight=\"700\" fill=\"#1e3a8a\">m</text><text x=\"139\" y=\"114\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#64748b\">Imprensa</text><rect x=\"186\" y=\"38\" width=\"74\" height=\"86\" rx=\"10\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"223\" y=\"90\" text-anchor=\"middle\" font-family=\"serif\" font-style=\"normal\" font-size=\"42\" font-weight=\"700\" fill=\"#1e3a8a\">M</text><text x=\"223\" y=\"114\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#64748b\">Serifada</text><rect x=\"270\" y=\"38\" width=\"74\" height=\"86\" rx=\"10\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"307\" y=\"90\" text-anchor=\"middle\" font-family=\"serif\" font-style=\"italic\" font-size=\"42\" font-weight=\"700\" fill=\"#1e3a8a\">m</text><text x=\"307\" y=\"114\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#64748b\">Itálica</text></svg>",
+    "stem": "Observe os quatro cartões desenhados acima. Apesar de terem estilos visuais diferentes, o que eles representam?",
+    "options": [
+      "Quatro letras totalmente diferentes do alfabeto",
+      "Apenas símbolos numéricos sem som",
+      "A letra W escrita de cabeça para baixo",
+      "A mesma letra (M) grafada em diferentes tipografias (bastão, imprensa, serifada e itálica)"
+    ],
+    "correctIndex": 3,
+    "explanation": "Uma mesma letra do alfabeto pode aparecer em diferentes tipografias (maiúscula, minúscula, com serifa ou itálica) mantendo sua identidade e valor sonoro."
+  },
+  {
+    "id": "q-e2-v2-4",
+    "competencyCode": "E2",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 128\" role=\"img\" aria-label=\"Cartão com a palavra escola escrita em letra minúscula itálica serifada\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"120\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"26\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Leia a palavra no cartão abaixo para copiá-la em letra bastão</text><rect x=\"64\" y=\"42\" width=\"232\" height=\"64\" rx=\"12\" fill=\"#fffbeb\" stroke=\"#d97706\" stroke-width=\"2\"/><text x=\"180\" y=\"86\" text-anchor=\"middle\" font-family=\"serif\" font-style=\"italic\" font-size=\"40\" font-weight=\"700\" fill=\"#78350f\">escola</text></svg>",
+    "stem": "Observe a palavra escrita em letra minúscula itálica no cartão acima. Qual alternativa mostra a cópia EXATA dessa palavra convertida para letra bastão maiúscula?",
+    "options": [
+      "ESOCLA",
+      "ESCOL",
+      "ESCOLA",
+      "ECSOLA"
+    ],
+    "correctIndex": 2,
+    "explanation": "Ao transpor cada letra da tipografia minúscula itálica para bastão maiúscula na ordem exata, obtemos ESCOLA."
+  },
+  {
+    "id": "q-e5-v2-1",
+    "competencyCode": "E5",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ouça com atenção a palavra: BOLA. Repito: BOLA.",
+    "stem": "Ouça o áudio com atenção. Qual alternativa mostra a escrita alfabética correta da palavra que você acabou de ouvir?",
+    "options": [
+      "BOLA",
+      "BOA",
+      "OLA",
+      "BLOA"
+    ],
+    "correctIndex": 0,
+    "explanation": "A palavra falada (BOLA) tem duas sílabas com correspondência direta entre letras e sons: BO-LA."
+  },
+  {
+    "id": "q-e5-v2-2",
+    "competencyCode": "E5",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ouça com atenção a palavra: PATO. Repito: PATO.",
+    "stem": "Escute a palavra falada no áudio. Qual alternativa representa corretamente todos os sons dessa palavra em ordem?",
+    "options": [
+      "AO",
+      "PTO",
+      "PATO",
+      "BATO"
+    ],
+    "correctIndex": 2,
+    "explanation": "Na escrita alfabética de PATO, representamos cada sílaba com consoante e vogal correspondentes aos sons ouvidos: PA-TO."
+  },
+  {
+    "id": "q-e5-v2-3",
+    "competencyCode": "E5",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual alternativa mostra a escrita alfabética completa do nome do animal doméstico que mia?",
+    "options": [
+      "AO",
+      "GATO",
+      "GAT",
+      "CATO"
+    ],
+    "correctIndex": 1,
+    "explanation": "Na hipótese alfabética, todos os fonemas das duas sílabas são representados corretamente: GA-TO (GATO)."
+  },
+  {
+    "id": "q-e5-v2-4",
+    "competencyCode": "E5",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual alternativa mostra a escrita alfabética completa do nome do móvel onde dormimos à noite?",
+    "options": [
+      "AA",
+      "CMA",
+      "CAM",
+      "CAMA"
+    ],
+    "correctIndex": 3,
+    "explanation": "A escrita alfabética completa representa todas as consoantes e vogais das sílabas CA-MA (CAMA)."
+  },
+  {
+    "id": "q-e7-v2-1",
+    "competencyCode": "E7",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ouça com atenção a palavra: FIVELA. Repito: FIVELA.",
+    "stem": "Ouça atentamente a palavra no áudio. Qual alternativa apresenta a grafia correta respeitando os sons de cada letra?",
+    "options": [
+      "VIVELA",
+      "FIFELA",
+      "FIVERA",
+      "FIVELA"
+    ],
+    "correctIndex": 3,
+    "explanation": "FIVELA possui correspondência regular direta entre fonemas e grafemas (F-I-V-E-L-A), sem troca entre F/V ou L/R."
+  },
+  {
+    "id": "q-e7-v2-2",
+    "competencyCode": "E7",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ouça com atenção a palavra: TAPETE. Repito: TAPETE.",
+    "stem": "Escute a palavra ditada no áudio. Marque a alternativa em que todas as consoantes correspondem exatamente aos sons ouvidos.",
+    "options": [
+      "DABETE",
+      "TAPETE",
+      "TABETE",
+      "DAPETE"
+    ],
+    "correctIndex": 1,
+    "explanation": "A palavra TAPETE usa as consoantes regulares surdas T e P (TA-PE-TE), distinguindo-as de D e B."
+  },
+  {
+    "id": "q-e7-v2-3",
+    "competencyCode": "E7",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual alternativa mostra a grafia correta do nome do alimento muito usado para fazer purê e fritas?",
+    "options": [
+      "BATATA",
+      "BADATA",
+      "PATATA",
+      "BATAFA"
+    ],
+    "correctIndex": 0,
+    "explanation": "BATATA apresenta correspondência regular direta entre os sons de B e T (BA-TA-TA)."
+  },
+  {
+    "id": "q-e7-v2-4",
+    "competencyCode": "E7",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual alternativa apresenta a escrita correta do nome do instrumento musical de cordas tradicional na música brasileira?",
+    "options": [
+      "FIOLA",
+      "BIOLA",
+      "VIOLA",
+      "VIORA"
+    ],
+    "correctIndex": 2,
+    "explanation": "VIOLA mantém a correspondência regular direta entre os sons e as letras V e L (VI-O-LA)."
+  },
+  {
+    "id": "q-e18-v2-1",
+    "competencyCode": "E18",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ditado. Ouça com atenção a palavra: TAMBOR. Repito: TAMBOR. O menino tocou tambor na banda.",
+    "stem": "Ouça o ditado no áudio com atenção. Qual alternativa mostra a grafia correta da palavra ditada?",
+    "options": [
+      "TANBOR",
+      "TAMBOR",
+      "TABOR",
+      "TAMBO"
+    ],
+    "correctIndex": 1,
+    "explanation": "Pela regra contextual da ortografia do português, antes das consoantes P e B usamos sempre a letra M: TAMBOR."
+  },
+  {
+    "id": "q-e18-v2-2",
+    "competencyCode": "E18",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ditado. Ouça com atenção a palavra: GARRAFA. Repito: GARRAFA. Encha a garrafa de água.",
+    "stem": "Ouça o ditado no áudio. Marque a alternativa em que a palavra ditada está escrita corretamente.",
+    "options": [
+      "GARAFA",
+      "GARRAVA",
+      "CARRAFA",
+      "GARRAFA"
+    ],
+    "correctIndex": 3,
+    "explanation": "Para representar o som forte do R entre duas vogais, utilizamos RR (dígrafo): GARRAFA."
+  },
+  {
+    "id": "q-e18-v2-3",
+    "competencyCode": "E18",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ditado. Ouça com atenção a palavra: PEQUENO. Repito: PEQUENO. O gatinho ainda é pequeno.",
+    "stem": "Escute atentamente a palavra ditada no áudio. Qual alternativa traz a ortografia correta?",
+    "options": [
+      "PEQUENO",
+      "PECENO",
+      "PEQENO",
+      "PEKENO"
+    ],
+    "correctIndex": 0,
+    "explanation": "Antes das vogais E e I, o som /k/ é grafado com o dígrafo QU (seguido da letra U): PEQUENO."
+  },
+  {
+    "id": "q-e18-v2-4",
+    "competencyCode": "E18",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "audio_listen",
+    "audioLang": "pt-BR",
+    "audioText": "Ditado. Ouça com atenção a palavra: FOGUETE. Repito: FOGUETE. O foguete subiu para o espaço.",
+    "stem": "Ouça a palavra do ditado no áudio e escolha a alternativa com a grafia correta.",
+    "options": [
+      "FOGETE",
+      "FOQUETE",
+      "FOGUETE",
+      "FOGUETI"
+    ],
+    "correctIndex": 2,
+    "explanation": "Antes das vogais E e I, o som /g/ exige o dígrafo GU (com a letra U): FOGUETE."
+  },
+  {
+    "id": "q-e19-v2-1",
+    "competencyCode": "E19",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual frase abaixo está escrita com os espaços corretos entre todas as palavras e com a pontuação final adequada?",
+    "options": [
+      "Ogato bebeu leite.",
+      "O gato bebeuleite.",
+      "O gato bebeu leite.",
+      "O ga to be beu lei te"
+    ],
+    "correctIndex": 2,
+    "explanation": "'O gato bebeu leite.' separa corretamente cada palavra sem juntar nem dividir sílabas indevidamente e encerra com ponto final."
+  },
+  {
+    "id": "q-e19-v2-2",
+    "competencyCode": "E19",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual alternativa usa corretamente os espaços entre as palavras e a pontuação final adequada para fazer uma PERGUNTA?",
+    "options": [
+      "Você vai brincar no parque hoje?",
+      "Você vai brincar no parque hoje.",
+      "Vocêvai brincar no parque hoje?",
+      "Você vai brincar no parque hoje"
+    ],
+    "correctIndex": 0,
+    "explanation": "Uma frase interrogativa precisa ter todas as palavras corretamente separadas por espaços e terminar com ponto de interrogação (?)."
+  },
+  {
+    "id": "q-e19-v2-3",
+    "competencyCode": "E19",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Escolha a frase que expressa corretamente admiração, com separação adequada das palavras e pontuação apropriada no final.",
+    "options": [
+      "Quebolo gostoso!",
+      "Que bolo gostoso",
+      "Que bolo gostoso?",
+      "Que bolo gostoso!"
+    ],
+    "correctIndex": 3,
+    "explanation": "A frase exclamativa separa corretamente 'Que', 'bolo' e 'gostoso' e usa o ponto de exclamação (!) para expressar admiração."
+  },
+  {
+    "id": "q-e19-v2-4",
+    "competencyCode": "E19",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Uma estudante escreveu uma frase em seu caderno. Qual versão respeita os espaços entre todas as palavras e termina corretamente com ponto final?",
+    "options": [
+      "Eu gostei muito daaula naescola.",
+      "Eu gostei muito da aula na escola.",
+      "Eu gostei muito da aula na escola",
+      "Eugostei muito da aula na escola."
+    ],
+    "correctIndex": 1,
+    "explanation": "Em 'Eu gostei muito da aula na escola.', os artigos e preposições ('da', 'na') ficam separados dos substantivos e a frase termina com ponto final."
+  },
+  {
+    "id": "q-e21-v2-1",
+    "competencyCode": "E21",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual alternativa mostra as duas palavras escritas corretamente segundo a ortografia da língua portuguesa?",
+    "options": [
+      "PÁSARO e PISSINA",
+      "PÁSSARO e PISCINA",
+      "PÁÇARO e PISCINA",
+      "PÁSSARO e PISINA"
+    ],
+    "correctIndex": 1,
+    "explanation": "PÁSSARO escreve-se com SS (e acento agudo no primeiro A) e PISCINA escreve-se com o dígrafo SC."
+  },
+  {
+    "id": "q-e21-v2-2",
+    "competencyCode": "E21",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Marque a alternativa em que as duas palavras de uso frequente estão grafadas corretamente com CH e X.",
+    "options": [
+      "XAVE e CAICHA",
+      "CHAVE e CAICHA",
+      "XAVE e CAIXA",
+      "CHAVE e CAIXA"
+    ],
+    "correctIndex": 3,
+    "explanation": "CHAVE escreve-se com CH e CAIXA escreve-se com X (após ditongo 'ai', usa-se X)."
+  },
+  {
+    "id": "q-e21-v2-3",
+    "competencyCode": "E21",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Qual dupla de palavras frequentes está escrita corretamente com as letras G e J?",
+    "options": [
+      "GIRAFA e JANELA",
+      "JIRAFA e JANELA",
+      "GIRAFA e GANELA",
+      "JIRAFA e GANELA"
+    ],
+    "correctIndex": 0,
+    "explanation": "GIRAFA inicia com G (antes de I) e JANELA inicia com J (antes de A)."
+  },
+  {
+    "id": "q-e21-v2-4",
+    "competencyCode": "E21",
+    "track": "Redação",
+    "level": "Desbravador",
+    "format": "multiple_choice",
+    "stem": "Em português, algumas palavras têm grafia irregular que precisamos memorizar. Qual alternativa apresenta as duas palavras escritas corretamente?",
+    "options": [
+      "OSPITAL e COZINHA",
+      "HOSPITAL e COSINHA",
+      "HOSPITAL e COZINHA",
+      "OSPITAL e COSINHA"
+    ],
+    "correctIndex": 2,
+    "explanation": "HOSPITAL escreve-se com H inicial mudo e COZINHA escreve-se com Z."
+  },
+  {
+    "id": "q-e23-v2-1",
+    "competencyCode": "E23",
+    "track": "Redação",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Qual alternativa apresenta uma sentença completa, com sujeito, verbo concordando corretamente e pontuação terminal?",
+    "options": [
+      "Os alunos organizaram a biblioteca da escola.",
+      "Os alunos da escola no recreio",
+      "Os alunos organizou a biblioteca da escola.",
+      "Os alunos organizaram a biblioteca da escola"
+    ],
+    "correctIndex": 0,
+    "explanation": "'Os alunos organizaram a biblioteca da escola.' possui sujeito ('Os alunos'), predicado verbal concordante ('organizaram...') e ponto final."
+  },
+  {
+    "id": "q-e23-v2-2",
+    "competencyCode": "E23",
+    "track": "Redação",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Observe o sujeito: 'A bicicleta azul...'. Qual predicado completa essa sentença de forma coerente, com verbo concordando e pontuação final?",
+    "options": [
+      "...leu um livro inteiro de aventura.",
+      "...muito bonita na garagem",
+      "...ficou estacionada perto do portão.",
+      "...ficaram estacionadas perto do portão."
+    ],
+    "correctIndex": 2,
+    "explanation": "'...ficou estacionada perto do portão.' é coerente com o sujeito no singular 'A bicicleta azul', tem verbo e termina com ponto final."
+  },
+  {
+    "id": "q-e23-v2-3",
+    "competencyCode": "E23",
+    "track": "Redação",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Para formar uma sentença completa, combinamos sujeito e predicado com verbo concordante e pontuação final. Qual alternativa cumpre todas essas condições?",
+    "options": [
+      "O cachorro peludo do vizinho.",
+      "O cachorro peludo do vizinho correram na praça.",
+      "O cachorro peludo do vizinho correu na praça",
+      "O cachorro peludo do vizinho correu na praça."
+    ],
+    "correctIndex": 3,
+    "explanation": "Apenas a última alternativa possui sujeito, verbo concordando no singular ('correu') e ponto final."
+  },
+  {
+    "id": "q-e23-v2-4",
+    "competencyCode": "E23",
+    "track": "Redação",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Qual sentença combina corretamente sujeito composto, predicado com verbo no plural e pontuação terminal?",
+    "options": [
+      "Pedro e Marina visitou o museu de ciências.",
+      "Pedro e Marina visitaram o museu de ciências.",
+      "Pedro e Marina no museu de ciências.",
+      "Pedro e Marina visitaram o museu de ciências"
+    ],
+    "correctIndex": 1,
+    "explanation": "O sujeito composto ('Pedro e Marina') exige o verbo no plural ('visitaram') e a frase se encerra com ponto final."
+  },
+  {
+    "id": "q-e30-v2-1",
+    "competencyCode": "E30",
+    "track": "Redação",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Antes de escrever uma história, Rafael anotou seu roteiro: 'Personagem: Lara. Quando: no sábado de manhã. Ação: ela encontrou um mapa antigo. Por quê: estava procurando a bola perdida.' Qual elemento essencial do planejamento ainda falta definir?",
+    "options": [
+      "QUANDO a história acontece",
+      "ONDE a história acontece (o lugar)",
+      "QUEM é a personagem principal",
+      "POR QUE ela encontrou o mapa"
+    ],
+    "correctIndex": 1,
+    "explanation": "O roteiro já define quem (Lara), quando (sábado de manhã) e por quê (procurando a bola), mas ainda não informa ONDE a cena acontece."
+  },
+  {
+    "id": "q-e30-v2-2",
+    "competencyCode": "E30",
+    "track": "Redação",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Uma turma vai escrever uma história curta sobre o resgate de um gatinho. Qual planejamento responde de forma completa a ONDE, QUANDO, COMO e POR QUÊ?",
+    "options": [
+      "Um gatinho apareceu e todo mundo gostou dele.",
+      "Na terça-feira, o gatinho subiu na árvore da praça.",
+      "Os bombeiros usaram uma escada para resgatar o gatinho.",
+      "Na terça-feira à tarde (quando), na praça do bairro (onde), o gatinho subiu na árvore porque se assustou com um cão (por quê) e foi resgatado com uma escada pelos bombeiros (como)."
+    ],
+    "correctIndex": 3,
+    "explanation": "Um planejamento narrativo completo organiza tempo (quando), espaço (onde), motivação/causa (por quê) e modo da ação (como)."
+  },
+  {
+    "id": "q-e30-v2-3",
+    "competencyCode": "E30",
+    "track": "Redação",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia o planejamento de Ana: 'No domingo à noite, na cozinha de casa, a família fez um bolo de cenoura usando a receita da vovó porque era o aniversário do avô.' Qual parte responde à pergunta POR QUÊ?",
+    "options": [
+      "porque era o aniversário do avô",
+      "no domingo à noite",
+      "na cozinha de casa",
+      "usando a receita da vovó"
+    ],
+    "correctIndex": 0,
+    "explanation": "'porque era o aniversário do avô' apresenta o motivo/causa da ação, respondendo à pergunta 'Por quê?'."
+  },
+  {
+    "id": "q-e30-v2-4",
+    "competencyCode": "E30",
+    "track": "Redação",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia o plano de narrativa: 'Na sexta-feira, na quadra da escola, a equipe venceu a gincana trabalhando unida e dividindo as tarefas porque queria conquistar o troféu.' Qual informação detalha COMO a equipe venceu?",
+    "options": [
+      "na sexta-feira",
+      "na quadra da escola",
+      "trabalhando unida e dividindo as tarefas",
+      "porque queria conquistar o troféu"
+    ],
+    "correctIndex": 2,
+    "explanation": "'trabalhando unida e dividindo as tarefas' explica o modo pelo qual a equipe alcançou a vitória (COMO)."
+  },
+  {
+    "id": "q-e33-v2-1",
+    "competencyCode": "E33",
+    "track": "Redação",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Qual frase emprega corretamente a conjugação e a concordância verbal com o pronome 'Nós'?",
+    "options": [
+      "Nós brinca no pátio todos os dias.",
+      "Nós brincou no pátio ontem.",
+      "Nós brincamos no pátio todos os dias.",
+      "Nós brincarão no pátio amanhã."
+    ],
+    "correctIndex": 2,
+    "explanation": "Com o sujeito 'Nós' (1ª pessoa do plural), o verbo deve ser conjugado com a terminação '-mos': 'Nós brincamos'."
+  },
+  {
+    "id": "q-e33-v2-2",
+    "competencyCode": "E33",
+    "track": "Redação",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Complete a frase indicando uma ação que já aconteceu no PASSADO: 'Ontem, as crianças ________ um castelo de areia na praia.'",
+    "options": [
+      "construíram",
+      "construirão",
+      "construiu",
+      "construímos"
+    ],
+    "correctIndex": 0,
+    "explanation": "Para o passado na 3ª pessoa do plural ('as crianças'), usa-se a terminação '-ram': 'construíram'. ('construirão' indica futuro)."
+  },
+  {
+    "id": "q-e33-v2-3",
+    "competencyCode": "E33",
+    "track": "Redação",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Complete a frase indicando uma ação que ainda vai acontecer no FUTURO: 'Amanhã, os estudantes ________ a apresentação de teatro para as famílias.'",
+    "options": [
+      "fizeram",
+      "fez",
+      "faz",
+      "farão"
+    ],
+    "correctIndex": 3,
+    "explanation": "Com o advérbio 'Amanhã' e o sujeito plural 'os estudantes', o verbo no futuro do presente é 'farão'."
+  },
+  {
+    "id": "q-e33-v2-4",
+    "competencyCode": "E33",
+    "track": "Redação",
+    "level": "Mochileiro",
+    "format": "multiple_choice",
+    "stem": "Leia as quatro frases abaixo. Qual delas apresenta concordância verbal correta entre o sujeito e o verbo?",
+    "options": [
+      "Os passarinhos canta bem cedo no jardim.",
+      "Os passarinhos cantam bem cedo no jardim.",
+      "Eu gostamos muito de ler histórias em quadrinhos.",
+      "A professora e os alunos preparou a exposição."
+    ],
+    "correctIndex": 1,
+    "explanation": "O sujeito plural 'Os passarinhos' concorda com o verbo na 3ª pessoa do plural: 'cantam'."
+  },
+  {
+    "id": "q-e34-v2-1",
+    "competencyCode": "E34",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia o resumo de uma história: '(1) Todo sábado, Nina levava sua pipa azul para o alto do morro. (2) De repente, uma rajada forte arrebentou a linha e a pipa ficou presa no galho mais alto de uma mangueira, prestes a rasgar. (3) Com ajuda do avô e de uma vara comprida, Nina conseguiu soltá-la intacta e reforçou a linha para o sábado seguinte.' Qual trecho corresponde ao CLÍMAX (momento de maior tensão) da narrativa?",
+    "options": [
+      "O trecho 1, pois apresenta o hábito da personagem e o cenário.",
+      "O trecho 2, pois concentra o momento crítico em que a pipa pode se perder ou rasgar.",
+      "O trecho 3, pois mostra a solução do problema e o retorno à tranquilidade.",
+      "Apenas o reforço da linha no final do trecho 3."
+    ],
+    "correctIndex": 1,
+    "explanation": "O clímax é o ponto de maior tensão do conflito narrativo, presente no trecho 2 (quando a linha arrebenta e a pipa fica prestes a rasgar)."
+  },
+  {
+    "id": "q-e34-v2-2",
+    "competencyCode": "E34",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Um aluno escreveu o início e o clímax de sua história: 'Durante a trilha da escola, a bússola do grupo parou de funcionar bem quando uma neblina densa cobriu as placas do caminho.' Qual alternativa apresenta um DESFECHO coerente que resolve o conflito criado?",
+    "options": [
+      "A escola tinha paredes azuis e um refeitório muito espaçoso onde serviram suco.",
+      "Antes mesmo da trilha começar, todos os alunos tinham colocado tênis e boné.",
+      "A professora lembrou a referência do riacho que corria ao lado da estrada principal; seguindo o som da água, o grupo reencontrou a saída da trilha em segurança.",
+      "Então a neblina ficou ainda mais escura e um vento gelado começou a balançar as árvores."
+    ],
+    "correctIndex": 2,
+    "explanation": "O desfecho precisa solucionar o conflito apresentado no clímax. A terceira opção resolve a desorientação na trilha de forma lógica e coerente."
+  },
+  {
+    "id": "q-e34-v2-3",
+    "competencyCode": "E34",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Qual trecho cumpre melhor a função de SITUAÇÃO INICIAL (começo) de uma narrativa de aventura?",
+    "options": [
+      "Na pequena vila pesqueira de Barra Clara, Lucas costumava observar o farol desativado ao entardecer, curioso com as lendas contadas pelos antigos marinheiros.",
+      "Depois de muito esforço, Lucas destrancou o baú e devolveu o diário de bordo ao museu da cidade.",
+      "Sem saída, o menino viu a maré subir rapidamente e cobrir a única ponte de madeira de volta à vila.",
+      "Assim, todos aplaudiram a coragem dele e a história nunca mais foi esquecida."
+    ],
+    "correctIndex": 0,
+    "explanation": "A situação inicial situa personagem (Lucas), espaço (Barra Clara) e contexto estável antes do surgimento do conflito."
+  },
+  {
+    "id": "q-e34-v2-4",
+    "competencyCode": "E34",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia o rascunho de Tiago: 'Era uma manhã tranquila na biblioteca. Quando a luz acabou durante a leitura, ninguém conseguia achar a porta. No fim, a bibliotecária acendeu a lanterna e guiou todos para o pátio.' Para tornar o CLÍMAX mais expressivo e envolvente sem mudar o enredo, qual reescrita da frase central é mais eficaz?",
+    "options": [
+      "A biblioteca possui mais de dois mil livros organizados por ordem alfabética.",
+      "No dia seguinte, a companhia elétrica avisou que faria manutenção no bairro.",
+      "Todos saíram tranquilos porque o pátio era bem iluminado pelo sol.",
+      "De repente, um estalo ecoou e a biblioteca mergulhou na escuridão total; entre estantes altas e passos apressados, ninguém conseguia localizar a saída."
+    ],
+    "correctIndex": 3,
+    "explanation": "A última opção amplia a tensão dramática do momento crítico (clímax) com detalhes sensoriais coerentes com o conflito original."
+  },
+  {
+    "id": "q-e40-v2-1",
+    "competencyCode": "E40",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "A professora propôs o tema central: 'A importância de cuidar da horta comunitária do bairro'. Qual trecho de desenvolvimento MANTÉM foco rigoroso no tema proposto?",
+    "options": [
+      "Na semana passada viajei para a praia com meus primos e construímos um grande castelo na areia.",
+      "Todos os sábados, moradores regam os canteiros, retiram ervas daninhas e colhem hortaliças frescas que abastecem as famílias da rua.",
+      "O supermercado novo da avenida abriu um estacionamento enorme e vende brinquedos importados.",
+      "Meu time de futebol venceu o campeonato escolar com dois gols marcados no último minuto."
+    ],
+    "correctIndex": 1,
+    "explanation": "Apenas a segunda alternativa desenvolve ações concretas ligadas ao tema central (cuidado coletivo com a horta comunitária), evitando fuga ao tema."
+  },
+  {
+    "id": "q-e40-v2-2",
+    "competencyCode": "E40",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Em um texto DESCRITIVO sobre uma feira livre de bairro, qual parágrafo utiliza características sensoriais precisas para construir a imagem do lugar?",
+    "options": [
+      "A feira é um lugar legal onde as pessoas vão porque precisam comprar coisas diferentes.",
+      "Eu acordei cedo no domingo, escovei os dentes, tomei café e depois voltei para casa assistir filme.",
+      "Sob barracas de lona listrada, pilhas de mangas douradas e tomates brilhantes espalhavam um perfume adocicado enquanto os feirantes anunciavam os preços em voz alta.",
+      "A feira funciona aos domingos e fica perto da praça central da cidade."
+    ],
+    "correctIndex": 2,
+    "explanation": "Um bom trecho descritivo vai além de afirmações genéricas e apresenta detalhes visuais, olfativos e sonoros que caracterizam o ambiente."
+  },
+  {
+    "id": "q-e40-v2-3",
+    "competencyCode": "E40",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia o parágrafo escrito por um estudante sobre o tema 'Um resgate inesperado na chuva': '(1) A chuva forte alagou a calçada em poucos minutos. (2) Perto do bueiro, um filhote de cachorro tremia sem conseguir subir o degrau. (3) Eu gosto muito de sorvete de chocolate nos dias quentes de verão. (4) Envolvi o filhote na minha capa e o levei até a varanda seca.' Qual frase compromete a unidade temática e deve ser retirada?",
+    "options": [
+      "A frase 3, pois introduz um assunto pessoal sem nenhuma relação com o resgate na chuva.",
+      "A frase 1, pois descreve o clima da narrativa.",
+      "A frase 2, pois apresenta o personagem que precisa de ajuda.",
+      "A frase 4, pois encerra a ação principal."
+    ],
+    "correctIndex": 0,
+    "explanation": "A frase 3 quebra a coerência temática ao mudar abruptamente para uma preferência pessoal ('sorvete de chocolate') alheia ao episódio narrado."
+  },
+  {
+    "id": "q-e40-v2-4",
+    "competencyCode": "E40",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Antes de redigir uma narrativa sobre 'O dia em que a energia acabou na cidade inteira', qual roteiro de planejamento articula melhor cenário descritivo e foco narrativo?",
+    "options": [
+      "Explicar como funcionam as usinas hidrelétricas e listar fórmulas de eletricidade.",
+      "Contar sobre as férias escolares na casa dos avós e citar os jogos favoritos da turma.",
+      "Escrever apenas frases soltas dizendo que ficar sem celular é chato.",
+      "Descrever o silêncio repentino das ruas escurecidas à noite, narrar como os vizinhos se reuniram à luz de velas na calçada e encerrar com a descoberta de novas amizades."
+    ],
+    "correctIndex": 3,
+    "explanation": "O quarto roteiro integra descrição do ambiente e progressão narrativa mantendo total aderência ao tema central."
+  },
+  {
+    "id": "q-e42-v2-1",
+    "competencyCode": "E42",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Assinale a alternativa em que TODAS as palavras seguem corretamente as regras de acentuação gráfica da língua portuguesa.",
+    "options": [
+      "Lâmpada, música, café e pássaro.",
+      "Lampada, musica, café e passaro.",
+      "Lâmpada, música, cafe e pássaro.",
+      "Lâmpada, músíca, café e pássáro."
+    ],
+    "correctIndex": 0,
+    "explanation": "Todas as proparoxítonas são acentuadas ('lâmpada', 'música', 'pássaro') e oxítonas terminadas em 'e' recebem acento ('café')."
+  },
+  {
+    "id": "q-e42-v2-2",
+    "competencyCode": "E42",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Observe como a vírgula muda o sentido de um bilhete: 'Não espere por mim.' vs. 'Não, espere por mim.' Se uma amiga quer pedir que você FIQUE AGUARDANDO por ela, qual frase ela deve escrever?",
+    "options": [
+      "'Não espere por mim.' — pois a falta da vírgula reforça o pedido de espera.",
+      "'Não, espere por mim.' — pois a vírgula isola o 'Não' e torna afirmativo o pedido 'espere por mim'.",
+      "'Não espere, por mim.' — pois a vírgula depois do verbo muda o sujeito.",
+      "As duas frases têm exatamente o mesmo sentido, já que a vírgula é apenas decorativa."
+    ],
+    "correctIndex": 1,
+    "explanation": "A pontuação expressiva define o sentido: em 'Não, espere por mim', o 'Não' responde a uma fala anterior e o comando efetivo é 'espere por mim'."
+  },
+  {
+    "id": "q-e42-v2-3",
+    "competencyCode": "E42",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Em um diálogo narrativo, qual alternativa emprega corretamente os dois-pontos, o travessão e a pontuação expressiva?",
+    "options": [
+      "A treinadora anunciou — Atenção equipe vamos entrar em quadra.",
+      "A treinadora anunciou, atenção equipe: vamos entrar em quadra?",
+      "A treinadora anunciou:\n— Atenção, equipe! Vamos entrar em quadra agora.",
+      "A treinadora anunciou! — Atenção equipe, vamos entrar em quadra:"
+    ],
+    "correctIndex": 2,
+    "explanation": "No discurso direto, usam-se dois-pontos após o verbo de dizer, travessão para introduzir a fala, vírgula no vocativo ('Atenção, equipe!') e exclamação expressiva."
+  },
+  {
+    "id": "q-e42-v2-4",
+    "competencyCode": "E42",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Em qual frase o uso de 'mas' (oposição) e 'mais' (quantidade/intensidade) está inteiramente correto segundo a convenção ortográfica?",
+    "options": [
+      "Queria ficar mas tempo no museu, mais o ônibus já ia partir.",
+      "Queria ficar mais tempo no museu, mais o ônibus já ia partir.",
+      "Queria ficar mas tempo no museu, mas o ônibus já ia partir.",
+      "Queria ficar mais tempo no museu, mas o ônibus já ia partir."
+    ],
+    "correctIndex": 3,
+    "explanation": "'Mais' indica intensidade/quantidade ('mais tempo') e 'mas' é conjunção adversativa equivalente a 'porém' ('mas o ônibus já ia partir')."
+  },
+  {
+    "id": "q-e43-v2-1",
+    "competencyCode": "E43",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia as ações fora de ordem de uma narrativa: (I) Depois de assar por 40 minutos, o cheiro de bolo invadiu a casa. (II) Primeiro, Caio separou os ovos, a farinha e as cenouras. (III) Por fim, a família provou a primeira fatia ainda morna. (IV) Em seguida, bateu a massa e despejou na forma untada. Qual ordem constrói uma sequência lógico-temporal coerente?",
+    "options": [
+      "II → IV → I → III",
+      "I → II → IV → III",
+      "II → I → IV → III",
+      "IV → II → I → III"
+    ],
+    "correctIndex": 0,
+    "explanation": "A progressão lógico-temporal segue os marcadores: 'Primeiro' (II) → 'Em seguida' (IV) → 'Depois de assar' (I) → 'Por fim' (III)."
+  },
+  {
+    "id": "q-e43-v2-2",
+    "competencyCode": "E43",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Complete as lacunas para manter a coerência temporal da narrativa: '________ o sinal tocou, os alunos entraram em fila na sala. ________ a professora explicou o desafio, cada grupo montou seu protótipo.'",
+    "options": [
+      "Embora / Portanto",
+      "Assim que / Logo depois que",
+      "Porém / Caso",
+      "Apesar de / Ou"
+    ],
+    "correctIndex": 1,
+    "explanation": "'Assim que' e 'Logo depois que' são conectivos temporais que marcam a sucessão exata entre os acontecimentos da cena."
+  },
+  {
+    "id": "q-e43-v2-3",
+    "competencyCode": "E43",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho: 'Clara vestiu o casaco pesado e abriu o guarda-chuva. Quando saiu à rua, o céu estava ensolarado e quente; então, voltou para guardar o casaco.' Por que há uma quebra de lógica na versão alternativa 'Clara abriu o guarda-chuva porque o sol estava fraco e, antes disso, já havia chegado à escola ontem'?",
+    "options": [
+      "Porque não existe nenhuma palavra no passado na frase.",
+      "Porque narrativas nunca podem usar a palavra 'porque'.",
+      "Porque mistura tempos verbais e relações de causa e anterioridade de forma contraditória, impedindo o leitor de situar quando cada fato ocorreu.",
+      "Porque o nome da personagem aparece apenas uma vez."
+    ],
+    "correctIndex": 2,
+    "explanation": "A sequência lógico-temporal exige compatibilidade entre causa/efeito e ordenação no tempo; misturar ações posteriores com 'antes disso' e 'ontem' quebra a linha temporal."
+  },
+  {
+    "id": "q-e43-v2-4",
+    "competencyCode": "E43",
+    "track": "Redação",
+    "level": "Navegador",
+    "format": "multiple_choice",
+    "stem": "Qual alternativa usa corretamente o recurso de continuidade temporal sem repetir excessivamente a expressão 'e aí'?",
+    "options": [
+      "Acordei cedo, e aí arrumei a mochila, e aí peguei o ônibus, e aí cheguei na excursão.",
+      "Cheguei na excursão, depois acordei cedo e antes disso arrumei a mochila.",
+      "Acordei cedo, mas arrumei a mochila, embora pegasse o ônibus.",
+      "Logo ao amanhecer, arrumei a mochila; minutos depois, embarquei no ônibus escolar e, finalmente, cheguei ao parque da excursão."
+    ],
+    "correctIndex": 3,
+    "explanation": "A última alternativa substitui a repetição oral ('e aí') por marcadores temporais precisos ('Logo ao amanhecer', 'minutos depois', 'finalmente')."
+  },
+  {
+    "id": "q-e44-v2-1",
+    "competencyCode": "E44",
+    "track": "Redação",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Assinale a alternativa em que a concordância nominal (gênero e número) e a concordância verbal estão 100% adequadas à norma padrão.",
+    "options": [
+      "As pesquisas científicas recentes trouxeram descobertas importantes para a saúde pública.",
+      "As pesquisa científicas recente trouxe descobertas importantes para a saúde pública.",
+      "As pesquisas científicas recentes trouxe descobertas importante para a saúde pública.",
+      "As pesquisas científico recentes trouxeram descobertas importantes para a saúde pública."
+    ],
+    "correctIndex": 0,
+    "explanation": "Todos os determinantes e adjetivos concordam no feminino plural ('As pesquisas científicas recentes', 'descobertas importantes') e o verbo vai ao plural ('trouxeram')."
+  },
+  {
+    "id": "q-e44-v2-2",
+    "competencyCode": "E44",
+    "track": "Redação",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Em qual frase o plural dos substantivos terminados em '-ão' e a concordância do verbo no pretérito perfeito estão corretos?",
+    "options": [
+      "Os cidadões e os capitães participou da cerimônia de entrega dos balãos.",
+      "Os cidadãos e os capitães participaram da cerimônia de entrega dos balões.",
+      "Os cidadães e os capitãos participaram da cerimônia de entrega dos balões.",
+      "Os cidadãos e os capitães participaram da cerimônia de entrega dos balãos."
+    ],
+    "correctIndex": 1,
+    "explanation": "O plural padrão é 'cidadãos', 'capitães' e 'balões', com verbo no plural concordando com o sujeito composto ('participaram')."
+  },
+  {
+    "id": "q-e44-v2-3",
+    "competencyCode": "E44",
+    "track": "Redação",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Observe a frase: 'Quando os estudantes chegarem ao laboratório, encontrarão os microscópios ________ e as amostras ________.' Qual opção completa as lacunas com flexão nominal e concordância corretas?",
+    "options": [
+      "calibrado / identificado",
+      "calibradas / identificados",
+      "calibrados / identificadas",
+      "calibrados / identificado"
+    ],
+    "correctIndex": 2,
+    "explanation": "'Microscópios' (masculino plural) exige 'calibrados'; 'amostras' (feminino plural) exige 'identificadas'."
+  },
+  {
+    "id": "q-e44-v2-4",
+    "competencyCode": "E44",
+    "track": "Redação",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Na frase 'Aquela ponte antiga é muito resistente', qual reescrita emprega corretamente o grau superlativo absoluto sintético e mantém a concordância?",
+    "options": [
+      "Aquelas pontes antigas são resistentíssimo.",
+      "Aquelas ponte antigas são resistentíssimas.",
+      "Aquela ponte antiga são resistentíssima.",
+      "Aquelas pontes antigas são resistentíssimas."
+    ],
+    "correctIndex": 3,
+    "explanation": "No plural feminino, todos os termos flexionam concordando entre si: 'Aquelas pontes antigas são resistentíssimas'."
+  },
+  {
+    "id": "q-e46-v2-1",
+    "competencyCode": "E46",
+    "track": "Redação",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "A representante de turma precisa enviar um e-mail à diretora da escola solicitando autorização para usar o auditório na feira literária. Qual abertura apresenta a variedade linguística adequada a essa situação discursiva?",
+    "options": [
+      "E aí, diretora! Tudo suave? Dá pra liberar o auditório pra gente sexta?",
+      "Prezada Diretora, venho respeitosamente solicitar autorização para utilizarmos o auditório na próxima sexta-feira, durante a feira literária.",
+      "Ô tia, precisa liberar o salão lá porque a galera quer fazer evento.",
+      "Vossa Majestade Soberana, suplico humildemente a concessão do recinto."
+    ],
+    "correctIndex": 1,
+    "explanation": "Um e-mail institucional escolar pede registro formal claro e respeitoso, sem gírias coloquiais nem exageros artificiais."
+  },
+  {
+    "id": "q-e46-v2-2",
+    "competencyCode": "E46",
+    "track": "Redação",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Em um diálogo espontâneo entre dois amigos no recreio combinando um jogo de futebol, qual registro linguístico é mais natural e adequado à situação comunicativa?",
+    "options": [
+      "Caríssimo colega, indago se vossa senhoria participará da prática desportiva vespertina.",
+      "Cumpre-me informar que a partida iniciar-se-á às quinze horas em ponto.",
+      "Bora jogar uma partida na quadra depois do sinal? Já trouxe a bola!",
+      "Em conformidade com o regulamento vigente, convoco sua presença no campo."
+    ],
+    "correctIndex": 2,
+    "explanation": "A adequação linguística não significa usar linguagem formal em qualquer situação; entre amigos no recreio, a variedade coloquial é apropriada e eficiente."
+  },
+  {
+    "id": "q-e46-v2-3",
+    "competencyCode": "E46",
+    "track": "Redação",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Em um relato regional, um personagem do interior diz 'aipim', outro do Sudeste diz 'mandioca' e um do Nordeste diz 'macaxeira'. Do ponto de vista das variedades linguísticas, esse fenômeno demonstra que:",
+    "options": [
+      "A variação regional (diatópica) enriquece o português com diferentes nomes legítimos para o mesmo alimento, sem que um seja superior ao outro.",
+      "Apenas a palavra 'mandioca' existe oficialmente e as outras são erros gramaticais.",
+      "Os personagens não conseguem se comunicar porque falam idiomas diferentes.",
+      "Essas palavras só podem ser usadas na fala, sendo proibidas em qualquer texto escrito."
+    ],
+    "correctIndex": 0,
+    "explanation": "'Mandioca', 'aipim' e 'macaxeira' são exemplos clássicos de variação lexical regional perfeitamente legítimos na língua portuguesa."
+  },
+  {
+    "id": "q-e46-v2-4",
+    "competencyCode": "E46",
+    "track": "Redação",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Um grupo escreveu a seguinte frase em um relatório científico da escola: 'A planta ficou meio murcha porque a gente esqueceu de botar água direito.' Qual reescrita adequa o trecho ao registro formal de relatório sem alterar a informação?",
+    "options": [
+      "A plantinha deu uma caída porque esquecemos de molhar ela.",
+      "Tipo assim, a planta murchou pois não rolou irrigação.",
+      "A planta morreu completamente por causa do excesso de luz solar.",
+      "Observou-se o murchamento da planta em decorrência da ausência de irrigação regular."
+    ],
+    "correctIndex": 3,
+    "explanation": "A quarta opção substitui marcas de oralidade ('meio', 'a gente', 'botar direito') por impessoalidade e vocabulário preciso próprio do relatório científico."
+  },
+  {
+    "id": "q-e47-v2-1",
+    "competencyCode": "E47",
+    "track": "Redação",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho repetitivo: 'A cidade era grande, tinha praças grandes e um teatro grande.' Qual reescrita utiliza SINÔNIMOS contextuais com maior precisão e riqueza vocabular?",
+    "options": [
+      "A cidade era extensa, contava com praças amplas e abrigava um teatro imponente.",
+      "A cidade era pequena, tinha praças estreitas e um teatro minúsculo.",
+      "A cidade era grande, possuía praças grandonas e um teatro bem grande.",
+      "A cidade era distante, tinha praças antigas e um teatro silencioso."
+    ],
+    "correctIndex": 0,
+    "explanation": "'Extensa', 'amplas' e 'imponente' substituem a repetição de 'grande' preservando o sentido e elevando a precisão estilística."
+  },
+  {
+    "id": "q-e47-v2-2",
+    "competencyCode": "E47",
+    "track": "Redação",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Nas palavras 'infeliz', 'desconhecido' e 'ilegal', os prefixos destacados ('in-', 'des-' e 'i-') exercem qual papel na formação de sentido?",
+    "options": [
+      "Indicam repetição de uma ação já concluída.",
+      "Formam antônimos ao expressar negação ou sentido contrário à palavra primitiva.",
+      "Transformam todos os adjetivos em verbos no passado.",
+      "Indicam apenas tamanho reduzido (diminutivo)."
+    ],
+    "correctIndex": 1,
+    "explanation": "Os prefixos 'in-', 'des-' e 'i-' têm valor semântico de negação/oposição, formando antônimos de 'feliz', 'conhecido' e 'legal'."
+  },
+  {
+    "id": "q-e47-v2-3",
+    "competencyCode": "E47",
+    "track": "Redação",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Observe a série de palavras formadas por derivação sufixal: 'livraria', 'padaria', 'sorveteria'. O sufixo '-aria / -eria' acrescenta ao radical a ideia de:",
+    "options": [
+      "Ação realizada no passado distante.",
+      "Qualidade negativa ou falta de algo.",
+      "Estabelecimento ou lugar onde se produz, vende ou reúne determinado item.",
+      "Instrumento utilizado para medir distâncias."
+    ],
+    "correctIndex": 2,
+    "explanation": "O sufixo '-aria/-eria' forma substantivos que designam locais de comércio, produção ou coleção (onde há livros, pão, sorvete)."
+  },
+  {
+    "id": "q-e47-v2-4",
+    "competencyCode": "E47",
+    "track": "Redação",
+    "level": "Mergulhador",
+    "format": "multiple_choice",
+    "stem": "Na frase 'O plano da equipe foi EFICAZ e gerou resultados DURADOUROS', qual alternativa apresenta corretamente os ANTÔNIMOS contextuais dos dois termos destacados?",
+    "options": [
+      "eficiente / permanentes",
+      "rápido / antigos",
+      "criativo / definitivos",
+      "ineficaz / passageiros"
+    ],
+    "correctIndex": 3,
+    "explanation": "O antônimo de 'eficaz' forma-se com prefixo de negação ('ineficaz') e o antônimo contextual de 'duradouros' é 'passageiros' (efêmeros)."
+  },
+  {
+    "id": "q-e55-v2-1",
+    "competencyCode": "E55",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Um estudante defende a ampliação das ciclovias perto das escolas. Qual argumento apresenta sustentação consistente e recurso persuasivo sólido (em vez de mera opinião genérica)?",
+    "options": [
+      "Ciclovias são legais porque quase todo mundo que eu conheço gosta de andar de bicicleta no fim de semana.",
+      "Além de reduzir congestionamentos nos horários de entrada e saída, faixas exclusivas protegidas diminuem o risco de atropelamentos e incentivam hábitos saudáveis entre os estudantes.",
+      "As ruas da cidade são asfaltadas e possuem semáforos em quase todos os cruzamentos principais.",
+      "É preciso construir ciclovias porque sim, já que os carros atrapalham demais."
+    ],
+    "correctIndex": 1,
+    "explanation": "A segunda opção articula múltiplos benefícios verificáveis (segurança viária, fluidez do trânsito e saúde) com operador argumentativo aditivo ('Além de...')."
+  },
+  {
+    "id": "q-e55-v2-2",
+    "competencyCode": "E55",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho argumentativo: 'Muitos acreditam que ler em telas substitui integralmente o livro impresso; ________, pesquisas recentes indicam que a leitura em papel ainda favorece maior retenção em textos longos.' Qual operador argumentativo preenche a lacuna estabelecendo contra-argumentação adequada?",
+    "options": [
+      "portanto",
+      "além disso",
+      "no entanto",
+      "ou seja"
+    ],
+    "correctIndex": 2,
+    "explanation": "'No entanto' introduz uma ressalva/contra-argumentação que confronta a crença inicial com um dado de pesquisa."
+  },
+  {
+    "id": "q-e55-v2-3",
+    "competencyCode": "E55",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Em um artigo de opinião sobre a redução do uso de plásticos descartáveis na cantina escolar, qual estratégia persuasiva utiliza o recurso de DADO CONCRETO associado a CONSEQUÊNCIA LÓGICA?",
+    "options": [
+      "Se cada um dos 400 estudantes usar dois copos plásticos por dia, a escola descartará 800 copos diariamente; adotar garrafas reutilizáveis elimina esse resíduo de forma imediata.",
+      "Os copos plásticos são brancos, leves e geralmente ficam empilhados perto do bebedouro.",
+      "Todos deveriam parar de usar plástico porque os oceanos são muito bonitos nas fotos.",
+      "Eu nunca uso copo plástico na minha casa e acho que ninguém deveria usar."
+    ],
+    "correctIndex": 0,
+    "explanation": "A primeira opção quantifica o impacto cotidiano (400 alunos × 2 copos = 800/dia) e conecta o dado diretamente à eficácia da alternativa proposta."
+  },
+  {
+    "id": "q-e55-v2-4",
+    "competencyCode": "E55",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Qual parágrafo conclusivo retoma a tese sem introduzir argumento novo desconexo e utiliza modalização persuasiva equilibrada?",
+    "options": [
+      "Por fim, é importante lembrar que o futebol brasileiro também precisa de mais investimentos nas categorias de base.",
+      "Concluo dizendo que quem discorda da coleta seletiva está completamente errado e não se importa com nada.",
+      "Assim, a coleta seletiva existe em vários países da Europa há muitas décadas.",
+      "Diante dos benefícios ambientais e educativos apresentados, torna-se indispensável que a comunidade escolar incorpore a coleta seletiva à rotina diária."
+    ],
+    "correctIndex": 3,
+    "explanation": "A última opção sintetiza a argumentação com conectivo conclusivo ('Diante dos benefícios...') e modalizador persuasivo formal ('torna-se indispensável'), sem ataques pessoais nem fuga ao tema."
+  },
+  {
+    "id": "q-e57-v2-1",
+    "competencyCode": "E57",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o rascunho de um colega: 'A reciclagem ajuda o planeta. A reciclagem diminui o lixo nos aterros. A reciclagem gera renda para cooperativas.' Na revisão colaborativa, a rubrica apontou 'repetição excessiva do sujeito e períodos desconectados'. Qual reescrita corrige ambos os problemas?",
+    "options": [
+      "A reciclagem ajuda o planeta porque, além de diminuir o volume de lixo nos aterros, gera renda para cooperativas de catadores.",
+      "A reciclagem ajuda o planeta, a reciclagem diminui o lixo e a reciclagem gera renda.",
+      "Ela ajuda o planeta. Ela diminui o lixo. Ela gera renda.",
+      "O planeta tem muitos aterros sanitários e cooperativas em várias cidades."
+    ],
+    "correctIndex": 0,
+    "explanation": "A primeira reescrita integra os três períodos curtos com conectivos ('porque', 'além de') e elimina a repetição mecânica do termo 'A reciclagem'."
+  },
+  {
+    "id": "q-e57-v2-2",
+    "competencyCode": "E57",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Durante a revisão por pares, uma dupla leu a frase ambígua: 'A professora conversou com a mãe da aluna sobre sua apresentação.' A rubrica pediu eliminar a ambiguidade do pronome 'sua'. Qual reescrita deixa o sentido 100% claro?",
+    "options": [
+      "A professora conversou com a mãe da aluna sobre a sua apresentação dela.",
+      "A professora conversou com a mãe da aluna sobre a apresentação que a estudante fará na feira.",
+      "A professora conversou com a mãe sobre uma apresentação muito importante.",
+      "A professora e a mãe conversaram sobre sua apresentação escolar."
+    ],
+    "correctIndex": 1,
+    "explanation": "Especificar 'a apresentação que a estudante fará na feira' elimina a dúvida sobre de quem era a apresentação (da professora, da mãe ou da aluna)."
+  },
+  {
+    "id": "q-e57-v2-3",
+    "competencyCode": "E57",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Um texto de 25 linhas foi entregue em um único bloco corrido, misturando introdução do problema, relato de pesquisa e sugestão de melhoria sem divisões. Qual orientação de rubrica resolve diretamente esse problema de organização textual?",
+    "options": [
+      "Trocar todas as palavras simples por termos arcaicos e difíceis.",
+      "Retirar todos os sinais de pontuação para o texto fluir mais rápido.",
+      "Segmentar o texto em parágrafos distintos segundo a função de cada ideia (introdução, desenvolvimento da pesquisa e conclusão/proposta), articulando-os com conectivos.",
+      "Aumentar o tamanho da letra sem alterar a estrutura interna do bloco único."
+    ],
+    "correctIndex": 2,
+    "explanation": "A paragrafação organiza visual e logicamente a progressão das ideias, separando tópicos frasais distintos e facilitando a leitura."
+  },
+  {
+    "id": "q-e57-v2-4",
+    "competencyCode": "E57",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de rascunho: 'O projeto da horta começou em março, porém todos os alunos participaram com entusiasmo e colhemos alfaces em maio.' A rubrica sinalizou 'uso inadequado do conectivo porém'. Qual reescrita corrige a coesão?",
+    "options": [
+      "O projeto da horta começou em março, entretanto todos os alunos participaram e colhemos alfaces em maio.",
+      "O projeto da horta começou em março, mas todos os alunos participaram com entusiasmo.",
+      "O projeto da horta começou em março, contudo colhemos muitas alfaces em maio.",
+      "O projeto da horta começou em março; desde então, todos os alunos participaram com entusiasmo e, em maio, colhemos as primeiras alfaces."
+    ],
+    "correctIndex": 3,
+    "explanation": "Não há oposição entre começar o projeto e os alunos participarem com entusiasmo; portanto, 'porém/entretanto/mas/contudo' quebram a lógica. 'Desde então' expressa continuidade coerente."
+  },
+  {
+    "id": "q-e58-v2-1",
+    "competencyCode": "E58",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de uma crônica autoral: 'Naquela tarde abafada, as folhas das árvores sussurravam pedidos de chuva enquanto o chão ressecado suspirava sob o sol.' Qual figura de linguagem predomina para dar expressividade à cena?",
+    "options": [
+      "Personificação (prosopopeia), pois atribui ações humanas ('sussurravam', 'suspirava') a elementos da natureza.",
+      "Hipérbole, pois apenas exagera a quantidade de árvores na rua.",
+      "Antítese, pois opõe palavras de sentido contrário como claro e escuro.",
+      "Onomatopeia, pois reproduz literalmente o ruído de trovões."
+    ],
+    "correctIndex": 0,
+    "explanation": "Atribuir características e ações humanas ('sussurrar pedidos', 'suspirar') a seres inanimados caracteriza a personificação (prosopopeia)."
+  },
+  {
+    "id": "q-e58-v2-2",
+    "competencyCode": "E58",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Um estudante quer reescrever a frase literal 'Os livros permitem conhecer muitos lugares novos' usando uma METÁFORA expressiva (comparação implícita sem o conectivo 'como'). Qual opção realiza isso corretamente?",
+    "options": [
+      "Os livros são como janelas abertas para mundos desconhecidos.",
+      "Os livros são pontes silenciosas que ligam nossa imaginação a mundos distantes.",
+      "Os livros possuem muitas páginas impressas com histórias de viagens.",
+      "Li um milhão de livros hoje de manhã antes de vir para a aula."
+    ],
+    "correctIndex": 1,
+    "explanation": "A segunda frase constrói uma metáfora ('Os livros são pontes silenciosas...'). A primeira traz uma comparação explícita ('como') e a quarta traz uma hipérbole."
+  },
+  {
+    "id": "q-e58-v2-3",
+    "competencyCode": "E58",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Em qual frase o recurso expressivo da ANTÍTESE (aproximação de ideias opostas) foi empregado para reforçar o contraste de uma reflexão?",
+    "options": [
+      "O relógio fazia tique-taque na parede silenciosa da sala.",
+      "Chorei rios de lágrimas ao me despedir dos colegas de turma.",
+      "Na mesma praça, conviviam o silêncio da biblioteca e o burburinho da feira, o descanso dos idosos e a pressa dos jovens.",
+      "Comi dois pratos inteiros no almoço da escola hoje."
+    ],
+    "correctIndex": 2,
+    "explanation": "Os pares de sentidos opostos ('silêncio' × 'burburinho'; 'descanso' × 'pressa'; 'idosos' × 'jovens') constituem uma antítese expressiva."
+  },
+  {
+    "id": "q-e58-v2-4",
+    "competencyCode": "E58",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Em um texto literário sobre a espera impaciente por uma notícia, qual frase utiliza HIPÉRBOLE (exagero intencional) de forma expressiva?",
+    "options": [
+      "Esperei cerca de quinze minutos até o resultado sair no mural.",
+      "O mural de avisos ficava instalado ao lado da secretaria.",
+      "Enquanto aguardava, o corredor parecia tão calmo quanto um lago.",
+      "Cada segundo de espera parecia durar uma eternidade inteira."
+    ],
+    "correctIndex": 3,
+    "explanation": "Afirmar que 'cada segundo parecia durar uma eternidade inteira' é um exagero expressivo (hipérbole) para enfatizar a ansiedade da espera."
+  },
+  {
+    "id": "q-e59-v2-1",
+    "competencyCode": "E59",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Um aluno escreveu em um texto de divulgação científica: 'As plantas fazem a coisa de transformar a luz do sol em comida usando o gás do ar.' Qual versão substitui termos vagos por VOCABULÁRIO TÉCNICO preciso?",
+    "options": [
+      "Por meio da fotossíntese, os vegetais utilizam energia solar e dióxido de carbono para sintetizar glicose.",
+      "As plantas produzem um negócio verde que serve de alimento durante o dia.",
+      "As folhas pegam o brilho do sol e fabricam comida gostosa no jardim.",
+      "Os vegetais ficam no sol porque precisam crescer bastante na natureza."
+    ],
+    "correctIndex": 0,
+    "explanation": "O vocabulário técnico ('fotossíntese', 'energia solar', 'dióxido de carbono', 'sintetizar glicose') garante precisão conceitual no gênero científico."
+  },
+  {
+    "id": "q-e59-v2-2",
+    "competencyCode": "E59",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Observe a frase: 'O técnico examinou o equipamento rapidamente e entregou o laudo técnico.' Que diferença de classe gramatical ocorre nas duas ocorrências da palavra 'técnico'?",
+    "options": [
+      "Em ambas as ocorrências é um verbo no presente.",
+      "Na primeira ocorrência é substantivo (o profissional) e na segunda é adjetivo (qualificando 'laudo').",
+      "Na primeira ocorrência é advérbio de modo e na segunda é conjunção.",
+      "Na primeira ocorrência é adjetivo e na segunda é substantivo."
+    ],
+    "correctIndex": 1,
+    "explanation": "Precedido de artigo ('O técnico'), o termo funciona como substantivo; acompanhando 'laudo' ('laudo técnico'), caracteriza o substantivo como adjetivo."
+  },
+  {
+    "id": "q-e59-v2-3",
+    "competencyCode": "E59",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Em um relatório sobre consumo sustentável, qual opção substitui o verbo genérico 'fazer' por verbos mais precisos nas frases 'fazer uma pesquisa', 'fazer um gráfico' e 'fazer uma proposta'?",
+    "options": [
+      "botar uma pesquisa, colocar um gráfico e dar uma proposta.",
+      "olhar uma pesquisa, pintar um gráfico e falar uma proposta.",
+      "conduzir uma pesquisa, elaborar um gráfico e formular uma proposta.",
+      "ter uma pesquisa, pegar um gráfico e trazer uma proposta."
+    ],
+    "correctIndex": 2,
+    "explanation": "'Conduzir', 'elaborar' e 'formular' substituem verbos genéricos por escolhas lexicais exatas para cada ação descrita."
+  },
+  {
+    "id": "q-e59-v2-4",
+    "competencyCode": "E59",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "No trecho 'A equipe agiu PRUDENTEMENTE diante do vazamento, evitando danos maiores', qual é a função expressiva da classe de palavra destacada?",
+    "options": [
+      "É um substantivo que nomeia o local do vazamento.",
+      "É uma preposição que liga dois verbos sem alterar o sentido.",
+      "É um pronome que substitui a palavra 'equipe'.",
+      "É um advérbio de modo que precisa como a ação verbal foi executada."
+    ],
+    "correctIndex": 3,
+    "explanation": "'Prudentemente' é um advérbio de modo (formado com o sufixo '-mente') que modifica o verbo 'agiu', detalhando a cautela da ação."
+  },
+  {
+    "id": "q-e60-v2-1",
+    "competencyCode": "E60",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Para uma redação dissertativo-argumentativa com o tema 'Desafios do combate à desinformação digital entre jovens', qual frase apresenta uma TESE clara e defensável (e não apenas um fato óbvio)?",
+    "options": [
+      "A proliferação de notícias falsas entre jovens decorre da combinação entre algoritmos que priorizam o sensacionalismo e a ausência de educação midiática crítica na escola.",
+      "A internet é usada por milhões de pessoas todos os dias em celulares e computadores.",
+      "Notícias falsas são ruins e ninguém deveria compartilhar mentiras nas redes sociais.",
+      "Hoje em dia existem diversos aplicativos de mensagens instantâneas disponíveis gratuitamente."
+    ],
+    "correctIndex": 0,
+    "explanation": "Uma tese dissertativa explicita um posicionamento analítico sobre as causas/consequências do problema (algoritmos + lacuna de letramento midiático), abrindo caminho para os argumentos."
+  },
+  {
+    "id": "q-e60-v2-2",
+    "competencyCode": "E60",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Uma proposta de intervenção completa em um texto dissertativo-argumentativo deve articular AGENTE, AÇÃO, MEIO/MODO e FINALIDADE. Qual alternativa apresenta todos esses elementos com clareza?",
+    "options": [
+      "É urgente que todos se conscientizem e façam sua parte para melhorar o meio ambiente.",
+      "As secretarias municipais de educação (agente) devem implementar oficinas permanentes de checagem de fatos (ação), por meio de parcerias com jornalistas e bibliotecários escolares (meio), a fim de formar leitores críticos capazes de identificar desinformação (finalidade).",
+      "O governo precisa resolver o problema da desinformação imediatamente com medidas severas.",
+      "As redes sociais devem ser proibidas para toda a população para acabar com os boatos."
+    ],
+    "correctIndex": 1,
+    "explanation": "A segunda opção detalha agente concreto, ação executável, meio de realização e finalidade social, respeitando os direitos humanos e a viabilidade."
+  },
+  {
+    "id": "q-e60-v2-3",
+    "competencyCode": "E60",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Leia o parágrafo de desenvolvimento de uma dissertação sobre mobilidade urbana: 'Em primeiro lugar, o transporte público ineficiente estimula o uso excessivo de automóveis individuais. Segundo dados do IPEA, o tempo médio de deslocamento nas metrópoles aumentou na última década, elevando a emissão de poluentes e reduzindo a qualidade de vida dos trabalhadores.' Qual estrutura interna confere força argumentativa a esse parágrafo?",
+    "options": [
+      "Uso exclusivo de relatos pessoais sem conexão com dados sociais.",
+      "Substituição da argumentação por uma lista de perguntas sem resposta.",
+      "Tópico frasal claro seguido de repertório factual (dados do IPEA) e análise de suas consequências sociais e ambientais.",
+      "Conclusão precipitada antes mesmo de apresentar o problema."
+    ],
+    "correctIndex": 2,
+    "explanation": "O parágrafo exemplifica a estrutura dissertativa ideal: tópico frasal (causa) → comprovação com repertório produtivo → desdobramento analítico."
+  },
+  {
+    "id": "q-e60-v2-4",
+    "competencyCode": "E60",
+    "track": "Redação",
+    "level": "Alpinista",
+    "format": "multiple_choice",
+    "stem": "Em um texto dissertativo-argumentativo em 3ª pessoa, qual frase mantém adequadamente a impessoalidade e o rigor argumentativo exigidos pelo gênero?",
+    "options": [
+      "Eu acho na minha opinião pessoal que a leitura deveria ser mais valorizada porque eu amo ler.",
+      "Você precisa entender que sem ler livros você não vai conseguir nada na vida.",
+      "A gente percebe todo dia que quase ninguém lê mais nada direito.",
+      "Evidencia-se, portanto, que o incentivo contínuo à leitura amplia o repertório sociocultural e fortalece o exercício pleno da cidadania."
+    ],
+    "correctIndex": 3,
+    "explanation": "O gênero dissertativo-argumentativo prioriza construções impessoais em 3ª pessoa ('Evidencia-se...'), evitando marcas subjetivas ('eu acho', 'você', 'a gente')."
+  },
+  {
+    "id": "q-e69-v2-1",
+    "competencyCode": "E69",
+    "track": "Redação",
+    "level": "Aviador",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" role=\"img\" aria-label=\"Simulação de card informativo digital de um clube escolar de astronomia com legenda de divulgação científica\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"164\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><rect x=\"20\" y=\"16\" width=\"320\" height=\"32\" rx=\"8\" fill=\"#1e293b\"/><circle cx=\"36\" cy=\"32\" r=\"8\" fill=\"#38bdf8\"/><text x=\"52\" y=\"36\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#ffffff\">@clube_astronomia_escola • Perfil Educativo</text><rect x=\"20\" y=\"54\" width=\"320\" height=\"72\" rx=\"8\" fill=\"#0f172a\"/><circle cx=\"76\" cy=\"90\" r=\"22\" fill=\"#f59e0b\"/><circle cx=\"146\" cy=\"90\" r=\"10\" fill=\"#38bdf8\"/><circle cx=\"198\" cy=\"90\" r=\"16\" fill=\"#e2e8f0\" stroke=\"#94a3b8\" stroke-width=\"2\"/><text x=\"232\" y=\"84\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"800\" fill=\"#f8fafc\">ECLIPSE LUNAR</text><text x=\"232\" y=\"102\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#93c5fd\">Sexta, 20h • Quadra</text><rect x=\"20\" y=\"132\" width=\"320\" height=\"28\" rx=\"6\" fill=\"#fff7ed\" stroke=\"#fdba74\" stroke-width=\"1.2\"/><text x=\"180\" y=\"150\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10.5\" font-weight=\"700\" fill=\"#9a3412\">Qual legenda adequa a linguagem ao público jovem + rigor informativo?</text></svg>",
+    "stem": "Observe o card digital de divulgação do clube escolar de astronomia acima. Qual legenda equilibra com inteligência a linguagem acessível das redes sociais (engajamento jovem) e o rigor informativo esperado de um perfil educativo?",
+    "options": [
+      "Nesta sexta, às 20h, a sombra da Terra vai projetar um espetáculo no céu! Traga sua curiosidade para a quadra e observe o eclipse lunar com nossos telescópios. #AstronomiaNaEscola #EclipseLunar",
+      "Atenção galereee!! Vai rolar um treco mto doido no céu sexta, cola lá pq vai ser top dms kkkk #sqn",
+      "Comunica-se pelo presente edital a ocorrência do fenômeno astronômico de ocultação lunar conforme efemérides oficiais vigentes.",
+      "Eclipse sexta 20h."
+    ],
+    "correctIndex": 0,
+    "explanation": "A primeira legenda faz uso reflexivo do gênero digital: tom convidativo, informação exata (fenômeno, dia, hora e local) e hashtags funcionais, sem cair em gírias opacas nem em rigidez burocrática."
+  },
+  {
+    "id": "q-e69-v2-2",
+    "competencyCode": "E69",
+    "track": "Redação",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "O uso de abreviações de internet como 'vc', 'pq' e 'blz' em um chat rápido com amigos e a evitação desses mesmos termos em uma redação escolar ou candidatura a estágio revelam:",
+    "options": [
+      "Desconhecimento das regras gramaticais por parte de quem usa redes sociais.",
+      "Competência comunicativa e variação linguística reflexiva: o autor adapta conscientemente o código ao gênero, ao suporte digital e ao interlocutor.",
+      "Que a escrita digital está destruindo permanentemente a norma padrão do português.",
+      "Que abreviações informais devem ser usadas também em relatórios técnicos para economizar espaço."
+    ],
+    "correctIndex": 1,
+    "explanation": "A variação linguística reflexiva consiste em dominar diferentes registros e saber escolher quando o internetês é funcional (chat informal) e quando a norma padrão é requerida."
+  },
+  {
+    "id": "q-e69-v2-3",
+    "competencyCode": "E69",
+    "track": "Redação",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Uma equipe escolar vai adaptar uma reportagem escrita sobre preservação de nascentes para um roteiro de vídeo curto (Reels/Shorts de 45 segundos) em um projeto transmídia. Qual ajuste linguístico é mais adequado a essa transposição?",
+    "options": [
+      "Ler em voz monótona todos os cinco parágrafos técnicos exatamente como estavam impressos no jornal.",
+      "Eliminar todos os dados científicos e substituí-los apenas por música sem narração nem legenda.",
+      "Transformar os períodos longos em frases diretas e rítmicas de abertura impactante, integrando legendas curtas na tela e chamada final para aprofundamento no texto completo.",
+      "Usar exclusivamente termos jurídicos complexos para parecer mais sério no vídeo."
+    ],
+    "correctIndex": 2,
+    "explanation": "Na produção transmídia, cada mídia exige adaptação consciente de ritmo, concisão e integração texto-imagem-áudio, conectando o vídeo curto ao aprofundamento escrito."
+  },
+  {
+    "id": "q-e69-v2-4",
+    "competencyCode": "E69",
+    "track": "Redação",
+    "level": "Aviador",
+    "format": "multiple_choice",
+    "stem": "Em fóruns e comentários públicos na internet, escrever uma mensagem inteira em LETRAS MAIÚSCULAS (CAIXA ALTA) costuma ser interpretado pelos leitores como:",
+    "options": [
+      "Um recurso obrigatório de polidez e formalidade acadêmica.",
+      "Um sinal neutro que não produz nenhum efeito de sentido adicional.",
+      "Uma técnica recomendada para substituir vírgulas e pontos finais.",
+      "Um recurso paralinguístico digital associado a tom de grito ou agressividade, podendo gerar ruído comunicativo se usado sem intenção expressiva."
+    ],
+    "correctIndex": 3,
+    "explanation": "Na comunicação digital (netiqueta), a caixa alta contínua atua como marcador paralinguístico de elevação de voz/grito, exigindo uso reflexivo pelo autor."
+  },
+  {
+    "id": "q-e72-v2-1",
+    "competencyCode": "E72",
+    "track": "Redação",
+    "level": "Astronauta",
+    "format": "visual_svg",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 176\" role=\"img\" aria-label=\"Painel infográfico de relatório escolar mostrando queda no consumo mensal de água de 120 para 78 metros cúbicos após instalação de torneiras com temporizador\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"168\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"24\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"800\" fill=\"#0f172a\">Painel Multimidiático — Consumo de Água na Escola (m³)</text><line x1=\"48\" y1=\"132\" x2=\"318\" y2=\"132\" stroke=\"#475569\" stroke-width=\"2\"/><rect x=\"78\" y=\"48\" width=\"52\" height=\"84\" rx=\"4\" fill=\"#94a3b8\"/><text x=\"104\" y=\"42\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#334155\">120 m³</text><text x=\"104\" y=\"148\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#334155\">Março (antes)</text><rect x=\"158\" y=\"65\" width=\"52\" height=\"67\" rx=\"4\" fill=\"#38bdf8\"/><text x=\"184\" y=\"59\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#0369a1\">96 m³</text><text x=\"184\" y=\"148\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#334155\">Abril (campanha)</text><rect x=\"238\" y=\"77\" width=\"52\" height=\"55\" rx=\"4\" fill=\"#10b981\"/><text x=\"264\" y=\"71\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#065f46\">78 m³</text><text x=\"264\" y=\"148\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#334155\">Maio (temporizador)</text><text x=\"180\" y=\"164\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#047857\">Redução acumulada: -35% entre março e maio</text></svg>",
+    "stem": "Observe o painel infográfico acima, produzido para um relatório institucional da escola. Qual parágrafo de análise integra com rigor formal os dados visuais (exposição), a causa técnica (explicação) e a recomendação (argumentação)?",
+    "options": [
+      "Conforme demonstrado no gráfico, o consumo mensal caiu 35% entre março (120 m³) e maio (78 m³) após a campanha educativa e a instalação de temporizadores; diante dessa eficácia comprovada, recomenda-se estender a tecnologia aos demais blocos da unidade.",
+      "O gráfico tem três barras coloridas bem bonitas mostrando que a escola economizou bastante água quando todo mundo fechou a torneira.",
+      "Em março gastamos 120 m³ e em maio gastamos 78 m³, mas ainda assim a água é um recurso natural renovável muito importante para o planeta.",
+      "Os números do gráfico caíram porque abril e maio são meses mais frios, não tendo relação com os temporizadores citados."
+    ],
+    "correctIndex": 0,
+    "explanation": "A primeira alternativa articula leitura precisa dos dados multimidiáticos (120 → 78 m³, -35%), nexo causal fiel ao infográfico e recomendação institucional formal."
+  },
+  {
+    "id": "q-e72-v2-2",
+    "competencyCode": "E72",
+    "track": "Redação",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Um dossiê escolar sobre revitalização de rios urbanos combina: (1) relato de um morador ribeirinho, (2) mapa interativo com pontos de poluição e (3) carta aberta à prefeitura propondo metas de saneamento. Essa arquitetura textual exemplifica:",
+    "options": [
+      "Mistura desordenada de gêneros incompatíveis que deve ser evitada em textos avançados.",
+      "Integração estratégica de diferentes tipos textuais (narrativo, expositivo-visual e argumentativo-injuntivo) a serviço de um mesmo propósito comunicativo e cidadão.",
+      "Substituição da escrita formal por recursos visuais sem necessidade de revisão linguística.",
+      "Um texto exclusivamente literário sem compromisso com dados verificáveis."
+    ],
+    "correctIndex": 1,
+    "explanation": "A produção textual avançada (nível Astronauta) orquestra sequências narrativas, expositivas, visuais e argumentativas de forma coesa e adequada ao objetivo institucional."
+  },
+  {
+    "id": "q-e72-v2-3",
+    "competencyCode": "E72",
+    "track": "Redação",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Ao incorporar um gráfico ou tabela em um artigo formal de divulgação científica, qual prática textual demonstra domínio avançado da integração multimidiática?",
+    "options": [
+      "Inserir o gráfico sem título nem fonte e deixar que o leitor tire conclusões sozinho.",
+      "Repetir literalmente no texto corrido cada célula da tabela sem oferecer nenhuma síntese interpretativa.",
+      "Referenciar explicitamente o recurso no corpo do texto (ex.: 'conforme a Figura 1'), destacar a tendência principal em linguagem formal e atribuir fonte e legenda claras.",
+      "Usar um gráfico decorativo com dados aproximados apenas para preencher espaço na página."
+    ],
+    "correctIndex": 2,
+    "explanation": "Em textos multimidiáticos formais, texto verbal e recurso gráfico são complementares: o texto dialoga com a figura, sintetiza tendências e preserva rigor de fonte e legenda."
+  },
+  {
+    "id": "q-e72-v2-4",
+    "competencyCode": "E72",
+    "track": "Redação",
+    "level": "Astronauta",
+    "format": "multiple_choice",
+    "stem": "Leia o trecho de abertura de um manifesto estudantil digital acompanhado de podcast sobre acessibilidade urbana: 'Caminhar por uma calçada obstruída parece um detalhe para quem não enfrenta barreiras físicas — até o momento em que se acompanha o trajeto diário de um cadeirante até a escola. Dados do censo local revelam que apenas 28% das vias do entorno possuem rampas padronizadas; urge, portanto, priorizar sua reforma no orçamento participativo.' Quais tipologias textuais foram integradas com adequação formal nesse trecho?",
+    "options": [
+      "Apenas descrição física de objetos sem posicionamento.",
+      "Apenas narração ficcional em linguagem coloquial.",
+      "Apenas instrução passo a passo de como construir rampas.",
+      "Sequência reflexivo-narrativa de engajamento, exposição de dado estatístico e posicionamento argumentativo formal."
+    ],
+    "correctIndex": 3,
+    "explanation": "O trecho combina sensibilização contextual, exposição quantitativa verificável (28%) e tese argumentativa em registro formal ('urge, portanto...'), característica de escrita madura de nível Astronauta."
+  }
+]
