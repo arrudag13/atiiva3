@@ -106,18 +106,52 @@ export function getOrderedSkillsForTrack(track: KnowledgeTrack): string[] {
   return nodes.map((n) => n.code);
 }
 
+export const VALID_STUDENT_LEVELS: readonly StudentLevel[] = [
+  'Desbravador',
+  'Mochileiro',
+  'Navegador',
+  'Mergulhador',
+  'Alpinista',
+  'Aviador',
+  'Astronauta',
+];
+
+export function isValidStudentLevel(value: unknown): value is StudentLevel {
+  return typeof value === 'string' && (VALID_STUDENT_LEVELS as readonly string[]).includes(value);
+}
+
+export function getFirstSkillForLevel(
+  track: KnowledgeTrack,
+  level: StudentLevel
+): string | undefined {
+  const node = MAPA_COMPETENCY_TREE.find(
+    (item) => item.track === track && item.level === level
+  );
+  return node?.code;
+}
+
 // Determines starting competency for a student based on:
-// 1. Previous results / mastered skills (if any in this track)
-// 2. Student's age / grade / level (for first MAPA)
+// 1. Optional manual startingLevel override chosen by the educator
+// 2. Previous results / mastered skills in this track (MAPA 2+ resumption)
+// 3. Student's age as primary criterion for first MAPA (falling back to current_level only when age is absent)
 export function getStartingSkillForStudent(
   student: Student | null | undefined,
-  track: KnowledgeTrack
+  track: KnowledgeTrack,
+  startingLevel?: StudentLevel | null
 ): string {
   const orderedSkills = getOrderedSkillsForTrack(track);
   if (!orderedSkills.length) return 'L1';
 
+  // Prioridade 1: Override manual do professor -> primeira competência daquele nível na trilha
+  if (isValidStudentLevel(startingLevel)) {
+    const firstSkillOfLevel = getFirstSkillForLevel(track, startingLevel);
+    if (firstSkillOfLevel) {
+      return firstSkillOfLevel;
+    }
+  }
+
+  // Prioridade 2: Reaplicação (MAPA 2+) -> retoma na competência posterior à última dominada na trilha
   if (student && student.mastered_skills && student.mastered_skills.length > 0) {
-    // Find highest mastered competency in this track
     let highestIdx = -1;
     for (const code of student.mastered_skills) {
       const idx = orderedSkills.indexOf(code);
@@ -126,7 +160,6 @@ export function getStartingSkillForStudent(
       }
     }
     if (highestIdx >= 0) {
-      // Start at the immediate next competency to challenge or verify progression
       if (highestIdx < orderedSkills.length - 1) {
         return orderedSkills[highestIdx + 1];
       }
@@ -134,44 +167,60 @@ export function getStartingSkillForStudent(
     }
   }
 
-  // FIRST MAPA: Base on age / student level / grade
-  const age = student?.age || 8;
-  const level = student?.current_level || 'Desbravador';
+  // Prioridade 3: 1º MAPA do aluno na trilha
+  // Usa idade como critério primário (sem sobrescrever pela flag padrão current_level === 'Desbravador').
+  // Usa current_level apenas quando a idade estiver ausente/inválida.
+  const rawAge = student?.age;
+
+  if (typeof rawAge !== 'number' || !Number.isFinite(rawAge) || rawAge <= 0) {
+    const fallbackLevel = student?.current_level;
+    if (isValidStudentLevel(fallbackLevel)) {
+      const levelSkill = getFirstSkillForLevel(track, fallbackLevel);
+      if (levelSkill) return levelSkill;
+    }
+    return orderedSkills[0];
+  }
+
+  const age: number = rawAge;
 
   if (track === 'Leitura') {
-    if (age <= 7 || level === 'Desbravador') return 'L2';
+    if (age <= 7) return 'L2';
     if (age === 8) return 'L13';
-    if (age === 9 || level === 'Mochileiro') return 'L38';
-    if (age === 10 || level === 'Navegador') return 'L52';
-    if (age === 11 || level === 'Mergulhador') return 'L66';
-    if (age === 12 || level === 'Alpinista') return 'L86';
-    if (age === 13 || level === 'Aviador') return 'L105';
+    if (age === 9) return 'L38';
+    if (age === 10) return 'L52';
+    if (age === 11) return 'L66';
+    if (age === 12) return 'L86';
+    if (age === 13) return 'L105';
     return 'L144';
   }
 
   if (track === 'Matemática') {
-    if (age <= 7 || level === 'Desbravador') return 'MA2';
+    if (age <= 7) return 'MA2';
     if (age === 8) return 'MA9';
-    if (age === 9 || level === 'Mochileiro') return 'MA15';
-    if (age === 10 || level === 'Navegador') return 'MA34';
-    if (age === 11 || level === 'Mergulhador') return 'MA44';
-    if (age === 12 || level === 'Alpinista') return 'MA53';
-    if (age === 13 || level === 'Aviador') return 'MA71';
+    if (age === 9) return 'MA15';
+    if (age === 10) return 'MA34';
+    if (age === 11) return 'MA44';
+    if (age === 12) return 'MA53';
+    if (age === 13) return 'MA71';
     return 'MA92';
   }
 
   if (track === 'Redação') {
     if (age <= 8) return 'E1';
-    if (age <= 9) return 'E23';
-    if (age <= 10) return 'E34';
+    if (age === 9) return 'E23';
+    if (age === 10) return 'E34';
     if (age <= 12) return 'E55';
     return 'E72';
   }
 
   if (track === 'Inglês') {
     if (age <= 8) return 'IL2';
-    if (age <= 9) return 'IL3';
-    return 'IR10';
+    if (age === 9) return 'IL3';
+    if (age === 10) return 'IR10';
+    if (age === 11) return 'IR21';
+    if (age === 12) return 'IR33';
+    if (age === 13) return 'IR36';
+    return 'IR44';
   }
 
   return orderedSkills[0];

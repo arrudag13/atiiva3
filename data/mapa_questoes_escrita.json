@@ -22,7 +22,7 @@
     "track": "Redação",
     "level": "Desbravador",
     "format": "visual_svg",
-    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 156\" role=\"img\" aria-label=\"Comparação entre pega trípode correta com três dedos próximos à ponta e pega inadequada com punho fechado\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"148\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"23\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Preensão do lápis sobre o papel</text><rect x=\"18\" y=\"34\" width=\"154\" height=\"106\" rx=\"10\" fill=\"#ecfdf5\" stroke=\"#10b981\" stroke-width=\"1.8\"/><text x=\"95\" y=\"51\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10.5\" font-weight=\"800\" fill=\"#065f46\">Pega trípode</text><line x1=\"62\" y1=\"118\" x2=\"128\" y2=\"62\" stroke=\"#eab308\" stroke-width=\"8\" stroke-linecap=\"round\"/><polygon points=\"56,123 66,119 60,113\" fill=\"#1e293b\"/><circle cx=\"78\" cy=\"96\" r=\"7\" fill=\"#fed7aa\" stroke=\"#ea580c\" stroke-width=\"1.5\"/><circle cx=\"88\" cy=\"108\" r=\"7\" fill=\"#fed7aa\" stroke=\"#ea580c\" stroke-width=\"1.5\"/><circle cx=\"94\" cy=\"92\" r=\"7\" fill=\"#fed7aa\" stroke=\"#ea580c\" stroke-width=\"1.5\"/><text x=\"95\" y=\"133\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#065f46\">3 dedos próximos à ponta</text><rect x=\"188\" y=\"34\" width=\"154\" height=\"106\" rx=\"10\" fill=\"#fef2f2\" stroke=\"#ef4444\" stroke-width=\"1.8\"/><text x=\"265\" y=\"51\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10.5\" font-weight=\"800\" fill=\"#991b1b\">Punho fechado</text><line x1=\"265\" y1=\"118\" x2=\"265\" y2=\"60\" stroke=\"#eab308\" stroke-width=\"8\" stroke-linecap=\"round\"/><polygon points=\"265,124 261,115 269,115\" fill=\"#1e293b\"/><rect x=\"242\" y=\"76\" width=\"46\" height=\"30\" rx=\"10\" fill=\"#fed7aa\" stroke=\"#dc2626\" stroke-width=\"1.5\"/><text x=\"265\" y=\"133\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#991b1b\">Mão fechada vertical</text></svg>",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 156\" role=\"img\" aria-label=\"Comparação entre pega trípode correta com três dedos próximos à ponta e pega inadequada com punho fechado\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"148\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"23\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Preensão do lápis sobre o papel</text><rect x=\"18\" y=\"34\" width=\"154\" height=\"106\" rx=\"10\" fill=\"#ecfdf5\" stroke=\"#10b981\" stroke-width=\"1.8\"/><text x=\"95\" y=\"51\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10.5\" font-weight=\"800\" fill=\"#065f46\">Pega trípode</text><line x1=\"62\" y1=\"118\" x2=\"128\" y2=\"62\" stroke=\"#eab308\" stroke-width=\"8\" stroke-linecap=\"round\"/><polygon points=\"56,123 66,119 60,113\" fill=\"#1e293b\"/><circle cx=\"78\" cy=\"96\" r=\"7\" fill=\"#fed7aa\" stroke=\"#ea580c\" stroke-width=\"1.5\"/><circle cx=\"88\" cy=\"108\" r=\"7\" fill=\"#fed7aa\" stroke=\"#ea580c\" stroke-width=\"1.5\"/><circle cx=\"94\" cy=\"92\" r=\"7\" fill=\"#fed7aa\" stroke=\"#ea580c\" stroke-width=\"1.5\"/><text x=\"95\" y=\"133\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#065f46\">3 dedos próximos à ponta</text><rect x=\"188\" y=\"34\" width=\"154\" height=\"106\" rx=\"10\" fill=\"#fef2f2\" stroke=\"#ef4444\" stroke-width=\"1.8\"/><text x=\"265\" y=\"51\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10.5\" font-weight=\"800\" fill=\"#991b1b\">Punho fechado</text><line x1=\"265\" y1=\"118\" x2=\"265\" y2=\"60\" stroke=\"#eab308\" stroke-width=\"8\" stroke-linecap=\"round\"/><polygon points=\"265,124 261,115 269,115\" fill=\"#1e293b\"/><rect x=\"242\" y=\"76\" width=\"46\" height=\"30\" rx=\"10\" fill=\"#fed7aa\" stroke=\"#dc2626\" stroke-width=\"1.5\"/><text x=\"265\" y=\"133\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#991b1b\">Mão fechada vertical</text></svg>",
     "stem": "Observe os dois desenhos de preensão do lápis. Qual postura descreve corretamente a pega trípode recomendada para escrever letras bastão com controle e conforto?",
     "options": [
       "Segurar o lápis com o punho totalmente fechado usando toda a palma da mão",
@@ -73,7 +73,7 @@
     "track": "Redação",
     "level": "Desbravador",
     "format": "visual_svg",
-    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 174\" role=\"img\" aria-label=\"Letra de referência G em caixa alta e quatro cartões com letras minúsculas\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"166\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"22\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Encontre a mesma letra em tipografia minúscula</text><rect x=\"148\" y=\"30\" width=\"64\" height=\"54\" rx=\"10\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"2\"/><text x=\"180\" y=\"70\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"36\" font-weight=\"800\" fill=\"#1d4ed8\">G</text><rect x=\"18\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"55\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão A</text><text x=\"55\" y=\"144\" text-anchor=\"middle\" font-family=\"serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">q</text><rect x=\"102\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"139\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão B</text><text x=\"139\" y=\"144\" text-anchor=\"middle\" font-family=\"serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">g</text><rect x=\"186\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"223\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão C</text><text x=\"223\" y=\"144\" text-anchor=\"middle\" font-family=\"serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">d</text><rect x=\"270\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"307\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão D</text><text x=\"307\" y=\"144\" text-anchor=\"middle\" font-family=\"serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">p</text></svg>",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 174\" role=\"img\" aria-label=\"Letra de referência G em caixa alta e quatro cartões com letras minúsculas\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"166\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"22\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Encontre a mesma letra em tipografia minúscula</text><rect x=\"148\" y=\"30\" width=\"64\" height=\"54\" rx=\"10\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"2\"/><text x=\"180\" y=\"70\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"36\" font-weight=\"800\" fill=\"#1d4ed8\">G</text><rect x=\"18\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"55\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#475569\">Cartão A</text><text x=\"55\" y=\"144\" text-anchor=\"middle\" font-family=\"serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">q</text><rect x=\"102\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"139\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#475569\">Cartão B</text><text x=\"139\" y=\"144\" text-anchor=\"middle\" font-family=\"serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">g</text><rect x=\"186\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"223\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#475569\">Cartão C</text><text x=\"223\" y=\"144\" text-anchor=\"middle\" font-family=\"serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">d</text><rect x=\"270\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"307\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#475569\">Cartão D</text><text x=\"307\" y=\"144\" text-anchor=\"middle\" font-family=\"serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">p</text></svg>",
     "stem": "Observe a letra maiúscula destacada no alto da imagem. Qual cartão mostra a MESMA letra escrita em tipografia minúscula de imprensa?",
     "options": [
       "Cartão A",
@@ -90,7 +90,7 @@
     "track": "Redação",
     "level": "Desbravador",
     "format": "visual_svg",
-    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 174\" role=\"img\" aria-label=\"Letra de referência B em caixa alta e quatro cartões com letras minúsculas\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"166\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"22\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Encontre a mesma letra em tipografia minúscula</text><rect x=\"148\" y=\"30\" width=\"64\" height=\"54\" rx=\"10\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"2\"/><text x=\"180\" y=\"70\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"36\" font-weight=\"800\" fill=\"#1d4ed8\">B</text><rect x=\"18\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"55\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão A</text><text x=\"55\" y=\"144\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">b</text><rect x=\"102\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"139\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão B</text><text x=\"139\" y=\"144\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">d</text><rect x=\"186\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"223\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão C</text><text x=\"223\" y=\"144\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">p</text><rect x=\"270\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"307\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#475569\">Cartão D</text><text x=\"307\" y=\"144\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">q</text></svg>",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 174\" role=\"img\" aria-label=\"Letra de referência B em caixa alta e quatro cartões com letras minúsculas\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"166\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"22\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Encontre a mesma letra em tipografia minúscula</text><rect x=\"148\" y=\"30\" width=\"64\" height=\"54\" rx=\"10\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"2\"/><text x=\"180\" y=\"70\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"36\" font-weight=\"800\" fill=\"#1d4ed8\">B</text><rect x=\"18\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"55\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#475569\">Cartão A</text><text x=\"55\" y=\"144\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">b</text><rect x=\"102\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"139\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#475569\">Cartão B</text><text x=\"139\" y=\"144\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">d</text><rect x=\"186\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"223\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#475569\">Cartão C</text><text x=\"223\" y=\"144\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">p</text><rect x=\"270\" y=\"98\" width=\"74\" height=\"58\" rx=\"9\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"307\" y=\"112\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#475569\">Cartão D</text><text x=\"307\" y=\"144\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"32\" font-weight=\"700\" fill=\"#0f172a\">q</text></svg>",
     "stem": "Observe a letra maiúscula no topo da imagem. Qual cartão abaixo traz a grafia correta dessa MESMA letra em forma minúscula?",
     "options": [
       "Cartão A",
@@ -107,7 +107,7 @@
     "track": "Redação",
     "level": "Desbravador",
     "format": "visual_svg",
-    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 144\" role=\"img\" aria-label=\"Quatro estilos tipográficos diferentes da letra M\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"136\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"24\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Observe os quatro cartões com estilos gráficos diferentes</text><rect x=\"18\" y=\"38\" width=\"74\" height=\"86\" rx=\"10\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"55\" y=\"90\" text-anchor=\"middle\" font-family=\"sans-serif\" font-style=\"normal\" font-size=\"42\" font-weight=\"800\" fill=\"#1e3a8a\">M</text><text x=\"55\" y=\"114\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#64748b\">Bastão</text><rect x=\"102\" y=\"38\" width=\"74\" height=\"86\" rx=\"10\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"139\" y=\"90\" text-anchor=\"middle\" font-family=\"sans-serif\" font-style=\"normal\" font-size=\"42\" font-weight=\"700\" fill=\"#1e3a8a\">m</text><text x=\"139\" y=\"114\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#64748b\">Imprensa</text><rect x=\"186\" y=\"38\" width=\"74\" height=\"86\" rx=\"10\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"223\" y=\"90\" text-anchor=\"middle\" font-family=\"serif\" font-style=\"normal\" font-size=\"42\" font-weight=\"700\" fill=\"#1e3a8a\">M</text><text x=\"223\" y=\"114\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#64748b\">Serifada</text><rect x=\"270\" y=\"38\" width=\"74\" height=\"86\" rx=\"10\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"307\" y=\"90\" text-anchor=\"middle\" font-family=\"serif\" font-style=\"italic\" font-size=\"42\" font-weight=\"700\" fill=\"#1e3a8a\">m</text><text x=\"307\" y=\"114\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#64748b\">Itálica</text></svg>",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 144\" role=\"img\" aria-label=\"Quatro estilos tipográficos diferentes da letra M\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"136\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"24\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"700\" fill=\"#0f172a\">Observe os quatro cartões com estilos gráficos diferentes</text><rect x=\"18\" y=\"38\" width=\"74\" height=\"86\" rx=\"10\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"55\" y=\"90\" text-anchor=\"middle\" font-family=\"sans-serif\" font-style=\"normal\" font-size=\"42\" font-weight=\"800\" fill=\"#1e3a8a\">M</text><text x=\"55\" y=\"114\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#64748b\">Bastão</text><rect x=\"102\" y=\"38\" width=\"74\" height=\"86\" rx=\"10\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"139\" y=\"90\" text-anchor=\"middle\" font-family=\"sans-serif\" font-style=\"normal\" font-size=\"42\" font-weight=\"700\" fill=\"#1e3a8a\">m</text><text x=\"139\" y=\"114\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#64748b\">Imprensa</text><rect x=\"186\" y=\"38\" width=\"74\" height=\"86\" rx=\"10\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"223\" y=\"90\" text-anchor=\"middle\" font-family=\"serif\" font-style=\"normal\" font-size=\"42\" font-weight=\"700\" fill=\"#1e3a8a\">M</text><text x=\"223\" y=\"114\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#64748b\">Serifada</text><rect x=\"270\" y=\"38\" width=\"74\" height=\"86\" rx=\"10\" fill=\"#ffffff\" stroke=\"#94a3b8\" stroke-width=\"1.6\"/><text x=\"307\" y=\"90\" text-anchor=\"middle\" font-family=\"serif\" font-style=\"italic\" font-size=\"42\" font-weight=\"700\" fill=\"#1e3a8a\">m</text><text x=\"307\" y=\"114\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#64748b\">Itálica</text></svg>",
     "stem": "Observe os quatro cartões desenhados acima. Apesar de terem estilos visuais diferentes, o que eles representam?",
     "options": [
       "Quatro letras totalmente diferentes do alfabeto",
@@ -383,7 +383,7 @@
     "format": "multiple_choice",
     "stem": "Escolha a frase que expressa corretamente admiração, com separação adequada das palavras e pontuação apropriada no final.",
     "options": [
-      "Quebolo gostoso!",
+      "Quebologostoso!",
       "Que bolo gostoso",
       "Que bolo gostoso?",
       "Que bolo gostoso!"
@@ -559,10 +559,10 @@
     "format": "multiple_choice",
     "stem": "Uma turma vai escrever uma história curta sobre o resgate de um gatinho. Qual planejamento responde de forma completa a ONDE, QUANDO, COMO e POR QUÊ?",
     "options": [
-      "Um gatinho apareceu e todo mundo gostou dele.",
-      "Na terça-feira, o gatinho subiu na árvore da praça.",
-      "Os bombeiros usaram uma escada para resgatar o gatinho.",
-      "Na terça-feira à tarde (quando), na praça do bairro (onde), o gatinho subiu na árvore porque se assustou com um cão (por quê) e foi resgatado com uma escada pelos bombeiros (como)."
+      "Um gatinho apareceu perto da escola e todos os moradores acharam o filhote muito fofo naquela semana.",
+      "Na terça-feira, o gatinho subiu no galho mais alto da árvore da praça sem explicar motivo nem resgate.",
+      "Os bombeiros chegaram com uma escada comprida para retirar o gatinho, mas o texto omite lugar e horário.",
+      "Na terça à tarde, na praça, o gatinho subiu na árvore assustado por um cão e foi salvo de escada pelos bombeiros."
     ],
     "correctIndex": 3,
     "explanation": "Um planejamento narrativo completo organiza tempo (quando), espaço (onde), motivação/causa (por quê) e modo da ação (como)."
@@ -719,10 +719,10 @@
     "format": "multiple_choice",
     "stem": "Leia o rascunho de Tiago: 'Era uma manhã tranquila na biblioteca. Quando a luz acabou durante a leitura, ninguém conseguia achar a porta. No fim, a bibliotecária acendeu a lanterna e guiou todos para o pátio.' Para tornar o CLÍMAX mais expressivo e envolvente sem mudar o enredo, qual reescrita da frase central é mais eficaz?",
     "options": [
-      "A biblioteca possui mais de dois mil livros organizados por ordem alfabética.",
-      "No dia seguinte, a companhia elétrica avisou que faria manutenção no bairro.",
-      "Todos saíram tranquilos porque o pátio era bem iluminado pelo sol.",
-      "De repente, um estalo ecoou e a biblioteca mergulhou na escuridão total; entre estantes altas e passos apressados, ninguém conseguia localizar a saída."
+      "A biblioteca escolar guarda mais de dois mil livros infantis organizados por ordem alfabética nas prateleiras da parede.",
+      "No dia seguinte, a companhia elétrica publicou um aviso informando que faria manutenção preventiva nos postes do bairro.",
+      "Todos os alunos saíram caminhando tranquilos em fila porque o pátio central estava bem iluminado pela luz forte do sol.",
+      "Um estalo ecoou e a biblioteca mergulhou na escuridão total; entre estantes altas, ninguém conseguia localizar a saída."
     ],
     "correctIndex": 3,
     "explanation": "A última opção amplia a tensão dramática do momento crítico (clímax) com detalhes sensoriais coerentes com o conflito original."
@@ -783,10 +783,10 @@
     "format": "multiple_choice",
     "stem": "Antes de redigir uma narrativa sobre 'O dia em que a energia acabou na cidade inteira', qual roteiro de planejamento articula melhor cenário descritivo e foco narrativo?",
     "options": [
-      "Explicar como funcionam as usinas hidrelétricas e listar fórmulas de eletricidade.",
-      "Contar sobre as férias escolares na casa dos avós e citar os jogos favoritos da turma.",
-      "Escrever apenas frases soltas dizendo que ficar sem celular é chato.",
-      "Descrever o silêncio repentino das ruas escurecidas à noite, narrar como os vizinhos se reuniram à luz de velas na calçada e encerrar com a descoberta de novas amizades."
+      "Explicar detalhadamente como funcionam as turbinas de usinas hidrelétricas e listar fórmulas físicas de consumo de eletricidade.",
+      "Contar em ordem cronológica as férias escolares na casa dos avós no interior e listar os jogos de tabuleiro favoritos da turma.",
+      "Escrever frases soltas reclamando que ficar sem bateria no celular ou sem televisão ligada à noite deixa qualquer pessoa entediada.",
+      "Descrever o silêncio das ruas escuras à noite, narrar os vizinhos reunidos à luz de velas na calçada e encerrar com novas amizades."
     ],
     "correctIndex": 3,
     "explanation": "O quarto roteiro integra descrição do ambiente e progressão narrativa mantendo total aderência ao tema central."
@@ -895,10 +895,10 @@
     "format": "multiple_choice",
     "stem": "Leia o trecho: 'Clara vestiu o casaco pesado e abriu o guarda-chuva. Quando saiu à rua, o céu estava ensolarado e quente; então, voltou para guardar o casaco.' Por que há uma quebra de lógica na versão alternativa 'Clara abriu o guarda-chuva porque o sol estava fraco e, antes disso, já havia chegado à escola ontem'?",
     "options": [
-      "Porque não existe nenhuma palavra no passado na frase.",
-      "Porque narrativas nunca podem usar a palavra 'porque'.",
-      "Porque mistura tempos verbais e relações de causa e anterioridade de forma contraditória, impedindo o leitor de situar quando cada fato ocorreu.",
-      "Porque o nome da personagem aparece apenas uma vez."
+      "Porque o trecho alternativo não apresenta nenhum verbo conjugado no passado para situar as ações narradas.",
+      "Porque textos narrativos escolares não permitem o emprego da conjunção explicativa \"porque\" entre orações.",
+      "Porque mistura causa e anterioridade de modo contraditório, impedindo o leitor de ordenar quando cada fato ocorreu.",
+      "Porque o nome da personagem principal aparece citado apenas no início da primeira oração do parágrafo."
     ],
     "correctIndex": 2,
     "explanation": "A sequência lógico-temporal exige compatibilidade entre causa/efeito e ordenação no tempo; misturar ações posteriores com 'antes disso' e 'ontem' quebra a linha temporal."
@@ -991,10 +991,10 @@
     "format": "multiple_choice",
     "stem": "A representante de turma precisa enviar um e-mail à diretora da escola solicitando autorização para usar o auditório na feira literária. Qual abertura apresenta a variedade linguística adequada a essa situação discursiva?",
     "options": [
-      "E aí, diretora! Tudo suave? Dá pra liberar o auditório pra gente sexta?",
-      "Prezada Diretora, venho respeitosamente solicitar autorização para utilizarmos o auditório na próxima sexta-feira, durante a feira literária.",
-      "Ô tia, precisa liberar o salão lá porque a galera quer fazer evento.",
-      "Vossa Majestade Soberana, suplico humildemente a concessão do recinto."
+      "E aí, diretora! Tudo suave por aí? Dá pra liberar o auditório pra galera fazer a feira sexta?",
+      "Prezada Diretora, solicito respeitosamente autorização para usar o auditório na sexta-feira, durante a feira literária.",
+      "Ô tia, a turma toda precisa que você libere logo aquele salão lá porque queremos montar nosso evento.",
+      "Vossa Majestade Soberana, suplico humildemente perante vosso trono a graciosa concessão do recinto escolar."
     ],
     "correctIndex": 1,
     "explanation": "Um e-mail institucional escolar pede registro formal claro e respeitoso, sem gírias coloquiais nem exageros artificiais."
@@ -1151,10 +1151,10 @@
     "format": "multiple_choice",
     "stem": "Em um artigo de opinião sobre a redução do uso de plásticos descartáveis na cantina escolar, qual estratégia persuasiva utiliza o recurso de DADO CONCRETO associado a CONSEQUÊNCIA LÓGICA?",
     "options": [
-      "Se cada um dos 400 estudantes usar dois copos plásticos por dia, a escola descartará 800 copos diariamente; adotar garrafas reutilizáveis elimina esse resíduo de forma imediata.",
-      "Os copos plásticos são brancos, leves e geralmente ficam empilhados perto do bebedouro.",
-      "Todos deveriam parar de usar plástico porque os oceanos são muito bonitos nas fotos.",
-      "Eu nunca uso copo plástico na minha casa e acho que ninguém deveria usar."
+      "Se 400 alunos usam 2 copos por dia, são 800 descartados diariamente; garrafas reutilizáveis eliminam esse resíduo.",
+      "Os copos plásticos da cantina são brancos, leves e geralmente ficam empilhados em colunas altas ao lado do bebedouro.",
+      "Todos deveriam parar de consumir plástico descartável porque as praias e os oceanos ficam muito mais bonitos nas fotos.",
+      "Eu nunca utilizo copo plástico na minha casa e acredito que nenhuma pessoa deveria usar esse material no dia a dia."
     ],
     "correctIndex": 0,
     "explanation": "A primeira opção quantifica o impacto cotidiano (400 alunos × 2 copos = 800/dia) e conecta o dado diretamente à eficácia da alternativa proposta."
@@ -1215,10 +1215,10 @@
     "format": "multiple_choice",
     "stem": "Um texto de 25 linhas foi entregue em um único bloco corrido, misturando introdução do problema, relato de pesquisa e sugestão de melhoria sem divisões. Qual orientação de rubrica resolve diretamente esse problema de organização textual?",
     "options": [
-      "Trocar todas as palavras simples por termos arcaicos e difíceis.",
-      "Retirar todos os sinais de pontuação para o texto fluir mais rápido.",
-      "Segmentar o texto em parágrafos distintos segundo a função de cada ideia (introdução, desenvolvimento da pesquisa e conclusão/proposta), articulando-os com conectivos.",
-      "Aumentar o tamanho da letra sem alterar a estrutura interna do bloco único."
+      "Substituir todas as palavras de uso cotidiano por vocábulos arcaicos e rebuscados para sofisticar o texto.",
+      "Retirar pontos finais e vírgulas do parágrafo único para que a leitura das vinte e cinco linhas corra sem pausas.",
+      "Dividir o texto em parágrafos por função (introdução, pesquisa e proposta), articulando-os com conectivos claros.",
+      "Aumentar o tamanho da letra manuscrita na folha pautada mantendo exatamente o mesmo bloco corrido sem divisões."
     ],
     "correctIndex": 2,
     "explanation": "A paragrafação organiza visual e logicamente a progressão das ideias, separando tópicos frasais distintos e facilitando a leitura."
@@ -1279,10 +1279,10 @@
     "format": "multiple_choice",
     "stem": "Em qual frase o recurso expressivo da ANTÍTESE (aproximação de ideias opostas) foi empregado para reforçar o contraste de uma reflexão?",
     "options": [
-      "O relógio fazia tique-taque na parede silenciosa da sala.",
-      "Chorei rios de lágrimas ao me despedir dos colegas de turma.",
-      "Na mesma praça, conviviam o silêncio da biblioteca e o burburinho da feira, o descanso dos idosos e a pressa dos jovens.",
-      "Comi dois pratos inteiros no almoço da escola hoje."
+      "O relógio antigo fazia tique-taque ritmado na parede silenciosa da biblioteca durante toda a tarde.",
+      "Chorei rios intermináveis de lágrimas ao me despedir dos colegas e professores no último dia de aula.",
+      "Na praça, conviviam o silêncio da biblioteca e o burburinho da feira, o descanso dos idosos e a pressa dos jovens.",
+      "Almocei dois pratos inteiros de arroz, feijão e salada fresca no refeitório da escola logo ao meio-dia."
     ],
     "correctIndex": 2,
     "explanation": "Os pares de sentidos opostos ('silêncio' × 'burburinho'; 'descanso' × 'pressa'; 'idosos' × 'jovens') constituem uma antítese expressiva."
@@ -1391,10 +1391,10 @@
     "format": "multiple_choice",
     "stem": "Uma proposta de intervenção completa em um texto dissertativo-argumentativo deve articular AGENTE, AÇÃO, MEIO/MODO e FINALIDADE. Qual alternativa apresenta todos esses elementos com clareza?",
     "options": [
-      "É urgente que todos se conscientizem e façam sua parte para melhorar o meio ambiente.",
-      "As secretarias municipais de educação (agente) devem implementar oficinas permanentes de checagem de fatos (ação), por meio de parcerias com jornalistas e bibliotecários escolares (meio), a fim de formar leitores críticos capazes de identificar desinformação (finalidade).",
-      "O governo precisa resolver o problema da desinformação imediatamente com medidas severas.",
-      "As redes sociais devem ser proibidas para toda a população para acabar com os boatos."
+      "É urgente que toda a sociedade brasileira se conscientize logo e faça a sua parte para melhorar o ambiente digital.",
+      "As secretarias de educação devem ofertar oficinas de checagem de fatos, com bibliotecários escolares, para formar leitores críticos.",
+      "O governo federal precisa resolver o problema da desinformação imediatamente aplicando punições severas sem detalhar etapas.",
+      "As plataformas digitais devem ser bloqueadas em todo o território nacional para impedir definitivamente a circulação de boatos."
     ],
     "correctIndex": 1,
     "explanation": "A segunda opção detalha agente concreto, ação executável, meio de realização e finalidade social, respeitando os direitos humanos e a viabilidade."
@@ -1488,10 +1488,10 @@
     "format": "multiple_choice",
     "stem": "Em fóruns e comentários públicos na internet, escrever uma mensagem inteira em LETRAS MAIÚSCULAS (CAIXA ALTA) costuma ser interpretado pelos leitores como:",
     "options": [
-      "Um recurso obrigatório de polidez e formalidade acadêmica.",
-      "Um sinal neutro que não produz nenhum efeito de sentido adicional.",
-      "Uma técnica recomendada para substituir vírgulas e pontos finais.",
-      "Um recurso paralinguístico digital associado a tom de grito ou agressividade, podendo gerar ruído comunicativo se usado sem intenção expressiva."
+      "Um recurso obrigatório de polidez e formalidade acadêmica recomendado em qualquer debate público virtual.",
+      "Um detalhe gráfico inteiramente neutro que não acrescenta entonação nem efeito expressivo à leitura digital.",
+      "Uma convenção ortográfica moderna criada para substituir vírgulas, pontos finais e quebras de parágrafo.",
+      "Um recurso paralinguístico associado a tom de grito ou agressividade, podendo gerar ruído se usado sem intenção."
     ],
     "correctIndex": 3,
     "explanation": "Na comunicação digital (netiqueta), a caixa alta contínua atua como marcador paralinguístico de elevação de voz/grito, exigindo uso reflexivo pelo autor."
@@ -1502,7 +1502,7 @@
     "track": "Redação",
     "level": "Astronauta",
     "format": "visual_svg",
-    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 176\" role=\"img\" aria-label=\"Painel infográfico de relatório escolar mostrando queda no consumo mensal de água de 120 para 78 metros cúbicos após instalação de torneiras com temporizador\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"168\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"24\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"800\" fill=\"#0f172a\">Painel Multimidiático — Consumo de Água na Escola (m³)</text><line x1=\"48\" y1=\"132\" x2=\"318\" y2=\"132\" stroke=\"#475569\" stroke-width=\"2\"/><rect x=\"78\" y=\"48\" width=\"52\" height=\"84\" rx=\"4\" fill=\"#94a3b8\"/><text x=\"104\" y=\"42\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#334155\">120 m³</text><text x=\"104\" y=\"148\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#334155\">Março (antes)</text><rect x=\"158\" y=\"65\" width=\"52\" height=\"67\" rx=\"4\" fill=\"#38bdf8\"/><text x=\"184\" y=\"59\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#0369a1\">96 m³</text><text x=\"184\" y=\"148\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#334155\">Abril (campanha)</text><rect x=\"238\" y=\"77\" width=\"52\" height=\"55\" rx=\"4\" fill=\"#10b981\"/><text x=\"264\" y=\"71\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#065f46\">78 m³</text><text x=\"264\" y=\"148\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#334155\">Maio (temporizador)</text><text x=\"180\" y=\"164\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#047857\">Redução acumulada: -35% entre março e maio</text></svg>",
+    "visualSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 176\" role=\"img\" aria-label=\"Painel infográfico de relatório escolar mostrando queda no consumo mensal de água de 120 para 78 metros cúbicos após instalação de torneiras com temporizador\"><rect x=\"4\" y=\"4\" width=\"352\" height=\"168\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/><text x=\"180\" y=\"24\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11.5\" font-weight=\"800\" fill=\"#0f172a\">Painel Multimidiático — Consumo de Água na Escola (m³)</text><line x1=\"48\" y1=\"132\" x2=\"318\" y2=\"132\" stroke=\"#475569\" stroke-width=\"2\"/><rect x=\"78\" y=\"48\" width=\"52\" height=\"84\" rx=\"4\" fill=\"#94a3b8\"/><text x=\"104\" y=\"42\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#334155\">120 m³</text><text x=\"104\" y=\"148\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#334155\">Março (antes)</text><rect x=\"158\" y=\"65\" width=\"52\" height=\"67\" rx=\"4\" fill=\"#38bdf8\"/><text x=\"184\" y=\"59\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#0369a1\">96 m³</text><text x=\"184\" y=\"148\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#334155\">Abril (campanha)</text><rect x=\"238\" y=\"77\" width=\"52\" height=\"55\" rx=\"4\" fill=\"#10b981\"/><text x=\"264\" y=\"71\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#065f46\">78 m³</text><text x=\"264\" y=\"148\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#334155\">Maio (temporizador)</text><text x=\"180\" y=\"164\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#047857\">Redução acumulada: -35% entre março e maio</text></svg>",
     "stem": "Observe o painel infográfico acima, produzido para um relatório institucional da escola. Qual parágrafo de análise integra com rigor formal os dados visuais (exposição), a causa técnica (explicação) e a recomendação (argumentação)?",
     "options": [
       "Conforme demonstrado no gráfico, o consumo mensal caiu 35% entre março (120 m³) e maio (78 m³) após a campanha educativa e a instalação de temporizadores; diante dessa eficácia comprovada, recomenda-se estender a tecnologia aos demais blocos da unidade.",
@@ -1553,10 +1553,10 @@
     "format": "multiple_choice",
     "stem": "Leia o trecho de abertura de um manifesto estudantil digital acompanhado de podcast sobre acessibilidade urbana: 'Caminhar por uma calçada obstruída parece um detalhe para quem não enfrenta barreiras físicas — até o momento em que se acompanha o trajeto diário de um cadeirante até a escola. Dados do censo local revelam que apenas 28% das vias do entorno possuem rampas padronizadas; urge, portanto, priorizar sua reforma no orçamento participativo.' Quais tipologias textuais foram integradas com adequação formal nesse trecho?",
     "options": [
-      "Apenas descrição física de objetos sem posicionamento.",
-      "Apenas narração ficcional em linguagem coloquial.",
-      "Apenas instrução passo a passo de como construir rampas.",
-      "Sequência reflexivo-narrativa de engajamento, exposição de dado estatístico e posicionamento argumentativo formal."
+      "Apenas descrição física estática de calçadas e objetos urbanos sem nenhum posicionamento autoral.",
+      "Apenas narração ficcional em registro coloquial, dispensando dados verificáveis e argumentos formais.",
+      "Apenas texto injuntivo com instruções técnicas passo a passo sobre como construir rampas de concreto.",
+      "Abertura reflexivo-narrativa, exposição de dado estatístico e posicionamento argumentativo formal."
     ],
     "correctIndex": 3,
     "explanation": "O trecho combina sensibilização contextual, exposição quantitativa verificável (28%) e tese argumentativa em registro formal ('urge, portanto...'), característica de escrita madura de nível Astronauta."

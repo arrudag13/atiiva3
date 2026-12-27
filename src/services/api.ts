@@ -1389,11 +1389,82 @@ class ApiService {
   }
 
   // ADAPTIVE MAPA QUIZ MOTOR
+  async checkAdaptiveSession(payload: {
+    assessment_id: string;
+    student_id: string;
+    track: KnowledgeTrack;
+  }): Promise<{
+    resumed: boolean;
+    session: AdaptiveTestSession | null;
+    question: AdaptiveQuestion | null;
+    can_override_level?: boolean;
+    suggested_skill?: string;
+    suggested_level?: StudentLevel;
+  }> {
+    if (this.isCurrentUserExternalGuest()) {
+      throw new Error(
+        'Você não consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.'
+      );
+    }
+
+    try {
+      const res = await authFetch('/api/adaptive-test/start', {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify({ ...payload, check_only: true }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.session) {
+          setStored(`adaptive_session_${data.session.id}`, data.session);
+        }
+        return data;
+      }
+      const errData = await res.json().catch(() => ({}));
+      if (errData.error) throw new Error(errData.error);
+    } catch (err: any) {
+      if (err.message && (err.message.includes('suporte') || err.message.includes('data determinada') || err.message.includes('Acesso negado'))) {
+        throw err;
+      }
+    }
+
+    // Offline / local simulation fallback
+    const activeSessionKey = `adaptive_active_${payload.student_id}_${payload.track}`;
+    const existingSessionId = localStorage.getItem(activeSessionKey);
+    if (existingSessionId) {
+      const existing = getStored<AdaptiveTestSession | null>(`adaptive_session_${existingSessionId}`, null);
+      if (existing && !existing.is_finished) {
+        const orderedSkills = getOrderedSkillsForTrack(existing.track);
+        const activeSkillCode = orderedSkills[existing.current_skill_index] || orderedSkills[0];
+        const answeredIds = existing.history.map((h) => h.question_id);
+        const nextQ = getNextUnaskedQuestion(activeSkillCode, answeredIds, answeredIds.length);
+        return { resumed: true, session: existing, question: nextQ };
+      }
+    }
+
+    let canOverride = true;
+    try {
+      const userJson = localStorage.getItem('ativa_user');
+      if (userJson) {
+        const roleUpper = String(JSON.parse(userJson)?.role || '').trim().toUpperCase();
+        canOverride = roleUpper !== 'ALUNO' && roleUpper !== 'STUDENT';
+      }
+    } catch {}
+
+    return {
+      resumed: false,
+      session: null,
+      question: null,
+      can_override_level: canOverride,
+    };
+  }
+
   async startAdaptiveSession(payload: {
     assessment_id: string;
     student_id: string;
     track: KnowledgeTrack;
-  }): Promise<{ session: AdaptiveTestSession; question: AdaptiveQuestion }> {
+    starting_level?: StudentLevel;
+  }): Promise<{ session: AdaptiveTestSession; question: AdaptiveQuestion; resumed?: boolean }> {
     if (this.isCurrentUserExternalGuest()) {
       throw new Error(
         'Você não consegue fazer isso com sua conta, entre em contato com o suporte pra mudar o status da sua conta.'
@@ -1429,7 +1500,7 @@ class ApiService {
         const activeSkillCode = orderedSkills[existing.current_skill_index] || orderedSkills[0];
         const answeredIds = existing.history.map((h) => h.question_id);
         const nextQ = getNextUnaskedQuestion(activeSkillCode, answeredIds, answeredIds.length);
-        return { session: existing, question: nextQ };
+        return { session: existing, question: nextQ, resumed: true };
       }
     }
 
@@ -1440,10 +1511,11 @@ class ApiService {
       assessmentId: payload.assessment_id,
       student: currentStd,
       track: payload.track,
+      startingLevel: payload.starting_level,
     });
     setStored(`adaptive_session_${initial.session.id}`, initial.session);
     localStorage.setItem(activeSessionKey, initial.session.id);
-    return initial;
+    return { ...initial, resumed: false };
   }
 
   async getActivities(): Promise<Activity[]> {
@@ -1503,6 +1575,9 @@ class ApiService {
     student_id?: string;
     track?: KnowledgeTrack;
     override_is_correct?: boolean;
+    evaluation_mode?: 'option' | 'speech_ai' | 'presencial';
+    speech_score?: number;
+    speech_feedback?: string;
   }): Promise<{
     session: AdaptiveTestSession;
     isFinished: boolean;
@@ -1538,13 +1613,14 @@ class ApiService {
       session = {
         id: payload.session_id,
         assessment_id: 'mapa-auto',
-        student_id: 'std-1',
-        track: 'Leitura',
+        student_id: payload.student_id || 'std-1',
+        track: payload.track || 'Leitura',
         current_skill_index: 0,
         tested_skills: ['L1'],
         skill_consecutive_hits: {},
         skill_consecutive_misses: {},
         is_finished: false,
+        started_at: new Date().toISOString(),
         history: [],
       };
     }
@@ -1556,7 +1632,12 @@ class ApiService {
       payload.question_id,
       payload.selected_option_id,
       currentStd,
-      payload.override_is_correct
+      payload.override_is_correct,
+      {
+        evaluationMode: payload.evaluation_mode,
+        speechScore: payload.speech_score,
+        speechFeedback: payload.speech_feedback,
+      }
     );
     setStored(`adaptive_session_${session.id}`, outcome.session);
 
@@ -1578,6 +1659,61 @@ class ApiService {
       ...outcome,
       updatedStudent,
     };
+  }
+
+  async getStudentMapaHistory(studentId: string): Promise<AdaptiveTestSession[]> {
+    const byId = new Map<string, AdaptiveTestSession>();
+
+    try {
+      const res = await authFetch(`/api/students/${encodeURIComponent(studentId)}/mapa-history`, {
+        headers: this.getHeaders(),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.sessions)) {
+          for (const sess of data.sessions as AdaptiveTestSession[]) {
+            if (sess?.id) {
+              byId.set(sess.id, sess);
+            }
+          }
+        }
+      }
+    } catch {}
+
+    // Merge local sessions stored on this browser (offline/fallback continuity)
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith('ativa_adaptive_session_')) continue;
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw) as AdaptiveTestSession;
+        if (
+          parsed &&
+          parsed.id &&
+          parsed.student_id === studentId &&
+          Array.isArray(parsed.history) &&
+          parsed.history.length > 0
+        ) {
+          const existing = byId.get(parsed.id);
+          if (!existing || parsed.history.length > existing.history.length) {
+            byId.set(parsed.id, parsed);
+          }
+        }
+      }
+    } catch {}
+
+    return Array.from(byId.values()).sort((a, b) => {
+      const tA =
+        Date.parse(
+          a.finished_at || a.history[a.history.length - 1]?.timestamp || a.started_at || ''
+        ) || 0;
+      const tB =
+        Date.parse(
+          b.finished_at || b.history[b.history.length - 1]?.timestamp || b.started_at || ''
+        ) || 0;
+      return tB - tA;
+    });
   }
 }
 

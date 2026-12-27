@@ -255,6 +255,26 @@ export interface AdaptiveQuestion {
   speech_rubric?: string;
 }
 
+export interface AdaptiveHistoryItem {
+  question_id: string;
+  skill_code: string;
+  is_correct: boolean;
+  timestamp: string;
+  selected_option_id?: string;
+  selected_option_text?: string;
+  correct_option_id?: string;
+  correct_option_text?: string;
+  statement?: string;
+  skill_name?: string;
+  level?: StudentLevel;
+  format?: MapaQuestionFormat;
+  explanation?: string;
+  visual_svg?: string;
+  evaluation_mode?: 'option' | 'speech_ai' | 'presencial';
+  speech_score?: number;
+  speech_feedback?: string;
+}
+
 export interface AdaptiveTestSession {
   id: string;
   assessment_id: string;
@@ -265,6 +285,8 @@ export interface AdaptiveTestSession {
   skill_consecutive_hits: Record<string, number>;
   skill_consecutive_misses: Record<string, number>;
   is_finished: boolean;
+  started_at?: string;
+  finished_at?: string;
   detected_zdp?: {
     mastered_skill: string;
     proximal_skill: string;
@@ -272,12 +294,7 @@ export interface AdaptiveTestSession {
     score: number;
     rationale: string;
   };
-  history: {
-    question_id: string;
-    skill_code: string;
-    is_correct: boolean;
-    timestamp: string;
-  }[];
+  history: AdaptiveHistoryItem[];
 }
 
 export interface LearningPlanHorizon {

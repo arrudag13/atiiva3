@@ -42,6 +42,7 @@ import { LevelBadge } from './LevelBadge.tsx';
 import { ODSBadge } from './ODSBadge.tsx';
 import { ClassAttendanceCard } from './ClassAttendanceCard.tsx';
 import { StudentActivityModal } from './StudentActivityModal.tsx';
+import { StudentMapaHistoryPanel } from './StudentMapaHistoryPanel.tsx';
 import { ALL_COMPETENCY_ACTIVITIES, getActivityForSkill } from '../data/allCompetencyBank.ts';
 import { api } from '../services/api.ts';
 import {
@@ -65,6 +66,7 @@ interface DashboardOverviewProps {
   onNavigateToStudents: () => void;
   onNavigateToPlanner: () => void;
   onNavigateToMethodology: () => void;
+  mapaHistoryRefreshKey?: number;
   onStartStudentQuiz?: (studentId: string, track?: KnowledgeTrack, assessmentId?: string) => void;
 }
 
@@ -80,6 +82,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   onNavigateToStudents,
   onNavigateToPlanner,
   onNavigateToMethodology,
+  mapaHistoryRefreshKey = 0,
   onStartStudentQuiz,
 }) => {
   const role: UserRole = currentUser.role || 'PROFESSOR';
@@ -212,32 +215,21 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 flex items-center gap-1.5">
-                <Compass className="w-3.5 h-3.5 text-blue-400" />
-                <span>Plataforma ATIVA • {currentUser.role}</span>
-              </span>
-              <ODSBadge compact />
+            <div className="flex flex-wrap items-center gap-2 text-xs text-blue-200/90">
+              <span className="font-semibold">Plataforma ATIVA</span>
+              <span className="text-blue-400/60" aria-hidden="true">·</span>
+              <span>{currentUser.role}</span>
+              <span className="text-blue-400/60 hidden sm:inline" aria-hidden="true">·</span>
+              <div className="hidden sm:inline-flex">
+                <ODSBadge compact />
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight font-['Outfit']">
-                {role === 'ALUNO'
-                  ? `Olá, ${currentUser.name.split(' ')[0]}!`
-                  : `Olá, ${currentUser.name}!`}
-              </h1>
-              {role !== 'ALUNO' && (
-                <button
-                  type="button"
-                  onClick={onNavigateToPlanner}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-xs transition cursor-pointer"
-                  title="Ir para Planejamento ZDP"
-                >
-                  <Sparkles className="w-3.5 h-3.5 fill-slate-950" />
-                  <span>Planejar Aula</span>
-                </button>
-              )}
-            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight font-['Outfit'] text-balance">
+              {role === 'ALUNO'
+                ? `Olá, ${currentUser.name.split(' ')[0]}!`
+                : `Olá, ${currentUser.name}!`}
+            </h1>
 
             <p className="text-sm text-slate-300 leading-relaxed">
               {role === 'DIRETOR' && (
@@ -331,24 +323,27 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             ) : (
               <>
                 <button
+                  type="button"
                   onClick={onNavigateToMapa}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-sm transition cursor-pointer whitespace-nowrap"
                 >
                   <ClipboardCheck className="w-4 h-4" />
                   <span>Criar Novo MAPA</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={onNavigateToPlanner}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-md transition cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs shadow-sm transition cursor-pointer whitespace-nowrap"
                 >
-                  <Sparkles className="w-4 h-4 fill-slate-950" />
+                  <Sparkles className="w-4 h-4" />
                   <span>Planejar Aula</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={onNavigateToClasses}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-750 text-slate-200 border border-slate-700 font-semibold text-xs transition cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition cursor-pointer whitespace-nowrap"
                 >
                   <Calendar className="w-4 h-4 text-blue-400" />
                   <span>Frequência & Chamada</span>
@@ -625,15 +620,30 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   {LEVEL_METADATA[currentStudent.current_level]?.description}
                 </p>
               </div>
-              <div>
-                <div className="flex justify-between text-xs font-bold text-slate-600 mb-1">
-                  <span>Próximo salto: Mochileiro</span>
-                  <span>75%</span>
-                </div>
-                <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-blue-600 rounded-full w-3/4" />
-                </div>
-              </div>
+              {(() => {
+                const currentIdx = Math.max(0, LEVEL_ORDER.indexOf(currentStudent.current_level));
+                const nextLevel = LEVEL_ORDER[currentIdx + 1];
+                const masteredCount = currentStudent.mastered_skills?.length || 0;
+                const progressPct = nextLevel
+                  ? Math.min(95, Math.max(15, Math.round(((masteredCount % 6) / 6) * 100) || 25))
+                  : 100;
+                return (
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold text-slate-600 mb-1.5 tabular-nums">
+                      <span>
+                        {nextLevel ? `Próximo nível: ${nextLevel}` : 'Nível máximo atingido'}
+                      </span>
+                      <span>{progressPct}%</span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-blue-600 rounded-full transition-all"
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Score & Mastered */}
@@ -708,26 +718,33 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               );
             })()}
           </div>
+
+          {/* HISTÓRICO DETALHADO DE RESPOSTAS DO ALUNO NO MAPA */}
+          <StudentMapaHistoryPanel
+            student={currentStudent}
+            isStudentView
+            refreshKey={mapaHistoryRefreshKey}
+          />
         </div>
       )}
 
       {/* VIEW: PROFESSOR, COORDENADOR & DIRETOR */}
       {role !== 'ALUNO' && (
         <>
-          {/* 4 Stat Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <Users className="w-6 h-6" />
+          {/* 4 Stat Cards (2x2 on mobile, 4-col on desktop) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  Total de Estudantes
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-slate-500 truncate">
+                  Estudantes
                 </p>
-                <h3 className="text-2xl font-black text-slate-900 font-['Outfit']">
+                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 font-['Outfit'] tabular-nums">
                   {displayedStudents.length}
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 truncate">
                   {currentClassFilter === 'all'
                     ? `${classes.length} turmas ativas`
                     : activeFilteredClass?.name || 'Turma selecionada'}
@@ -735,49 +752,49 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <ClipboardCheck className="w-6 h-6" />
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <ClipboardCheck className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-slate-500 truncate">
                   MAPAs Aplicados
                 </p>
-                <h3 className="text-2xl font-black text-slate-900 font-['Outfit']">
+                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 font-['Outfit'] tabular-nums">
                   {appliedAssessmentsCount}
                 </h3>
-                <p className="text-[11px] text-emerald-600 font-medium">
-                  {scheduledAssessmentsCount} agendados no ciclo
+                <p className="text-[11px] text-emerald-600 font-medium truncate tabular-nums">
+                  {scheduledAssessmentsCount} agendados
                 </p>
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <TrendingUp className="w-6 h-6" />
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-slate-500 truncate">
                   Evolução Média
                 </p>
-                <h3 className="text-2xl font-black text-slate-900 font-['Outfit']">
+                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 font-['Outfit'] tabular-nums">
                   +28.4%
                 </h3>
-                <p className="text-[11px] text-indigo-600 font-medium">
-                  Salto ZDP no ano letivo
+                <p className="text-[11px] text-indigo-600 font-medium truncate">
+                  Salto ZDP no ciclo
                 </p>
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-6 h-6" />
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  Competências Trabalhadas
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-slate-500 truncate">
+                  Competências
                 </p>
-                <h3 className="text-2xl font-black text-slate-900 font-['Outfit']">
+                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 font-['Outfit'] tabular-nums">
                   {uniqueMasteredSkills}
                 </h3>
                 <p className="text-[11px] text-slate-500">

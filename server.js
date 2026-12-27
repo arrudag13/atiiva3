@@ -4156,9 +4156,33 @@ function getOrderedSkillsForTrack(track) {
   const nodes = MAPA_COMPETENCY_TREE.filter((node) => node.track === track);
   return nodes.map((n) => n.code);
 }
-function getStartingSkillForStudent(student, track) {
+var VALID_STUDENT_LEVELS = [
+  "Desbravador",
+  "Mochileiro",
+  "Navegador",
+  "Mergulhador",
+  "Alpinista",
+  "Aviador",
+  "Astronauta"
+];
+function isValidStudentLevel(value) {
+  return typeof value === "string" && VALID_STUDENT_LEVELS.includes(value);
+}
+function getFirstSkillForLevel(track, level) {
+  const node = MAPA_COMPETENCY_TREE.find(
+    (item) => item.track === track && item.level === level
+  );
+  return node?.code;
+}
+function getStartingSkillForStudent(student, track, startingLevel) {
   const orderedSkills = getOrderedSkillsForTrack(track);
   if (!orderedSkills.length) return "L1";
+  if (isValidStudentLevel(startingLevel)) {
+    const firstSkillOfLevel = getFirstSkillForLevel(track, startingLevel);
+    if (firstSkillOfLevel) {
+      return firstSkillOfLevel;
+    }
+  }
   if (student && student.mastered_skills && student.mastered_skills.length > 0) {
     let highestIdx = -1;
     for (const code of student.mastered_skills) {
@@ -4174,39 +4198,51 @@ function getStartingSkillForStudent(student, track) {
       return orderedSkills[highestIdx];
     }
   }
-  const age = student?.age || 8;
-  const level = student?.current_level || "Desbravador";
+  const rawAge = student?.age;
+  if (typeof rawAge !== "number" || !Number.isFinite(rawAge) || rawAge <= 0) {
+    const fallbackLevel = student?.current_level;
+    if (isValidStudentLevel(fallbackLevel)) {
+      const levelSkill = getFirstSkillForLevel(track, fallbackLevel);
+      if (levelSkill) return levelSkill;
+    }
+    return orderedSkills[0];
+  }
+  const age = rawAge;
   if (track === "Leitura") {
-    if (age <= 7 || level === "Desbravador") return "L2";
+    if (age <= 7) return "L2";
     if (age === 8) return "L13";
-    if (age === 9 || level === "Mochileiro") return "L38";
-    if (age === 10 || level === "Navegador") return "L52";
-    if (age === 11 || level === "Mergulhador") return "L66";
-    if (age === 12 || level === "Alpinista") return "L86";
-    if (age === 13 || level === "Aviador") return "L105";
+    if (age === 9) return "L38";
+    if (age === 10) return "L52";
+    if (age === 11) return "L66";
+    if (age === 12) return "L86";
+    if (age === 13) return "L105";
     return "L144";
   }
   if (track === "Matem\xE1tica") {
-    if (age <= 7 || level === "Desbravador") return "MA2";
+    if (age <= 7) return "MA2";
     if (age === 8) return "MA9";
-    if (age === 9 || level === "Mochileiro") return "MA15";
-    if (age === 10 || level === "Navegador") return "MA34";
-    if (age === 11 || level === "Mergulhador") return "MA44";
-    if (age === 12 || level === "Alpinista") return "MA53";
-    if (age === 13 || level === "Aviador") return "MA71";
+    if (age === 9) return "MA15";
+    if (age === 10) return "MA34";
+    if (age === 11) return "MA44";
+    if (age === 12) return "MA53";
+    if (age === 13) return "MA71";
     return "MA92";
   }
   if (track === "Reda\xE7\xE3o") {
     if (age <= 8) return "E1";
-    if (age <= 9) return "E23";
-    if (age <= 10) return "E34";
+    if (age === 9) return "E23";
+    if (age === 10) return "E34";
     if (age <= 12) return "E55";
     return "E72";
   }
   if (track === "Ingl\xEAs") {
     if (age <= 8) return "IL2";
-    if (age <= 9) return "IL3";
-    return "IR10";
+    if (age === 9) return "IL3";
+    if (age === 10) return "IR10";
+    if (age === 11) return "IR21";
+    if (age === 12) return "IR33";
+    if (age === 13) return "IR36";
+    return "IR44";
   }
   return orderedSkills[0];
 }
@@ -4404,7 +4440,11 @@ function initializeAdaptiveSession(params) {
     );
   }
   const orderedSkills = getOrderedSkillsForTrack(track);
-  const startingSkillCode = getStartingSkillForStudent(params.student, track);
+  const startingSkillCode = getStartingSkillForStudent(
+    params.student,
+    track,
+    params.startingLevel
+  );
   const initialSkillIndex = Math.max(0, orderedSkills.indexOf(startingSkillCode));
   const activeSkillCode = orderedSkills[initialSkillIndex] || orderedSkills[0];
   const initialQuestion = getNextUnaskedQuestion(activeSkillCode, [], 0);
@@ -4418,11 +4458,12 @@ function initializeAdaptiveSession(params) {
     skill_consecutive_hits: {},
     skill_consecutive_misses: {},
     is_finished: false,
+    started_at: (/* @__PURE__ */ new Date()).toISOString(),
     history: []
   };
   return { session, question: initialQuestion };
 }
-function processAdaptiveAnswer(session, questionId, selectedOptionId, student, overrideIsCorrect) {
+function processAdaptiveAnswer(session, questionId, selectedOptionId, student, overrideIsCorrect, meta) {
   const track = session.track || "Leitura";
   if (!isMapaEvaluatedTrack(track)) {
     throw new Error(
@@ -4433,11 +4474,28 @@ function processAdaptiveAnswer(session, questionId, selectedOptionId, student, o
   const question = findQuestionById(questionId) || COMPREHENSIVE_QUESTIONS.find((q) => q.id === questionId) || getQuestionsForSkill(orderedSkills[session.current_skill_index] || "L1")[0];
   const currentSkillCode = question?.skill_code || orderedSkills[session.current_skill_index] || "L1";
   const isCorrect = typeof overrideIsCorrect === "boolean" ? overrideIsCorrect : question ? question.correct_option_id === selectedOptionId || question.options.find((o) => o.id === selectedOptionId)?.text === question.options.find((o) => o.id === question.correct_option_id)?.text : false;
+  const selectedOption = question?.options.find((o) => o.id === selectedOptionId);
+  const correctOption = question?.options.find((o) => o.id === question.correct_option_id);
+  const inferredEvaluationMode = meta?.evaluationMode || (selectedOptionId.startsWith("__speech_") ? "speech_ai" : selectedOptionId.startsWith("__presencial_") ? "presencial" : "option");
+  const selectedOptionText = selectedOption?.text || (inferredEvaluationMode === "speech_ai" ? isCorrect ? "Leitura/fala avaliada como dominada pela IA" : "Leitura/fala avaliada em desenvolvimento pela IA" : inferredEvaluationMode === "presencial" ? isCorrect ? "Avalia\xE7\xE3o presencial: Domina" : "Avalia\xE7\xE3o presencial: Em desenvolvimento" : void 0);
+  const correctOptionText = correctOption?.text || question?.expected_speech || void 0;
   session.history.push({
     question_id: questionId,
     skill_code: currentSkillCode,
     is_correct: isCorrect,
-    timestamp: (/* @__PURE__ */ new Date()).toISOString()
+    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+    selected_option_id: selectedOptionId,
+    selected_option_text: selectedOptionText,
+    correct_option_id: question?.correct_option_id,
+    correct_option_text: correctOptionText,
+    statement: question?.statement,
+    skill_name: question?.skill_name,
+    level: question?.level,
+    format: question?.format || "multiple_choice",
+    explanation: question?.explanation,
+    evaluation_mode: inferredEvaluationMode,
+    ...typeof meta?.speechScore === "number" ? { speech_score: meta.speechScore } : {},
+    ...meta?.speechFeedback ? { speech_feedback: meta.speechFeedback } : {}
   });
   if (isCorrect) {
     session.skill_consecutive_hits[currentSkillCode] = (session.skill_consecutive_hits[currentSkillCode] || 0) + 1;
@@ -4457,6 +4515,7 @@ function processAdaptiveAnswer(session, questionId, selectedOptionId, student, o
     const missesKNext = session.skill_consecutive_misses[kNext] || 0;
     if (hitsK >= 2 && missesKNext >= 2) {
       session.is_finished = true;
+      session.finished_at = (/* @__PURE__ */ new Date()).toISOString();
       const nodeMastered = MAPA_COMPETENCY_TREE.find((n) => n.code === k);
       const nodeProximal = MAPA_COMPETENCY_TREE.find((n) => n.code === kNext);
       const determinedZdp = {
@@ -4472,6 +4531,7 @@ function processAdaptiveAnswer(session, questionId, selectedOptionId, student, o
   }
   if (currentIdx === 0 && currentMisses >= 2) {
     session.is_finished = true;
+    session.finished_at = (/* @__PURE__ */ new Date()).toISOString();
     const baseCode = orderedSkills[0];
     const baseNode = MAPA_COMPETENCY_TREE.find((n) => n.code === baseCode);
     const determinedZdp = {
@@ -4491,6 +4551,7 @@ function processAdaptiveAnswer(session, questionId, selectedOptionId, student, o
   }
   if (currentIdx === orderedSkills.length - 1 && currentHits >= 2) {
     session.is_finished = true;
+    session.finished_at = (/* @__PURE__ */ new Date()).toISOString();
     const topCode = orderedSkills[orderedSkills.length - 1];
     const topNode = MAPA_COMPETENCY_TREE.find((n) => n.code === topCode);
     const determinedZdp = {
@@ -13324,7 +13385,7 @@ app.post("/api/adaptive-test/start", requireAuth, requireSchoolScope, (req, res)
       isGuestBlocked: true
     });
   }
-  const { assessment_id, student_id, track } = req.body;
+  const { assessment_id, student_id, track, starting_level, check_only } = req.body;
   const targetStudent = repo.findStudentById(String(student_id || ""));
   if (targetStudent && !scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
     return res.status(403).json({
@@ -13344,7 +13405,8 @@ app.post("/api/adaptive-test/start", requireAuth, requireSchoolScope, (req, res)
     });
   }
   const todayStr = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
-  const userRole = String(currentUser.role || "").toUpperCase();
+  const userRole = String(currentUser.role || "").trim().toUpperCase();
+  const isEducatorOrAdmin = userRole !== "ALUNO" && userRole !== "STUDENT";
   const isStudentAttempt = userRole === "ALUNO" || userRole === "STUDENT" || req.body.isStudentAttempt;
   if (matchedAssessment && matchedAssessment.scheduled_date && isStudentAttempt) {
     if (matchedAssessment.scheduled_date !== todayStr) {
@@ -13354,11 +13416,32 @@ app.post("/api/adaptive-test/start", requireAuth, requireSchoolScope, (req, res)
         scheduled_date: matchedAssessment.scheduled_date
       });
     }
-    if (matchedAssessment.status === "Agendado") {
+    if (!check_only && matchedAssessment.status === "Agendado") {
       repo.saveAssessment({
         ...matchedAssessment,
         status: "Em Andamento"
       });
+    }
+  }
+  const validLevels = /* @__PURE__ */ new Set([
+    "Desbravador",
+    "Mochileiro",
+    "Navegador",
+    "Mergulhador",
+    "Alpinista",
+    "Aviador",
+    "Astronauta"
+  ]);
+  let validatedStartingLevel;
+  if (typeof starting_level === "string" && starting_level.trim().length > 0) {
+    const trimmedLevel = starting_level.trim();
+    if (!validLevels.has(trimmedLevel)) {
+      return res.status(400).json({
+        error: `N\xEDvel inicial inv\xE1lido: "${starting_level}". Utilize um dos 7 n\xEDveis da Matriz ATIVA (Desbravador a Astronauta).`
+      });
+    }
+    if (isEducatorOrAdmin) {
+      validatedStartingLevel = trimmedLevel;
     }
   }
   ensureServerMapaBankLoaded();
@@ -13374,12 +13457,25 @@ app.post("/api/adaptive-test/start", requireAuth, requireSchoolScope, (req, res)
     const question2 = getNextUnaskedQuestion(activeSkillCode, answeredIds, answeredIds.length);
     return res.json({ session: existingSession, question: question2, resumed: true });
   }
+  if (check_only) {
+    const suggestedSkill = getStartingSkillForStudent(targetStudent, targetTrack);
+    const suggestedNode = MAPA_COMPETENCY_TREE.find((n) => n.code === suggestedSkill);
+    return res.json({
+      session: null,
+      question: null,
+      resumed: false,
+      can_override_level: isEducatorOrAdmin,
+      suggested_skill: suggestedSkill,
+      suggested_level: suggestedNode?.level || targetStudent?.current_level || "Desbravador"
+    });
+  }
   const sessionId = `session-${Date.now()}`;
   const { session, question } = initializeAdaptiveSession({
     sessionId,
     assessmentId: assessment_id || "mapa-auto",
     student: targetStudent,
-    track: targetTrack
+    track: targetTrack,
+    startingLevel: validatedStartingLevel
   });
   repo.saveAdaptiveSession(session);
   res.json({ session, question, resumed: false });
@@ -13400,7 +13496,10 @@ app.post("/api/adaptive-test/answer", requireAuth, requireSchoolScope, (req, res
     selected_option_id,
     student_id,
     track,
-    override_is_correct
+    override_is_correct,
+    evaluation_mode,
+    speech_score,
+    speech_feedback
   } = req.body;
   let session = session_id ? repo.getAdaptiveSessionById(String(session_id)) : void 0;
   if (!session) {
@@ -13441,12 +13540,20 @@ app.post("/api/adaptive-test/answer", requireAuth, requireSchoolScope, (req, res
   const userRoleUpper = String(currentUser.role || "").trim().toUpperCase();
   const isEducatorOrAdmin = userRoleUpper !== "ALUNO" && userRoleUpper !== "STUDENT";
   const safeOverrideIsCorrect = typeof override_is_correct === "boolean" && (questionFormat === "speech_record" || questionFormat === "audio_listen" || isEducatorOrAdmin) ? override_is_correct : void 0;
+  const safeEvaluationMode = evaluation_mode === "option" || evaluation_mode === "speech_ai" || evaluation_mode === "presencial" ? evaluation_mode : void 0;
+  const safeSpeechScore = typeof speech_score === "number" && Number.isFinite(speech_score) ? Math.max(0, Math.min(100, Math.round(speech_score))) : void 0;
+  const safeSpeechFeedback = typeof speech_feedback === "string" && speech_feedback.trim().length > 0 ? speech_feedback.trim().slice(0, 600) : void 0;
   const outcome = processAdaptiveAnswer(
     session,
     question_id,
     selected_option_id,
     targetStudent,
-    safeOverrideIsCorrect
+    safeOverrideIsCorrect,
+    {
+      evaluationMode: safeEvaluationMode,
+      speechScore: safeSpeechScore,
+      speechFeedback: safeSpeechFeedback
+    }
   );
   repo.saveAdaptiveSession(outcome.session);
   let updatedStudent = targetStudent;
@@ -13463,6 +13570,71 @@ app.post("/api/adaptive-test/answer", requireAuth, requireSchoolScope, (req, res
   res.json({
     ...outcome,
     updatedStudent
+  });
+});
+app.get("/api/students/:id/mapa-history", requireAuth, requireSchoolScope, (req, res) => {
+  const scope = req.schoolScope;
+  const currentUser = req.authUser;
+  const studentId = String(req.params.id || "").trim();
+  if (!studentId) {
+    return res.status(400).json({ error: "ID do estudante inv\xE1lido." });
+  }
+  const targetStudent = repo.findStudentById(studentId);
+  if (!targetStudent) {
+    return res.status(404).json({ error: "Estudante n\xE3o encontrado." });
+  }
+  const roleUpper = String(currentUser.role || "").trim().toUpperCase();
+  const isStudentActor = roleUpper === "ALUNO" || roleUpper === "STUDENT";
+  if (isStudentActor) {
+    if (currentUser.studentId && currentUser.studentId !== targetStudent.id) {
+      return res.status(403).json({
+        error: "Acesso negado (403 Forbidden): estudantes podem visualizar apenas o pr\xF3prio hist\xF3rico do MAPA."
+      });
+    }
+  } else if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
+    return res.status(403).json({
+      error: "Acesso negado (403 Forbidden): este estudante n\xE3o pertence ao seu escopo de escola ou turma."
+    });
+  }
+  ensureServerMapaBankLoaded();
+  const allSessions = Object.values(repo.getAdaptiveSessions() || {});
+  const studentSessions = allSessions.filter((s) => s && s.student_id === targetStudent.id && Array.isArray(s.history) && s.history.length > 0).map((session) => {
+    const enrichedHistory = session.history.map((item) => {
+      const question = findQuestionById(item.question_id);
+      const correctOpt = question?.options.find((o) => o.id === question.correct_option_id);
+      const selectedOpt = item.selected_option_id ? question?.options.find((o) => o.id === item.selected_option_id) : void 0;
+      return {
+        ...item,
+        statement: item.statement || question?.statement,
+        skill_name: item.skill_name || question?.skill_name,
+        level: item.level || question?.level,
+        format: item.format || question?.format || "multiple_choice",
+        explanation: item.explanation || question?.explanation,
+        visual_svg: item.visual_svg || question?.visual_svg,
+        correct_option_id: item.correct_option_id || question?.correct_option_id,
+        correct_option_text: item.correct_option_text || correctOpt?.text || question?.expected_speech,
+        selected_option_text: item.selected_option_text || selectedOpt?.text
+      };
+    });
+    const lastTimestamp = session.finished_at || enrichedHistory[enrichedHistory.length - 1]?.timestamp || session.started_at || "";
+    return {
+      ...session,
+      started_at: session.started_at || enrichedHistory[0]?.timestamp,
+      finished_at: session.finished_at || (session.is_finished ? lastTimestamp : void 0),
+      history: enrichedHistory
+    };
+  }).sort((a, b) => {
+    const timeA = Date.parse(
+      a.finished_at || a.history[a.history.length - 1]?.timestamp || a.started_at || ""
+    ) || 0;
+    const timeB = Date.parse(
+      b.finished_at || b.history[b.history.length - 1]?.timestamp || b.started_at || ""
+    ) || 0;
+    return timeB - timeA;
+  });
+  res.json({
+    studentId: targetStudent.id,
+    sessions: studentSessions
   });
 });
 var ALLOWED_SPEECH_MIME_TYPES = /* @__PURE__ */ new Set([

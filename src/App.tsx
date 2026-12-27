@@ -17,7 +17,18 @@ import {
   clearPersistedClassroomSession,
   loadPersistedClassroomSession,
 } from './components/ClassroomModeView.tsx';
-import { Lock, ShieldAlert, Mail } from 'lucide-react';
+import {
+  Lock,
+  ShieldAlert,
+  Mail,
+  LayoutDashboard,
+  UserCheck,
+  ClipboardList,
+  Calendar,
+  BookOpen,
+  Menu,
+  Compass,
+} from 'lucide-react';
 import { api } from './services/api.ts';
 import {
   clearSessionToken,
@@ -78,6 +89,7 @@ export default function App() {
 
   // Modo Sala de Aula (tela cheia sem sidebar, com recuperação automática após reload)
   const [activeClassroomPlan, setActiveClassroomPlan] = useState<LessonPlan | null>(null);
+  const [mapaHistoryRefreshKey, setMapaHistoryRefreshKey] = useState(0);
 
   const [isLoadingInitial, setIsLoadingInitial] = useState(true);
 
@@ -354,6 +366,22 @@ export default function App() {
     );
   };
 
+  if (isLoadingInitial) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 font-['Plus_Jakarta_Sans',sans-serif]">
+        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm mb-4">
+          <Compass className="w-6 h-6" />
+        </div>
+        <p className="text-sm font-semibold text-slate-900 font-['Outfit']">
+          Carregando Plataforma ATIVA
+        </p>
+        <p className="text-xs text-slate-500 mt-1">
+          Verificando sessão e preparando sua área de trabalho...
+        </p>
+      </div>
+    );
+  }
+
   if (!currentUser) {
     return <LoginView usersList={usersList} onLoginSuccess={handleLoginSuccess} />;
   }
@@ -381,8 +409,26 @@ export default function App() {
     );
   }
 
+  const mobileNavItems: Array<{
+    id: TabType | 'more';
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = isStudent
+    ? [
+        { id: 'overview', label: 'Início', icon: LayoutDashboard },
+        { id: 'lesson_plans', label: 'Aulas', icon: Calendar },
+        { id: 'students', label: 'Turma', icon: UserCheck },
+        { id: 'methodology', label: 'Guia', icon: BookOpen },
+      ]
+    : [
+        { id: 'overview', label: 'Início', icon: LayoutDashboard },
+        { id: 'students', label: 'Alunos', icon: UserCheck },
+        { id: 'create_mapa', label: 'MAPA', icon: ClipboardList },
+        { id: 'more', label: 'Menu', icon: Menu },
+      ];
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-['Inter',sans-serif]">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-['Plus_Jakarta_Sans',sans-serif] pb-16 lg:pb-0">
       {/* Top Navbar with Responsive Toggles & Role Switcher */}
       <Navbar
         currentUser={currentUser}
@@ -517,6 +563,7 @@ export default function App() {
               onNavigateToStudents={() => setActiveTab('students')}
               onNavigateToPlanner={() => setActiveTab('planner')}
               onNavigateToMethodology={() => setActiveTab('methodology')}
+              mapaHistoryRefreshKey={mapaHistoryRefreshKey}
               onStartStudentQuiz={(studentId, track, assessmentId) => {
                 const std = students.find((s) => s.id === studentId) || students[0];
                 setActiveQuizStudent(std);
@@ -657,12 +704,50 @@ export default function App() {
           student={activeQuizStudent}
           track={activeQuizTrack}
           assessmentId={activeQuizAssessmentId || `mapa-${activeQuizStudent.id}-${activeQuizTrack}`}
-          onClose={() => setActiveQuizStudent(null)}
+          onClose={() => {
+            setActiveQuizStudent(null);
+            setMapaHistoryRefreshKey((k) => k + 1);
+          }}
           onTestFinished={(updated) => {
             handleStudentUpdated(updated);
+            setMapaHistoryRefreshKey((k) => k + 1);
           }}
         />
       )}
+
+      {/* Mobile Bottom Navigation Bar (1-tap access, compact height) */}
+      <nav
+        aria-label="Navegação rápida mobile"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-2 flex items-center justify-around print:hidden"
+      >
+        {mobileNavItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = item.id !== 'more' && activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                if (item.id === 'more') {
+                  setMobileSidebarOpen(true);
+                  return;
+                }
+                setActiveTab(item.id);
+                setStepperInitialStudents([]);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`flex flex-col items-center justify-center gap-0.5 min-w-[60px] min-h-[44px] px-2 rounded-xl transition cursor-pointer ${
+                isActive
+                  ? 'text-blue-700 font-semibold'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              <Icon className={`w-5 h-5 ${isActive ? 'text-blue-600' : ''}`} />
+              <span className="text-[11px] leading-none whitespace-nowrap">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Global Footer - Visible on all screens */}
       <Footer />

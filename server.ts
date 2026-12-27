@@ -13,6 +13,7 @@ import {
 import {
   ATIVA_COMPETENCY_TREE,
   ATIVA_TRACKS,
+  MAPA_COMPETENCY_TREE,
   isMapaEvaluatedTrack,
 } from './src/data/ativaMatrix.js';
 import {
@@ -5234,7 +5235,7 @@ app.post('/api/adaptive-test/start', requireAuth, requireSchoolScope, (req: Requ
     });
   }
 
-  const { assessment_id, student_id, track } = req.body;
+  const { assessment_id, student_id, track, starting_level, check_only } = req.body;
   const targetStudent = repo.findStudentById(String(student_id || ''));
   if (targetStudent && !scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
     return res.status(403).json({
@@ -5258,7 +5259,8 @@ app.post('/api/adaptive-test/start', requireAuth, requireSchoolScope, (req: Requ
   }
 
   const todayStr = new Date().toISOString().split('T')[0];
-  const userRole = String(currentUser.role || '').toUpperCase();
+  const userRole = String(currentUser.role || '').trim().toUpperCase();
+  const isEducatorOrAdmin = userRole !== 'ALUNO' && userRole !== 'STUDENT';
   const isStudentAttempt =
     userRole === 'ALUNO' || userRole === 'STUDENT' || req.body.isStudentAttempt;
 
@@ -5270,11 +5272,34 @@ app.post('/api/adaptive-test/start', requireAuth, requireSchoolScope, (req: Requ
         scheduled_date: matchedAssessment.scheduled_date,
       });
     }
-    if (matchedAssessment.status === 'Agendado') {
+    if (!check_only && matchedAssessment.status === 'Agendado') {
       repo.saveAssessment({
         ...matchedAssessment,
         status: 'Em Andamento',
       });
+    }
+  }
+
+  // Valida starting_level opcional (aceito apenas para educadores/admins)
+  const validLevels = new Set<StudentLevel>([
+    'Desbravador',
+    'Mochileiro',
+    'Navegador',
+    'Mergulhador',
+    'Alpinista',
+    'Aviador',
+    'Astronauta',
+  ]);
+  let validatedStartingLevel: StudentLevel | undefined;
+  if (typeof starting_level === 'string' && starting_level.trim().length > 0) {
+    const trimmedLevel = starting_level.trim() as StudentLevel;
+    if (!validLevels.has(trimmedLevel)) {
+      return res.status(400).json({
+        error: `Nível inicial inválido: "${starting_level}". Utilize um dos 7 níveis da Matriz ATIVA (Desbravador a Astronauta).`,
+      });
+    }
+    if (isEducatorOrAdmin) {
+      validatedStartingLevel = trimmedLevel;
     }
   }
 
@@ -5296,12 +5321,27 @@ app.post('/api/adaptive-test/start', requireAuth, requireSchoolScope, (req: Requ
     return res.json({ session: existingSession, question, resumed: true });
   }
 
+  // Modo de inspeção pré-início: informa se há sessão em aberto e a sugestão automática sem criar sessão ainda
+  if (check_only) {
+    const suggestedSkill = getStartingSkillForStudent(targetStudent, targetTrack);
+    const suggestedNode = MAPA_COMPETENCY_TREE.find((n) => n.code === suggestedSkill);
+    return res.json({
+      session: null,
+      question: null,
+      resumed: false,
+      can_override_level: isEducatorOrAdmin,
+      suggested_skill: suggestedSkill,
+      suggested_level: suggestedNode?.level || targetStudent?.current_level || 'Desbravador',
+    });
+  }
+
   const sessionId = `session-${Date.now()}`;
   const { session, question } = initializeAdaptiveSession({
     sessionId,
     assessmentId: assessment_id || 'mapa-auto',
     student: targetStudent,
     track: targetTrack,
+    startingLevel: validatedStartingLevel,
   });
 
   repo.saveAdaptiveSession(session);
@@ -5328,6 +5368,9 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
     student_id,
     track,
     override_is_correct,
+    evaluation_mode,
+    speech_score,
+    speech_feedback,
   } = req.body;
   let session = session_id ? repo.getAdaptiveSessionById(String(session_id)) : undefined;
 
@@ -5381,12 +5424,32 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
       ? override_is_correct
       : undefined;
 
+  const safeEvaluationMode =
+    evaluation_mode === 'option' ||
+    evaluation_mode === 'speech_ai' ||
+    evaluation_mode === 'presencial'
+      ? evaluation_mode
+      : undefined;
+  const safeSpeechScore =
+    typeof speech_score === 'number' && Number.isFinite(speech_score)
+      ? Math.max(0, Math.min(100, Math.round(speech_score)))
+      : undefined;
+  const safeSpeechFeedback =
+    typeof speech_feedback === 'string' && speech_feedback.trim().length > 0
+      ? speech_feedback.trim().slice(0, 600)
+      : undefined;
+
   const outcome = processAdaptiveAnswer(
     session,
     question_id,
     selected_option_id,
     targetStudent,
-    safeOverrideIsCorrect
+    safeOverrideIsCorrect,
+    {
+      evaluationMode: safeEvaluationMode,
+      speechScore: safeSpeechScore,
+      speechFeedback: safeSpeechFeedback,
+    }
   );
 
   repo.saveAdaptiveSession(outcome.session);
@@ -5411,6 +5474,95 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
   res.json({
     ...outcome,
     updatedStudent,
+  });
+});
+
+// 10a. Histórico Detalhado de Respostas do Aluno no MAPA (com enriquecimento pelo banco)
+app.get('/api/students/:id/mapa-history', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
+  const scope = req.schoolScope!;
+  const currentUser = req.authUser!;
+  const studentId = String(req.params.id || '').trim();
+
+  if (!studentId) {
+    return res.status(400).json({ error: 'ID do estudante inválido.' });
+  }
+
+  const targetStudent = repo.findStudentById(studentId);
+  if (!targetStudent) {
+    return res.status(404).json({ error: 'Estudante não encontrado.' });
+  }
+
+  const roleUpper = String(currentUser.role || '').trim().toUpperCase();
+  const isStudentActor = roleUpper === 'ALUNO' || roleUpper === 'STUDENT';
+
+  if (isStudentActor) {
+    if (currentUser.studentId && currentUser.studentId !== targetStudent.id) {
+      return res.status(403).json({
+        error: 'Acesso negado (403 Forbidden): estudantes podem visualizar apenas o próprio histórico do MAPA.',
+      });
+    }
+  } else if (!scope.isGlobalAdmin && !scope.allowedClassIds.has(targetStudent.class_id)) {
+    return res.status(403).json({
+      error: 'Acesso negado (403 Forbidden): este estudante não pertence ao seu escopo de escola ou turma.',
+    });
+  }
+
+  ensureServerMapaBankLoaded();
+
+  const allSessions = Object.values(repo.getAdaptiveSessions() || {});
+  const studentSessions = allSessions
+    .filter((s) => s && s.student_id === targetStudent.id && Array.isArray(s.history) && s.history.length > 0)
+    .map((session) => {
+      const enrichedHistory = session.history.map((item) => {
+        const question = findQuestionById(item.question_id);
+        const correctOpt = question?.options.find((o) => o.id === question.correct_option_id);
+        const selectedOpt = item.selected_option_id
+          ? question?.options.find((o) => o.id === item.selected_option_id)
+          : undefined;
+
+        return {
+          ...item,
+          statement: item.statement || question?.statement,
+          skill_name: item.skill_name || question?.skill_name,
+          level: item.level || question?.level,
+          format: item.format || question?.format || 'multiple_choice',
+          explanation: item.explanation || question?.explanation,
+          visual_svg: item.visual_svg || question?.visual_svg,
+          correct_option_id: item.correct_option_id || question?.correct_option_id,
+          correct_option_text:
+            item.correct_option_text ||
+            correctOpt?.text ||
+            question?.expected_speech,
+          selected_option_text: item.selected_option_text || selectedOpt?.text,
+        };
+      });
+
+      const lastTimestamp =
+        session.finished_at ||
+        enrichedHistory[enrichedHistory.length - 1]?.timestamp ||
+        session.started_at ||
+        '';
+
+      return {
+        ...session,
+        started_at: session.started_at || enrichedHistory[0]?.timestamp,
+        finished_at: session.finished_at || (session.is_finished ? lastTimestamp : undefined),
+        history: enrichedHistory,
+      };
+    })
+    .sort((a, b) => {
+      const timeA = Date.parse(
+        a.finished_at || a.history[a.history.length - 1]?.timestamp || a.started_at || ''
+      ) || 0;
+      const timeB = Date.parse(
+        b.finished_at || b.history[b.history.length - 1]?.timestamp || b.started_at || ''
+      ) || 0;
+      return timeB - timeA;
+    });
+
+  res.json({
+    studentId: targetStudent.id,
+    sessions: studentSessions,
   });
 });
 

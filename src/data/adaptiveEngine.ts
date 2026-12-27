@@ -8,12 +8,22 @@ import type {
 import { MAPA_COMPETENCY_TREE, isMapaEvaluatedTrack } from './ativaMatrix.js';
 import {
   COMPREHENSIVE_QUESTIONS,
+  VALID_STUDENT_LEVELS,
   findQuestionById,
+  getFirstSkillForLevel,
   getNextUnaskedQuestion,
   getOrderedSkillsForTrack,
   getQuestionsForSkill,
   getStartingSkillForStudent,
+  isValidStudentLevel,
 } from './allCompetencyBank.js';
+
+export {
+  VALID_STUDENT_LEVELS,
+  getFirstSkillForLevel,
+  getStartingSkillForStudent,
+  isValidStudentLevel,
+};
 
 export interface AdaptiveStepOutcome {
   session: AdaptiveTestSession;
@@ -32,14 +42,16 @@ export interface AdaptiveStepOutcome {
 /**
  * Starts an adaptive MAPA test session for a student.
  * Restrito exclusivamente às 4 trilhas cognitivas mensuráveis: Leitura, Matemática, Redação e Inglês.
- * - If student has prior results, begins at next candidate competency.
- * - If first MAPA, sets initial competency based on student's age and expected level.
+ * - Prioridade 1: Override manual do professor (`startingLevel`).
+ * - Prioridade 2: Se o estudante já possui `mastered_skills` na trilha, inicia na competência seguinte.
+ * - Prioridade 3: No 1º MAPA, utiliza a idade como critério primário (ou `current_level` se idade ausente).
  */
 export function initializeAdaptiveSession(params: {
   sessionId: string;
   assessmentId: string;
   student: Student | null | undefined;
   track: KnowledgeTrack;
+  startingLevel?: StudentLevel | null;
 }): { session: AdaptiveTestSession; question: AdaptiveQuestion } {
   const track = params.track || 'Leitura';
   if (!isMapaEvaluatedTrack(track)) {
@@ -48,7 +60,11 @@ export function initializeAdaptiveSession(params: {
     );
   }
   const orderedSkills = getOrderedSkillsForTrack(track);
-  const startingSkillCode = getStartingSkillForStudent(params.student, track);
+  const startingSkillCode = getStartingSkillForStudent(
+    params.student,
+    track,
+    params.startingLevel
+  );
 
   const initialSkillIndex = Math.max(0, orderedSkills.indexOf(startingSkillCode));
   const activeSkillCode = orderedSkills[initialSkillIndex] || orderedSkills[0];
@@ -65,6 +81,7 @@ export function initializeAdaptiveSession(params: {
     skill_consecutive_hits: {},
     skill_consecutive_misses: {},
     is_finished: false,
+    started_at: new Date().toISOString(),
     history: [],
   };
 
@@ -85,7 +102,12 @@ export function processAdaptiveAnswer(
   questionId: string,
   selectedOptionId: string,
   student?: Student | null,
-  overrideIsCorrect?: boolean
+  overrideIsCorrect?: boolean,
+  meta?: {
+    evaluationMode?: 'option' | 'speech_ai' | 'presencial';
+    speechScore?: number;
+    speechFeedback?: string;
+  }
 ): AdaptiveStepOutcome {
   const track = session.track || 'Leitura';
   if (!isMapaEvaluatedTrack(track)) {
@@ -111,12 +133,51 @@ export function processAdaptiveAnswer(
           question.options.find((o) => o.id === question.correct_option_id)?.text
       : false;
 
-  // Record in history
+  const selectedOption = question?.options.find((o) => o.id === selectedOptionId);
+  const correctOption = question?.options.find((o) => o.id === question.correct_option_id);
+  const inferredEvaluationMode: 'option' | 'speech_ai' | 'presencial' =
+    meta?.evaluationMode ||
+    (selectedOptionId.startsWith('__speech_')
+      ? 'speech_ai'
+      : selectedOptionId.startsWith('__presencial_')
+      ? 'presencial'
+      : 'option');
+
+  const selectedOptionText =
+    selectedOption?.text ||
+    (inferredEvaluationMode === 'speech_ai'
+      ? isCorrect
+        ? 'Leitura/fala avaliada como dominada pela IA'
+        : 'Leitura/fala avaliada em desenvolvimento pela IA'
+      : inferredEvaluationMode === 'presencial'
+      ? isCorrect
+        ? 'Avaliação presencial: Domina'
+        : 'Avaliação presencial: Em desenvolvimento'
+      : undefined);
+
+  const correctOptionText =
+    correctOption?.text ||
+    question?.expected_speech ||
+    undefined;
+
+  // Record in history with rich pedagogical metadata
   session.history.push({
     question_id: questionId,
     skill_code: currentSkillCode,
     is_correct: isCorrect,
     timestamp: new Date().toISOString(),
+    selected_option_id: selectedOptionId,
+    selected_option_text: selectedOptionText,
+    correct_option_id: question?.correct_option_id,
+    correct_option_text: correctOptionText,
+    statement: question?.statement,
+    skill_name: question?.skill_name,
+    level: question?.level,
+    format: question?.format || 'multiple_choice',
+    explanation: question?.explanation,
+    evaluation_mode: inferredEvaluationMode,
+    ...(typeof meta?.speechScore === 'number' ? { speech_score: meta.speechScore } : {}),
+    ...(meta?.speechFeedback ? { speech_feedback: meta.speechFeedback } : {}),
   });
 
   // Update consecutive hit/miss streaks for currentSkillCode
@@ -148,6 +209,7 @@ export function processAdaptiveAnswer(
 
     if (hitsK >= 2 && missesKNext >= 2) {
       session.is_finished = true;
+      session.finished_at = new Date().toISOString();
       const nodeMastered = MAPA_COMPETENCY_TREE.find((n) => n.code === k);
       const nodeProximal = MAPA_COMPETENCY_TREE.find((n) => n.code === kNext);
 
@@ -167,6 +229,7 @@ export function processAdaptiveAnswer(
   // Check if student is at absolute zero (failed 2 consecutively at baseline index 0)
   if (currentIdx === 0 && currentMisses >= 2) {
     session.is_finished = true;
+    session.finished_at = new Date().toISOString();
     const baseCode = orderedSkills[0];
     const baseNode = MAPA_COMPETENCY_TREE.find((n) => n.code === baseCode);
 
@@ -190,6 +253,7 @@ export function processAdaptiveAnswer(
   // Check if student reached top of track and mastered last competency
   if (currentIdx === orderedSkills.length - 1 && currentHits >= 2) {
     session.is_finished = true;
+    session.finished_at = new Date().toISOString();
     const topCode = orderedSkills[orderedSkills.length - 1];
     const topNode = MAPA_COMPETENCY_TREE.find((n) => n.code === topCode);
 

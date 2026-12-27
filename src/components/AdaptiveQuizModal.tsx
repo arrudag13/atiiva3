@@ -20,6 +20,8 @@ import {
   Loader2,
   UserCheck,
   ArrowRight,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import type {
   AdaptiveQuestion,
@@ -32,7 +34,13 @@ import type {
 } from '../types/index.ts';
 import { LevelBadge } from './LevelBadge.tsx';
 import { api } from '../services/api.ts';
-import { getNextUnaskedQuestion, getOrderedSkillsForTrack } from '../data/allCompetencyBank.ts';
+import {
+  VALID_STUDENT_LEVELS,
+  getNextUnaskedQuestion,
+  getOrderedSkillsForTrack,
+  getStartingSkillForStudent,
+} from '../data/allCompetencyBank.ts';
+import { MAPA_COMPETENCY_TREE } from '../data/ativaMatrix.ts';
 import { sanitizeInlineSvg } from '../utils/svgSanitizer.ts';
 
 interface AdaptiveQuizModalProps {
@@ -97,6 +105,11 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
   } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Pre-start state (only shown when no unfinished session exists to resume)
+  const [awaitingStart, setAwaitingStart] = useState(false);
+  const [isStartingSession, setIsStartingSession] = useState(false);
+  const [selectedStartingLevel, setSelectedStartingLevel] = useState<'' | StudentLevel>('');
+
   // Multimodal audio_listen state (Web Speech API)
   const [audioSpeed, setAudioSpeed] = useState<0.85 | 1.0>(1.0);
   const [isSpeakingAudio, setIsSpeakingAudio] = useState(false);
@@ -122,6 +135,7 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
     rationale: string;
   } | null>(null);
   const [updatedStudent, setUpdatedStudent] = useState<Student | null>(null);
+  const [showSessionReview, setShowSessionReview] = useState(false);
 
   // Refs for timers & media cleanup
   const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -245,20 +259,65 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
     setIsSubmitting(false);
   };
 
-  // Start adaptive session on mount - GUARANTEED to execute ONCE only
+  const previewStartingSkill = useMemo(() => {
+    const code = getStartingSkillForStudent(
+      student,
+      track,
+      selectedStartingLevel || undefined
+    );
+    const node = MAPA_COMPETENCY_TREE.find((n) => n.code === code);
+    return {
+      code,
+      name: node?.name || '',
+      level: (node?.level || selectedStartingLevel || student.current_level || 'Desbravador') as StudentLevel,
+    };
+  }, [student, track, selectedStartingLevel]);
+
+  const handleStartSession = async (overrideLevel?: '' | StudentLevel) => {
+    const levelToUse = overrideLevel !== undefined ? overrideLevel : selectedStartingLevel;
+    setIsStartingSession(true);
+    setErrorMessage(null);
+    try {
+      const data = await api.startAdaptiveSession({
+        assessment_id: stableAssessmentId,
+        student_id: student.id,
+        track,
+        ...(levelToUse ? { starting_level: levelToUse } : {}),
+      });
+      setSession(data.session);
+      setCurrentQuestion(data.question);
+      setAwaitingStart(false);
+    } catch (err: any) {
+      console.error(err);
+      setErrorMessage(err.message || 'Erro ao iniciar o MAPA adaptativo.');
+    } finally {
+      setIsStartingSession(false);
+    }
+  };
+
+  // Check for unfinished session on mount - GUARANTEED to execute ONCE only
   useEffect(() => {
     if (isInitializedRef.current) return;
     isInitializedRef.current = true;
 
     api
-      .startAdaptiveSession({
+      .checkAdaptiveSession({
         assessment_id: stableAssessmentId,
         student_id: student.id,
         track,
       })
-      .then((data) => {
-        setSession(data.session);
-        setCurrentQuestion(data.question);
+      .then((check) => {
+        if (check.resumed && check.session && check.question) {
+          setSession(check.session);
+          setCurrentQuestion(check.question);
+          setAwaitingStart(false);
+          return;
+        }
+        if (check.can_override_level === false) {
+          void handleStartSession('');
+          return;
+        }
+        setAwaitingStart(true);
       })
       .catch((err) => {
         console.error(err);
@@ -292,6 +351,11 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
       selected_option_id: params.selectedOptionId,
       student_id: student.id,
       track,
+      evaluation_mode: params.evaluationMode,
+      ...(typeof params.speechScore === 'number' ? { speech_score: params.speechScore } : {}),
+      ...(params.evaluationMode === 'speech_ai' && params.explanation
+        ? { speech_feedback: params.explanation }
+        : {}),
       ...(typeof params.overrideIsCorrect === 'boolean'
         ? { override_is_correct: params.overrideIsCorrect }
         : {}),
@@ -609,8 +673,8 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
         {/* Top Header */}
         <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm">
-              <Compass className="w-5 h-5 animate-spin-slow" />
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <Compass className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -723,15 +787,79 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
               <strong>Parecer da Matriz ATIVA:</strong> {finalZdp.rationale}
             </div>
 
+            {/* Expandable Session Answer Review */}
+            {session && session.history.length > 0 && (
+              <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white">
+                <button
+                  type="button"
+                  onClick={() => setShowSessionReview((prev) => !prev)}
+                  aria-expanded={showSessionReview}
+                  className="w-full px-4 py-3.5 min-h-[44px] flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition cursor-pointer"
+                >
+                  <div className="text-xs font-semibold text-slate-800 tabular-nums">
+                    Revisar respostas desta sessão ({session.history.filter((h) => h.is_correct).length}/
+                    {session.history.length} acertos)
+                  </div>
+                  {showSessionReview ? (
+                    <ChevronUp className="w-4 h-4 text-slate-500 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
+                  )}
+                </button>
+
+                {showSessionReview && (
+                  <ol className="divide-y divide-slate-100 border-t border-slate-100 max-h-64 overflow-y-auto">
+                    {session.history.map((item, idx) => (
+                      <li key={`${item.question_id}-${idx}`} className="p-3.5 space-y-1.5 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono font-semibold text-slate-700 tabular-nums">
+                            Q{idx + 1} · {item.skill_code}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 font-semibold ${
+                              item.is_correct ? 'text-emerald-700' : 'text-rose-700'
+                            }`}
+                          >
+                            {item.is_correct ? (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            ) : (
+                              <XCircle className="w-3.5 h-3.5" />
+                            )}
+                            <span>{item.is_correct ? 'Acertou' : 'Em desenvolvimento'}</span>
+                          </span>
+                        </div>
+                        {item.statement && (
+                          <p className="text-slate-800 font-medium leading-snug">{item.statement}</p>
+                        )}
+                        {item.selected_option_text && (
+                          <p className="text-slate-600">
+                            <span className="font-semibold text-slate-700">Resposta: </span>
+                            {item.selected_option_text}
+                          </p>
+                        )}
+                        {!item.is_correct && item.correct_option_text && (
+                          <p className="text-slate-600">
+                            <span className="font-semibold text-slate-700">Esperado: </span>
+                            {item.correct_option_text}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            )}
+
             <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
               <button
+                type="button"
                 onClick={() => {
                   if (updatedStudent) {
                     onTestFinished(updatedStudent, finalZdp);
                   }
                   onClose();
                 }}
-                className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
+                className="w-full sm:w-auto px-6 py-3 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition cursor-pointer"
               >
                 Concluir e Salvar no Portfólio
               </button>
@@ -1159,6 +1287,84 @@ export const AdaptiveQuizModal: React.FC<AdaptiveQuizModalProps> = ({
                 className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-xs shadow-xs transition cursor-pointer"
               >
                 Voltar à Página Principal
+              </button>
+            </div>
+          </div>
+        ) : awaitingStart ? (
+          <div className="space-y-5 py-2 animate-in fade-in duration-200">
+            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-bold text-slate-900">
+                    Pronto para iniciar o MAPA de {track}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Estudante: <strong>{student.name}</strong>
+                    {typeof student.age === 'number' && student.age > 0 ? ` • ${student.age} anos` : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-100">
+                  <span className="font-mono">{previewStartingSkill.code}</span>
+                  <span>•</span>
+                  <span>{previewStartingSkill.level}</span>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-200/70 space-y-1.5">
+                <label
+                  htmlFor="mapa-starting-level"
+                  className="block text-xs font-bold text-slate-700"
+                >
+                  Nível inicial
+                </label>
+                <select
+                  id="mapa-starting-level"
+                  value={selectedStartingLevel}
+                  onChange={(e) => setSelectedStartingLevel(e.target.value as '' | StudentLevel)}
+                  disabled={isStartingSession}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition"
+                >
+                  <option value="">Automático (por histórico/idade)</option>
+                  {VALID_STUDENT_LEVELS.map((lvl) => (
+                    <option key={lvl} value={lvl}>
+                      {lvl}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  {selectedStartingLevel
+                    ? `Ajuste manual ativo: inicia na primeira competência de ${selectedStartingLevel} (${previewStartingSkill.code}).`
+                    : `No modo automático, o ponto de partida usa o histórico na trilha ou a idade do estudante (${previewStartingSkill.code} — ${previewStartingSkill.level}). Ajuste acima apenas em casos de defasagem ou avanço escolar.`}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isStartingSession}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleStartSession()}
+                disabled={isStartingSession}
+                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm inline-flex items-center gap-2 transition cursor-pointer disabled:opacity-60"
+              >
+                {isStartingSession ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Iniciando...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Iniciar MAPA</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
               </button>
             </div>
           </div>

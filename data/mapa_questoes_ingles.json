@@ -1338,10 +1338,10 @@
     "format": "multiple_choice",
     "stem": "Leia as instruções de um experimento escolar em inglês: 'Step 1: Fill a clear glass halfway with warm water. Step 2: Add two spoons of salt and stir slowly until the salt disappears. Step 3: Place an egg gently in the glass and observe if it floats.' Segundo as instruções, o que deve ser feito ANTES de colocar o ovo no copo?",
     "options": [
-      "Fritar o ovo em água fria.",
-      "Dissolver duas colheres de sal em meio copo de água morna, mexendo devagar.",
-      "Esvaziar completamente o copo de vidro.",
-      "Misturar açúcar e gelo dentro do copo."
+      "Fritar o ovo inteiro em uma panela rasa com água bem fria.",
+      "Dissolver duas colheres de sal em meio copo de água morna.",
+      "Esvaziar completamente o copo de vidro antes de começar o teste.",
+      "Misturar duas colheres de açúcar com cubos de gelo no copo."
     ],
     "correctIndex": 1,
     "explanation": "Os passos 1 e 2 instruem encher meio copo com água morna e mexer duas colheres de sal até dissolver ('until the salt disappears') antes do passo 3."
@@ -1576,12 +1576,12 @@
     "track": "Inglês",
     "level": "Navegador",
     "format": "multiple_choice",
-    "stem": "Escolha o conectivo correto para expressar CAUSA/MOTIVO (porque): 'Pedro got a high grade on the math test ________ he studied every afternoon.'",
+    "stem": "Escolha o trecho com o conectivo correto para expressar CAUSA/MOTIVO (porque): 'Pedro got a high grade on the math test ________.'",
     "options": [
-      "so",
-      "because",
-      "but",
-      "and"
+      "so he studied every day",
+      "because he studied every day",
+      "but he studied every day",
+      "and he studied every day"
     ],
     "correctIndex": 1,
     "explanation": "'Because' explica a causa da boa nota ('porque ele estudou todas as tardes')."
@@ -1746,10 +1746,10 @@
     "format": "multiple_choice",
     "stem": "No trecho 'The auditorium was COMPLETELY full, so latecomers had to wait OUTSIDE', os advérbios COMPLETELY e OUTSIDE expressam, respectivamente:",
     "options": [
-      "Tempo e modo.",
-      "Modo e tempo.",
-      "Lugar e intensidade.",
-      "Intensidade ('completamente') e lugar ('do lado de fora')."
+      "Tempo (\"quando ocorreu\") e modo (\"como ocorreu\").",
+      "Modo (\"de que jeito\") e tempo (\"em que momento\").",
+      "Lugar (\"onde ocorreu\") e intensidade (\"quanto\").",
+      "Intensidade (\"completamente\") e lugar (\"do lado de fora\")."
     ],
     "correctIndex": 3,
     "explanation": "'Completely' modifica o adjetivo 'full' indicando intensidade/grau total, e 'outside' indica o lugar onde os atrasados aguardaram."
@@ -2122,10 +2122,10 @@
     "format": "multiple_choice",
     "stem": "No trecho 'SEVERAL museums in the city offer free admission on Sundays', qual sentido o quantificador SEVERAL expressa?",
     "options": [
-      "Apenas um único museu.",
-      "Exatamente dois museus.",
-      "Nenhum museu da cidade.",
-      "Vários / diversos museus (mais de dois, mas não necessariamente todos)."
+      "Apenas um único museu aberto aos domingos na cidade.",
+      "Exatamente dois museus específicos citados no texto.",
+      "Nenhum museu da cidade com entrada gratuita.",
+      "Vários museus (mais de dois, mas não todos)."
     ],
     "correctIndex": 3,
     "explanation": "'Several' indica uma quantidade indefinida plural moderada ('vários / diversos'), sempre usado com substantivos contáveis no plural."
@@ -2170,10 +2170,10 @@
     "format": "multiple_choice",
     "stem": "Leia a passagem narrativa em inglês: 'EVEN THOUGH the team had lost the first two matches, they refused to give up and eventually won the championship.' Qual valor semântico EVEN THOUGH introduz?",
     "options": [
-      "Finalidade (para que perdessem os jogos).",
-      "Motivo principal da vitória no campeonato.",
-      "Concessão enfática ('mesmo que / apesar de terem perdido'), destacando a superação.",
-      "Comparação de igualdade entre as equipes."
+      "Finalidade (para que a equipe perdesse os jogos iniciais).",
+      "Causa direta que garantiu a vitória imediata no campeonato.",
+      "Concessão enfática (\"mesmo tendo perdido\"), destacando superação.",
+      "Comparação de igualdade entre todas as equipes do torneio."
     ],
     "correctIndex": 2,
     "explanation": "'Even though' expressa concessão forte ('embora / mesmo tendo perdido'), mostrando um obstáculo que não impediu o resultado final."
@@ -2218,10 +2218,10 @@
     "format": "multiple_choice",
     "stem": "Leia o trecho lírico em inglês: 'The night wind whispered secrets through the tall pine trees while the moon watched over the quiet valley.' Qual figura de linguagem predomina nesse verso?",
     "options": [
-      "Hipérbole (hyperbole)",
-      "Personificação (personification), pois atribui ações humanas ('whispered', 'watched') ao vento e à lua.",
-      "Símile (simile)",
-      "Ironia (irony)"
+      "Hipérbole (hyperbole), exagerando o tamanho real das árvores da floresta.",
+      "Personificação (personification), atribuindo ações humanas ao vento e à lua.",
+      "Símile (simile), comparando a lua ao vale por meio da palavra \"like\".",
+      "Ironia (irony), afirmando o oposto exato do que se pretende comunicar."
     ],
     "correctIndex": 1,
     "explanation": "Atribuir comportamentos humanos ('sussurrou segredos', 'vigiou') a elementos da natureza ('wind', 'moon') caracteriza a personificação."
@@ -2234,10 +2234,10 @@
     "format": "multiple_choice",
     "stem": "Leia o verso de uma canção em inglês: 'Her voice was AS bright AS morning sunlight on calm water.' Qual figura de linguagem está presente nessa comparação explícita?",
     "options": [
-      "Personificação (personification)",
-      "Hipérbole (hyperbole)",
-      "Símile (simile), marcada pela estrutura comparativa 'as ... as'.",
-      "Metonímia (metonymy)"
+      "Personificação (personification), dando ações humanas à luz da manhã.",
+      "Hipérbole (hyperbole), exagerando o volume sonoro de uma canção.",
+      "Símile (simile), marcada pela comparação explícita \"as ... as\".",
+      "Metonímia (metonymy), trocando a cantora por um instrumento musical."
     ],
     "correctIndex": 2,
     "explanation": "Em inglês, a comparação explícita utilizando 'like' ou 'as ... as' denomina-se símile (simile)."
@@ -2250,10 +2250,10 @@
     "format": "multiple_choice",
     "stem": "Leia o verso expressivo em inglês: 'I have walked a million miles just to hear your laughter again.' Que figura de linguagem o autor emprega com 'a million miles'?",
     "options": [
-      "Símile (simile)",
-      "Personificação (personification)",
-      "Aliteração (alliteration)",
-      "Hipérbole (hyperbole), usando um exagero intencional para enfatizar o esforço e o afeto."
+      "Símile (simile), comparando a caminhada com o riso usando \"like\".",
+      "Personificação (personification), atribuindo fala humana às milhas.",
+      "Aliteração (alliteration), repetindo o mesmo som consonantal no verso.",
+      "Hipérbole (hyperbole), usando exagero intencional para enfatizar afeto."
     ],
     "correctIndex": 3,
     "explanation": "Caminhar 'um milhão de milhas' é um exagero poético deliberado (hyperbole) para intensificar a emoção expressa."
@@ -2265,9 +2265,9 @@
     "level": "Alpinista",
     "format": "speech_record",
     "audioLang": "en-US",
-    "stem": "Fala contínua (3 a 4 frases em inglês): toque no microfone e conte sobre um desafio escolar ou pessoal que você superou recentemente, explicando qual era o problema e como você o resolveu.",
-    "expectedSpeech": "Last month, I struggled with a difficult math topic, so I asked my teacher for extra exercises. At first I made several mistakes, I mean, I misunderstood one formula, but after practicing every day I finally mastered it.",
-    "speechRubric": "Avaliar fluência contínua em inglês (ao menos 2 a 3 frases conectadas sobre um desafio real ou simulado), uso coerente de tempos passados e conectivos, e autonomia comunicativa (eventual autocorreção natural como 'I mean' ou 'actually' deve ser vista positivamente).",
+    "stem": "Fala contínua (2 frases curtas em inglês): toque no microfone e conte sobre um desafio escolar recente que você superou, indicando o problema e como o resolveu.",
+    "expectedSpeech": "Last month, I struggled with a math formula, I mean, a geometry problem, so I practiced daily until I mastered it.",
+    "speechRubric": "Avaliar fluência contínua em inglês em resposta objetiva (15–24 palavras, ~8–10s), uso coerente de verbos no passado e autonomia comunicativa (eventual autocorreção natural como \"I mean\" ou \"actually\" conta positivamente).",
     "explanation": "Avalia a fluência oral sustentada e a autonomia narrativa ao relatar resolução de problemas em inglês."
   },
   {
@@ -2277,9 +2277,9 @@
     "level": "Alpinista",
     "format": "speech_record",
     "audioLang": "en-US",
-    "stem": "Comparação oral em inglês: toque no microfone e compare estudar em grupo com estudar sozinho em 2 a 3 frases, citando pelo menos uma vantagem de cada opção (use conectivos como 'whereas', 'although' ou 'however').",
-    "expectedSpeech": "Studying in a group helps us share different ideas quickly, whereas studying alone makes it easier to stay focused. Although I enjoy both, I usually review alone before exams.",
-    "speechRubric": "Avaliar se o aluno sustenta fala contínua comparando estudo individual e em grupo em inglês, empregando ao menos um conectivo de contraste/comparação com clareza e autonomia.",
+    "stem": "Comparação oral em inglês (1 a 2 frases curtas): toque no microfone e compare estudar em grupo com estudar sozinho, usando um conectivo como \"whereas\" ou \"although\".",
+    "expectedSpeech": "Studying in groups helps us share ideas quickly, whereas studying alone keeps me focused, so I prefer solo review.",
+    "speechRubric": "Avaliar fluência contínua ao comparar estudo em grupo e individual em inglês (~8–10s), empregando corretamente conectivo de contraste/comparação e boa pronúncia.",
     "explanation": "Avalia a fluência contínua e a articulação de comparações e nuances argumentativas em língua inglesa."
   },
   {
@@ -2289,9 +2289,9 @@
     "level": "Alpinista",
     "format": "speech_record",
     "audioLang": "en-US",
-    "stem": "Síntese oral em inglês: toque no microfone e explique em 3 frases por que aprender uma segunda língua abre oportunidades para estudantes hoje em dia.",
-    "expectedSpeech": "Learning a second language allows students to access scientific articles and connect with people worldwide. Moreover, it improves memory and problem-solving skills. Therefore, practicing every week is a great investment in our future.",
-    "speechRubric": "Avaliar fluência contínua, organização lógica (ideia principal + justificativa/conclusão) e clareza de pronúncia em inglês; pequenas hesitações seguidas de autocorreção autônoma demonstram proficiência comunicativa.",
+    "stem": "Síntese oral em inglês (1 a 2 frases curtas): toque no microfone e explique por que aprender uma segunda língua abre oportunidades para estudantes hoje.",
+    "expectedSpeech": "Learning a second language opens access to global articles and improves memory, therefore practicing weekly strengthens our academic future.",
+    "speechRubric": "Avaliar fluência contínua, organização lógica (benefício + conclusão com conectivo) e pronúncia clara em inglês dentro do limite de 15 segundos.",
     "explanation": "Avalia a fluência expositiva e a coesão oral em nível intermediário-avançado (Alpinista)."
   },
   {
@@ -2301,9 +2301,9 @@
     "level": "Alpinista",
     "format": "speech_record",
     "audioLang": "en-US",
-    "stem": "Relato hipotético em inglês: toque no microfone e conte em 2 a 3 frases que invenção tecnológica você criaria para ajudar sua comunidade e como ela funcionaria.",
-    "expectedSpeech": "If I could create an invention, I would design a smart sensor that detects water leaks in public schools immediately. It would send an alert to the maintenance team so no clean water gets wasted.",
-    "speechRubric": "Avaliar se o estudante descreve oralmente uma invenção e seu benefício social com fluência contínua em inglês, usando estruturas coerentes ('would', conectivos de finalidade/consequência) e boa inteligibilidade.",
+    "stem": "Relato hipotético em inglês (1 a 2 frases curtas): toque no microfone e conte qual invenção tecnológica você criaria para ajudar sua escola e como ela funcionaria.",
+    "expectedSpeech": "I would design a smart sensor that detects school water leaks immediately and alerts staff so no water gets wasted.",
+    "speechRubric": "Avaliar fluência contínua em inglês ao descrever uma invenção hipotética e sua utilidade (\"would\", conectivo de consequência/finalidade) com clareza em até 15 segundos.",
     "explanation": "Avalia a fluência oral criativa e a autonomia discursiva em língua inglesa."
   },
   {
@@ -2458,10 +2458,10 @@
     "format": "multiple_choice",
     "stem": "Leia o argumento de um texto sobre hortas escolares: 'Critics argue that maintaining a school garden takes time away from core subjects.' Qual frase refuta esse contra-argumento com síntese crítica em inglês?",
     "options": [
-      "Critics are wrong because gardens look green and pretty near the gate.",
-      "However, hands-on gardening directly reinforces core subjects by applying math measurements, biology concepts, and collaborative writing in real contexts.",
-      "Therefore, schools should stop teaching math and biology completely.",
-      "Moreover, tomatoes need sunlight and water to grow properly."
+      "Critics are completely wrong because school gardens look very green, colorful, and attractive right beside the entrance gate.",
+      "However, school gardening reinforces core subjects by applying math, biology, and writing in real-world contexts.",
+      "Therefore, public schools should immediately stop teaching regular math and biology classes to focus only on planting.",
+      "Moreover, tomatoes, lettuce, and carrots always require daily sunlight, clean water, and fertile soil to grow properly."
     ],
     "correctIndex": 1,
     "explanation": "A segunda opção faz uma refutação direta e fundamentada ('However...'), demonstrando como a horta integra e fortalece as disciplinas básicas."
@@ -2474,10 +2474,10 @@
     "format": "multiple_choice",
     "stem": "Qual parágrafo conclusivo em inglês realiza uma SÍNTESE CRÍTICA adequada de um artigo sobre transporte público sustentável, sem introduzir um tema desconexo?",
     "options": [
-      "In conclusion, airplanes are also very fast for international vacations during July.",
-      "Finally, buses have four or more wheels and drivers wear uniforms.",
-      "In summary, expanding reliable electric buses and safe bike lanes not only reduces urban pollution but also guarantees fairer access to jobs and schools for all citizens.",
-      "To finish, I personally never ride buses because I prefer staying at home playing video games."
+      "In conclusion, commercial airplanes are also remarkably fast and convenient for international family vacations during the July school break.",
+      "Finally, most municipal buses have four or more large rubber wheels, comfortable seats, and drivers who wear matching uniforms every day.",
+      "In summary, expanding electric buses and safe bike lanes reduces urban pollution while widening fair access to jobs and schools.",
+      "To finish, I personally never ride public buses across town because I much prefer staying home playing online video games with friends."
     ],
     "correctIndex": 2,
     "explanation": "A terceira opção retoma os eixos centrais (sustentabilidade ambiental e equidade social) em tom formal e objetivo ('In summary... not only... but also...')."
@@ -2633,9 +2633,9 @@
     "level": "Aviador",
     "format": "speech_record",
     "audioLang": "en-US",
-    "stem": "Resposta oral estruturada em inglês (3 a 4 frases contínuas): toque no microfone e dê sua opinião sobre estudar usando livros impressos versus dispositivos digitais, explicando uma vantagem de cada formato e concluindo qual funciona melhor para você.",
-    "expectedSpeech": "In my view, both printed books and digital devices play an important role in learning. Printed books help me stay focused without notifications, whereas digital tools make it much easier to search for reliable sources quickly. Therefore, I prefer reading long chapters on paper and using a laptop mainly for research and note-taking.",
-    "speechRubric": "Avaliar fluência contínua em inglês sem pausas longas bloqueadoras (mínimo de 3 frases bem conectadas), precisão gramatical (concordância verbal, tempos presentes e conectivos de contraste/conclusão como \"whereas\", \"however\", \"therefore\"), vocabulário acadêmico adequado ao nível B2 e pronúncia clara.",
+    "stem": "Resposta oral estruturada em inglês (1 a 2 frases contínuas): toque no microfone e compare livros impressos com dispositivos digitais nos estudos, concluindo sua preferência.",
+    "expectedSpeech": "Printed books help me stay focused without distractions, whereas digital tools speed up research; therefore, I combine both formats every week.",
+    "speechRubric": "Avaliar fluência contínua sem pausas longas (~8–10s), precisão gramatical (concordância verbal e conectivos como \"whereas\"/\"therefore\"), vocabulário B2 e pronúncia clara.",
     "explanation": "Avalia a capacidade de sustentar uma opinião estruturada em inglês com fluência contínua, marcadores discursivos e precisão gramatical."
   },
   {
@@ -2645,9 +2645,9 @@
     "level": "Aviador",
     "format": "speech_record",
     "audioLang": "en-US",
-    "stem": "Resposta oral estruturada em inglês (3 a 4 frases contínuas): toque no microfone e explique qual clube ou projeto escolar interdisciplinar (como robótica, ciências, jornalismo ou artes) você escolheria liderar neste semestre e que habilidades gostaria de desenvolver nele.",
-    "expectedSpeech": "If I could lead an extracurricular club this semester, I would choose the environmental science lab. I have always been curious about water quality and renewable energy, and I believe hands-on experiments make science far more engaging. Through this project, I hope to strengthen my teamwork skills and learn how to present research data clearly.",
-    "speechRubric": "Avaliar fala fluida e articulada em inglês (3 a 4 frases coerentes), uso preciso de estruturas gramaticais (condicional, Present Perfect ou modais como \"would\", \"hope to\", \"believe\"), justificativa clara e boa entonação sem hesitações longas.",
+    "stem": "Resposta oral estruturada em inglês (1 a 2 frases contínuas): toque no microfone e explique qual clube escolar você gostaria de liderar neste semestre e com qual objetivo.",
+    "expectedSpeech": "If I could lead a school club, I would choose the science lab to run clean-energy experiments and strengthen teamwork.",
+    "speechRubric": "Avaliar fala fluida sem hesitações longas (~8–10s), precisão gramatical em estrutura condicional/modal (\"If I could..., I would...\") e justificativa clara em inglês.",
     "explanation": "Verifica a precisão gramatical e a fluência oral ao justificar uma escolha acadêmica em inglês."
   },
   {
@@ -2657,9 +2657,9 @@
     "level": "Aviador",
     "format": "speech_record",
     "audioLang": "en-US",
-    "stem": "Resposta oral comparativa em inglês (3 a 4 frases contínuas): toque no microfone e compare o uso de bicicletas ou transporte público com o uso de carros particulares nas grandes cidades, apontando impactos no trânsito e no meio ambiente.",
-    "expectedSpeech": "Comparing private cars with public transit reveals a clear trade-off between convenience and sustainability. While cars offer door-to-door flexibility, they also increase traffic congestion and carbon emissions every day. For that reason, investing in safe bike lanes and reliable buses is essential for healthier cities.",
-    "speechRubric": "Avaliar fluência sustentada e ritmo natural em inglês, uso gramaticalmente correto de comparações e conectivos de concessão/causa (\"while\", \"although\", \"for that reason\"), repertório lexical preciso sobre mobilidade urbana e clareza na articulação.",
+    "stem": "Resposta oral comparativa em inglês (1 a 2 frases contínuas): toque no microfone e compare carros particulares com transporte público nas cidades, destacando impacto ambiental.",
+    "expectedSpeech": "Although private cars offer convenience, they worsen traffic and emissions; therefore, investing in reliable public transit creates much healthier cities.",
+    "speechRubric": "Avaliar fluência contínua e ritmo natural em inglês (~8–10s), precisão em conectivos de concessão/conclusão (\"although\", \"therefore\") e vocabulário urbano adequado ao nível B2.",
     "explanation": "Avalia a produção oral comparativa com precisão morfossintática e vocabulário apropriado a temas cotidianos e urbanos."
   },
   {
@@ -2669,9 +2669,9 @@
     "level": "Aviador",
     "format": "speech_record",
     "audioLang": "en-US",
-    "stem": "Resposta oral estruturada em inglês (3 a 4 frases contínuas): toque no microfone e descreva como os estudantes podem organizar seu tempo e preservar o sono durante semanas de provas, oferecendo recomendações práticas.",
-    "expectedSpeech": "During exam week, students should plan a realistic study schedule at least a few days in advance so that they avoid last-minute stress. Breaking complex subjects into short, focused sessions tends to improve memory far better than studying all night. Most importantly, getting enough sleep helps the brain consolidate what was learned.",
-    "speechRubric": "Avaliar fluência contínua sem pausas extensas, uso preciso de verbos modais e estruturas de finalidade/recomendação (\"should\", \"so that\", gerúndio como sujeito), precisão gramatical geral e clareza fonética em inglês.",
+    "stem": "Resposta oral estruturada em inglês (1 a 2 frases contínuas): toque no microfone e dê recomendações práticas sobre organização do estudo e sono em semanas de provas.",
+    "expectedSpeech": "During exam week, students should plan short study sessions in advance so that they avoid stress and get enough sleep.",
+    "speechRubric": "Avaliar fluência sem pausas extensas (~8–10s), uso gramaticalmente preciso de modal e finalidade (\"should\", \"so that\") e clareza fonética em inglês.",
     "explanation": "Avalia a capacidade de dar recomendações práticas em inglês de forma fluida, coesa e gramaticalmente precisa."
   },
   {
@@ -2745,9 +2745,9 @@
     "level": "Astronauta",
     "format": "speech_record",
     "audioLang": "en-US",
-    "stem": "Mini-pitch em inglês (4 a 5 frases em tom de apresentação pública): toque no microfone e faça a abertura da apresentação de um projeto escolar de sustentabilidade (como captação de água da chuva ou horta comunitária), saudando a banca, apresentando o problema e propondo a solução.",
-    "expectedSpeech": "Good morning, everyone, and thank you for joining us today. Our team noticed that our school wastes thousands of liters of rainwater every rainy season while still paying to irrigate the courtyard gardens. To address this, we designed a low-cost rainwater harvesting system built from recycled barrels and gravity filters. With this solution, our school can cut water consumption by thirty percent and turn sustainability into a daily lesson.",
-    "speechRubric": "Avaliar postura comunicativa de apresentação pública em inglês (saudação formal natural, engajamento da audiência), estrutura clara de pitch (problema -> solução -> impacto), fluência contínua em nível B2/C1, precisão gramatical e vocabulário formal adequado.",
+    "stem": "Mini-pitch em inglês (2 frases em tom de apresentação pública): toque no microfone, saúde a banca e apresente a solução e o impacto de um projeto escolar de captação de água da chuva.",
+    "expectedSpeech": "Good morning, everyone. Today I present our rainwater harvesting system, built from recycled barrels, which cuts school garden water use significantly.",
+    "speechRubric": "Avaliar postura de apresentação pública em inglês (saudação formal natural + solução e impacto em ~8–10s), fluência contínua, precisão gramatical e vocabulário B2/C1.",
     "explanation": "Avalia a naturalidade e o domínio retórico ao abrir uma apresentação formal de projeto em inglês diante de uma audiência."
   },
   {
@@ -2757,9 +2757,9 @@
     "level": "Astronauta",
     "format": "speech_record",
     "audioLang": "en-US",
-    "stem": "Apresentação de impacto social em inglês (4 a 5 frases): toque no microfone e apresente ao público um projeto de monitoria colaborativa entre estudantes (\"peer tutoring\"), explicando como ele funciona, seus benefícios esperados e convidando voluntários a participar.",
-    "expectedSpeech": "Imagine a school where no student feels left behind before a tough exam. That is the goal of StudyBridge, a student-led peer tutoring program that pairs ninth graders with younger students twice a week. Not only does the program boost academic confidence, but it also strengthens empathy and leadership across grade levels. If you would like to make a real difference in our community, please sign up as a volunteer mentor after this session.",
-    "speechRubric": "Avaliar naturalidade no discurso público em inglês, uso de recurso de abertura envolvente e chamado à ação (\"call to action\"), precisão em estruturas avançadas (como \"Not only... but also\" ou conectivos de impacto), fluência sem pausas artificiais e dicção clara.",
+    "stem": "Mini-pitch de impacto social em inglês (2 frases): toque no microfone e apresente ao público um projeto estudantil de monitoria colaborativa (\"peer tutoring\"), convidando voluntários.",
+    "expectedSpeech": "Welcome, everyone. Our peer tutoring project pairs older students with younger classmates weekly, boosting confidence and empathy; please join as volunteers.",
+    "speechRubric": "Avaliar naturalidade em apresentação pública em inglês (~8–10s), clareza na proposta de impacto social + chamado à ação (\"call to action\"), fluência contínua e dicção clara.",
     "explanation": "Avalia a capacidade de apresentar um projeto social em inglês combinando clareza estrutural, persuasão e naturalidade."
   },
   {
@@ -2769,9 +2769,9 @@
     "level": "Astronauta",
     "format": "speech_record",
     "audioLang": "en-US",
-    "stem": "Discurso curto em assembleia estudantil em inglês (4 a 5 frases): toque no microfone e discurse defendendo a criação de um clube aberto de leitura e debates na escola, articulando argumentos convincentes para colegas e professores.",
-    "expectedSpeech": "Honorable teachers and fellow students, I stand before you today to propose creating an open reading and debate club on campus. In a world saturated with fast headlines, we need a welcoming space where we can read deeply, question assumptions, and listen respectfully to opposing viewpoints. By meeting once a week to discuss contemporary essays and literature, we will sharpen both our critical thinking and our public speaking skills. Let us build this space together and give every voice a chance to be heard.",
-    "speechRubric": "Avaliar registro formal e naturalidade em discurso público (vocativo inicial, progressão argumentativa e fechamento inspirador), fluência contínua, precisão gramatical em nível avançado (B2/C1), ritmo enfático e vocabulário expressivo.",
+    "stem": "Discurso breve em assembleia estudantil em inglês (1 a 2 frases): toque no microfone e proponha a colegas e professores a criação de um clube semanal de leitura e debates.",
+    "expectedSpeech": "Dear teachers and colleagues, I propose creating a weekly debate club where we read deeply, question assumptions, and respect diverse viewpoints.",
+    "speechRubric": "Avaliar registro formal e naturalidade em discurso público em inglês (vocativo + proposta argumentativa concisa em ~8–10s), fluência contínua e precisão gramatical B2/C1.",
     "explanation": "Verifica a habilidade de discursar em público em inglês com registro apropriado, persuasão e fluidez."
   },
   {
@@ -2781,9 +2781,9 @@
     "level": "Astronauta",
     "format": "speech_record",
     "audioLang": "en-US",
-    "stem": "Encerramento de apresentação científica em inglês (3 a 4 frases): toque no microfone e conclua a apresentação de um protótipo estudantil de reciclagem inteligente, sintetizando os próximos passos do projeto e abrindo espaço para perguntas da plateia.",
-    "expectedSpeech": "To sum up, our smart recycling prototype demonstrates that simple optical sensors can dramatically reduce sorting errors in school cafeterias. Over the next two months, we plan to test a second version with lower energy consumption and share our open-source guide with neighboring schools. Thank you very much for your attention, and I would be glad to answer any questions you may have.",
-    "speechRubric": "Avaliar clareza e naturalidade na conclusão de uma apresentação técnica/científica em inglês (marcador de síntese como \"To sum up\", explicitação dos próximos passos e abertura cortês para perguntas), precisão gramatical e fluência contínua.",
+    "stem": "Encerramento de apresentação científica em inglês (1 a 2 frases): toque no microfone, sintetize o resultado de um protótipo de reciclagem inteligente e abra para perguntas da plateia.",
+    "expectedSpeech": "To sum up, our smart recycling prototype reduces cafeteria sorting errors; thank you for listening, and I welcome any questions now.",
+    "speechRubric": "Avaliar domínio das convenções de encerramento de apresentação pública em inglês (marcador de síntese \"To sum up\", agradecimento e abertura para perguntas em ~8–10s), com fluência natural.",
     "explanation": "Avalia o domínio das convenções de encerramento e interação com a plateia em apresentações públicas em inglês."
   },
   {

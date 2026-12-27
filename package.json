@@ -11,7 +11,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "sanitize:data": "tsx scripts/sanitize-data.ts",
-    "audit:mapa": "tsx scripts/audit-mapa.ts"
+    "audit:mapa": "tsx scripts/audit-mapa.ts",
+    "audit:pedagogico": "tsx scripts/audit-pedagogico.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
