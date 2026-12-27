@@ -191,6 +191,144 @@ export function calculateAgeFromBirthDate(
   return age;
 }
 
+/**
+ * Calcula a idade efetiva do aluno usando `birth_date` (prioridade) com fallback para `age` legado.
+ */
+export function getEffectiveStudentAge(
+  student?: Pick<Student, 'birth_date' | 'age'> | null,
+  referenceDate: Date = new Date()
+): number | null {
+  const computedAge = calculateAgeFromBirthDate(student?.birth_date, referenceDate);
+  if (computedAge !== null) return computedAge;
+
+  if (typeof student?.age === 'number' && Number.isFinite(student.age) && student.age > 0) {
+    return Math.round(student.age);
+  }
+  return null;
+}
+
+/**
+ * Mapeamento canônico de idade para o nível esperado na Matriz ATIVA (1º MAPA):
+ * <= 8: Desbravador | 9: Mochileiro | 10: Navegador | 11: Mergulhador
+ * 12: Alpinista | 13: Aviador | >= 14: Astronauta
+ */
+export function getExpectedLevelByAge(age?: number | null): StudentLevel {
+  if (typeof age !== 'number' || !Number.isFinite(age) || age <= 8) {
+    return 'Desbravador';
+  }
+  if (age === 9) return 'Mochileiro';
+  if (age === 10) return 'Navegador';
+  if (age === 11) return 'Mergulhador';
+  if (age === 12) return 'Alpinista';
+  if (age === 13) return 'Aviador';
+  return 'Astronauta';
+}
+
+export interface StudentMapaLevelSuggestion {
+  level: StudentLevel;
+  isFirstMapa: boolean;
+  effectiveAge: number | null;
+  expectedAgeLevel: StudentLevel;
+}
+
+/**
+ * Determina o nível sugerido (ZDP) para o aluno na criação do MAPA:
+ * - 1º MAPA (sem `mastered_skills`): usa o nível esperado pela idade (`getExpectedLevelByAge`).
+ * - MAPA 2+ (com `mastered_skills`): mantém a sugestão baseada no histórico real/ZDP do aluno.
+ */
+export function getSuggestedMapaLevelForStudent(
+  student: Student | null | undefined,
+  track?: KnowledgeTrack,
+  referenceDate: Date = new Date()
+): StudentMapaLevelSuggestion {
+  const effectiveAge = getEffectiveStudentAge(student, referenceDate);
+  const expectedAgeLevel = getExpectedLevelByAge(effectiveAge);
+  const mastered = Array.isArray(student?.mastered_skills) ? student.mastered_skills : [];
+  const isFirstMapa = mastered.length === 0;
+
+  if (isFirstMapa) {
+    const level: StudentLevel =
+      effectiveAge !== null
+        ? expectedAgeLevel
+        : isValidStudentLevel(student?.current_level)
+        ? student.current_level
+        : 'Desbravador';
+
+    return {
+      level,
+      isFirstMapa: true,
+      effectiveAge,
+      expectedAgeLevel: level,
+    };
+  }
+
+  // Aluno já possui diagnóstico prévio (mastered_skills): preservar sugestão baseada no histórico real/ZDP
+  if (track) {
+    const orderedSkills = getOrderedSkillsForTrack(track);
+    const hasTrackMastery = mastered.some((code) => orderedSkills.includes(code));
+    if (hasTrackMastery) {
+      const nextSkillCode = getStartingSkillForStudent(student, track);
+      const nextNode = COMPETENCY_NODE_BY_CODE.get(nextSkillCode);
+      if (nextNode && isValidStudentLevel(nextNode.level)) {
+        return {
+          level: nextNode.level,
+          isFirstMapa: false,
+          effectiveAge,
+          expectedAgeLevel,
+        };
+      }
+    }
+  }
+
+  const historyLevel: StudentLevel = isValidStudentLevel(student?.current_level)
+    ? student.current_level
+    : expectedAgeLevel;
+
+  return {
+    level: historyLevel,
+    isFirstMapa: false,
+    effectiveAge,
+    expectedAgeLevel,
+  };
+}
+
+/**
+ * Retorna os códigos de competência sugeridos para uma trilha do MAPA,
+ * respeitando override manual de nível do professor (1 clique no Passo 2),
+ * ou o nível sugerido por idade (1º MAPA) / histórico ZDP (MAPA 2+).
+ */
+export function getSuggestedSkillsForTrack(
+  student: Student | null | undefined,
+  track: KnowledgeTrack,
+  overrideLevel?: StudentLevel | null,
+  referenceDate: Date = new Date()
+): {
+  targetLevel: StudentLevel;
+  skillCodes: string[];
+  isFirstMapa: boolean;
+  effectiveAge: number | null;
+} {
+  const suggestion = getSuggestedMapaLevelForStudent(student, track, referenceDate);
+  const targetLevel: StudentLevel = isValidStudentLevel(overrideLevel)
+    ? overrideLevel
+    : suggestion.level;
+
+  const trackComps = MAPA_COMPETENCY_TREE.filter((c) => c.track === track);
+  const levelComps = trackComps.filter((c) => c.level === targetLevel);
+
+  const skillCodes =
+    levelComps.length > 0
+      ? levelComps.map((c) => c.code)
+      : trackComps.slice(0, Math.min(2, trackComps.length)).map((c) => c.code);
+
+  return {
+    targetLevel,
+    skillCodes,
+    isFirstMapa: suggestion.isFirstMapa,
+    effectiveAge: suggestion.effectiveAge,
+  };
+}
+
 // Determines starting competency for a student based on:
 // 1. Optional manual startingLevel override chosen by the educator
 // 2. Previous results / mastered skills in this track (MAPA 2+ resumption)

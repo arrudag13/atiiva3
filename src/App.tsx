@@ -649,6 +649,7 @@ export default function App() {
               <MapaStepper
                 classes={classes}
                 students={students}
+                organizations={organizations}
                 currentUser={currentUser}
                 initialClassId={selectedClassId}
                 initialSelectedStudentIds={stepperInitialStudents}

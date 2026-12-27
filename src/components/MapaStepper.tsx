@@ -1,34 +1,35 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ClipboardList,
   CheckCircle2,
-  Users,
-  Layers,
   ChevronRight,
   ChevronLeft,
   Sparkles,
-  BookOpen,
   Calendar,
   Check,
   Zap,
-  Compass,
   Filter,
   AlertCircle,
-  X,
-  UserCheck,
   Search,
   Lock,
-  Clock,
   CalendarDays,
+  Building2,
+  Users,
 } from 'lucide-react';
 import type {
   ClassRoom,
   KnowledgeTrack,
   MAPATargetType,
+  Organization,
   Student,
+  StudentLevel,
   User,
 } from '../types/index.ts';
 import { MAPA_COMPETENCY_TREE, MAPA_TRACKS } from '../data/ativaMatrix.ts';
+import {
+  getSuggestedMapaLevelForStudent,
+  getSuggestedSkillsForTrack,
+} from '../data/allCompetencyBank.ts';
 import { LevelBadge } from './LevelBadge.tsx';
 import { AdaptiveQuizModal } from './AdaptiveQuizModal.tsx';
 import { StudentTrackRow } from './StudentTrackRow.tsx';
@@ -38,6 +39,7 @@ import { formatDateBR, getTodayDateString } from '../utils/dateUtils.ts';
 interface MapaStepperProps {
   classes: ClassRoom[];
   students: Student[];
+  organizations?: Organization[];
   currentUser?: User | null;
   initialClassId?: string;
   initialSelectedStudentIds?: string[];
@@ -60,9 +62,26 @@ export interface StudentEvaluationPlan {
   skillsByTrack: Partial<Record<KnowledgeTrack, string[]>>;
 }
 
+const DEFAULT_MAPA_TRACKS: KnowledgeTrack[] = [
+  'Leitura',
+  'Matemática',
+  'Redação',
+  'Inglês',
+];
+
+function getInitials(name?: string): string {
+  return (name || 'AL')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('');
+}
+
 export const MapaStepper: React.FC<MapaStepperProps> = ({
   classes,
   students,
+  organizations = [],
   currentUser,
   initialClassId,
   initialSelectedStudentIds,
@@ -72,27 +91,102 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
 }) => {
   const [guestModalOpen, setGuestModalOpen] = useState<boolean>(false);
   const [step, setStep] = useState<number>(1);
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  // Escolas acessíveis pelo usuário autenticado (RBAC já aplicado pelo servidor)
+  const accessibleSchools = useMemo(() => {
+    const map = new Map<string, { id: string; name: string }>();
+
+    for (const org of organizations) {
+      if (org?.id) {
+        map.set(org.id, { id: org.id, name: org.name || org.id });
+      }
+    }
+
+    for (const cls of classes) {
+      const schoolId =
+        cls.school_id || currentUser?.school_id || organizations[0]?.id || 'default-school';
+      if (!map.has(schoolId)) {
+        map.set(schoolId, {
+          id: schoolId,
+          name: cls.school_name || currentUser?.schoolName || schoolId,
+        });
+      }
+    }
+
+    return Array.from(map.values());
+  }, [organizations, classes, currentUser?.school_id, currentUser?.schoolName]);
+
+  const hasMultipleSchools = accessibleSchools.length > 1;
+
+  const resolveClassSchoolId = (cls?: ClassRoom): string => {
+    if (!cls) return accessibleSchools[0]?.id || '';
+    return cls.school_id || currentUser?.school_id || accessibleSchools[0]?.id || 'default-school';
+  };
+
+  const [selectedSchoolId, setSelectedSchoolId] = useState<string>(() => {
+    const initialCls = classes.find((c) => c.id === initialClassId);
+    if (initialCls) {
+      return initialCls.school_id || currentUser?.school_id || organizations[0]?.id || 'default-school';
+    }
+    return accessibleSchools[0]?.id || '';
+  });
+
+  // Mantém escola válida sempre selecionada automaticamente
+  useEffect(() => {
+    if (accessibleSchools.length === 0) return;
+    const isCurrentValid = accessibleSchools.some((s) => s.id === selectedSchoolId);
+    if (!isCurrentValid) {
+      const initialCls = classes.find((c) => c.id === initialClassId);
+      const preferred = initialCls ? resolveClassSchoolId(initialCls) : accessibleSchools[0].id;
+      setSelectedSchoolId(
+        accessibleSchools.some((s) => s.id === preferred) ? preferred : accessibleSchools[0].id
+      );
+    }
+  }, [accessibleSchools, selectedSchoolId, classes, initialClassId]);
+
+  const visibleClasses = useMemo(() => {
+    if (!hasMultipleSchools || !selectedSchoolId) {
+      return classes;
+    }
+    return classes.filter((cls) => resolveClassSchoolId(cls) === selectedSchoolId);
+  }, [classes, hasMultipleSchools, selectedSchoolId, accessibleSchools, currentUser?.school_id]);
+
   const [selectedClassId, setSelectedClassId] = useState<string>(
-    initialClassId || classes[0]?.id || ''
+    initialClassId || visibleClasses[0]?.id || classes[0]?.id || ''
   );
-  const [targetType, setTargetType] = useState<MAPATargetType>(
-    initialSelectedStudentIds && initialSelectedStudentIds.length === 1
-      ? 'student'
-      : initialSelectedStudentIds && initialSelectedStudentIds.length > 1
-      ? 'group'
-      : 'student'
-  );
+
+  // Mantém turma válida dentro da escola selecionada
+  useEffect(() => {
+    if (visibleClasses.length === 0) {
+      if (selectedClassId) setSelectedClassId('');
+      return;
+    }
+    if (!visibleClasses.some((c) => c.id === selectedClassId)) {
+      setSelectedClassId(visibleClasses[0].id);
+    }
+  }, [visibleClasses, selectedClassId]);
+
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>(
     initialSelectedStudentIds || []
   );
   const [studentSearchTerm, setStudentSearchTerm] = useState<string>('');
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
+
+  // Controla seleção automática "TODOS MARCADOS" ao trocar de turma sem sobrescrever ação manual de "Desmarcar todos"
+  const lastAutoSelectedClassKeyRef = useRef<string>('');
+  const hasAppliedExplicitInitialRef = useRef<boolean>(false);
 
   const [applicationDate, setApplicationDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
+    getTodayDateString()
   );
 
   // Per-student evaluation plans: studentId -> { activeTracks, skillsByTrack }
   const [studentPlans, setStudentPlans] = useState<Record<string, StudentEvaluationPlan>>({});
+  // Override manual de nível escolhido com 1 clique pelo professor no card do aluno no Passo 2
+  const [studentLevelOverrides, setStudentLevelOverrides] = useState<
+    Record<string, StudentLevel>
+  >({});
 
   // Filters in Step 2
   const [filterTrack, setFilterTrack] = useState<KnowledgeTrack | 'all'>('all');
@@ -108,37 +202,73 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
   const [activeQuizStudent, setActiveQuizStudent] = useState<Student | null>(null);
   const [activeQuizTrack, setActiveQuizTrack] = useState<KnowledgeTrack>('Leitura');
 
+  // Sincroniza quando o usuário navega a partir de um aluno específico (ex.: botão "Aplicar MAPA" em StudentsView)
   useEffect(() => {
-    if (initialClassId) setSelectedClassId(initialClassId);
+    if (initialClassId) {
+      const cls = classes.find((c) => c.id === initialClassId);
+      if (cls) {
+        const clsSchool = resolveClassSchoolId(cls);
+        if (clsSchool) setSelectedSchoolId(clsSchool);
+      }
+      setSelectedClassId(initialClassId);
+    }
     if (initialSelectedStudentIds && initialSelectedStudentIds.length > 0) {
+      hasAppliedExplicitInitialRef.current = true;
+      lastAutoSelectedClassKeyRef.current = `${initialClassId || ''}:explicit`;
       setSelectedStudentIds(initialSelectedStudentIds);
-      setTargetType(initialSelectedStudentIds.length === 1 ? 'student' : 'group');
     }
   }, [initialClassId, initialSelectedStudentIds]);
 
-  const classStudents = students.filter((s) => s.class_id === selectedClassId);
-  const activeClass = classes.find((c) => c.id === selectedClassId) || classes[0];
+  const classStudents = useMemo(
+    () => students.filter((s) => s.class_id === selectedClassId),
+    [students, selectedClassId]
+  );
 
-  // Auto-select first student if targetType is student and no student selected yet
+  const activeClass =
+    visibleClasses.find((c) => c.id === selectedClassId) ||
+    classes.find((c) => c.id === selectedClassId) ||
+    visibleClasses[0];
+
+  // Ao selecionar uma turma (ou carregar alunos da turma), marca TODOS os alunos por padrão
   useEffect(() => {
-    if (targetType === 'student' && selectedStudentIds.length === 0 && classStudents.length > 0) {
-      setSelectedStudentIds([classStudents[0].id]);
+    if (!selectedClassId) {
+      setSelectedStudentIds([]);
+      lastAutoSelectedClassKeyRef.current = '';
+      return;
     }
-  }, [targetType, selectedClassId, classStudents.length]);
 
-  // Target students selected in Step 1
-  const targetStudents = useMemo(() => {
-    if (targetType === 'class') {
-      return classStudents;
+    const classKey = `${selectedClassId}:${classStudents.map((s) => s.id).join(',')}`;
+    if (
+      hasAppliedExplicitInitialRef.current &&
+      selectedClassId === initialClassId &&
+      initialSelectedStudentIds &&
+      initialSelectedStudentIds.length > 0
+    ) {
+      // Mantém a pré-seleção explícita vinda de outra aba apenas na primeira carga daquela turma
+      const validIds = initialSelectedStudentIds.filter((id) =>
+        classStudents.some((s) => s.id === id)
+      );
+      if (validIds.length > 0) {
+        lastAutoSelectedClassKeyRef.current = classKey;
+        hasAppliedExplicitInitialRef.current = false;
+        setSelectedStudentIds(validIds);
+        return;
+      }
     }
-    if (targetType === 'student') {
-      const single = classStudents.find((s) => selectedStudentIds.includes(s.id));
-      return single ? [single] : (classStudents[0] ? [classStudents[0]] : []);
-    }
-    return classStudents.filter((s) => selectedStudentIds.includes(s.id));
-  }, [targetType, classStudents, selectedStudentIds]);
 
-  // Pre-fill student plans based on student's current level (ZDP)
+    if (lastAutoSelectedClassKeyRef.current !== classKey) {
+      lastAutoSelectedClassKeyRef.current = classKey;
+      setSelectedStudentIds(classStudents.map((s) => s.id));
+    }
+  }, [selectedClassId, classStudents, initialClassId, initialSelectedStudentIds]);
+
+  // Alunos efetivamente selecionados no Passo 1
+  const targetStudents = useMemo(
+    () => classStudents.filter((s) => selectedStudentIds.includes(s.id)),
+    [classStudents, selectedStudentIds]
+  );
+
+  // Pré-preenche o plano de competências (Passo 2) usando nível esperado pela idade no 1º MAPA ou histórico ZDP
   useEffect(() => {
     if (targetStudents.length === 0) return;
 
@@ -146,30 +276,22 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
       const next = { ...prev };
       let changed = false;
 
-      const defaultTracks: KnowledgeTrack[] = [
-        'Leitura',
-        'Matemática',
-        'Redação',
-        'Inglês',
-      ];
-
       targetStudents.forEach((student) => {
         if (!next[student.id]) {
           changed = true;
           const initialSkills: Partial<Record<KnowledgeTrack, string[]>> = {};
+          const overrideLevel = studentLevelOverrides[student.id];
 
-          defaultTracks.forEach((trk) => {
-            const trackComps = MAPA_COMPETENCY_TREE.filter((c) => c.track === trk);
-            const levelComps = trackComps.filter((c) => c.level === student.current_level);
-            if (levelComps.length > 0) {
-              initialSkills[trk] = levelComps.map((c) => c.code);
-            } else {
-              initialSkills[trk] = trackComps.slice(0, Math.min(2, trackComps.length)).map((c) => c.code);
-            }
+          DEFAULT_MAPA_TRACKS.forEach((trk) => {
+            initialSkills[trk] = getSuggestedSkillsForTrack(
+              student,
+              trk,
+              overrideLevel
+            ).skillCodes;
           });
 
           next[student.id] = {
-            activeTracks: defaultTracks,
+            activeTracks: [...DEFAULT_MAPA_TRACKS],
             skillsByTrack: initialSkills,
           };
         }
@@ -177,16 +299,73 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
 
       return changed ? next : prev;
     });
-  }, [targetStudents]);
+  }, [targetStudents, studentLevelOverrides]);
+
+  const handleSelectSchool = (schoolId: string) => {
+    setValidationError(null);
+    setSelectedSchoolId(schoolId);
+    setStudentSearchTerm('');
+    const nextClasses = classes.filter((cls) => resolveClassSchoolId(cls) === schoolId);
+    const firstClassId = nextClasses[0]?.id || '';
+    lastAutoSelectedClassKeyRef.current = '';
+    setSelectedClassId(firstClassId);
+  };
+
+  const handleSelectClass = (classId: string) => {
+    setValidationError(null);
+    setStudentSearchTerm('');
+    lastAutoSelectedClassKeyRef.current = '';
+    setSelectedClassId(classId);
+  };
 
   const toggleStudentSelection = (id: string) => {
-    if (targetType === 'student') {
-      setSelectedStudentIds([id]);
+    setValidationError(null);
+    setSelectedStudentIds((prev) =>
+      prev.includes(id) ? prev.filter((sId) => sId !== id) : [...prev, id]
+    );
+  };
+
+  const allClassStudentsSelected =
+    classStudents.length > 0 && targetStudents.length === classStudents.length;
+
+  const handleToggleAllClassStudents = () => {
+    setValidationError(null);
+    if (allClassStudentsSelected) {
+      setSelectedStudentIds([]);
     } else {
-      setSelectedStudentIds((prev) =>
-        prev.includes(id) ? prev.filter((sId) => sId !== id) : [...prev, id]
-      );
+      setSelectedStudentIds(classStudents.map((s) => s.id));
     }
+  };
+
+  const handleChangeStudentSuggestedLevel = (studentId: string, level: StudentLevel) => {
+    const student = students.find((s) => s.id === studentId);
+    setStudentLevelOverrides((prev) => ({
+      ...prev,
+      [studentId]: level,
+    }));
+
+    setStudentPlans((prev) => {
+      const current = prev[studentId] || {
+        activeTracks: [...DEFAULT_MAPA_TRACKS],
+        skillsByTrack: {},
+      };
+      const updatedSkills: Partial<Record<KnowledgeTrack, string[]>> = {
+        ...current.skillsByTrack,
+      };
+
+      MAPA_TRACKS.forEach((trk) => {
+        updatedSkills[trk.id] = getSuggestedSkillsForTrack(student, trk.id, level).skillCodes;
+      });
+
+      return {
+        ...prev,
+        [studentId]: {
+          activeTracks:
+            current.activeTracks.length > 0 ? current.activeTracks : [...DEFAULT_MAPA_TRACKS],
+          skillsByTrack: updatedSkills,
+        },
+      };
+    });
   };
 
   const handleToggleTrackForStudent = (studentId: string, track: KnowledgeTrack) => {
@@ -200,12 +379,11 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
       const updatedSkills = { ...current.skillsByTrack };
       if (!isActive && (!updatedSkills[track] || updatedSkills[track]?.length === 0)) {
         const student = students.find((s) => s.id === studentId);
-        const trackComps = MAPA_COMPETENCY_TREE.filter((c) => c.track === track);
-        const levelComps = trackComps.filter((c) => c.level === student?.current_level);
-        updatedSkills[track] =
-          levelComps.length > 0
-            ? levelComps.map((c) => c.code)
-            : trackComps.slice(0, Math.min(2, trackComps.length)).map((c) => c.code);
+        updatedSkills[track] = getSuggestedSkillsForTrack(
+          student,
+          track,
+          studentLevelOverrides[studentId]
+        ).skillCodes;
       }
 
       return {
@@ -258,12 +436,11 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
 
   const handleSelectZdpSkills = (studentId: string, track: KnowledgeTrack) => {
     const student = students.find((s) => s.id === studentId);
-    const trackComps = MAPA_COMPETENCY_TREE.filter((c) => c.track === track);
-    const levelComps = trackComps.filter((c) => c.level === student?.current_level);
-    const codes =
-      levelComps.length > 0
-        ? levelComps.map((c) => c.code)
-        : trackComps.slice(0, Math.min(2, trackComps.length)).map((c) => c.code);
+    const { skillCodes } = getSuggestedSkillsForTrack(
+      student,
+      track,
+      studentLevelOverrides[studentId]
+    );
 
     setStudentPlans((prev) => {
       const current = prev[studentId] || { activeTracks: [], skillsByTrack: {} };
@@ -273,7 +450,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
           ...current,
           skillsByTrack: {
             ...current.skillsByTrack,
-            [track]: codes,
+            [track]: skillCodes,
           },
         },
       };
@@ -289,12 +466,11 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
 
       allTrackIds.forEach((trk) => {
         if (!updatedSkills[trk] || updatedSkills[trk]?.length === 0) {
-          const trackComps = MAPA_COMPETENCY_TREE.filter((c) => c.track === trk);
-          const levelComps = trackComps.filter((c) => c.level === student?.current_level);
-          updatedSkills[trk] =
-            levelComps.length > 0
-              ? levelComps.map((c) => c.code)
-              : trackComps.slice(0, Math.min(2, trackComps.length)).map((c) => c.code);
+          updatedSkills[trk] = getSuggestedSkillsForTrack(
+            student,
+            trk,
+            studentLevelOverrides[studentId]
+          ).skillCodes;
         }
       });
 
@@ -322,21 +498,18 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
   };
 
   const handleNextStep = () => {
+    setValidationError(null);
     if (step === 1) {
       if (!selectedClassId) {
-        alert('Por favor, selecione uma turma.');
+        setValidationError('Selecione uma turma para continuar.');
         return;
       }
-      if (targetType === 'student' && selectedStudentIds.length === 0) {
-        alert('Por favor, selecione o aluno para a avaliação individual.');
-        return;
-      }
-      if (targetType === 'group' && selectedStudentIds.length === 0) {
-        alert('Por favor, selecione ao menos um estudante para a aplicação.');
+      if (targetStudents.length === 0) {
+        setValidationError('Marque ao menos um estudante da turma para aplicar o MAPA.');
         return;
       }
       if (!applicationDate) {
-        alert('Por favor, selecione a data determinada de aplicação do MAPA.');
+        setValidationError('Selecione a data determinada de aplicação do MAPA.');
         return;
       }
     }
@@ -356,7 +529,9 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
       }
 
       if (!hasValid) {
-        alert('Por favor, aprove ao menos uma competência em uma trilha ativa para o aluno.');
+        setValidationError(
+          'Aprove ao menos uma competência em uma trilha ativa para continuar.'
+        );
         return;
       }
     }
@@ -364,6 +539,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
   };
 
   const handlePrevStep = () => {
+    setValidationError(null);
     setStep((prev) => Math.max(prev - 1, 1));
   };
 
@@ -373,6 +549,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
       return;
     }
 
+    setValidationError(null);
     setIsSubmitting(true);
     try {
       const activeTracksSet = new Set<KnowledgeTrack>();
@@ -389,7 +566,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
 
       const activeTracks = Array.from(activeTracksSet);
       if (activeTracks.length === 0) {
-        alert('Por favor, ative ao menos uma trilha para ao menos um aluno.');
+        setValidationError('Ative ao menos uma trilha com competências aprovadas.');
         setIsSubmitting(false);
         return;
       }
@@ -415,6 +592,12 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
         );
 
         const targetIds = studentsForTrack.map((s) => s.id);
+        const computedTargetType: MAPATargetType =
+          targetIds.length === 1
+            ? 'student'
+            : targetIds.length === classStudents.length
+            ? 'class'
+            : 'group';
         const dynamicTitle =
           activeTracks.length > 1
             ? `${assessmentTitle} (${trk})`
@@ -423,12 +606,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
         await onApplyMapa({
           title: dynamicTitle,
           class_id: selectedClassId,
-          target_type:
-            targetType === 'student'
-              ? 'student'
-              : targetIds.length === classStudents.length
-              ? 'class'
-              : 'group',
+          target_type: computedTargetType,
           target_ids: targetIds,
           track: trk,
           skill_codes: skillCodes,
@@ -448,7 +626,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
       if (err.message && err.message.includes('suporte')) {
         setGuestModalOpen(true);
       } else {
-        alert(err.message || 'Erro ao criar avaliação MAPA.');
+        setValidationError(err.message || 'Erro ao criar avaliação MAPA.');
       }
     } finally {
       setIsSubmitting(false);
@@ -471,7 +649,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
     }
 
     if (!candidateStudent) {
-      alert('Selecione um aluno para iniciar a testagem adaptativa em tela.');
+      setValidationError('Selecione ao menos um aluno para testar em tela.');
       return;
     }
 
@@ -482,7 +660,19 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
     setActiveQuizStudent(candidateStudent);
   };
 
-  const filteredTargetStudents = targetStudents;
+  const filteredClassStudents = useMemo(() => {
+    const q = studentSearchTerm.trim().toLowerCase();
+    if (!q) return classStudents;
+    return classStudents.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        String(s.registration_number || '').toLowerCase().includes(q)
+    );
+  }, [classStudents, studentSearchTerm]);
+
+  const classSectionNum = hasMultipleSchools ? 2 : 1;
+  const studentsSectionNum = hasMultipleSchools ? 3 : 2;
+  const dateSectionNum = hasMultipleSchools ? 4 : 3;
 
   return (
     <div className="space-y-6">
@@ -490,9 +680,9 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
       <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-xs">
         <div className="flex items-center justify-between">
           {[
-            { num: 1, title: 'Filtro & Escopo' },
-            { num: 2, title: 'Trilhas & Habilidades (ZDP)' },
-            { num: 3, title: 'Gerar & Aplicar MAPA' },
+            { num: 1, title: 'Turma, Alunos e Data' },
+            { num: 2, title: 'Trilhas e Competências (ZDP)' },
+            { num: 3, title: 'Gerar e Aplicar MAPA' },
           ].map((item, index) => {
             const isActive = step === item.num;
             const isPassed = step > item.num;
@@ -511,7 +701,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
                     {isPassed ? <Check className="w-4 h-4" /> : item.num}
                   </div>
                   <span
-                    className={`text-xs font-bold hidden sm:inline ${
+                    className={`text-xs font-bold hidden sm:inline whitespace-nowrap ${
                       isActive ? 'text-blue-700' : isPassed ? 'text-emerald-700' : 'text-slate-400'
                     }`}
                   >
@@ -531,6 +721,26 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
         </div>
       </div>
 
+      {/* Inline Validation Alert */}
+      {validationError && (
+        <div
+          role="alert"
+          className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-900 font-semibold flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{validationError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setValidationError(null)}
+            className="text-rose-700 hover:text-rose-900 text-xs font-bold cursor-pointer shrink-0"
+          >
+            Fechar
+          </button>
+        </div>
+      )}
+
       {/* Toast Feedback */}
       {successToast && (
         <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-xs text-emerald-900 font-bold flex items-center gap-2.5 shadow-md animate-in slide-in-from-top duration-300">
@@ -539,309 +749,245 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
         </div>
       )}
 
-      {/* PASSO 1: FILTRO E ESCOPO DA TURMA & ALUNOS */}
+      {/* PASSO 1: ESCOLA (SE MÚLTIPLAS), TURMA, ALUNOS (CHECKBOXES) E DATA */}
       {step === 1 && (
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm space-y-6">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
-                Professor para Aluno
-              </span>
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 font-['Outfit'] mt-1.5">
-              Passo 1: Escolha a Turma, o Aluno e a Data Determinada
+            <p className="text-xs font-semibold text-blue-700">Agendamento MAPA</p>
+            <h3 className="text-lg font-bold text-slate-900 font-['Outfit'] mt-1">
+              Passo 1: Selecione a Turma, Confirme os Alunos e Defina a Data
             </h3>
             <p className="text-xs text-slate-500 mt-1">
-              Selecione a turma, escolha o aluno individual ou grupo que será avaliado, e determine a data em que o MAPA estará disponível.
+              Todos os alunos matriculados na turma já vêm marcados. Desmarque apenas quem não realizará este ciclo do MAPA.
             </p>
           </div>
 
-          {/* 1. Seletor de Turma */}
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-              1. Selecione a Turma:
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {classes.map((cls) => {
-                const isSelected = cls.id === selectedClassId;
-                const count = students.filter((s) => s.class_id === cls.id).length;
-                return (
-                  <div
-                    key={cls.id}
-                    onClick={() => {
-                      setSelectedClassId(cls.id);
-                      setSelectedStudentIds([]);
-                    }}
-                    className={`p-4 rounded-2xl border-2 transition cursor-pointer flex flex-col justify-between gap-2 ${
-                      isSelected
-                        ? 'border-blue-600 bg-blue-50/50 shadow-xs'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-xs text-slate-900">{cls.name}</span>
-                      <div
-                        className={`w-4 h-4 rounded-full flex items-center justify-center ${
-                          isSelected ? 'bg-blue-600 text-white' : 'border border-slate-300'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-3 h-3" />}
-                      </div>
-                    </div>
-                    <span className="text-[11px] text-slate-500">
-                      {cls.grade_level} • {count} alunos matriculados
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 2. Escopo: Aluno Individual / Grupo / Turma Toda */}
-          <div className="space-y-3 pt-3 border-t border-slate-100">
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-              2. Escolha o Aluno ou Escopo da Avaliação:
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {[
-                {
-                  id: 'student' as MAPATargetType,
-                  title: 'Aluno Individual',
-                  desc: 'Professor escolhe um aluno específico para avaliação diagnóstica individualizada.',
-                  icon: UserCheck,
-                  badge: 'Recomendado',
-                },
-                {
-                  id: 'group' as MAPATargetType,
-                  title: 'Grupo de Alunos',
-                  desc: 'Selecione múltiplos alunos específicos da sala com trilhas personalizadas.',
-                  icon: Layers,
-                },
-                {
-                  id: 'class' as MAPATargetType,
-                  title: 'Turma Completa',
-                  desc: 'Aplica a avaliação diagnóstica para todos os alunos matriculados nesta turma.',
-                  icon: Users,
-                },
-              ].map((tgt) => {
-                const Icon = tgt.icon;
-                const isSelected = targetType === tgt.id;
-                return (
-                  <div
-                    key={tgt.id}
-                    onClick={() => {
-                      setTargetType(tgt.id);
-                      if (tgt.id === 'class') {
-                        setSelectedStudentIds([]);
-                      } else if (tgt.id === 'student' && classStudents.length > 0) {
-                        setSelectedStudentIds([classStudents[0].id]);
-                      }
-                    }}
-                    className={`p-4 rounded-2xl border-2 transition cursor-pointer flex flex-col justify-between gap-2.5 ${
-                      isSelected
-                        ? 'border-blue-600 bg-blue-50/60 shadow-xs'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div
-                          className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
-                            isSelected ? 'bg-blue-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <span className="font-bold text-xs text-slate-900">{tgt.title}</span>
-                      </div>
-                      <div
-                        className={`w-4 h-4 rounded-full flex items-center justify-center ${
-                          isSelected ? 'bg-blue-600 text-white' : 'border border-slate-300'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-3 h-3" />}
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-slate-500 leading-relaxed">{tgt.desc}</p>
-                    {tgt.badge && (
-                      <span className="inline-block self-start text-[9px] font-bold text-blue-700 bg-blue-100/70 px-2 py-0.5 rounded-md">
-                        {tgt.badge}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 2a. Seletor de Aluno Individual */}
-          {targetType === 'student' && (
-            <div className="space-y-3 p-4.5 rounded-2xl bg-slate-50/80 border border-slate-200">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <UserCheck className="w-4 h-4 text-blue-600" />
-                    <span>Selecione o Aluno para este MAPA ({classStudents.length} na turma):</span>
-                  </span>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    Clique sobre o card do aluno desejado para direcionar a avaliação:
-                  </p>
-                </div>
-                {/* Search */}
-                <div className="relative min-w-[200px]">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
-                  <input
-                    type="text"
-                    value={studentSearchTerm}
-                    onChange={(e) => setStudentSearchTerm(e.target.value)}
-                    placeholder="Filtrar por nome ou matrícula..."
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-1">
-                {classStudents
-                  .filter((s) => {
-                    if (!studentSearchTerm.trim()) return true;
-                    const q = studentSearchTerm.toLowerCase();
+          {/* 1. Seletor de Escola — exibido SOMENTE quando o usuário tem acesso a mais de 1 escola */}
+          {hasMultipleSchools && (
+            <div className="space-y-2">
+              <label
+                htmlFor="mapa-school-select"
+                className="flex items-center gap-1.5 text-xs font-bold text-slate-700"
+              >
+                <Building2 className="w-4 h-4 text-blue-600 shrink-0" />
+                <span>1. Selecione a Escola</span>
+              </label>
+              <div className="max-w-md">
+                <select
+                  id="mapa-school-select"
+                  value={selectedSchoolId}
+                  onChange={(e) => handleSelectSchool(e.target.value)}
+                  className="w-full text-xs font-semibold px-3.5 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                >
+                  {accessibleSchools.map((school) => {
+                    const schoolClassCount = classes.filter(
+                      (c) => resolveClassSchoolId(c) === school.id
+                    ).length;
                     return (
-                      s.name.toLowerCase().includes(q) ||
-                      s.registration_number.toLowerCase().includes(q)
+                      <option key={school.id} value={school.id}>
+                        {school.name} ({schoolClassCount}{' '}
+                        {schoolClassCount === 1 ? 'turma' : 'turmas'})
+                      </option>
                     );
-                  })
-                  .map((std) => {
-                    const isSelected = selectedStudentIds.includes(std.id);
-                    return (
-                      <div
-                        key={std.id}
-                        onClick={() => setSelectedStudentIds([std.id])}
-                        className={`p-3 rounded-2xl border-2 transition cursor-pointer flex items-center justify-between gap-3 ${
-                          isSelected
-                            ? 'border-blue-600 bg-white shadow-xs ring-1 ring-blue-500/20'
-                            : 'border-slate-200 hover:border-slate-300 bg-white/90'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <img
-                            src={std.avatar}
-                            alt={std.name}
-                            className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 shadow-2xs"
-                          />
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-slate-900 truncate">{std.name}</p>
-                            <div className="flex items-center gap-1.5 mt-0.5">
-                              <LevelBadge level={std.current_level} size="sm" />
-                              <span className="text-[10px] text-slate-400 font-mono">
-                                #{std.registration_number}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
+                  })}
+                </select>
+              </div>
+            </div>
+          )}
 
+          {/* Seletor de Turma */}
+          <div className={`space-y-2.5 ${hasMultipleSchools ? 'pt-4 border-t border-slate-100' : ''}`}>
+            <label className="block text-xs font-bold text-slate-700">
+              {classSectionNum}. Selecione a Turma
+            </label>
+
+            {visibleClasses.length === 0 ? (
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
+                Nenhuma turma cadastrada para esta escola.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {visibleClasses.map((cls) => {
+                  const isSelected = cls.id === selectedClassId;
+                  const count = students.filter((s) => s.class_id === cls.id).length;
+                  return (
+                    <button
+                      key={cls.id}
+                      type="button"
+                      onClick={() => handleSelectClass(cls.id)}
+                      className={`p-4 rounded-2xl border-2 transition cursor-pointer text-left flex flex-col justify-between gap-2 ${
+                        isSelected
+                          ? 'border-blue-600 bg-blue-50/50 shadow-xs'
+                          : 'border-slate-200 hover:border-slate-300 bg-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 w-full">
+                        <span className="font-bold text-xs text-slate-900 truncate">
+                          {cls.name}
+                        </span>
                         <div
-                          className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
-                            isSelected ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white'
+                          className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
+                            isSelected ? 'bg-blue-600 text-white' : 'border border-slate-300'
                           }`}
                         >
                           {isSelected && <Check className="w-3 h-3" />}
                         </div>
                       </div>
-                    );
-                  })}
+                      <span className="text-[11px] text-slate-500 tabular-nums">
+                        {cls.grade_level} · {count} {count === 1 ? 'aluno' : 'alunos'}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
+            )}
+          </div>
 
-              {/* Selected Student Highlight Banner */}
-              {targetStudents.length > 0 && (
-                <div className="p-3 bg-blue-100/60 border border-blue-300 rounded-xl flex items-center justify-between gap-3 text-xs text-blue-900 font-bold">
-                  <div className="flex items-center gap-2">
-                    <UserCheck className="w-4 h-4 text-blue-700 shrink-0" />
-                    <span>
-                      Aluno Selecionado: <strong>{targetStudents[0].name}</strong> • Nível: <strong>{targetStudents[0].current_level}</strong> • Matrícula: {targetStudents[0].registration_number}
+          {/* Lista Direta de Alunos da Turma com Checkboxes (TODOS MARCADOS por padrão) */}
+          {selectedClassId && (
+            <div className="space-y-3 pt-4 border-t border-slate-100">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                      <Users className="w-4 h-4 text-blue-600 shrink-0" />
+                      <span>{studentsSectionNum}. Alunos da Turma</span>
+                    </span>
+                    <span className="text-xs text-slate-300" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="text-xs font-bold text-blue-700 tabular-nums">
+                      {targetStudents.length} de {classStudents.length}{' '}
+                      {classStudents.length === 1 ? 'aluno selecionado' : 'alunos selecionados'}
                     </span>
                   </div>
-                  <span className="text-[10px] uppercase font-black tracking-wide bg-blue-600 text-white px-2 py-0.5 rounded">
-                    Ativo
-                  </span>
+                  <p className="text-[11px] text-slate-500">
+                    Desmarque apenas quem não participará deste MAPA.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  {classStudents.length > 5 && (
+                    <div className="relative min-w-[190px]">
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
+                      <input
+                        type="text"
+                        value={studentSearchTerm}
+                        onChange={(e) => setStudentSearchTerm(e.target.value)}
+                        placeholder="Filtrar aluno ou matrícula..."
+                        className="w-full pl-8 pr-3 py-1.5 text-xs bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  )}
+
+                  {classStudents.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleToggleAllClassStudents}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 transition cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      {allClassStudentsSelected ? 'Desmarcar todos' : 'Marcar todos'}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {classStudents.length === 0 ? (
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
+                  Nenhum aluno matriculado nesta turma.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-72 overflow-y-auto pr-1">
+                  {filteredClassStudents.map((std) => {
+                    const isChecked = selectedStudentIds.includes(std.id);
+                    const suggestion = getSuggestedMapaLevelForStudent(std);
+                    const hasAvatarError = !!failedAvatars[std.id];
+
+                    return (
+                      <label
+                        key={std.id}
+                        className={`p-3 rounded-xl border transition flex items-center gap-3 cursor-pointer min-h-[56px] select-none ${
+                          isChecked
+                            ? 'border-blue-500/80 bg-blue-50/30 shadow-2xs'
+                            : 'border-slate-200 hover:border-slate-300 bg-white opacity-70 hover:opacity-100'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleStudentSelection(std.id)}
+                          className="sr-only"
+                        />
+                        <div
+                          className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border transition ${
+                            isChecked
+                              ? 'bg-blue-600 border-blue-600 text-white'
+                              : 'border-slate-300 bg-white'
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {isChecked && <Check className="w-3 h-3" />}
+                        </div>
+
+                        {std.avatar && !hasAvatarError ? (
+                          <img
+                            src={std.avatar}
+                            alt={std.name}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setFailedAvatars((prev) => ({ ...prev, [std.id]: true }))
+                            }
+                            className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200"
+                          />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center shrink-0 border border-slate-200">
+                            {getInitials(std.name)}
+                          </div>
+                        )}
+
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-slate-900 truncate">{std.name}</p>
+                          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 truncate mt-0.5">
+                            <span className="font-mono tabular-nums">{std.registration_number}</span>
+                            <span aria-hidden="true">·</span>
+                            {suggestion.isFirstMapa ? (
+                              <span className="text-indigo-700 font-semibold truncate">
+                                1º MAPA: {suggestion.level}
+                                {suggestion.effectiveAge !== null
+                                  ? ` (${suggestion.effectiveAge}a)`
+                                  : ''}
+                              </span>
+                            ) : (
+                              <span className="truncate">
+                                {std.current_level}
+                                {suggestion.effectiveAge !== null
+                                  ? ` · ${suggestion.effectiveAge}a`
+                                  : ''}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
                 </div>
               )}
             </div>
           )}
 
-          {/* 2b. Seletor de Grupo de Alunos */}
-          {targetType === 'group' && (
-            <div className="space-y-3 p-4.5 rounded-2xl bg-slate-50/80 border border-slate-200">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-800">
-                  Selecione os Alunos do Grupo ({selectedStudentIds.length} selecionados):
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedStudentIds(classStudents.map((s) => s.id))}
-                    className="text-[11px] font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
-                  >
-                    Selecionar Todos
-                  </button>
-                  <span className="text-slate-300">•</span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedStudentIds([])}
-                    className="text-[11px] font-bold text-slate-500 hover:text-slate-700 cursor-pointer"
-                  >
-                    Limpar
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-60 overflow-y-auto pr-1">
-                {classStudents.map((std) => {
-                  const isChecked = selectedStudentIds.includes(std.id);
-                  return (
-                    <div
-                      key={std.id}
-                      onClick={() => toggleStudentSelection(std.id)}
-                      className={`p-3 rounded-xl border transition flex items-center justify-between gap-2 cursor-pointer ${
-                        isChecked
-                          ? 'border-blue-500 bg-white font-semibold shadow-2xs'
-                          : 'border-slate-200 hover:border-slate-300 bg-white opacity-80'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <img
-                          src={std.avatar}
-                          alt={std.name}
-                          className="w-8 h-8 rounded-full object-cover shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-900 truncate">{std.name}</p>
-                          <LevelBadge level={std.current_level} size="sm" />
-                        </div>
-                      </div>
-                      <div
-                        className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 ${
-                          isChecked ? 'bg-blue-600 text-white' : 'border border-slate-300'
-                        }`}
-                      >
-                        {isChecked && <Check className="w-3 h-3" />}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* 3. Seleção da Data Determinada e Regra de Disponibilidade */}
-          <div className="space-y-3 pt-3 border-t border-slate-100">
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-              <CalendarDays className="w-4 h-4 text-blue-600" />
-              <span>3. Selecione a Data Determinada de Realização do MAPA:</span>
+          {/* Seleção da Data Determinada e Regra de Disponibilidade */}
+          <div className="space-y-3 pt-4 border-t border-slate-100">
+            <label
+              htmlFor="mapa-application-date"
+              className="flex items-center gap-1.5 text-xs font-bold text-slate-700"
+            >
+              <CalendarDays className="w-4 h-4 text-blue-600 shrink-0" />
+              <span>{dateSectionNum}. Data Determinada de Realização do MAPA</span>
             </label>
 
             {/* Quick Presets */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-bold text-slate-500">Atalhos de data:</span>
+              <span className="text-[11px] font-semibold text-slate-500">Atalhos:</span>
               {[
                 { label: 'Hoje', val: getTodayDateString() },
                 {
@@ -853,7 +999,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
                   val: new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0],
                 },
                 {
-                  label: 'Em 7 dias (Próx. Semana)',
+                  label: 'Em 7 dias',
                   val: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
                 },
               ].map((preset) => {
@@ -863,7 +1009,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
                     key={preset.label}
                     type="button"
                     onClick={() => setApplicationDate(preset.val)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border whitespace-nowrap shrink-0 ${
                       isActive
                         ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                         : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
@@ -878,6 +1024,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
             {/* Custom Date Input */}
             <div className="max-w-xs">
               <input
+                id="mapa-application-date"
                 type="date"
                 value={applicationDate}
                 onChange={(e) => setApplicationDate(e.target.value)}
@@ -886,14 +1033,15 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
             </div>
 
             {/* Availability Rule Notice Box */}
-            <div className="p-4 rounded-2xl bg-amber-50/90 border border-amber-300 text-amber-950 text-xs space-y-1.5 shadow-2xs">
-              <div className="flex items-center gap-2 font-black text-amber-900 font-['Outfit']">
+            <div className="p-4 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-950 text-xs space-y-1">
+              <div className="flex items-center gap-2 font-bold text-amber-900">
                 <Lock className="w-4 h-4 text-amber-700 shrink-0" />
-                <span>Regra do Sistema: Disponibilidade Exclusiva na Data Determinada</span>
+                <span>Disponibilidade exclusiva na data determinada</span>
               </div>
               <p className="leading-relaxed text-[11px] text-amber-900/90">
-                O MAPA gerado estará disponível no perfil do estudante para realização <strong>apenas na data determinada ({formatDateBR(applicationDate)})</strong>.
-                Antes desta data, a avaliação aparecerá como <strong>Agendada / Bloqueada</strong> para o aluno; e após esta data, constará como prazo expirado.
+                O MAPA gerado ficará liberado para o aluno realizar{' '}
+                <strong>apenas em {formatDateBR(applicationDate)}</strong>. Antes desta data,
+                aparecerá como agendado; após esta data, como expirado.
               </p>
             </div>
           </div>
@@ -906,22 +1054,23 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
           <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100/70 px-2.5 py-1 rounded-lg border border-emerald-300">
-                    Aprovação Docente de Competências
-                  </span>
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 font-['Outfit'] mt-1.5">
-                  Passo 2: Aprove as Competências a Ser Avaliada de Cada Aluno
+                <p className="text-xs font-semibold text-emerald-700">
+                  Aprovação Docente de Competências
+                </p>
+                <h3 className="text-lg font-bold text-slate-900 font-['Outfit'] mt-1">
+                  Passo 2: Revise e Aprove as Competências de Cada Aluno
                 </h3>
                 <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                  Abaixo está cada aluno selecionado com as competências previamente recomendadas pela IA baseada na Zona de Desenvolvimento Proximal (ZDP). O professor tem total autonomia para aprovar, desmarcar ou incluir habilidades antes de gerar o MAPA.
+                  No 1º MAPA, a sugestão segue automaticamente o nível esperado pela idade do aluno; alunos com histórico prévio mantêm sua progressão ZDP. Use o seletor rápido de nível no card para ajustar em 1 clique caso haja defasagem ou avanço.
                 </p>
               </div>
 
-              <div className="px-4 py-2.5 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-bold shrink-0 flex items-center gap-2">
+              <div className="text-xs font-bold text-blue-800 shrink-0 flex items-center gap-2 tabular-nums">
                 <CheckCircle2 className="w-4 h-4 text-blue-600" />
-                <span>{targetStudents.length} Aluno(s) no Escopo</span>
+                <span>
+                  {targetStudents.length}{' '}
+                  {targetStudents.length === 1 ? 'aluno no escopo' : 'alunos no escopo'}
+                </span>
               </div>
             </div>
 
@@ -934,7 +1083,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
               <button
                 type="button"
                 onClick={() => setFilterTrack('all')}
-                className={`px-3 py-1.5 rounded-xl font-bold transition shrink-0 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl font-bold transition shrink-0 cursor-pointer whitespace-nowrap ${
                   filterTrack === 'all'
                     ? 'bg-blue-600 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -947,7 +1096,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
                   key={t.id}
                   type="button"
                   onClick={() => setFilterTrack(t.id)}
-                  className={`px-3 py-1.5 rounded-xl font-bold transition shrink-0 cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl font-bold transition shrink-0 cursor-pointer whitespace-nowrap ${
                     filterTrack === t.id
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -961,7 +1110,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
 
           {/* Renderiza cada aluno e as competências aprovadas */}
           <div className="space-y-4">
-            {filteredTargetStudents.map((std) => {
+            {targetStudents.map((std) => {
               const plan = studentPlans[std.id] || {
                 activeTracks: [],
                 skillsByTrack: {},
@@ -973,6 +1122,8 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
                   student={std}
                   activeTracks={plan.activeTracks}
                   skillsByTrack={plan.skillsByTrack}
+                  selectedLevelOverride={studentLevelOverrides[std.id]}
+                  onChangeSuggestedLevel={handleChangeStudentSuggestedLevel}
                   onToggleTrack={handleToggleTrackForStudent}
                   onToggleSkill={handleToggleSkill}
                   onSelectAllSkills={handleSelectAllSkills}
@@ -1006,16 +1157,16 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
                 <Calendar className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 block">
-                  Data Determinada de Realização:
+                <span className="text-[11px] font-semibold text-blue-700 block">
+                  Data determinada de realização
                 </span>
-                <span className="text-base font-black text-slate-900 font-['Outfit']">
+                <span className="text-base font-black text-slate-900 font-['Outfit'] tabular-nums">
                   {formatDateBR(applicationDate)}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-xs font-bold text-blue-900">
+            <div className="flex items-center gap-2 text-xs font-bold text-blue-900">
               <Lock className="w-3.5 h-3.5 text-blue-600" />
               <span>Liberado apenas nesta data</span>
             </div>
@@ -1030,40 +1181,68 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
             <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
               {targetStudents.map((std) => {
                 const plan = studentPlans[std.id] || { activeTracks: [], skillsByTrack: {} };
-                const totalSkills = Object.values(plan.skillsByTrack).reduce(
-                  (acc, curr) => acc + (curr?.length || 0),
+                const totalSkills = plan.activeTracks.reduce(
+                  (acc, trk) => acc + (plan.skillsByTrack[trk]?.length || 0),
                   0
                 );
+                const suggestion = getSuggestedMapaLevelForStudent(std);
+                const effectiveLevel = studentLevelOverrides[std.id] || suggestion.level;
+                const hasAvatarError = !!failedAvatars[std.id];
+
                 return (
                   <div
                     key={std.id}
                     className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs bg-white hover:bg-slate-50 transition"
                   >
                     <div className="flex items-center gap-3">
-                      <img
-                        src={std.avatar}
-                        alt={std.name}
-                        className="w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200"
-                      />
+                      {std.avatar && !hasAvatarError ? (
+                        <img
+                          src={std.avatar}
+                          alt={std.name}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedAvatars((prev) => ({ ...prev, [std.id]: true }))
+                          }
+                          className="w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200"
+                        />
+                      ) : (
+                        <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0 border border-slate-200">
+                          {getInitials(std.name)}
+                        </div>
+                      )}
                       <div>
                         <span className="font-bold text-slate-900 block">{std.name}</span>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <LevelBadge level={std.current_level} size="sm" />
-                          <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                        <div className="flex items-center gap-2 flex-wrap mt-0.5 text-[11px] text-slate-500">
+                          {suggestion.isFirstMapa ? (
+                            <span className="font-semibold text-indigo-700">
+                              1º MAPA · {effectiveLevel}
+                              {suggestion.effectiveAge !== null
+                                ? ` (${suggestion.effectiveAge} anos)`
+                                : ''}
+                            </span>
+                          ) : (
+                            <LevelBadge level={effectiveLevel} size="sm" />
+                          )}
+                          <span aria-hidden="true">·</span>
+                          <span className="text-emerald-700 font-bold tabular-nums">
                             {totalSkills} comp. aprovadas
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {plan.activeTracks.map((trk) => (
-                        <span
-                          key={trk}
-                          className="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold"
-                        >
-                          {trk}: {plan.skillsByTrack[trk]?.length || 0} comp.
-                        </span>
+                    <div className="flex items-center gap-2 flex-wrap text-[11px] text-slate-600 tabular-nums">
+                      {plan.activeTracks.map((trk, idx) => (
+                        <React.Fragment key={trk}>
+                          {idx > 0 && (
+                            <span className="text-slate-300" aria-hidden="true">
+                              ·
+                            </span>
+                          )}
+                          <span className="font-semibold text-blue-800">
+                            {trk}: {plan.skillsByTrack[trk]?.length || 0}
+                          </span>
+                        </React.Fragment>
                       ))}
                     </div>
                   </div>
@@ -1108,8 +1287,9 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
             </div>
 
             <button
+              type="button"
               onClick={handleLaunchLiveAdaptiveTest}
-              className="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs shadow-md transition cursor-pointer flex items-center gap-2 shrink-0"
+              className="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs shadow-md transition cursor-pointer flex items-center gap-2 shrink-0 whitespace-nowrap"
             >
               <Zap className="w-4 h-4 fill-slate-950" />
               <span>Testar em Tela</span>
@@ -1121,9 +1301,10 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
       {/* Stepper Navigation Buttons */}
       <div className="flex items-center justify-between pt-2">
         <button
+          type="button"
           onClick={handlePrevStep}
           disabled={step === 1}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed whitespace-nowrap"
         >
           <ChevronLeft className="w-4 h-4" />
           <span>Voltar</span>
@@ -1131,17 +1312,19 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
 
         {step < 3 ? (
           <button
+            type="button"
             onClick={handleNextStep}
-            className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md transition cursor-pointer whitespace-nowrap"
           >
             <span>Avançar</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         ) : (
           <button
+            type="button"
             onClick={handleSaveAndSchedule}
             disabled={isSubmitting}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md transition cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
           >
             <ClipboardList className="w-4 h-4" />
             <span>{isSubmitting ? 'Gerando e Liberando...' : 'Gerar e Liberar MAPA para Alunos'}</span>
@@ -1156,7 +1339,7 @@ export const MapaStepper: React.FC<MapaStepperProps> = ({
           track={activeQuizTrack}
           assessmentId={`mapa-teacher-${activeQuizStudent.id}-${activeQuizTrack}`}
           onClose={() => setActiveQuizStudent(null)}
-          onTestFinished={(updated, result) => {
+          onTestFinished={(updated) => {
             if (onStudentUpdated) onStudentUpdated(updated);
           }}
         />
