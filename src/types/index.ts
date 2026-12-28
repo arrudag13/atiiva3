@@ -237,6 +237,11 @@ export interface PortfolioItem {
     avatar: string;
   };
   tags?: string[];
+  track?: KnowledgeTrack;
+  skill_codes?: string[];
+  status?: string;
+  source?: 'portfolio' | 'lesson_checkin' | 'lesson_plan' | 'custom_activity';
+  class_name?: string;
 }
 
 export type MapaQuestionFormat =

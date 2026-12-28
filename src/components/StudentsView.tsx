@@ -30,6 +30,7 @@ import { AdaptiveQuizModal } from './AdaptiveQuizModal.tsx';
 import { GuestRestrictedModal } from './GuestRestrictedModal.tsx';
 import { ZdpRadarSection } from './ZdpRadarSection.tsx';
 import { api } from '../services/api.ts';
+import { expandCumulativeMasteredSkills } from '../data/allCompetencyBank.ts';
 
 interface StudentsViewProps {
   students: Student[];
@@ -65,19 +66,15 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   const [mobileListOpen, setMobileListOpen] = useState(false);
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
 
-  // Determine student's class scope: strictly only peers from the same class
-  const studentClassId = currentUser?.studentId
-    ? students.find((s) => s.id === currentUser.studentId)?.class_id
-    : currentUser?.allowedTeams && currentUser.allowedTeams.length > 0 && currentUser.allowedTeams[0] !== '*'
-    ? currentUser.allowedTeams[0]
-    : classes[0]?.id;
-
-  const scopedStudents = isStudentUser && studentClassId
-    ? students.filter((s) => s.class_id === studentClassId)
+  // LGPD Art. 14: Perfil ALUNO visualiza EXCLUSIVAMENTE o próprio registro (nunca colegas)
+  const scopedStudents = isStudentUser
+    ? students.filter((s) => currentUser?.studentId && s.id === currentUser.studentId)
     : students;
 
   const [activeStudentId, setActiveStudentId] = useState<string>(
-    selectedStudentId || scopedStudents[0]?.id || students[0]?.id || ''
+    isStudentUser
+      ? currentUser?.studentId || scopedStudents[0]?.id || ''
+      : selectedStudentId || scopedStudents[0]?.id || students[0]?.id || ''
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState('todos');
@@ -99,8 +96,9 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteSuccessMsg, setDeleteSuccessMsg] = useState<string | null>(null);
 
-  const activeStudent =
-    scopedStudents.find((s) => s.id === activeStudentId) || scopedStudents[0] || students[0];
+  const activeStudent = isStudentUser
+    ? scopedStudents[0]
+    : scopedStudents.find((s) => s.id === activeStudentId) || scopedStudents[0] || students[0];
 
   const canInspectActiveMapaHistory =
     !isStudentUser || (!!currentUser?.studentId && activeStudent?.id === currentUser.studentId);
@@ -159,10 +157,14 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-lg sm:text-xl font-bold text-slate-900 font-['Outfit']">
-            {isStudentUser ? 'Meus Colegas de Turma' : 'Alunos & Desenvolvimento'}
+            {isStudentUser ? 'Portfólio' : 'Alunos & Desenvolvimento'}
           </h2>
           <p className="text-xs text-slate-500 leading-relaxed flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span>Trajetória ZDP, histórico detalhado do MAPA e portfólio</span>
+            <span>
+              {isStudentUser
+                ? 'Minha evolução, MAPA e atividades'
+                : 'Trajetória ZDP, histórico detalhado do MAPA e portfólio'}
+            </span>
             <span className="hidden sm:inline text-slate-300" aria-hidden="true">·</span>
             <span className="hidden sm:inline-flex items-center gap-1 text-slate-500">
               <Lock className="w-3 h-3 text-blue-600" />
@@ -214,7 +216,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
         />
       ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Mobile Compact Student Switcher (< lg) */}
+        {/* Mobile Compact Student Switcher (< lg) — Oculto para ALUNO (LGPD Art. 14) */}
+        {!isStudentUser && (
         <div className="lg:hidden bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
           <button
             type="button"
@@ -320,8 +323,10 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
             </div>
           )}
         </div>
+        )}
 
-        {/* Desktop Left Column: Students Selector & Filter (4 cols) */}
+        {/* Desktop Left Column: Students Selector & Filter (4 cols) — Oculto para ALUNO (LGPD Art. 14) */}
+        {!isStudentUser && (
         <div className="hidden lg:block lg:col-span-4 space-y-4">
           <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
@@ -402,10 +407,11 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
             </div>
           </div>
         </div>
+        )}
 
-        {/* Right Column: Active Student Details & Views (8 cols) */}
+        {/* Right Column: Active Student Details & Views (12 cols em largura total para ALUNO; 8 cols para docentes) */}
         {activeStudent && (
-          <div className="lg:col-span-8 space-y-5">
+          <div className={isStudentUser ? 'lg:col-span-12 space-y-5' : 'lg:col-span-8 space-y-5'}>
             {/* Active Student Profile Header */}
             <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-2xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -426,7 +432,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                     <p className="text-xs text-slate-500 mt-1 tabular-nums">
                       {studentClass ? studentClass.name : 'Turma'} · {activeStudent.registration_number}
                       {activeStudent.age ? ` · ${activeStudent.age} anos` : ''} ·{' '}
-                      {activeStudent.mastered_skills?.length || 0} competências dominadas
+                      {expandCumulativeMasteredSkills(activeStudent.mastered_skills || []).length}{' '}
+                      competências dominadas
                     </p>
                   </div>
                 </div>
@@ -497,36 +504,38 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                   </button>
                 </div>
 
-                {/* Primary CTA: Rodar MAPA ZDP */}
-                <div className="flex items-center rounded-xl border border-blue-200 bg-blue-50/60 p-1 w-full sm:w-auto">
-                  <select
-                    value={selectedMapaTrack}
-                    onChange={(e) => setSelectedMapaTrack(e.target.value as KnowledgeTrack)}
-                    className="flex-1 sm:flex-none text-xs font-semibold text-blue-900 bg-transparent px-2.5 py-2 min-h-[38px] rounded-lg focus:outline-none cursor-pointer"
-                    title="Selecionar trilha curricular para avaliação MAPA ZDP"
-                    aria-label="Selecionar trilha do MAPA ZDP"
-                  >
-                    <option value="Leitura">Leitura</option>
-                    <option value="Redação">Redação</option>
-                    <option value="Matemática">Matemática</option>
-                    <option value="Inglês">Inglês</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (currentUser?.isExternalGuest) {
-                        setGuestModalOpen(true);
-                        return;
-                      }
-                      setShowQuizModal(true);
-                    }}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition cursor-pointer whitespace-nowrap shrink-0"
-                    title="Iniciar teste adaptativo na trilha selecionada"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Rodar MAPA</span>
-                  </button>
-                </div>
+                {/* Primary CTA: Rodar MAPA ZDP (exclusivo para perfis docentes/admin; oculto para ALUNO) */}
+                {!isStudentUser && (
+                  <div className="flex items-center rounded-xl border border-blue-200 bg-blue-50/60 p-1 w-full sm:w-auto">
+                    <select
+                      value={selectedMapaTrack}
+                      onChange={(e) => setSelectedMapaTrack(e.target.value as KnowledgeTrack)}
+                      className="flex-1 sm:flex-none text-xs font-semibold text-blue-900 bg-transparent px-2.5 py-2 min-h-[38px] rounded-lg focus:outline-none cursor-pointer"
+                      title="Selecionar trilha curricular para avaliação MAPA ZDP"
+                      aria-label="Selecionar trilha do MAPA ZDP"
+                    >
+                      <option value="Leitura">Leitura</option>
+                      <option value="Redação">Redação</option>
+                      <option value="Matemática">Matemática</option>
+                      <option value="Inglês">Inglês</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (currentUser?.isExternalGuest) {
+                          setGuestModalOpen(true);
+                          return;
+                        }
+                        setShowQuizModal(true);
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition cursor-pointer whitespace-nowrap shrink-0"
+                      title="Iniciar teste adaptativo na trilha selecionada"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Rodar MAPA</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Detail Sub-tabs to reduce vertical density */}
@@ -603,19 +612,27 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                 student={activeStudent}
                 isStudentView={isStudentUser}
                 refreshKey={historyRefreshKey}
-                onStartMapa={(preferredTrack) => {
-                  if (currentUser?.isExternalGuest) {
-                    setGuestModalOpen(true);
-                    return;
-                  }
-                  if (preferredTrack) setSelectedMapaTrack(preferredTrack);
-                  setShowQuizModal(true);
-                }}
+                onStartMapa={
+                  isStudentUser
+                    ? undefined
+                    : (preferredTrack) => {
+                        if (currentUser?.isExternalGuest) {
+                          setGuestModalOpen(true);
+                          return;
+                        }
+                        if (preferredTrack) setSelectedMapaTrack(preferredTrack);
+                        setShowQuizModal(true);
+                      }
+                }
               />
             )}
 
             {detailTab === 'portfolio' && (
-              <StudentPortfolioFeed student={activeStudent} />
+              <StudentPortfolioFeed
+                student={activeStudent}
+                currentTeacherName={currentUser?.name || 'Professor(a)'}
+                isStudentView={isStudentUser}
+              />
             )}
           </div>
         )}

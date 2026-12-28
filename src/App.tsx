@@ -31,6 +31,7 @@ import {
   BookOpen,
   Menu,
   Compass,
+  FolderOpen,
 } from 'lucide-react';
 import { api } from './services/api.ts';
 import {
@@ -456,7 +457,7 @@ export default function App() {
     ? [
         { id: 'overview', label: 'Início', icon: LayoutDashboard },
         { id: 'lesson_plans', label: 'Aulas', icon: Calendar },
-        { id: 'students', label: 'Turma', icon: UserCheck },
+        { id: 'students', label: 'Portfólio', icon: FolderOpen },
         { id: 'methodology', label: 'Guia', icon: BookOpen },
       ]
     : [

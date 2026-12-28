@@ -40,6 +40,7 @@ import {
   ALL_COMPETENCY_ACTIVITIES,
   calculateAgeFromBirthDate,
   calculateConsolidatedStudentLevel,
+  expandCumulativeMasteredSkills,
   getNextUnaskedQuestion,
   getOrderedSkillsForTrack,
   parseBirthDateToIso,
@@ -1099,17 +1100,28 @@ class ApiService {
   // PORTFOLIO / FEED
   async getPortfolio(studentId?: string): Promise<PortfolioItem[]> {
     try {
-      const url = studentId ? `/api/portfolio?student_id=${studentId}` : '/api/portfolio';
+      const url = studentId ? `/api/portfolio?student_id=${encodeURIComponent(studentId)}` : '/api/portfolio';
       const res = await authFetch(url, { headers: this.getHeaders() });
       if (res.ok) return await res.json();
-    } catch {}
+      if (res.status === 403 || res.status === 401) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Acesso negado ao portfólio.');
+      }
+    } catch (err: any) {
+      if (err?.message && (err.message.includes('Acesso negado') || err.message.includes('LGPD'))) {
+        throw err;
+      }
+    }
 
     const items = getStored<PortfolioItem[]>('portfolio', SEED_PORTFOLIO);
     const students = await this.getStudents();
-    const hydrated = items.map((it) => ({
-      ...it,
-      student: students.find((s) => s.id === it.student_id),
-    }));
+    const allowedIds = new Set(students.map((s) => s.id));
+    const hydrated = items
+      .filter((it) => allowedIds.has(it.student_id))
+      .map((it) => ({
+        ...it,
+        student: students.find((s) => s.id === it.student_id),
+      }));
 
     if (studentId) {
       return hydrated.filter((item) => item.student_id === studentId);
@@ -1125,6 +1137,9 @@ class ApiService {
     media_url?: string;
     media_type?: 'image' | 'video' | 'document';
     tags?: string[];
+    track?: KnowledgeTrack;
+    skill_codes?: string[];
+    status?: string;
   }): Promise<PortfolioItem> {
     try {
       const res = await authFetch('/api/portfolio', {
@@ -1133,7 +1148,15 @@ class ApiService {
         body: JSON.stringify(payload),
       });
       if (res.ok) return await res.json();
-    } catch {}
+      if (res.status === 403 || res.status === 401) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Sem permissão para registrar no portfólio.');
+      }
+    } catch (err: any) {
+      if (err?.message && (err.message.includes('permissão') || err.message.includes('Acesso negado'))) {
+        throw err;
+      }
+    }
 
     const currentItems = getStored<PortfolioItem[]>('portfolio', SEED_PORTFOLIO);
     const students = await this.getStudents();
@@ -1146,12 +1169,14 @@ class ApiService {
       title: payload.title,
       description: payload.description,
       pedagogical_opinion: payload.pedagogical_opinion,
-      media_url:
-        payload.media_url ||
-        'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=700&auto=format&fit=crop&q=80',
-      media_type: payload.media_type || 'image',
+      media_url: payload.media_url || undefined,
+      media_type: payload.media_url ? payload.media_type || 'image' : undefined,
       date: new Date().toISOString().split('T')[0],
       tags: payload.tags || ['Atividade Prática', 'Evidência de Aprendizagem'],
+      track: payload.track,
+      skill_codes: payload.skill_codes,
+      status: payload.status || 'Entregável Avaliado',
+      source: 'portfolio',
     };
 
     const updated = [newItem, ...currentItems];
@@ -1823,9 +1848,10 @@ class ApiService {
     let updatedStudent = currentStd;
     let consolidatedLevelStatus: ConsolidatedLevelResult | undefined;
     if (outcome.isFinished && outcome.determinedZdp) {
-      const newSkills = outcome.determinedZdp.mastered_skill.startsWith('Partindo')
-        ? currentStd.mastered_skills
-        : Array.from(new Set([...currentStd.mastered_skills, outcome.determinedZdp.mastered_skill]));
+      const baseSkills = outcome.determinedZdp.mastered_skill.startsWith('Partindo')
+        ? [...(currentStd.mastered_skills || [])]
+        : Array.from(new Set([...(currentStd.mastered_skills || []), outcome.determinedZdp.mastered_skill]));
+      const newSkills = expandCumulativeMasteredSkills(baseSkills, session.track);
       const nextTrackLevels: Partial<Record<KnowledgeTrack, StudentLevel>> = {
         ...(currentStd.track_levels || {}),
         [session.track]: outcome.determinedZdp.new_level,

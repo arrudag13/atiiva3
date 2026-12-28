@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import type { KnowledgeTrack, Student } from '../types/index.ts';
 import { ATIVA_COMPETENCY_TREE, ATIVA_TRACKS } from '../data/ativaMatrix.ts';
-import { LevelBadge } from './LevelBadge.tsx';
+import { getCumulativeTrackMastery } from '../data/allCompetencyBank.ts';
 
 interface StudentTracksListProps {
   student: Student;
@@ -58,7 +58,7 @@ export const StudentTracksList: React.FC<StudentTracksListProps> = ({ student })
           Visualização de Trilhas e Competências
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">
-          Acompanhamento por porcentagem de conclusão com status das habilidades: Dominada, Em Desenvolvimento ou A Desenvolver
+          Acompanhamento cumulativo da ZDP por trilha: competências anteriores à mais alta dominada são consolidadas como Dominada
         </p>
       </div>
 
@@ -67,8 +67,15 @@ export const StudentTracksList: React.FC<StudentTracksListProps> = ({ student })
           const Icon = getTrackIcon(trk.id);
           const competencies = ATIVA_COMPETENCY_TREE.filter((c) => c.track === trk.id);
 
+          // Regra Cumulativa da ZDP: índices 0..highestMasteredIndex na trilha são Dominada
+          // (correspondência exata de código preservando as 6 colisões protegidas, ex.: MA07 vs MA7)
+          const { highestMasteredIndex, masteredSet } = getCumulativeTrackMastery(
+            masteredSkills,
+            trk.id
+          );
+
           const masteredCount = competencies.filter((c) =>
-            masteredSkills.includes(c.code)
+            masteredSet.has(c.code)
           ).length;
 
           const progressPercent =
@@ -76,6 +83,7 @@ export const StudentTracksList: React.FC<StudentTracksListProps> = ({ student })
               ? Math.round((masteredCount / competencies.length) * 100)
               : 0;
 
+          const trackReferenceLevel = student.track_levels?.[trk.id] || student.current_level;
           const isExpanded = !!expandedTracks[trk.id];
 
           return (
@@ -127,16 +135,19 @@ export const StudentTracksList: React.FC<StudentTracksListProps> = ({ student })
               {isExpanded && (
                 <div className="p-4 bg-white border-t border-slate-100 divide-y divide-slate-100">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
-                    {competencies.map((comp) => {
-                      const isMastered = masteredSkills.includes(comp.code);
-                      const isCurrentLevel = comp.level === student.current_level;
+                    {competencies.map((comp, idx) => {
+                      const isMastered = masteredSet.has(comp.code);
+                      const isNextProximal =
+                        highestMasteredIndex >= 0
+                          ? idx === highestMasteredIndex + 1
+                          : comp.level === trackReferenceLevel;
 
                       // Status determination: Dominada vs Em Desenvolvimento (ZDP) vs A Desenvolver
                       let statusType: 'dominada' | 'desenvolvimento' | 'a_desenvolver' =
                         'a_desenvolver';
                       if (isMastered) {
                         statusType = 'dominada';
-                      } else if (isCurrentLevel) {
+                      } else if (isNextProximal) {
                         statusType = 'desenvolvimento';
                       }
 

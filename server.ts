@@ -21,6 +21,7 @@ import {
   COMPREHENSIVE_QUESTIONS,
   calculateAgeFromBirthDate,
   calculateConsolidatedStudentLevel,
+  expandCumulativeMasteredSkills,
   findQuestionById,
   getNextUnaskedQuestion,
   getOrderedSkillsForTrack,
@@ -2502,10 +2503,35 @@ app.post(
   }
 );
 
-// 3. Students: GET /api/students, POST /api/students & PUT /api/students/:id (Scoped by school_id & allowedTeams)
+const isStudentActorRole = (user?: { role?: string } | null): boolean => {
+  const r = String(user?.role || '').trim().toUpperCase();
+  return r === 'ALUNO' || r === 'STUDENT';
+};
+
+// 3. Students: GET /api/students, POST /api/students & PUT /api/students/:id (Scoped by school_id, allowedTeams & LGPD Art. 14)
 app.get('/api/students', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
   const scope = req.schoolScope!;
+  const currentUser = req.authUser!;
   const classId = req.query.class_id as string | undefined;
+
+  // LGPD Art. 14: Perfil ALUNO recebe EXCLUSIVAMENTE os próprios dados (nunca dados de colegas)
+  if (isStudentActorRole(currentUser)) {
+    const ownStudentId = String(currentUser.studentId || '').trim();
+    if (!ownStudentId) {
+      return res.json([]);
+    }
+    const ownStudent = repo.findStudentById(ownStudentId);
+    if (!ownStudent) {
+      return res.json([]);
+    }
+    if (classId && classId !== ownStudent.class_id) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (LGPD Art. 14): estudantes podem consultar apenas seus próprios dados.',
+      });
+    }
+    return res.json([ownStudent]);
+  }
 
   if (classId && !scope.isGlobalAdmin && !scope.allowedClassIds.has(classId)) {
     return res.status(403).json({
@@ -2630,6 +2656,18 @@ app.get('/api/attendance', requireAuth, requireSchoolScope, (req: Request, res: 
     records = records.filter((r) => r.date === date);
   }
 
+  // LGPD Art. 14: para perfil ALUNO, remove IDs de colegas da lista de presença
+  if (isStudentActorRole(req.authUser)) {
+    const ownStudentId = String(req.authUser?.studentId || '').trim();
+    records = records.map((r) => ({
+      ...r,
+      present_student_ids:
+        ownStudentId && Array.isArray(r.present_student_ids) && r.present_student_ids.includes(ownStudentId)
+          ? [ownStudentId]
+          : [],
+    }));
+  }
+
   res.json(records);
 });
 
@@ -2668,34 +2706,207 @@ app.post(
   }
 );
 
-// 5. Portfolio: GET /api/portfolio & POST /api/portfolio
+// 5. Portfolio: GET /api/portfolio & POST /api/portfolio (LGPD Art. 14 + Atividades Concluídas & Registradas)
 app.get('/api/portfolio', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
   const scope = req.schoolScope!;
-  const studentId = req.query.student_id as string;
+  const currentUser = req.authUser!;
+  const isStudentActor = isStudentActorRole(currentUser);
+  const requestedStudentId = String(req.query.student_id || '').trim();
 
-  let items = repo
+  let effectiveStudentId = requestedStudentId;
+
+  if (isStudentActor) {
+    const ownStudentId = String(currentUser.studentId || '').trim();
+    if (!ownStudentId) {
+      return res.json([]);
+    }
+    if (requestedStudentId && requestedStudentId !== ownStudentId) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (LGPD Art. 14): estudantes podem visualizar apenas o próprio portfólio e suas próprias atividades.',
+      });
+    }
+    effectiveStudentId = ownStudentId;
+  } else if (requestedStudentId && !scope.isGlobalAdmin) {
+    const targetStudent = repo.findStudentById(requestedStudentId);
+    if (!targetStudent || !scope.allowedClassIds.has(targetStudent.class_id)) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (Escopo Multi-Tenant): Você não possui permissão para consultar o portfólio deste estudante.',
+      });
+    }
+  }
+
+  // 1) Registros diretos de Portfólio (PortfolioItem)
+  let items: PortfolioItem[] = repo
     .getPortfolio()
     .map((item) => {
       const student = repo.findStudentById(item.student_id);
-      const teacher = repo.findUserById(item.teacher?.id || 'teacher-1');
+      const teacher = item.teacher?.id ? repo.findUserById(item.teacher.id) : undefined;
       return {
         ...item,
         student,
+        status: item.status || 'Entregável Avaliado',
+        source: item.source || 'portfolio',
         teacher: teacher
           ? { id: teacher.id, name: teacher.name, avatar: teacher.avatar }
-          : undefined,
+          : item.teacher,
       };
     })
     .filter((item) => {
+      if (effectiveStudentId) return item.student_id === effectiveStudentId;
       if (scope.isGlobalAdmin) return true;
       if (!item.student) return false;
       return scope.allowedClassIds.has(item.student.class_id);
     });
 
-  if (studentId) {
-    items = items.filter((it) => it.student_id === studentId);
+  // 2) Atividades concluídas em aula (check-ins formativos) e atividades/planos registrados pelo professor
+  if (effectiveStudentId) {
+    const targetStudent = repo.findStudentById(effectiveStudentId);
+    if (
+      targetStudent &&
+      (isStudentActor || scope.isGlobalAdmin || scope.allowedClassIds.has(targetStudent.class_id))
+    ) {
+      const studentClass = repo.findClassById(targetStudent.class_id);
+      const classLessonPlans = repo
+        .getLessonPlans()
+        .filter((plan) => plan.class_id === targetStudent.class_id);
+      const planById = new Map(classLessonPlans.map((p) => [p.id, p]));
+
+      // Coleta check-ins tanto da coleção global quanto aninhados nos planos (deduplicados por ID)
+      const checkinById = new Map<string, LessonPlanCheckinRecord>();
+      for (const c of repo.getCheckins()) {
+        if (c.class_id === targetStudent.class_id) {
+          checkinById.set(c.id, c);
+        }
+      }
+      for (const plan of classLessonPlans) {
+        if (Array.isArray(plan.checkins)) {
+          for (const c of plan.checkins) {
+            checkinById.set(c.id, c);
+          }
+        }
+      }
+
+      const coveredPlanIds = new Set<string>();
+      const derivedItems: PortfolioItem[] = [];
+
+      // 2a) Check-ins formativos realizados pelo professor com participação ou validação do aluno
+      for (const checkin of checkinById.values()) {
+        const wasPresent =
+          Array.isArray(checkin.present_student_ids) &&
+          checkin.present_student_ids.includes(targetStudent.id);
+        const validatedSkills = Array.isArray(checkin.mastered_by_student?.[targetStudent.id])
+          ? checkin.mastered_by_student[targetStudent.id]
+          : [];
+
+        if (!wasPresent && validatedSkills.length === 0) continue;
+
+        const plan = planById.get(checkin.plan_id);
+        if (plan) coveredPlanIds.add(plan.id);
+
+        const teacherRecord = checkin.teacher_id ? repo.findUserById(checkin.teacher_id) : undefined;
+        const skillCodes =
+          validatedSkills.length > 0
+            ? validatedSkills
+            : Array.isArray(plan?.target_skills)
+            ? plan.target_skills
+            : [];
+        const momentTitle =
+          plan?.moments?.moment3?.activity_name ||
+          plan?.moments?.moment2?.activity_name ||
+          plan?.title ||
+          'Atividade Concluída em Sala';
+        const activityDate = String(checkin.completed_at || checkin.created_at || plan?.date || '')
+          .slice(0, 10) || new Date().toISOString().split('T')[0];
+
+        derivedItems.push({
+          id: `checkin-act-${checkin.id}-${targetStudent.id}`,
+          student_id: targetStudent.id,
+          student: targetStudent,
+          title: plan?.title ? `${plan.title}` : momentTitle,
+          description:
+            plan?.moments?.moment3?.activity_name && plan.moments.moment3.activity_name !== plan.title
+              ? `Atividade principal: ${plan.moments.moment3.activity_name}`
+              : plan?.moments?.moment2?.description ||
+                'Atividade realizada em sala de aula com acompanhamento docente.',
+          pedagogical_opinion:
+            checkin.teacher_observation?.trim() ||
+            (validatedSkills.length > 0
+              ? `Competências validadas pelo professor nesta atividade: ${validatedSkills.join(', ')}.`
+              : 'Participação confirmada pelo professor na atividade da turma.'),
+          date: activityDate,
+          teacher: {
+            id: teacherRecord?.id || checkin.teacher_id || 'teacher',
+            name: teacherRecord?.name || checkin.teacher_name || plan?.teacher_name || 'Professor(a)',
+            avatar: teacherRecord?.avatar || '',
+          },
+          track: plan?.primary_track,
+          skill_codes: skillCodes,
+          status: validatedSkills.length > 0 ? 'Validada pelo Professor' : 'Concluída em Sala',
+          source: 'lesson_checkin',
+          class_name: studentClass?.name || plan?.class_name,
+          tags: [
+            ...(plan?.primary_track ? [plan.primary_track] : []),
+            ...skillCodes,
+          ],
+        });
+      }
+
+      // 2b) Atividades / Planos de aula registrados pelo professor para o aluno ou sua turma
+      for (const plan of classLessonPlans) {
+        if (coveredPlanIds.has(plan.id)) continue;
+        const isTargetedToStudent =
+          !Array.isArray(plan.target_student_ids) ||
+          plan.target_student_ids.length === 0 ||
+          plan.target_student_ids.includes(targetStudent.id);
+        if (!isTargetedToStudent) continue;
+
+        const teacherRecord = plan.teacher_id ? repo.findUserById(plan.teacher_id) : undefined;
+        const mainActivityTitle =
+          plan.title ||
+          plan.moments?.moment3?.activity_name ||
+          plan.moments?.moment2?.activity_name ||
+          'Atividade Registrada pelo Professor';
+        const mainActivityDesc =
+          plan.moments?.moment3?.description ||
+          plan.moments?.moment2?.description ||
+          plan.moments?.moment4?.description ||
+          'Atividade planejada para a trilha ZDP da turma.';
+        const skillCodes = Array.isArray(plan.target_skills) ? plan.target_skills : [];
+
+        derivedItems.push({
+          id: `plan-act-${plan.id}-${targetStudent.id}`,
+          student_id: targetStudent.id,
+          student: targetStudent,
+          title: mainActivityTitle,
+          description: mainActivityDesc,
+          pedagogical_opinion:
+            plan.general_notes?.trim() ||
+            'Atividade registrada pelo professor para desenvolvimento das competências previstas nesta aula.',
+          date: String(plan.date || plan.created_at || '').slice(0, 10) || new Date().toISOString().split('T')[0],
+          teacher: {
+            id: teacherRecord?.id || plan.teacher_id || 'teacher',
+            name: teacherRecord?.name || plan.teacher_name || 'Professor(a)',
+            avatar: teacherRecord?.avatar || '',
+          },
+          track: plan.primary_track,
+          skill_codes: skillCodes,
+          status: plan.archived ? 'Concluída (Turma)' : 'Registrada pelo Professor',
+          source: 'lesson_plan',
+          class_name: studentClass?.name || plan.class_name,
+          tags: [
+            ...(plan.primary_track ? [plan.primary_track] : []),
+            ...skillCodes,
+          ],
+        });
+      }
+
+      items = [...items, ...derivedItems];
+    }
   }
 
+  items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   res.json(items);
 });
 
@@ -2706,8 +2917,18 @@ app.post(
   requireSchoolScope,
   (req: Request, res: Response) => {
     const scope = req.schoolScope!;
-    const { student_id, title, description, pedagogical_opinion, media_url, media_type, tags } =
-      req.body;
+    const {
+      student_id,
+      title,
+      description,
+      pedagogical_opinion,
+      media_url,
+      media_type,
+      tags,
+      track,
+      skill_codes,
+      status,
+    } = req.body;
     const teacherId = req.authUser!.id;
     const teacher = repo.findUserById(teacherId);
     const student = repo.findStudentById(student_id);
@@ -2722,6 +2943,12 @@ app.post(
       });
     }
 
+    const sanitizedSkillCodes = Array.isArray(skill_codes)
+      ? Array.from(
+          new Set(skill_codes.map((c: unknown) => normalizeSkillCode(String(c || ''))).filter(Boolean))
+        )
+      : [];
+
     const newItem: PortfolioItem = {
       id: `port-${Date.now()}`,
       student_id,
@@ -2731,13 +2958,15 @@ app.post(
       pedagogical_opinion:
         pedagogical_opinion ||
         'O estudante demonstrou evolução satisfatória na atividade e autonomia na resolução do desafio.',
-      media_url:
-        media_url ||
-        'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=700&auto=format&fit=crop&q=80',
-      media_type: media_type || 'image',
+      media_url: media_url || undefined,
+      media_type: media_url ? media_type || 'image' : undefined,
       date: new Date().toISOString().split('T')[0],
       teacher: teacher ? { id: teacher.id, name: teacher.name, avatar: teacher.avatar } : undefined,
       tags: tags || ['Atividade Prática', 'ZDP'],
+      track: track || undefined,
+      skill_codes: sanitizedSkillCodes.length > 0 ? sanitizedSkillCodes : undefined,
+      status: typeof status === 'string' && status.trim() ? status.trim() : 'Entregável Avaliado',
+      source: 'portfolio',
     };
 
     repo.addPortfolioItem(newItem);
@@ -2748,6 +2977,7 @@ app.post(
 // 6. MAPA Assessments: GET /api/mapa-assessments & POST /api/mapa-assessments (Zod + Multi-Tenant Scope)
 app.get('/api/mapa-assessments', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
   const scope = req.schoolScope!;
+  const currentUser = req.authUser!;
   const classId = req.query.class_id as string | undefined;
 
   if (classId && !scope.isGlobalAdmin && !scope.allowedClassIds.has(classId)) {
@@ -2764,6 +2994,39 @@ app.get('/api/mapa-assessments', requireAuth, requireSchoolScope, (req: Request,
 
   if (classId) {
     scopedAssessments = scopedAssessments.filter((a) => a.class_id === classId);
+  }
+
+  // LGPD Art. 14: perfil ALUNO vê apenas avaliações direcionadas a si e sem IDs/status de colegas
+  if (isStudentActorRole(currentUser)) {
+    const ownStudentId = String(currentUser.studentId || '').trim();
+    if (!ownStudentId) {
+      return res.json([]);
+    }
+    const ownStudent = repo.findStudentById(ownStudentId);
+    scopedAssessments = scopedAssessments
+      .filter((a) => {
+        if (ownStudent && a.class_id !== ownStudent.class_id) return false;
+        return (
+          a.target_type === 'class' ||
+          (Array.isArray(a.target_ids) && a.target_ids.includes(ownStudentId))
+        );
+      })
+      .map((a) => ({
+        ...a,
+        target_ids:
+          a.target_type === 'class'
+            ? []
+            : Array.isArray(a.target_ids) && a.target_ids.includes(ownStudentId)
+            ? [ownStudentId]
+            : [],
+        completed_student_ids:
+          Array.isArray(a.completed_student_ids) && a.completed_student_ids.includes(ownStudentId)
+            ? [ownStudentId]
+            : [],
+        student_statuses: a.student_statuses?.[ownStudentId]
+          ? { [ownStudentId]: a.student_statuses[ownStudentId] }
+          : undefined,
+      }));
   }
 
   res.json(scopedAssessments);
@@ -2933,7 +3196,23 @@ app.post(
 
 app.get('/api/mapa-results', requireAuth, requireSchoolScope, (req: Request, res: Response) => {
   const scope = req.schoolScope!;
+  const currentUser = req.authUser!;
   const studentId = req.query.student_id as string | undefined;
+
+  if (isStudentActorRole(currentUser)) {
+    const ownStudentId = String(currentUser.studentId || '').trim();
+    if (!ownStudentId) {
+      return res.json([]);
+    }
+    if (studentId && studentId !== ownStudentId) {
+      return res.status(403).json({
+        error:
+          'Acesso negado (LGPD Art. 14): estudantes podem consultar apenas seus próprios resultados do MAPA.',
+      });
+    }
+    const ownResults = repo.getResults().filter((r) => r.student_id === ownStudentId);
+    return res.json(ownResults);
+  }
 
   if (studentId && !scope.isGlobalAdmin) {
     const targetStudent = repo.findStudentById(studentId);
@@ -5376,6 +5655,48 @@ app.get('/api/lesson-plans', requireAuth, requireSchoolScope, (req: Request, res
     plans = plans.filter((p) => p.archived);
   }
 
+  // LGPD Art. 14: perfil ALUNO recebe apenas aulas da própria turma/próprio alvo, sem dados de colegas
+  if (isStudentActorRole(req.authUser)) {
+    const ownStudentId = String(req.authUser?.studentId || '').trim();
+    const ownStudent = ownStudentId ? repo.findStudentById(ownStudentId) : undefined;
+    plans = plans
+      .filter((p) => {
+        if (ownStudent && p.class_id !== ownStudent.class_id) return false;
+        if (!Array.isArray(p.target_student_ids) || p.target_student_ids.length === 0) return true;
+        return ownStudentId ? p.target_student_ids.includes(ownStudentId) : false;
+      })
+      .map((p) => ({
+        ...p,
+        target_student_ids:
+          ownStudentId && Array.isArray(p.target_student_ids) && p.target_student_ids.includes(ownStudentId)
+            ? [ownStudentId]
+            : [],
+        target_student_names:
+          ownStudent && Array.isArray(p.target_student_ids) && p.target_student_ids.includes(ownStudent.id)
+            ? [ownStudent.name]
+            : [],
+        checkins: Array.isArray(p.checkins)
+          ? p.checkins
+              .filter(
+                (c) =>
+                  ownStudentId &&
+                  ((Array.isArray(c.present_student_ids) && c.present_student_ids.includes(ownStudentId)) ||
+                    Boolean(c.mastered_by_student?.[ownStudentId]?.length))
+              )
+              .map((c) => ({
+                ...c,
+                present_student_ids:
+                  Array.isArray(c.present_student_ids) && c.present_student_ids.includes(ownStudentId)
+                    ? [ownStudentId]
+                    : [],
+                mastered_by_student: c.mastered_by_student?.[ownStudentId]
+                  ? { [ownStudentId]: c.mastered_by_student[ownStudentId] }
+                  : {},
+              }))
+          : [],
+      }));
+  }
+
   // Ordena por ordem cronológica (crescente por data da aula)
   plans.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   res.json(plans);
@@ -6156,9 +6477,14 @@ app.post('/api/adaptive-test/answer', requireAuth, requireSchoolScope, (req: Req
     const normalizedMastered =
       normalizeSkillCode(outcome.determinedZdp.mastered_skill) ||
       outcome.determinedZdp.mastered_skill;
-    const newSkills = outcome.determinedZdp.mastered_skill.startsWith('Partindo')
-      ? targetStudent.mastered_skills
-      : Array.from(new Set([...targetStudent.mastered_skills, normalizedMastered]));
+    const baseSkills = outcome.determinedZdp.mastered_skill.startsWith('Partindo')
+      ? [...(targetStudent.mastered_skills || [])]
+      : Array.from(new Set([...(targetStudent.mastered_skills || []), normalizedMastered]));
+
+    // Regra cumulativa da ZDP: ao dominar highestIdx na trilha concluída,
+    // grava TODAS as competências anteriores (0..highestIdx) daquela trilha como dominadas
+    // preservando as 6 colisões semânticas protegidas (ex.: MA07 vs MA7).
+    const newSkills = expandCumulativeMasteredSkills(baseSkills, session.track);
 
     // Salva o nível obtido nesta trilha e só consolida/promove o current_level geral
     // quando TODAS as 4 trilhas do MAPA estiverem concluídas (média dos índices 0..6)

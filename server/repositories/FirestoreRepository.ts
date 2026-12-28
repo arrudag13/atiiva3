@@ -876,13 +876,24 @@ export class FirestoreRepository implements DataRepository {
       await Promise.all([
         this.hydrateUsers(schoolId, isGlobalAdmin),
         this.hydrateClassScopedCollection('students', this.studentsMap, schoolId, isGlobalAdmin),
+        this.hydrateCustomActivities(schoolId, isGlobalAdmin),
       ]);
-      await this.hydrateStudentScopedCollection(
-        'portfolio',
-        this.portfolioMap,
-        schoolId,
-        isGlobalAdmin
-      );
+      await Promise.all([
+        this.hydrateStudentScopedCollection(
+          'portfolio',
+          this.portfolioMap,
+          schoolId,
+          isGlobalAdmin
+        ),
+        this.hydrateClassScopedCollection(
+          'lessonPlans',
+          this.lessonPlansMap,
+          schoolId,
+          isGlobalAdmin,
+          (p) => this.hydrateLessonPlan(p)
+        ),
+        this.hydrateClassScopedCollection('checkins', this.checkinsMap, schoolId, isGlobalAdmin),
+      ]);
       return;
     }
 

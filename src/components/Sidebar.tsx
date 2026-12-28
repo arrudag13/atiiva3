@@ -16,6 +16,7 @@ import {
   Key,
   ShieldCheck,
   Calendar,
+  FolderOpen,
 } from 'lucide-react';
 import type { User, UserRole } from '../types/index.ts';
 import { hasAdminAccess } from '../types/index.ts';
@@ -249,10 +250,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           },
           {
             id: 'students' as TabType,
-            label: 'Meus Colegas de Turma',
-            icon: UserCheck,
-            badge: 'Turma',
-            description: 'Visualizar colegas da minha turma',
+            label: 'Portfólio',
+            icon: FolderOpen,
+            badge: 'Portfólio',
+            description: 'Minha evolução, MAPA e atividades',
           },
           {
             id: 'methodology' as TabType,

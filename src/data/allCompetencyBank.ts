@@ -106,6 +106,92 @@ export function getOrderedSkillsForTrack(track: KnowledgeTrack): string[] {
   return nodes.map((n) => n.code);
 }
 
+/**
+ * Retorna a lista ordenada de códigos canônicos de competências de QUALQUER trilha ATIVA,
+ * preservando exatamente as 6 colisões semânticas protegidas (H01/H1, H02/H2, H06/H6, H07/H7, MA07/MA7, D01/D1).
+ */
+export function getOrderedCompetenciesForTrack(track: KnowledgeTrack): string[] {
+  return ATIVA_COMPETENCY_TREE.filter((node) => node.track === track).map((n) => n.code);
+}
+
+/**
+ * Regra Cumulativa da ZDP por Trilha:
+ * Se o estudante domina uma competência no índice `highestIdx` de uma trilha (`orderedSkills`),
+ * TODAS as competências anteriores daquela mesma trilha (`0..highestIdx`) são consideradas
+ * dominadas (por correspondência exata de código, preservando as 6 colisões protegidas).
+ */
+export function getCumulativeTrackMastery(
+  masteredSkills?: readonly string[] | null,
+  track?: KnowledgeTrack
+): {
+  orderedCodes: string[];
+  highestMasteredIndex: number;
+  masteredSet: Set<string>;
+} {
+  if (!track) {
+    return {
+      orderedCodes: [],
+      highestMasteredIndex: -1,
+      masteredSet: new Set<string>(),
+    };
+  }
+
+  const orderedCodes = getOrderedCompetenciesForTrack(track);
+  const rawSet = new Set(
+    (Array.isArray(masteredSkills) ? masteredSkills : [])
+      .map((code) => String(code || '').trim())
+      .filter(Boolean)
+  );
+
+  let highestMasteredIndex = -1;
+  for (let i = 0; i < orderedCodes.length; i++) {
+    if (rawSet.has(orderedCodes[i])) {
+      highestMasteredIndex = i;
+    }
+  }
+
+  const masteredSet = new Set<string>();
+  if (highestMasteredIndex >= 0) {
+    for (let i = 0; i <= highestMasteredIndex; i++) {
+      masteredSet.add(orderedCodes[i]);
+    }
+  }
+
+  return {
+    orderedCodes,
+    highestMasteredIndex,
+    masteredSet,
+  };
+}
+
+/**
+ * Expande o array `mastered_skills` aplicando a regra cumulativa da ZDP
+ * (indices 0 até `highestIdx` na trilha alvo ou em todas as trilhas),
+ * preservando todas as competências originais e as 6 colisões semânticas protegidas.
+ */
+export function expandCumulativeMasteredSkills(
+  masteredSkills?: readonly string[] | null,
+  targetTrack?: KnowledgeTrack
+): string[] {
+  const initialList = (Array.isArray(masteredSkills) ? masteredSkills : [])
+    .map((code) => String(code || '').trim())
+    .filter(Boolean);
+
+  const resultSet = new Set<string>(initialList);
+  const tracksToExpand: KnowledgeTrack[] = targetTrack
+    ? [targetTrack]
+    : Array.from(new Set(ATIVA_COMPETENCY_TREE.map((node) => node.track)));
+
+  for (const trk of tracksToExpand) {
+    const { masteredSet } = getCumulativeTrackMastery(initialList, trk);
+    for (const code of masteredSet) {
+      resultSet.add(code);
+    }
+  }
+
+  return Array.from(resultSet);
+}
+
 export const VALID_STUDENT_LEVELS: readonly StudentLevel[] = [
   'Desbravador',
   'Mochileiro',
